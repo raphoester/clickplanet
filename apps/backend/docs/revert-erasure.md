@@ -51,12 +51,13 @@ entries in position order:
 - **`GetLedger` leaves the forgotten events out** (`NOT forgotten`).
 - **An ended season's replay is a snapshot built once the next season reset the map**, so no revert reaches it.
 
-## The erasure before the head
+## The erasure before a rewind
 
-- **The rewinds that start at the ledger's head need the erasure of what came before it.** `GetRecentMapHistory` and
-  `GetReplay` read from the head (72 hours back) and rewind from the map now. Started with an empty erasure, a drawing
-  painted before the window and painted over inside it opened on its paint.
-- **`world_replay.Erasures` keeps that erasure**: read from the last reset, every stage apart, then moved on with the
+- **A rewind needs the erasure of what came before it.** Otherwise a drawing painted before the window and
+  painted over inside it opens on its paint.
+- **`GetRecentMapHistory` keeps its own erasure beside [the last finished day](recent-map-history.md)** so its
+  paced build can start near the window without holding up a replay.
+- **`GetReplay` uses `world_replay.Erasures`** to read from the last reset, every stage apart, then move on with the
   head. It gives each caller a copy. It is read again from the reset when the forgetting changes, and for a position
   behind the one it keeps. A failed read keeps what was kept.
 

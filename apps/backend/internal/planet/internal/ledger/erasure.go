@@ -30,6 +30,10 @@ func (e *Erasure) Clone() *Erasure {
 	return &Erasure{painted: maps.Clone(e.painted)}
 }
 
+func (e *Erasure) Empty() bool {
+	return len(e.painted) == 0
+}
+
 // Read takes each entry in position order: false for one forgotten, which shows nothing.
 func (e *Erasure) Read(entry Entry) (Event, bool, error) {
 	event, err := EventOf(entry)
@@ -218,4 +222,28 @@ func (s seenThrough) impacts(flag string, impacts []clicks.Impact) []clicks.Impa
 		kept = append(kept, impact)
 	}
 	return kept
+}
+
+type HiddenPaint struct {
+	Tile  uint32
+	Under string
+	Paint string
+}
+
+func (e *Erasure) Snapshot(on clicks.Stage) []HiddenPaint {
+	hidden := make([]HiddenPaint, 0, len(e.painted))
+	for key, p := range e.painted {
+		if key.stage == on {
+			hidden = append(hidden, HiddenPaint{Tile: key.tile, Under: p.under, Paint: p.paint})
+		}
+	}
+	return hidden
+}
+
+func RestoreErasure(on clicks.Stage, hidden []HiddenPaint) *Erasure {
+	e := NewErasure()
+	for _, p := range hidden {
+		e.painted[stagedTile{stage: on, tile: p.Tile}] = painting{under: p.Under, paint: p.Paint}
+	}
+	return e
 }

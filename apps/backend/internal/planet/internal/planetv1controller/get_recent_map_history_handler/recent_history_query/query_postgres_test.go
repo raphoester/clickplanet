@@ -20,12 +20,9 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/inmemory_ledger_storage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/postgres_ledger_store"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/world_replay"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/migrations"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/forgetting"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_recent_map_history_handler/recent_history_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/planetmessage"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/resets/postgres_reset_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg/cppgtest"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
@@ -61,12 +58,13 @@ var (
 )
 
 type stubTiles struct {
+	err error
 	// The world's on earth-1 when unset.
-	playing   clicks.Stage
-	now, kept clicks.DenseBatch
-	reads     atomic.Int32
-	entered   chan struct{}
-	release   chan struct{}
+	playing clicks.Stage
+	now     clicks.DenseBatch
+	reads   atomic.Int32
+	entered chan struct{}
+	release chan struct{}
 }
 
 func (s *stubTiles) StateBatchDense(uint32, uint32) (clicks.DenseBatch, error) {
@@ -75,7 +73,7 @@ func (s *stubTiles) StateBatchDense(uint32, uint32) (clicks.DenseBatch, error) {
 		s.entered <- struct{}{}
 		<-s.release
 	}
-	return s.now, nil
+	return s.now, s.err
 }
 
 func (s *stubTiles) Stage() clicks.Stage {
@@ -83,11 +81,6 @@ func (s *stubTiles) Stage() clicks.Stage {
 		return clicks.WorldStage
 	}
 	return s.playing
-}
-
-func (s *stubTiles) Kept(context.Context, clicks.Stage) (clicks.DenseBatch, error) {
-	s.reads.Add(1)
-	return s.kept, nil
 }
 
 func mapOf(owners ...string) clicks.DenseBatch {
@@ -117,20 +110,18 @@ func (s *testSuite) SetupTest() {
 	s.tiles = &stubTiles{}
 }
 
-func (s *testSuite) query() *recent_history_query.PostgresQuery {
-	forgettings := forgetting.NewPostgresQuery(s.db)
-	world := world_replay.NewPostgresReplay(s.db, postgres_era_store.New(s.db), noCarries{})
-	return recent_history_query.NewPostgresQuery(s.db, s.tiles, postgres_era_store.New(s.db), postgres_reset_store.New(s.db),
-		forgettings, world_replay.NewErasures(world, forgettings, s.clock), s.clock)
+func (s *testSuite) open() *recent_history_query.PostgresQuery {
+	q := recent_history_query.NewPostgresQuery(s.db, s.tiles, postgres_era_store.New(s.db), s.clock)
+	s.Require().NoError(q.Restore(s.T().Context()))
+	return q
 }
 
-type noCarries struct{}
-
-func (noCarries) Carry(eras.Board, eras.Board) (ledger.Carry, error) { return noCarry{}, nil }
-
-type noCarry struct{}
-
-func (noCarry) Each(func(child, parent uint32)) {}
+func (s *testSuite) build(ctx context.Context, q *recent_history_query.PostgresQuery) (*planetv1.MapHistory, time.Time, error) {
+	_, _, err := q.RecentHistory(ctx)
+	s.Require().ErrorIs(err, recent_history_query.ErrUnavailable)
+	s.Require().NoError(q.Next(ctx))
+	return q.RecentHistory(ctx) //nolint:wrapcheck // the test checks the query's error.
+}
 
 func (s *testSuite) moveHead(head ledger.Position) {
 	_, err := s.db.On(s.T().Context()).ExecContext(s.T().Context(), `UPDATE ledger_head SET head = $1`, int64(head)) //nolint:gosec // a few events.
@@ -190,7 +181,7 @@ func (s *testSuite) TestTheLastDayIsRewoundFromTheMapNow() {
 		take(ada, 5, "pl", "cz", until.Add(5*time.Minute)),
 	)
 
-	history, next, err := s.query().RecentHistory(ctx)
+	history, next, err := s.build(ctx, s.open())
 	s.Require().NoError(err)
 
 	s.Equal(until.Add(30*time.Minute), next)
@@ -225,7 +216,7 @@ func (s *testSuite) TestARevertedDrawingPaintedOverOpensOnWhatWasBeneathIt() {
 		take(bob, 2, "cn", "fr", since.Add(10*time.Minute)),
 	)
 
-	history, _, err := s.query().RecentHistory(ctx)
+	history, _, err := s.build(ctx, s.open())
 	s.Require().NoError(err)
 
 	s.True(proto.Equal(&planetv1.MapHistory{
@@ -249,7 +240,7 @@ func (s *testSuite) TestADrawingForgottenBeforeTheHeadAndPaintedOverInTheDayOpen
 	)
 	s.moveHead(3)
 
-	history, _, err := s.query().RecentHistory(ctx)
+	history, _, err := s.build(ctx, s.open())
 	s.Require().NoError(err)
 
 	s.True(proto.Equal(&planetv1.MapHistory{
@@ -270,8 +261,8 @@ func (s *testSuite) TestARevertReadsWhatItForgotBeforeTheHeadAgain() {
 		take(bob, 1, "cn", "fr", since.Add(10*time.Minute)),
 	)
 	s.moveHead(2)
-	query := s.query()
-	drawn, _, err := query.RecentHistory(ctx)
+	query := s.open()
+	drawn, _, err := s.build(ctx, query)
 	s.Require().NoError(err)
 	s.True(proto.Equal(wholeOf([]*planetv1.TileOwner{{Tile: 1, CountryId: "cn"}}), drawn.GetFrames()[0].GetWhole()), "%v", drawn)
 
@@ -280,7 +271,7 @@ func (s *testSuite) TestARevertReadsWhatItForgotBeforeTheHeadAgain() {
 		Entries: slices.Values([]inmemory_ledger_storage.Stored{}),
 		Marks:   inmemory_ledger_storage.Marks{Head: 2, Forgotten: map[ledger.Caller]ledger.Span{{Account: eve}: {Before: 3}}},
 	}))
-	erased, _, err := query.RecentHistory(ctx)
+	erased, _, err := s.build(ctx, query)
 	s.Require().NoError(err)
 
 	s.True(proto.Equal(&planetv1.MapHistory{
@@ -297,8 +288,8 @@ func (s *testSuite) TestARevertBuildsTheStepsHistoryAgain() {
 	ctx := s.T().Context()
 	s.tiles.now = mapOf("cn")
 	s.record(map[ledger.Caller]ledger.Span{}, take(eve, 1, "ie", "cn", since.Add(50*time.Minute)))
-	query := s.query()
-	drawn, _, err := query.RecentHistory(ctx)
+	query := s.open()
+	drawn, _, err := s.build(ctx, query)
 	s.Require().NoError(err)
 	s.Len(drawn.GetFrames()[2].GetOwners(), 1)
 
@@ -308,7 +299,7 @@ func (s *testSuite) TestARevertBuildsTheStepsHistoryAgain() {
 		Entries: slices.Values([]inmemory_ledger_storage.Stored{}),
 		Marks:   inmemory_ledger_storage.Marks{Forgotten: map[ledger.Caller]ledger.Span{{Account: eve}: {Before: 2}}},
 	}))
-	erased, _, err := query.RecentHistory(ctx)
+	erased, _, err := s.build(ctx, query)
 	s.Require().NoError(err)
 
 	s.Equal(int32(2), s.tiles.reads.Load(), "built again within the step")
@@ -322,41 +313,47 @@ func (s *testSuite) TestTheHistoryIsBuiltOncePerStepForEveryCaller() {
 	ctx := s.T().Context()
 	s.tiles.now = mapOf("fr")
 	s.tiles.entered, s.tiles.release = make(chan struct{}, 1), make(chan struct{})
-	query := s.query()
+	release := sync.OnceFunc(func() { close(s.tiles.release) })
+	defer release()
+	query := s.open()
+	runner := recent_history_query.Runner{Next: query.Next}
+	go runner.Run(ctx)
 
-	var (
-		asked   sync.WaitGroup
-		waiting atomic.Int32
-		answers = make([]*planetv1.MapHistory, 5)
-	)
-	for i := range answers {
-		asked.Go(func() {
-			waiting.Add(1)
-			history, _, err := query.RecentHistory(ctx)
-			s.NoError(err)
-			answers[i] = history
-		})
+	var asked sync.WaitGroup
+	errs := make([]error, 5)
+	for i := range errs {
+		asked.Go(func() { _, _, errs[i] = query.RecentHistory(ctx) })
 	}
-	<-s.tiles.entered
-	s.Eventually(func() bool { return waiting.Load() == int32(len(answers)) }, time.Second, time.Millisecond)
-	close(s.tiles.release)
 	asked.Wait()
-
-	s.Equal(int32(1), s.tiles.reads.Load())
-	for _, answer := range answers {
-		s.Same(answers[0], answer)
+	for _, err := range errs {
+		s.Require().ErrorIs(err, recent_history_query.ErrUnavailable)
 	}
+	select {
+	case <-s.tiles.entered:
+	case <-time.After(2 * time.Second):
+		s.FailNow("the build never started")
+	}
+	release()
+	s.Require().Eventually(func() bool { return !query.Busy() }, 2*time.Second, time.Millisecond)
+	s.Equal(int32(1), s.tiles.reads.Load())
 	kept, _, err := query.RecentHistory(ctx)
 	s.Require().NoError(err)
-	s.Same(answers[0], kept)
+	for range errs {
+		answer, _, err := query.RecentHistory(ctx)
+		s.Require().NoError(err)
+		s.Same(kept, answer)
+	}
 	s.Equal(int32(1), s.tiles.reads.Load(), "kept until the next step")
-
 	s.tiles.entered, s.tiles.release = make(chan struct{}, 1), nil
 	s.clock.Advance(13 * time.Minute)
+	stale, _, err := query.RecentHistory(ctx)
+	s.Require().NoError(err)
+	s.Same(kept, stale)
+	s.Require().Eventually(func() bool { return !query.Busy() }, 2*time.Second, time.Millisecond)
 	next, at, err := query.RecentHistory(ctx)
 	s.Require().NoError(err)
 	s.Equal(int32(2), s.tiles.reads.Load(), "the next step builds its own")
-	s.Equal(timestamppb.New(until.Add(30*time.Minute)), next.GetFrames()[len(next.GetFrames())-1].GetAt())
+	s.True(proto.Equal(timestamppb.New(until.Add(30*time.Minute)), next.GetFrames()[len(next.GetFrames())-1].GetAt()))
 	s.Equal(until.Add(time.Hour), at)
 }
 
@@ -370,7 +367,7 @@ func (s *testSuite) TestAResetInTheDayStartsTheHistoryAtTheFirstStepAfterIt() {
 	_, err := s.db.On(ctx).ExecContext(ctx, `INSERT INTO map_resets (id, at) VALUES ('season-2', $1)`, until.Add(-70*time.Minute))
 	s.Require().NoError(err)
 
-	history, _, err := s.query().RecentHistory(ctx)
+	history, _, err := s.build(ctx, s.open())
 	s.Require().NoError(err)
 
 	s.True(proto.Equal(&planetv1.MapHistory{
@@ -388,7 +385,7 @@ func (s *testSuite) TestAResetAfterTheDaysEndLeavesNothingOfIt() {
 	_, err := s.db.On(ctx).ExecContext(ctx, `INSERT INTO map_resets (id, at) VALUES ('season-2', $1)`, until.Add(time.Minute))
 	s.Require().NoError(err)
 
-	history, next, err := s.query().RecentHistory(ctx)
+	history, next, err := s.build(ctx, s.open())
 	s.Require().NoError(err)
 
 	s.True(proto.Equal(&planetv1.MapHistory{}, history), "%v", history)
@@ -398,14 +395,16 @@ func (s *testSuite) TestAResetAfterTheDaysEndLeavesNothingOfIt() {
 
 func (s *testSuite) TestWhileAnArenaPlaysTheWorldsMapKeptIsRewoundAndTheArenasTakesLeftOut() {
 	ctx := s.T().Context()
-	s.tiles.now, s.tiles.kept = mapOf("br"), mapOf("de")
+	s.tiles.now = mapOf("br")
+	_, err := s.db.On(ctx).ExecContext(ctx, `INSERT INTO tiles (map,board,id,country) VALUES ('world',1,1,'de')`)
+	s.Require().NoError(err)
 	s.tiles.playing = clicks.MapID("battle").On(clicks.TestBoard)
 	s.record(map[ledger.Caller]ledger.Span{},
 		take(ada, 1, "fr", "de", until.Add(-time.Hour)),
 		ledger.Staged{On: s.tiles.playing, Event: take(bob, 1, "", "br", until.Add(-10*time.Minute))},
 	)
 
-	history, _, err := s.query().RecentHistory(ctx)
+	history, _, err := s.build(ctx, s.open())
 	s.Require().NoError(err)
 
 	s.True(proto.Equal(&planetv1.MapHistory{
@@ -423,6 +422,7 @@ func (s *testSuite) TestASwitchOfTheWorldsBoardInTheDayStartsTheHistoryAtTheFirs
 	switched := until.Add(-70 * time.Minute)
 	earth2 := clicks.World.On(eras.Earth2.ID)
 	s.Require().NoError(postgres_era_store.New(s.db).Start(ctx, earth2, switched))
+	s.tiles.playing = earth2
 	s.tiles.now = mapOf("de", "", "it")
 	s.record(map[ledger.Caller]ledger.Span{},
 		take(ada, 1, "", "jp", until.Add(-2*time.Hour)),
@@ -431,7 +431,7 @@ func (s *testSuite) TestASwitchOfTheWorldsBoardInTheDayStartsTheHistoryAtTheFirs
 		ledger.Staged{On: earth2, Event: take(bob, 3, "", "it", until.Add(-50*time.Minute))},
 	)
 
-	history, _, err := s.query().RecentHistory(ctx)
+	history, _, err := s.build(ctx, s.open())
 	s.Require().NoError(err)
 
 	s.True(proto.Equal(&planetv1.MapHistory{
@@ -450,7 +450,7 @@ func (s *testSuite) TestASwitchAfterTheDaysEndLeavesNothingOfIt() {
 	ctx := s.T().Context()
 	s.Require().NoError(postgres_era_store.New(s.db).Start(ctx, clicks.World.On(eras.Earth2.ID), until.Add(time.Minute)))
 
-	history, _, err := s.query().RecentHistory(ctx)
+	history, _, err := s.build(ctx, s.open())
 	s.Require().NoError(err)
 
 	s.True(proto.Equal(&planetv1.MapHistory{}, history), "the day was on earth-1, which the map no longer plays: %v", history)

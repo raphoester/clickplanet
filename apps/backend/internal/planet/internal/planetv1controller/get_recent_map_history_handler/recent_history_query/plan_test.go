@@ -9,9 +9,10 @@ import (
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_recent_map_history_handler/recent_history_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 )
 
-func TestTheDayIsReadFromTheHeadByThePrimaryKeyAndNotTheWholeLedger(t *testing.T) {
+func TestEachRangeUsesThePrimaryKeyAndNotTheWholeLedger(t *testing.T) {
 	db := server.OpenNewSchema(t, "planet", migrations.FS)
 	for _, statement := range []string{
 		`INSERT INTO ledger_events (position, map, board, kind, tile, scope, country, previous, taken_at)
@@ -23,7 +24,13 @@ func TestTheDayIsReadFromTheHeadByThePrimaryKeyAndNotTheWholeLedger(t *testing.T
 		require.NoError(t, err)
 	}
 
-	rows, err := db.On(t.Context()).QueryContext(t.Context(), "EXPLAIN "+recent_history_query.Events, 150000)
+	checkRange(t, db, recent_history_query.Events)
+	checkRange(t, db, recent_history_query.FirstForgotten)
+}
+
+func checkRange(t *testing.T, db cppg.Conn, query string) {
+	t.Helper()
+	rows, err := db.On(t.Context()).QueryContext(t.Context(), "EXPLAIN "+query, 150000, 150320)
 	require.NoError(t, err)
 	defer func() { require.NoError(t, rows.Close()) }()
 	var lines []string

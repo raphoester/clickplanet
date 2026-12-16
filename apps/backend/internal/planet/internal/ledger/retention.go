@@ -9,7 +9,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
-var ErrShortRetention = errors.New("the ledger keeps less than the recent history, which reads postgres from its head")
+var ErrShortRetention = errors.New("the ledger keeps less than the recent history and its partial step")
 
 type Config struct {
 	Retention     time.Duration

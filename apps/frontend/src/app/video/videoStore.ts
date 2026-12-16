@@ -22,7 +22,7 @@ type VideoStore = {
     // The player's day of the last click this browser made.
     clicked?: string
     open: boolean
-    learn: (read: Read) => void
+    learn: (read: Read | undefined) => void
     clickedOn: (day: string) => void
     light: (trigger: DotTrigger, today: string, moved: number) => void
     tap: () => void
@@ -84,12 +84,12 @@ function groundRead(board: string): Promise<Ground> {
     return ground
 }
 
-let reading: Promise<Read> | undefined
+let reading: Promise<Read | undefined> | undefined
 
-export function readHistory(source: RecentHistorySource): Promise<Read> {
+export function readHistory(source: RecentHistorySource): Promise<Read | undefined> {
     reading ??= source.recentHistory()
         .then(async (history) => {
-            const read = {history, ground: await groundRead(lastEraOf(history).board)}
+            const read = history === undefined ? undefined : {history, ground: await groundRead(lastEraOf(history).board)}
             useVideo.getState().learn(read)
             return read
         })

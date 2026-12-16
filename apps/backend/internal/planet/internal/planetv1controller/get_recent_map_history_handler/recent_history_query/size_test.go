@@ -17,7 +17,9 @@ import (
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/embedded_board"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/eras"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_recent_map_history_handler/recent_history_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/planetmessage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 )
@@ -70,7 +72,9 @@ func aDayAsBusyAsProductionsFits(t *testing.T, board clicks.BoardName) {
 		entry.Stage = clicks.WorldStage
 		require.NoError(t, rewound.Record(entry))
 	}
-	history := planetmessage.MapHistory(rewound.Frames(denseOf(busy.owners)), ledger.InEra(0, rewound.Hits()), nil)
+	covering := []eras.Era{{Map: clicks.World, Board: eras.Board{Name: board}, StartedAt: since}}
+	now := denseOf(busy.owners)
+	history := planetmessage.MapHistory(rewound.Frames(now), ledger.InEra(0, rewound.Hits()), covering)
 	frames := history.GetFrames()
 
 	whole := frames[0].GetWhole()
@@ -95,6 +99,9 @@ func aDayAsBusyAsProductionsFits(t *testing.T, board clicks.BoardName) {
 	_, err = writer.Write(answer)
 	require.NoError(t, err)
 	require.NoError(t, writer.Close())
+	paced, err := recent_history_query.EncodedDay(t.Context(), ledger.RecentAt(until), rewound, now, covering)
+	require.NoError(t, err)
+	assert.True(t, bytes.Equal(zipped.Bytes(), paced), "paced frames and compression keep the exact response")
 
 	t.Logf("%d tiles held at the start, %d changes in %d frames, %d tiles hit: %d KB, %d KB gzipped",
 		len(opening)-1-countOf(opening[1:], ""), changes, len(frames), len(rewound.Hits()), len(answer)/1024, zipped.Len()/1024)

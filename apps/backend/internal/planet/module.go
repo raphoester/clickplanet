@@ -172,6 +172,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_rallies_handler/rallies_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_recent_map_history_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_recent_map_history_handler/recent_history_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_recent_map_history_handler/recent_history_query/log_build"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_replay_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_reverts_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_reverts_handler/reverts_query"
@@ -473,9 +474,13 @@ func NewModule(config Config) cpbootstrap.Module {
 				return fmt.Errorf("failed to subscribe the reverts to player.v1.PlayerForgotten: %w", err)
 			}
 
+			recent := recent_history_query.NewPostgresQuery(db, tilesStorage, eraStore, clock)
+			_ = log_build.New(recent.Restore, props.Logger)(ctx)
+			recentRunner := recent_history_query.Runner{Next: log_build.New(recent.Next, props.Logger)}
+
 			// Not closers: closers run before the runners' last flush, and the relays' last send. A revert the stop
 			// interrupts keeps its end in postgres, so the next boot runs it again.
-			props.Runners.Add(cppg.CloseAfter(db, props.Logger, tilesStorage, takings, reverting, blanking, moving,
+			props.Runners.Add(cppg.CloseAfter(db, props.Logger, tilesStorage, takings, reverting, blanking, moving, recentRunner,
 				cpredis.CloseAfter(streams, props.Logger, deletions, revertsForgotten, relay, relayForgotten, flagsOpened, flagsClosed, flagsHeld,
 					facts.NewRelay(told, streams, factsRelayInterval), cpoutbox.NewRelay("planet-outbox", db, streams, props.Logger))))
 			props.Runners.Add(ledger.NewRetention(config.Ledger, takings, clock))
@@ -714,9 +719,7 @@ func NewModule(config Config) cpbootstrap.Module {
 					landmass_query.NewMemoryQuery(inmemory_tile_holders.New(tilesStorage))),
 				GetProvinceHandler: get_province_handler.New(played,
 					province_query.NewPostgresQuery(db, tilesStorage, played)),
-				GetRecentMapHistoryHandler: get_recent_map_history_handler.New(
-					recent_history_query.NewPostgresQuery(db, tilesStorage, eraStore, resetStore, forgettings, erasures, clock),
-					clock),
+				GetRecentMapHistoryHandler: get_recent_map_history_handler.New(recent, clock),
 				GetLossRecapHandler: get_loss_recap_handler.New(
 					loss_recap_query.NewPostgresQuery(db, tilesStorage, played, eraStore, resetStore, clock)),
 				GetAllegianceHandler:    get_allegiance_handler.New(allegiance_query.NewPostgresQuery(db, lock, flagCatalog)),
@@ -726,7 +729,7 @@ func NewModule(config Config) cpbootstrap.Module {
 			}
 
 			return props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
-				return planetv1connect.NewClickServiceHandler(service, options...)
+				return planetv1connect.NewClickServiceHandler(service, append(options, get_recent_map_history_handler.Compression(recent))...)
 			}, interceptors...)
 		},
 	}

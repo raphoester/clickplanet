@@ -48,6 +48,10 @@ export default function VideoMaker({source, names, flag, accountId, username, on
         void (async () => {
             const kept = useVideo.getState().read
             const read = kept === undefined || stale(kept, Date.now()) ? await readHistory(source) : kept
+            if (read === undefined) {
+                if (!signal.aborted) onClose()
+                return
+            }
             const story = storyOf(read.history, read.ground, flag)
             if (story === undefined) {
                 set({kind: "empty"})
@@ -74,7 +78,7 @@ export default function VideoMaker({source, names, flag, accountId, username, on
             controller.abort()
             if (url !== undefined) URL.revokeObjectURL(url)
         }
-    }, [source, names, flag, accountId, username])
+    }, [source, names, flag, accountId, username, onClose])
 
     return <Modal title={t("video.title")}
                   className="modal-video"

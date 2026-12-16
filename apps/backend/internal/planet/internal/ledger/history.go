@@ -31,15 +31,6 @@ type EraTile struct {
 	Tile uint32
 }
 
-// InEra is hits of one board, all in one era of the window.
-func InEra(era int, hits map[uint32]uint32) map[EraTile]uint32 {
-	kept := make(map[EraTile]uint32, len(hits))
-	for tile, count := range hits {
-		kept[EraTile{Era: era, Tile: tile}] = count
-	}
-	return kept
-}
-
 // History replays the ledger's entries, in position order from its first one, into one map every step of a window, on
 // the board of the era in force at each time, and each tile's changes of owner and shield hits during it. An entry
 // names its stage: one made on another map, or on another board than its time's era, changes none of it. A cut (the

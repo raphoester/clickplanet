@@ -61,14 +61,15 @@ export function useVideoOffer({source, ready, flag, allowed, listenForClicks}: V
     const clickedOn = useVideo((video) => video.clickedOn)
     useEffect(() => listenForClicks(() => clickedOn(dayOf(Date.now()))), [listenForClicks, clickedOn])
     const clicked = useVideo((video) => video.clicked)
-    const offered = encoding && allowed && clicked === dayOf(Date.now())
+    const eligible = encoding && allowed && clicked === dayOf(Date.now())
 
     const read = useVideo((video) => video.read)
     useEffect(() => {
-        if (!ready || !offered || read !== undefined) return
+        if (!ready || !eligible || useVideo.getState().read !== undefined) return
         return whenIdle(() => void readHistory(source).catch((e) => console.error("could not read the map's last 24 hours", e)))
-    }, [ready, offered, read, source])
+    }, [ready, eligible, source])
 
+    const offered = eligible && read !== undefined
     const story = useMemo(() => read && storyOf(read.history, read.ground, flag), [read, flag])
 
     const light = useVideo((video) => video.light)

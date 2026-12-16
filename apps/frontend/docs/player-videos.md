@@ -13,7 +13,10 @@ There is no reward in the game but a repost (below, "Delivery").
 - **Not during an arena battle**, whose map is not the world's. No read tells the page that a map is an arena's, so a
   battle that plays the knock-out is taken for one.
 - **The 24 hours are read once the map is up and the page idle**, only for a player who can make one, never on a
-  render. `GetRecentMapHistory` is a GET the browser's cache serves until the next step.
+  render. The browser keeps a current answer until the next half hour and an older one for two minutes.
+- **The offer waits for a usable history.** A server still building its first safe answer returns `Unavailable`.
+  The page hides the offer without retrying. Opening the maker checks an older step again. If the server can no
+  longer serve it, the page drops that copy and closes the maker quietly.
 - **The red dots light at most once a day**, only when the flag gained or lost a tenth of a country in the 24 hours
   (`dotsAfter`). Only a tap on the tile puts them out.
 - **The loss moment plays once a day per account** (a `videoLoss` [guide](guides.md) mark, keyed by the day).

@@ -57,8 +57,8 @@ production's. Each block's fields and defaults are in the module's `Config`.
 - **`httpServer.startupTimeout` is 1 minute, not 5 seconds.** It covers every module's build, the loads included. The
   first boot after a stop reads its pages back from swap and disk, and a 5-second deadline failed four boots in three
   days of October 2026.
-- **`ledger.retention` is at least 24.5 hours**, or the boot is refused: `GetRecentMapHistory` reads postgres from the
-  ledger's head (see [The map's last 24 hours](recent-map-history.md)).
+- **`ledger.retention` is at least 24.5 hours**, or the boot is refused. This keeps the full day and its partial
+  step within reach of a scope revert (see [A revert erases the takes it forgot](revert-erasure.md)).
 - **`auth.turnstile.hostnames` empty refuses the boot**, rather than accept any token. Production's never lists
   `localhost`.
 - **`auth.secret` is required while `auth.enabled`**, as 32 bytes of hex. An empty or malformed one refuses the boot,
