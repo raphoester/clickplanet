@@ -588,7 +588,7 @@ export class DemoAdmin extends FakeAdmin {
         if (kept === undefined) return this.refuseLater("getMessage", request, "no message kept under this id", Code.NotFound)
         return this.answer("getMessage", request, new GetMessageResponse({
             messageId: kept.messageId, accountId: kept.accountId, body: kept.body, sentAt: kept.sentAt,
-            countryId: kept.countryId, removedAt: kept.removedAt, flagRoom: kept.flagRoom,
+            countryId: kept.countryId, removedAt: kept.removedAt, flagRoom: kept.flagRoom, clashRoom: kept.clashRoom,
         }))
     }
 

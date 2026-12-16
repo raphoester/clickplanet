@@ -9,6 +9,7 @@ import {useMinigames} from "../minigames/minigamesStore.ts"
 import {useClashes} from "./clashesStore.ts"
 import {regionName, useClashDoor} from "./clashDoor.ts"
 import ClashGameTag from "./ClashGameTag.tsx"
+import ClashTestChip from "./ClashTestChip.tsx"
 import {BURST_MS, burstPlays, type ClashPin, joinable, type PinLook, pinsOf} from "./clashPins.ts"
 import {teamsOf} from "./clashTeams.ts"
 import {type Box, type PinBoxes, placeCard, type Side, type When, whenOf} from "./pinCard.ts"
@@ -207,7 +208,9 @@ function Pin({pin, ground, now, open, onHover, onTap, canJoin, onJoin, onWatch}:
         {bursting && look.kind === "ending" && <span ref={burst} className="clash-pin-burst" role="status" key={look.endedAt}>
             <CountryFlag code={look.winner}/>
             <span className="clash-pin-burst-line display">
-                {t("clashes.pin.wins", {country: translator().country(look.winner), count: look.tiles ?? 0})}
+                {clash.test
+                    ? t("clashes.pin.won", {country: translator().country(look.winner)})
+                    : t("clashes.pin.wins", {country: translator().country(look.winner), count: look.tiles ?? 0})}
             </span>
         </span>}
         {open && <Card clash={clash} look={look} region={region} now={now} canJoin={canJoin} onJoin={onJoin} onWatch={onWatch}/>}
@@ -275,6 +278,7 @@ function Card({clash, look, region, now, canJoin, onJoin, onWatch}: CardProps) {
                 style={{left: `${spot?.left ?? 0}px`, top: `${spot?.top ?? 0}px`, visibility: spot ? undefined : "hidden"}}>
         <span className="clash-pin-card-region display">{region}</span>
         <ClashGameTag game={clash.game}/>
+        <ClashTestChip clash={clash}/>
         <span className={`clash-pin-card-state clash-pin-card-state--${look.kind}`}>
             {look.kind === "ending" && <WinnerIcon className="clash-pin-card-trophy"/>}
             {stateLine(look)}

@@ -33,6 +33,9 @@ var (
 )
 
 func (s Subscriber) Handle(ctx context.Context, event *clashesv1.ClashOpened) error {
+	if event.GetTest() {
+		return nil
+	}
 	if event.GetClashId() == "" {
 		return errNoClash
 	}

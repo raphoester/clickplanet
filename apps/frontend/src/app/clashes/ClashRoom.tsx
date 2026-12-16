@@ -1,4 +1,4 @@
-import {type CSSProperties, useEffect, useLayoutEffect, useRef, useState} from "react"
+import {type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState} from "react"
 import {CheckIcon, CloseIcon, CrownIcon} from "@clickplanet/ui/icons.tsx"
 import {isOpen, type Clash, type ClashPlayer, potOf} from "../../backends/clashes.ts"
 import {t, translator} from "../../i18n/page.ts"
@@ -10,9 +10,10 @@ import {nameOf} from "../nameplates/nameplate.ts"
 import {useNameplate} from "../nameplates/nameplatesStore.ts"
 import type {PlaySound} from "../sound/soundPlayer.ts"
 import type {BoardGround} from "../viewer/globe.ts"
-import {flashKey, useClashes} from "./clashesStore.ts"
+import {flashKey, rulesFlashKey, useClashes} from "./clashesStore.ts"
 import {regionName, useClashDoor} from "./clashDoor.ts"
 import ClashGameTag from "./ClashGameTag.tsx"
+import ClashTestChip from "./ClashTestChip.tsx"
 import {WinnerIcon} from "./ClashIcons.tsx"
 import ClashStrip from "./ClashStrip.tsx"
 import {teamsOf} from "./clashTeams.ts"
@@ -28,13 +29,15 @@ export type RoomProps = {
     onLeave: () => void
     onKick: (accountId: string) => void
     onLock: () => void
+    onChange?: () => void
+    chatButton?: ReactNode
 }
 
 export const FLASH_MS = 1_600
 const COUNT_MS = 700
 const MOST_FLYING = 6
 
-export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, onKick, onLock}: RoomProps) {
+export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, onKick, onLock, onChange, chatButton}: RoomProps) {
     const me = clash.players.find((player) => player.accountId === accountId)
     const organising = clash.organiser === accountId
     const open = isOpen(clash)
@@ -59,13 +62,18 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
     return <div ref={room} className={set ? "clash-room clash-room--set" : "clash-room"}>
         <header className="clash-pot">
             <h3 className="clash-pot-region display">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</h3>
-            <ClashGameTag game={clash.game}/>
+            <div className="clash-pot-rules">
+                <ClashRules clash={clash}/>
+                {organising && open && onChange &&
+                    <button type="button" className="button button-secondary clash-rules-edit" onClick={onChange}>{t("clashes.changeRules")}</button>}
+            </div>
             <div className="clash-pot-line">
                 <Pot count={pot} potRef={potRef}/>
                 <p className="clash-pot-label">{t("clashes.potLabel", {count: pot})}</p>
             </div>
             <p className="clash-pot-rule"><WinnerIcon className="clash-pot-rule-icon"/>{t("clashes.firstTakesAll")}</p>
             <ClashStrip clash={clash} own={me?.country} spots={spots}/>
+            {chatButton}
             {clash.phase === "locking" && <p className="clash-note" role="status">{t("clashes.locking")}</p>}
             {(clash.phase === "reopening" || clash.phase === "cancelling") &&
                 <p className="clash-note" role="status">{t("clashes.givingBack")}</p>}
@@ -119,6 +127,15 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
             <p className="clash-confirm-text">{t("clashes.leaveFinal")}</p>
         </Modal>}
     </div>
+}
+
+function ClashRules({clash}: {clash: Clash}) {
+    const flashing = useFlashing(useClashes((state) => state.flashes[rulesFlashKey(clash.id)]))
+    return <span className={flashing ? "clash-rules clash-rules--flash" : "clash-rules"}>
+        <ClashTestChip clash={clash}/>
+        <ClashGameTag game={clash.game}/>
+        <span className="chip clash-rules-seats">{t("clashes.seatsVs", {count: clash.teamSize})}</span>
+    </span>
 }
 
 function ShortNote({accountId}: {accountId: string}) {

@@ -2,8 +2,8 @@ import {afterEach, describe, expect, it, vi} from "vitest"
 import {Code, ConnectError} from "@connectrpc/connect"
 import {ConnectClashesBackend, factOf, clashOf, endedOf, refusalOf} from "./clashesBackend.ts"
 import {ClashRefused} from "./clashes.ts"
-import {Award, CancelReason, Clash as ClashPb, ClashEvent, EndedClash, Outcome, ClashRefusal, ClashRefusalReason, LeaveReason, Phase, StopReason} from "../gen/grpc/clashes/v1/clashes_pb.ts"
 import {Game} from "../gen/grpc/minigames/v1/minigames_pb.ts"
+import {Award, CancelReason, Clash as ClashPb, ClashEvent, EndedClash, Outcome, ClashRefusal, ClashRefusalReason, LeaveReason, Phase, StopReason} from "../gen/grpc/clashes/v1/clashes_pb.ts"
 
 const refused = (code: Code, reason: ClashRefusalReason) =>
     refusalOf(new ConnectError("the server's English", code, undefined, [new ClashRefusal({reason})]))
@@ -40,7 +40,13 @@ describe("the clashes' refusals", () => {
         expect(refused(Code.FailedPrecondition, ClashRefusalReason.SHORT_BET)).toEqual(new ClashRefused("shortBet"))
         expect(refused(Code.FailedPrecondition, ClashRefusalReason.NOT_READY)).toEqual(new ClashRefused("notReady"))
         expect(refused(Code.FailedPrecondition, ClashRefusalReason.TEAMS_NOT_FULL)).toEqual(new ClashRefused("teamsNotFull"))
+        expect(refused(Code.InvalidArgument, ClashRefusalReason.SEATS_TAKEN)).toEqual(new ClashRefused("seatsTaken"))
         expect(refused(Code.InvalidArgument, ClashRefusalReason.GAME_NOT_OFFERED)).toEqual(new ClashRefused("gameNotOffered"))
+    })
+
+    it("leave a refusal this build does not know as the error it came as", () => {
+        const e = new ConnectError("refused", Code.InvalidArgument, undefined, [new ClashRefusal({reason: 99 as ClashRefusalReason})])
+        expect(refusalOf(e)).toBe(e)
     })
 
     it("name the refusals whose code says it alone", () => {
@@ -85,6 +91,16 @@ describe("the clashes' facts", () => {
 
         const locked = new ClashEvent({event: {case: "locked", value: {clashId: "l-1", version: 9n, startsAtUnixMs: 5000n, stakes: [{accountId: "a-1", tileIds: [42]}]}}})
         expect(factOf(locked)).toEqual({kind: "locked", clashId: "l-1", version: 9, startsAt: 5000, stakes: [{accountId: "a-1", tiles: [42]}]})
+    })
+
+    it("tell the organiser's change, old and new", () => {
+        const changed = new ClashEvent({event: {case: "changed", value: {clashId: "l-1", version: 10n, game: Game.LOOP, teamSize: 3, wasGame: Game.PLANE, wasTeamSize: 2}}})
+        expect(factOf(changed)).toEqual({kind: "changed", clashId: "l-1", version: 10, game: "loop", teamSize: 3, wasGame: "plane", wasTeamSize: 2})
+    })
+
+    it("are none for an event this build does not know, so an old tab skips it", () => {
+        const unknown = ClashEvent.fromBinary(new Uint8Array([0x9a, 0x06, 0x00]))
+        expect(factOf(unknown)).toBeUndefined()
     })
 
     it("are none for a heartbeat", () => {

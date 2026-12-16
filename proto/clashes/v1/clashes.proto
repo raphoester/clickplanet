@@ -45,6 +45,8 @@ service ClashService {
 
   rpc LockClash(LockClashRequest) returns (LockClashResponse);
 
+  rpc ChangeClash(ChangeClashRequest) returns (ChangeClashResponse);
+
   rpc ListenForEvents(ListenForEventsRequest) returns (stream ClashEvent);
 }
 
@@ -74,8 +76,10 @@ message Clash {
   int64 opened_at_unix_ms = 10;
   optional int64 starts_at_unix_ms = 11;
   repeated string kicked_account_ids = 12;
-  // The minigame that decides it, picked by the organiser at the open; it never changes.
+  // The minigame that decides it; the organiser may change it until the lock.
   minigames.v1.Game game = 13;
+  // A tester's dry run: it moves no tile, so the page shows no tile count at its end.
+  bool test = 14;
 }
 
 message Player {
@@ -196,6 +200,16 @@ message LockClashRequest {
 
 message LockClashResponse {}
 
+message ChangeClashRequest {
+  string clash_id = 1;
+  // One of the rules' games, or the call is refused with GAME_NOT_OFFERED.
+  minigames.v1.Game game = 2;
+  // At least the seats a country already holds, or the call is refused with SEATS_TAKEN.
+  uint32 team_size = 3;
+}
+
+message ChangeClashResponse {}
+
 message ListenForEventsRequest {}
 
 message ClashEvent {
@@ -218,6 +232,7 @@ message ClashEvent {
     ClashReopened reopened = 16;
     ClashSettling settling = 17;
     ClashCancelling cancelling = 18;
+    ClashChanged changed = 19;
   }
 }
 
@@ -312,6 +327,15 @@ enum StopReason {
   STOP_REASON_MAP_BUSY = 2;
 }
 
+message ClashChanged {
+  string clash_id = 1;
+  uint64 version = 2;
+  minigames.v1.Game game = 3;
+  uint32 team_size = 4;
+  minigames.v1.Game was_game = 5;
+  uint32 was_team_size = 6;
+}
+
 message ClashReopened {
   string clash_id = 1;
   uint64 version = 2;
@@ -386,6 +410,7 @@ enum ClashRefusalReason {
   CLASH_REFUSAL_REASON_NOT_READY = 12;
   CLASH_REFUSAL_REASON_TEAMS_NOT_FULL = 13;
   CLASH_REFUSAL_REASON_GAME_NOT_OFFERED = 14;
+  CLASH_REFUSAL_REASON_SEATS_TAKEN = 15;
 }
 
 message ClashRefusal {

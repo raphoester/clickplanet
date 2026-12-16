@@ -96,6 +96,12 @@ sheet; a key took up to 200 ms to show.
 - **`ChatNotInRoomError` stops the room's stream for good** (`openStream`'s `stopsOn`): a reconnect would be refused
   again, and a reconnect loop from old tabs once overloaded the server (2026-10-31). The tab goes, and the page reads
   its flag again.
+- **A clash's room is opened from the clash, not from the panel**: `clashRoom(id)` names the clash on each call, and the
+  room is mounted only while the clash's screen shows (see [Clashes](clashes.md)). It is not in the panel's tabs, its
+  badges or its sound.
+- **The input shows only when the history says `mayWrite`.** An old server ignores the clash's field and would answer
+  with the world's history and take a message into the world; it never sets `mayWrite`, so the page shows no input.
+  A guest, a reader and a clash that ended get no input either; the server refuses their message anyway.
 
 ## GIFs
 
@@ -150,7 +156,8 @@ sheet; a key took up to 200 ms to show.
 - **Kept apart from the messages and merged only to draw** (`interleave`): a burst of bombs never pushes a message out,
   and the sound and the pill count messages alone. Once the message log is full, an announcement older than its oldest
   message is left out, as the server does.
-- **A flag's room shows what was told in it alone**: each room's log takes what its own history and stream carry.
+- **A flag's room and a clash's room show what was told in them alone**: each room's log takes what its own history
+  and stream carry.
 
 ## Saying that a message landed
 

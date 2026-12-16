@@ -17,7 +17,7 @@ import (
 
 type hungStore struct{}
 
-func (hungStore) Cancellable(ctx context.Context) ([]clash.ID, error) {
+func (hungStore) Cancellable(ctx context.Context, _ []clash.Kind) ([]clash.ID, error) {
 	<-ctx.Done()
 	return nil, fmt.Errorf("the read hung: %w", ctx.Err())
 }
@@ -31,7 +31,8 @@ func (r *reconciler) Execute(context.Context) error {
 
 func TestADrainWhoseReadHangsIsCut(t *testing.T) {
 	advance := &reconciler{}
-	drain := drain_clashes_usecase.New(clashtx.Runner{}, hungStore{}, advance, cptime.SystemClock{}, 100*time.Millisecond)
+	drain := drain_clashes_usecase.New(clashtx.Runner{}, hungStore{}, advance, cptime.SystemClock{}, 100*time.Millisecond,
+		[]clash.Kind{clash.KindReal, clash.KindTest})
 
 	began := time.Now()
 	err := drain.Execute(t.Context())

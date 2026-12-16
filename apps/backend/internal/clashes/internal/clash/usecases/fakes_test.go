@@ -8,6 +8,7 @@ import (
 	"math"
 	"slices"
 	"sync"
+	"testing"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
@@ -34,6 +35,7 @@ type planet struct {
 	stealFrom                                    clash.AccountID
 	busy                                         bool
 	closed                                       clash.Country
+	forbidden                                    testing.TB
 }
 
 const tiles = 100_000
@@ -139,6 +141,7 @@ func (p *planet) hangs(ctx context.Context, next *int) error {
 }
 
 func (p *planet) Lock(ctx context.Context, board string, held clash.BetLock) error {
+	p.forbid("LockTiles")
 	if err := p.hangs(ctx, &p.hangLock); err != nil {
 		return err
 	}
@@ -179,6 +182,7 @@ func (p *planet) Lock(ctx context.Context, board string, held clash.BetLock) err
 }
 
 func (p *planet) Unlock(_ context.Context, lock clash.LockID) error {
+	p.forbid("UnlockTiles")
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.failUnlock > 0 {
@@ -196,6 +200,7 @@ func (p *planet) Unlock(_ context.Context, lock clash.LockID) error {
 func (p *planet) Transfer(
 	ctx context.Context, id clash.ID, board string, locks []clash.LockID, awards []clash.Award, country clash.Country,
 ) error {
+	p.forbid("TransferTiles")
 	if err := p.hangs(ctx, &p.hangTransfer); err != nil {
 		return err
 	}
@@ -229,6 +234,12 @@ func (p *planet) Transfer(
 	}
 	p.moved.Add(id)
 	return nil
+}
+
+func (p *planet) forbid(call string) {
+	if p.forbidden != nil {
+		p.forbidden.Errorf("planet's %s was called during a test clash", call)
+	}
 }
 
 func (p *planet) Positions(_ context.Context, asked []clash.TileID) (string, clash.Positions, error) {

@@ -40,6 +40,7 @@ export type Clash = {
     openedAt: number
     startsAt?: number
     kicked: string[]
+    test?: true
 }
 
 export type ClashRules = {
@@ -82,6 +83,7 @@ export type ClashFact =
     | {kind: "left", clashId: string, version: number, accountId: string, reason: LeaveReason}
     | {kind: "kicked", clashId: string, version: number, accountId: string}
     | {kind: "betChanged", clashId: string, version: number, accountId: string, bet: Bet, stake: number[], short: boolean}
+    | {kind: "changed", clashId: string, version: number, game: ClashGame, teamSize: number, wasGame: ClashGame, wasTeamSize: number}
     | {kind: "readyMarked", clashId: string, version: number, accountId: string}
     | {kind: "readyCleared", clashId: string, version: number}
     | {kind: "locking", clashId: string, version: number}
@@ -126,6 +128,8 @@ export interface ClashesBackend {
 
     lock(clashId: string): Promise<void>
 
+    change(clashId: string, game: ClashGame, teamSize: number): Promise<void>
+
     heldTiles(near: number, signal?: AbortSignal): Promise<HeldTiles>
 }
 
@@ -144,6 +148,7 @@ export type ClashRefusal =
     | "notReady"
     | "teamsNotFull"
     | "gameNotOffered"
+    | "seatsTaken"
 
 export class ClashRefused extends Error {
     constructor(readonly reason: ClashRefusal) {

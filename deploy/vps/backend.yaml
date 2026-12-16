@@ -716,6 +716,7 @@ minigames:
 
 clashes:
   enabled: false
+  test: false
   database:
     host: postgres
     password: env://POSTGRES_PASSWORD

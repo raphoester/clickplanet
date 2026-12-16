@@ -20,7 +20,7 @@ import (
 var (
 	ada   = messages.AccountID{15: 1}
 	bob   = messages.AccountID{15: 2}
-	open  = messages.NewRooms(messages.FakeFlags{ada: "fr", bob: "de"})
+	open  = messages.NewRooms(messages.FakeFlags{ada: "fr", bob: "de"}, messages.FakeWriters{})
 	world = listen_for_events_usecase.In{Viewer: messages.NoAccount, Room: messages.World}
 	team  = listen_for_events_usecase.In{Viewer: ada, Room: messages.FlagRoom("fr")}
 )

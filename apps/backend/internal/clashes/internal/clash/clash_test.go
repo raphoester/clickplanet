@@ -26,7 +26,7 @@ func rules(t *testing.T) clash.Rules {
 	kept, err := clash.RulesOf(clash.RulesSnapshot{
 		OrganiserLevel: 12, RegionSharePercent: 50, LeastRegionTiles: 200, MostBet: 1000, MostTeamSize: 5,
 		MostCountries: 3, FreeOrganised: 3, FreeJoined: 10, StartDelay: 5 * time.Second,
-		Games: []clash.Game{clash.GamePlane, clash.GameLoop},
+		Games: []clash.Game{clash.GamePlane, clash.GameLoop, clash.GameFlag},
 	})
 	require.NoError(t, err)
 	return kept
@@ -272,7 +272,7 @@ func TestARestakeShowsTheTilesLostSinceTheBetAndKeepsTheReadyMarks(t *testing.T)
 		Account: bob, Country: "de", Bet: clash.Bet{Epicentre: 9, Count: 40}, Stake: near(9, 37), Short: true,
 	}, snapshot.Players[1])
 	assert.Equal(t, []clash.Fact{clash.BetChanged{
-		Clash: snapshot.ID, Version: snapshot.Version, Account: bob, Bet: clash.Bet{Epicentre: 9, Count: 40},
+		Clash: snapshot.ID, Version: snapshot.Version, Account: bob, Bet: clash.Bet{Epicentre: 9, Count: 40}, Previous: 40,
 		Stake: near(9, 37), Short: true,
 	}}, l.Facts())
 	require.ErrorIs(t, l.MarkReady(bob), clash.ErrShortBet)
@@ -584,4 +584,99 @@ func TestAClashPlaysTheGameItsOrganiserPicked(t *testing.T) {
 	require.NoError(t, err)
 	_, err = clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GameLoop, 2, 0, []clash.TileID{}, kept, now)
 	require.ErrorIs(t, err, clash.ErrGameRefused)
+}
+
+func TestTheOrganiserChangesTheGameAndTeamSizeWhileOpenAndEveryReadyMarkClears(t *testing.T) {
+	l := full(t)
+
+	require.NoError(t, l.Change(ada, clash.GameLoop, 3, rules(t)))
+
+	snapshot := l.Snapshot()
+	assert.Equal(t, clash.GameLoop, snapshot.Game)
+	assert.Equal(t, uint32(3), snapshot.TeamSize)
+	for _, player := range snapshot.Players {
+		assert.False(t, player.Ready, player.Account)
+	}
+	assert.Equal(t, []clash.Fact{
+		clash.Changed{
+			Clash: snapshot.ID, Version: snapshot.Version, Game: clash.GameLoop, TeamSize: 3,
+			WasGame: clash.GamePlane, WasTeamSize: 2,
+		},
+		clash.ReadyCleared{Clash: snapshot.ID, Version: snapshot.Version},
+	}, l.Facts())
+}
+
+func TestAChangeToTheSameSettingsTellsNothing(t *testing.T) {
+	l := full(t)
+
+	require.NoError(t, l.Change(ada, clash.GamePlane, 2, rules(t)))
+
+	assert.Empty(t, l.Facts())
+	for _, player := range l.Snapshot().Players {
+		assert.True(t, player.Ready, player.Account)
+	}
+}
+
+func TestAChangeIsTheOrganisersAndKeepsToTheRules(t *testing.T) {
+	l := full(t)
+	only, err := clash.RulesOf(clash.RulesSnapshot{
+		OrganiserLevel: 12, RegionSharePercent: 50, LeastRegionTiles: 200, MostBet: 1000, MostTeamSize: 5,
+		MostCountries: 3, FreeOrganised: 3, FreeJoined: 10, Games: []clash.Game{clash.GamePlane},
+	})
+	require.NoError(t, err)
+
+	require.ErrorIs(t, l.Change(bob, clash.GameLoop, 2, rules(t)), clash.ErrNotOrganiser)
+	require.ErrorIs(t, l.Change(ada, clash.GameLoop, 2, only), clash.ErrGameRefused)
+	require.ErrorIs(t, l.Change(ada, clash.GameFlag, 2, only), clash.ErrGameRefused)
+	require.ErrorIs(t, l.Change(ada, clash.GamePlane, 0, rules(t)), clash.ErrTeamSize)
+	require.ErrorIs(t, l.Change(ada, clash.GamePlane, 6, rules(t)), clash.ErrTeamSize)
+	assert.Empty(t, l.Facts())
+}
+
+func TestATeamSizeBelowTheSeatsTakenIsRefused(t *testing.T) {
+	l := full(t)
+
+	err := l.Change(ada, clash.GamePlane, 1, rules(t))
+
+	require.ErrorIs(t, err, clash.ErrSeatsTaken)
+	require.ErrorIs(t, err, clash.ErrTeamSize)
+	assert.Equal(t, uint32(2), l.Snapshot().TeamSize)
+	require.NoError(t, l.Kick(ada, bob))
+	require.NoError(t, l.Kick(ada, dan))
+	require.NoError(t, l.Change(ada, clash.GamePlane, 1, rules(t)))
+	assert.Equal(t, uint32(1), l.Snapshot().TeamSize)
+}
+
+func TestNothingChangesOnceTheClashLocks(t *testing.T) {
+	l := full(t)
+	require.NoError(t, l.Lock(ada))
+
+	require.ErrorIs(t, l.Change(ada, clash.GameLoop, 2, rules(t)), clash.ErrNotOpen)
+	lockAll(t, l)
+	require.ErrorIs(t, l.Change(ada, clash.GameLoop, 2, rules(t)), clash.ErrNotOpen)
+	assert.Equal(t, clash.GamePlane, l.Snapshot().Game)
+}
+
+func TestAChangeToFlagChaseAndBackClearsTheReadyMarks(t *testing.T) {
+	l := full(t)
+
+	require.NoError(t, l.Change(ada, clash.GameFlag, 2, rules(t)))
+	require.NoError(t, l.Change(ada, clash.GamePlane, 2, rules(t)))
+
+	snapshot := l.Snapshot()
+	assert.Equal(t, clash.GamePlane, snapshot.Game)
+	for _, player := range snapshot.Players {
+		assert.False(t, player.Ready, player.Account)
+	}
+	assert.Equal(t, []clash.Fact{
+		clash.Changed{
+			Clash: snapshot.ID, Version: snapshot.Version - 1, Game: clash.GameFlag, TeamSize: 2,
+			WasGame: clash.GamePlane, WasTeamSize: 2,
+		},
+		clash.ReadyCleared{Clash: snapshot.ID, Version: snapshot.Version - 1},
+		clash.Changed{
+			Clash: snapshot.ID, Version: snapshot.Version, Game: clash.GamePlane, TeamSize: 2,
+			WasGame: clash.GameFlag, WasTeamSize: 2,
+		},
+	}, l.Facts())
 }

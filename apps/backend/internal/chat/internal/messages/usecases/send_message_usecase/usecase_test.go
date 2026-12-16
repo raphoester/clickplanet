@@ -55,7 +55,7 @@ func (s *testSuite) SetupTest() {
 		s.publisher,
 		s.authors,
 		messages.NewDrafts(&messages.SequentialIDs{}, s.clock, messages.NewLimits(0), cpflags.Codes{},
-			messages.NewRooms(messages.FakeFlags{guest: "fr"})),
+			messages.NewRooms(messages.FakeFlags{guest: "fr"}, messages.FakeWriters{})),
 		s.thread,
 	)
 }
@@ -368,7 +368,7 @@ func (s *testSuite) TestABannedPhraseIsRefusedAsAnInvalidMessageAndNeitherKeptNo
 	s.useCase = send_message_usecase.New(s.appender, s.publisher, s.authors,
 		messages.NewDrafts(&messages.SequentialIDs{}, s.clock,
 			messages.NewLimits(0).WithBanned(messages.NewBanned(messages.DefaultBannedPhrases...)), cpflags.Codes{},
-			messages.NewRooms(messages.FakeFlags{})),
+			messages.NewRooms(messages.FakeFlags{}, messages.FakeWriters{})),
 		s.thread)
 	in := validIn()
 	in.Text = "S I E G  H E I L"

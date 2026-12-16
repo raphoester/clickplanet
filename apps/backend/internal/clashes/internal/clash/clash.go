@@ -20,6 +20,7 @@ var (
 	ErrInvalidBet       = errors.New("this bet cannot be placed")
 	ErrOtherBoard       = fmt.Errorf("%w: its tile is not on the clash's board", ErrInvalidBet)
 	ErrTeamSize         = errors.New("this team size cannot play")
+	ErrSeatsTaken       = fmt.Errorf("%w: a country already seats more players", ErrTeamSize)
 	ErrTooFewCountries  = errors.New("a clash needs at least two countries")
 	ErrUnevenTeams      = errors.New("every country needs the clash's team size")
 	ErrNotReady         = errors.New("every player must be ready")
@@ -85,6 +86,7 @@ type Team struct {
 
 type Snapshot struct {
 	ID        ID
+	Kind      Kind
 	Version   uint64
 	Organiser AccountID
 	Board     string
@@ -128,11 +130,28 @@ func Open(
 	if err := rules.checkRegion(region); err != nil {
 		return nil, err
 	}
+	return open(KindReal, id, organiser, country, level, region, game, teamSize, count, held, rules, now)
+}
+
+func OpenTest(
+	id ID, organiser AccountID, country Country, level uint32, region Region, game Game, teamSize, count uint32,
+	held []TileID, rules Rules, now time.Time,
+) (*Clash, error) {
+	if err := rules.checkRegionSize(region); err != nil {
+		return nil, err
+	}
+	return open(KindTest, id, organiser, country, level, region, game, teamSize, count, held, rules, now)
+}
+
+func open(
+	kind Kind, id ID, organiser AccountID, country Country, level uint32, region Region, game Game, teamSize, count uint32,
+	held []TileID, rules Rules, now time.Time,
+) (*Clash, error) {
 	if err := rules.CheckGame(game); err != nil {
 		return nil, err
 	}
-	if teamSize == 0 || teamSize > rules.mostTeamSize {
-		return nil, fmt.Errorf("%w: %d, 1 to %d", ErrTeamSize, teamSize, rules.mostTeamSize)
+	if err := rules.checkTeamSize(teamSize); err != nil {
+		return nil, err
 	}
 	if count > rules.mostBet {
 		return nil, fmt.Errorf("%w: %d tiles, at most %d", ErrInvalidBet, count, rules.mostBet)
@@ -140,9 +159,9 @@ func Open(
 	if country == "" {
 		return nil, ErrNoFlag
 	}
-	tiles, short := stake(held, count)
+	tiles, short := stake(kind, held, count)
 	l := &Clash{state: Snapshot{
-		ID: id, Version: 1, Organiser: organiser, Board: region.Board, Province: region.Province, Centre: region.Centre,
+		ID: id, Kind: kind, Version: 1, Organiser: organiser, Board: region.Board, Province: region.Province, Centre: region.Centre,
 		TeamSize: teamSize, Game: game, Phase: PhaseOpen, OpenedAt: now,
 		Players: []Player{{
 			Account: organiser, Country: country, Level: level, Bet: Bet{Epicentre: region.Centre, Count: count},
@@ -240,14 +259,16 @@ func (l *Clash) SetBet(account AccountID, bet Bet, board string, held []TileID, 
 		return fmt.Errorf("%w: tile %d, board %s", ErrOtherBoard, bet.Epicentre, l.state.Board)
 	}
 	player := &l.state.Players[at]
-	tiles, short := stake(held, bet.Count)
+	tiles, short := stake(l.state.Kind, held, bet.Count)
 	if player.Bet == bet && player.Short == short && slices.Equal(player.Stake, tiles) {
 		return nil
 	}
 	l.touch()
+	previous := player.Bet.Count
 	player.Bet, player.Stake, player.Short = bet, tiles, short
 	l.facts = append(l.facts, BetChanged{
-		Clash: l.state.ID, Version: l.state.Version, Account: account, Bet: bet, Stake: slices.Clone(tiles), Short: short,
+		Clash: l.state.ID, Version: l.state.Version, Account: account, Bet: bet, Previous: previous,
+		Stake: slices.Clone(tiles), Short: short,
 	})
 	l.clearReady()
 	return nil
@@ -262,15 +283,15 @@ func (l *Clash) Restake(account AccountID, held []TileID) error {
 		return ErrNotSeated
 	}
 	player := &l.state.Players[at]
-	tiles, short := stake(held, player.Bet.Count)
+	tiles, short := stake(l.state.Kind, held, player.Bet.Count)
 	if player.Short == short && slices.Equal(player.Stake, tiles) {
 		return nil
 	}
 	l.touch()
 	player.Stake, player.Short = tiles, short
 	l.facts = append(l.facts, BetChanged{
-		Clash: l.state.ID, Version: l.state.Version, Account: account, Bet: player.Bet, Stake: slices.Clone(tiles),
-		Short: short,
+		Clash: l.state.ID, Version: l.state.Version, Account: account, Bet: player.Bet, Previous: player.Bet.Count,
+		Stake: slices.Clone(tiles), Short: short,
 	})
 	return nil
 }
@@ -314,6 +335,37 @@ func (l *Clash) Kick(by, account AccountID) error {
 	l.state.Players = slices.Delete(l.state.Players, at, at+1)
 	l.state.Kicked = append(l.state.Kicked, account)
 	l.facts = append(l.facts, Kicked{Clash: l.state.ID, Version: l.state.Version, Account: account})
+	l.clearReady()
+	return nil
+}
+
+func (l *Clash) Change(by AccountID, game Game, teamSize uint32, rules Rules) error {
+	switch {
+	case l.state.Phase != PhaseOpen:
+		return ErrNotOpen
+	case by != l.state.Organiser:
+		return ErrNotOrganiser
+	}
+	if err := rules.CheckGame(game); err != nil {
+		return err
+	}
+	if err := rules.checkTeamSize(teamSize); err != nil {
+		return err
+	}
+	for _, country := range l.countries() {
+		if seats := l.seats(country); seats > teamSize {
+			return fmt.Errorf("%w: %s seats %d", ErrSeatsTaken, country, seats)
+		}
+	}
+	if game == l.state.Game && teamSize == l.state.TeamSize {
+		return nil
+	}
+	l.touch()
+	l.facts = append(l.facts, Changed{
+		Clash: l.state.ID, Version: l.state.Version, Game: game, TeamSize: teamSize,
+		WasGame: l.state.Game, WasTeamSize: l.state.TeamSize,
+	})
+	l.state.Game, l.state.TeamSize = game, teamSize
 	l.clearReady()
 	return nil
 }
@@ -378,7 +430,7 @@ func (l *Clash) Hold(account AccountID, lock LockID, tiles []TileID) error {
 	if _, ok := l.lockOf(account); ok {
 		return nil
 	}
-	if uint32(len(tiles)) != l.state.Players[at].Bet.Count { //nolint:gosec // at most a bet.
+	if !l.holds(tiles, l.state.Players[at].Bet.Count) {
 		return fmt.Errorf("%w: %d tiles held for a bet of %d", ErrInvalidBet, len(tiles), l.state.Players[at].Bet.Count)
 	}
 	l.state.Locks = append(l.state.Locks, BetLock{
@@ -386,6 +438,11 @@ func (l *Clash) Hold(account AccountID, lock LockID, tiles []TileID) error {
 	})
 	l.state.Players[at].Stake, l.state.Players[at].Short = slices.Clone(tiles), false
 	return nil
+}
+
+func (l *Clash) holds(tiles []TileID, count uint32) bool {
+	held := uint32(len(tiles)) //nolint:gosec // at most a bet.
+	return held == count || (l.state.Kind == KindTest && held < count)
 }
 
 func (l *Clash) Confirm(lock LockID, now time.Time, rules Rules) error {
@@ -429,7 +486,7 @@ func (l *Clash) FallShort(account AccountID, held []TileID) error {
 	}
 	l.touch()
 	l.state.Phase = PhaseReopening
-	tiles, short := stake(held, l.state.Players[at].Bet.Count)
+	tiles, short := stake(l.state.Kind, held, l.state.Players[at].Bet.Count)
 	l.state.Players[at].Stake, l.state.Players[at].Short = tiles, short
 	l.facts = append(l.facts, BetShort{
 		Clash: l.state.ID, Version: l.state.Version, Account: account, Count: l.state.Players[at].Bet.Count,
@@ -811,12 +868,12 @@ func giftsOf(awards []Award, owners map[TileID]AccountID, players []Player) []Gi
 	return gifts
 }
 
-func stake(held []TileID, count uint32) ([]TileID, bool) {
+func stake(kind Kind, held []TileID, count uint32) ([]TileID, bool) {
 	short := uint32(len(held)) < count //nolint:gosec // a few thousand tiles at most.
 	if !short {
 		held = held[:count]
 	}
-	return append([]TileID{}, held...), short
+	return append([]TileID{}, held...), short && kind != KindTest
 }
 
 func clone(s Snapshot) Snapshot {

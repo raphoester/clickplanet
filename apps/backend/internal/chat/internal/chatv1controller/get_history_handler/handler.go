@@ -15,7 +15,7 @@ type Query interface {
 }
 
 type Rooms interface {
-	EntryError(ctx context.Context, account messages.AccountID, room messages.Room) error
+	Access(ctx context.Context, account messages.AccountID, room messages.Room) (messages.Access, error)
 }
 
 func New(query Query, rooms Rooms) GetHistoryHandler {
@@ -32,9 +32,13 @@ func (h GetHistoryHandler) GetHistory(
 	req *connect.Request[chatv1.GetHistoryRequest],
 ) (*connect.Response[chatv1.GetHistoryResponse], error) {
 	viewer := messages.AccountIDOf(cpctx.GetAccount(ctx))
-	room := messages.RoomOf(req.Msg.GetFlagRoom())
+	room, err := messages.RoomOf(req.Msg.GetFlagRoom(), req.Msg.GetClashRoom())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
 
-	if err := h.rooms.EntryError(ctx, viewer, room); err != nil {
+	access, err := h.rooms.Access(ctx, viewer, room)
+	if err != nil {
 		return nil, toConnect(err)
 	}
 
@@ -42,6 +46,7 @@ func (h GetHistoryHandler) GetHistory(
 	if err != nil {
 		return nil, err //nolint:wrapcheck // a storage failure is the error net's to answer.
 	}
+	history.MayWrite, history.Closed = access.MayWrite, access.Closed
 
 	res := connect.NewResponse(history)
 	res.Header().Set("Cache-Control", "no-store")

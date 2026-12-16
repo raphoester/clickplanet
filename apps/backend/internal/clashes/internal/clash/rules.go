@@ -30,6 +30,7 @@ type Rules struct {
 	freeJoined         uint32
 	startDelay         time.Duration
 	games              []Game
+	testers            []AccountID
 }
 
 type RulesSnapshot struct {
@@ -43,6 +44,7 @@ type RulesSnapshot struct {
 	FreeJoined         uint32
 	StartDelay         time.Duration
 	Games              []Game
+	Testers            []AccountID
 }
 
 func RulesOf(s RulesSnapshot) (Rules, error) {
@@ -63,10 +65,14 @@ func RulesOf(s RulesSnapshot) (Rules, error) {
 	if err := checkGames(s.Games); err != nil {
 		return Rules{}, err
 	}
+	if err := checkTesters(s.Testers); err != nil {
+		return Rules{}, err
+	}
 	return Rules{
 		organiserLevel: s.OrganiserLevel, regionSharePercent: s.RegionSharePercent, leastRegionTiles: s.LeastRegionTiles,
 		mostBet: s.MostBet, mostTeamSize: s.MostTeamSize, mostCountries: s.MostCountries,
 		freeOrganised: s.FreeOrganised, freeJoined: s.FreeJoined, startDelay: s.StartDelay, games: slices.Clone(s.Games),
+		testers: slices.Clone(s.Testers),
 	}, nil
 }
 
@@ -75,12 +81,24 @@ func (r Rules) Snapshot() RulesSnapshot {
 		OrganiserLevel: r.organiserLevel, RegionSharePercent: r.regionSharePercent, LeastRegionTiles: r.leastRegionTiles,
 		MostBet: r.mostBet, MostTeamSize: r.mostTeamSize, MostCountries: r.mostCountries,
 		FreeOrganised: r.freeOrganised, FreeJoined: r.freeJoined, StartDelay: r.startDelay, Games: slices.Clone(r.games),
+		Testers: slices.Clone(r.testers),
 	}
 }
 
 func (r Rules) CheckOrganiser(level uint32) error {
 	if level < r.organiserLevel {
 		return fmt.Errorf("%w: level %d, %d needed", ErrLevel, level, r.organiserLevel)
+	}
+	return nil
+}
+
+func (r Rules) Tests(account AccountID) bool { return slices.Contains(r.testers, account) }
+
+func checkTesters(testers []AccountID) error {
+	for k, tester := range testers {
+		if slices.Contains(testers[:k], tester) {
+			return fmt.Errorf("%w: tester %s is listed twice", ErrInvalidRules, tester)
+		}
 	}
 	return nil
 }
@@ -106,6 +124,13 @@ func known(game Game) bool {
 		return true
 	}
 	return false
+}
+
+func (r Rules) checkTeamSize(teamSize uint32) error {
+	if teamSize == 0 || teamSize > r.mostTeamSize {
+		return fmt.Errorf("%w: %d, 1 to %d", ErrTeamSize, teamSize, r.mostTeamSize)
+	}
+	return nil
 }
 
 func (r Rules) CheckGame(game Game) error {

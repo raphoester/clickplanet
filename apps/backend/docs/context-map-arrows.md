@@ -14,8 +14,8 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `alerts → planet` | event (Redis Streams) | `AllegiancePledged`, `BoardSwitched`, `TilesTaken` |
 | `alerts → player` | call (sync Connect) | `InternalService/GetPlayers` |
 | `alerts → player` | event (Redis Streams) | `PlayerForgotten`, `PlayerLeaving`, `PlayerNamed`, `PlayerReturned` |
-| `announcements → chat` | call (sync Connect) | `InternalService/PostAnnouncement` |
-| `announcements → clashes` | event (Redis Streams) | `ClashEnded`, `ClashOpened` |
+| `announcements → chat` | call (sync Connect) | `InternalService/AllowWriter`, `InternalService/CloseRoom`, `InternalService/OpenRoom`, `InternalService/PostAnnouncement`, `InternalService/StopWriter` |
+| `announcements → clashes` | event (Redis Streams) | `ClashBetChanged`, `ClashBetsLocked`, `ClashEnded`, `ClashOpened`, `ClashPlayerJoined`, `ClashPlayerKicked`, `ClashPlayerLeft`, `ClashRulesChanged` |
 | `announcements → flagmissions` | event (Redis Streams) | `FlagMissionDone` |
 | `announcements → gamemaster` | event (Redis Streams) | `BattleEnded`, `DayEnded`, `SeasonEnded` |
 | `announcements → planet` | event (Redis Streams) | `BoardSwitched`, `BombLanded`, `FlagKnockedOut`, `Fortified`, `RallyCalled`, `TilesMoved` |

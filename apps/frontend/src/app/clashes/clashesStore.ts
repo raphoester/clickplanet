@@ -84,6 +84,10 @@ export function flashKey(clash: string, account: string): string {
     return `${clash} ${account}`
 }
 
+export function rulesFlashKey(clash: string): string {
+    return `${clash} rules`
+}
+
 const INITIAL = {
     me: undefined,
     rules: undefined,
@@ -241,6 +245,13 @@ function applied(state: ClashesState, clash: Clash, fact: Exclude<ClashFact, {ki
             player(fact.accountId, (p) => ({...p, bet: fact.bet, short: fact.short, stake: fact.stake}))
             const told = fact.version === clash.version && was?.bet.epicentre === fact.bet.epicentre && was.bet.count === fact.bet.count
             if (!told) out.flashes = {...state.flashes, [flashKey(clash.id, fact.accountId)]: Date.now()}
+            break
+        }
+        case "changed": {
+            const told = fact.version === clash.version && clash.game === fact.game && clash.teamSize === fact.teamSize
+            next.game = fact.game
+            next.teamSize = fact.teamSize
+            if (!told) out.flashes = {...state.flashes, [rulesFlashKey(clash.id)]: Date.now()}
             break
         }
         case "readyMarked":

@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ClashEvent, CreateClashRequest, CreateClashResponse, GetClashRulesRequest, GetClashRulesResponse, GetMyAllowanceRequest, GetMyAllowanceResponse, GetMyClashRequest, GetMyClashResponse, JoinClashRequest, JoinClashResponse, KickPlayerRequest, KickPlayerResponse, LeaveClashRequest, LeaveClashResponse, ListCurrentClashesRequest, ListCurrentClashesResponse, ListenForEventsRequest, ListMyEndedClashesRequest, ListMyEndedClashesResponse, LockClashRequest, LockClashResponse, MarkReadyRequest, MarkReadyResponse, MarkResultSeenRequest, MarkResultSeenResponse, SetBetRequest, SetBetResponse } from "./clashes_pb.js";
+import { ChangeClashRequest, ChangeClashResponse, ClashEvent, CreateClashRequest, CreateClashResponse, GetClashRulesRequest, GetClashRulesResponse, GetMyAllowanceRequest, GetMyAllowanceResponse, GetMyClashRequest, GetMyClashResponse, JoinClashRequest, JoinClashResponse, KickPlayerRequest, KickPlayerResponse, LeaveClashRequest, LeaveClashResponse, ListCurrentClashesRequest, ListCurrentClashesResponse, ListenForEventsRequest, ListMyEndedClashesRequest, ListMyEndedClashesResponse, LockClashRequest, LockClashResponse, MarkReadyRequest, MarkReadyResponse, MarkResultSeenRequest, MarkResultSeenResponse, SetBetRequest, SetBetResponse } from "./clashes_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -133,6 +133,15 @@ export const ClashService = {
       name: "LockClash",
       I: LockClashRequest,
       O: LockClashResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc clashes.v1.ClashService.ChangeClash
+     */
+    changeClash: {
+      name: "ChangeClash",
+      I: ChangeClashRequest,
+      O: ChangeClashResponse,
       kind: MethodKind.Unary,
     },
     /**

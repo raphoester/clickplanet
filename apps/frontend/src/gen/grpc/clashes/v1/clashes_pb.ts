@@ -250,6 +250,11 @@ export enum ClashRefusalReason {
    * @generated from enum value: CLASH_REFUSAL_REASON_GAME_NOT_OFFERED = 14;
    */
   GAME_NOT_OFFERED = 14,
+
+  /**
+   * @generated from enum value: CLASH_REFUSAL_REASON_SEATS_TAKEN = 15;
+   */
+  SEATS_TAKEN = 15,
 }
 // Retrieve enum metadata with: proto3.getEnumType(ClashRefusalReason)
 proto3.util.setEnumType(ClashRefusalReason, "clashes.v1.ClashRefusalReason", [
@@ -268,6 +273,7 @@ proto3.util.setEnumType(ClashRefusalReason, "clashes.v1.ClashRefusalReason", [
   { no: 12, name: "CLASH_REFUSAL_REASON_NOT_READY" },
   { no: 13, name: "CLASH_REFUSAL_REASON_TEAMS_NOT_FULL" },
   { no: 14, name: "CLASH_REFUSAL_REASON_GAME_NOT_OFFERED" },
+  { no: 15, name: "CLASH_REFUSAL_REASON_SEATS_TAKEN" },
 ]);
 
 /**
@@ -335,11 +341,18 @@ export class Clash extends Message<Clash> {
   kickedAccountIds: string[] = [];
 
   /**
-   * The minigame that decides it, picked by the organiser at the open; it never changes.
+   * The minigame that decides it; the organiser may change it until the lock.
    *
    * @generated from field: minigames.v1.Game game = 13;
    */
   game = Game.UNSPECIFIED;
+
+  /**
+   * A tester's dry run: it moves no tile, so the page shows no tile count at its end.
+   *
+   * @generated from field: bool test = 14;
+   */
+  test = false;
 
   constructor(data?: PartialMessage<Clash>) {
     super();
@@ -362,6 +375,7 @@ export class Clash extends Message<Clash> {
     { no: 11, name: "starts_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
     { no: 12, name: "kicked_account_ids", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
     { no: 13, name: "game", kind: "enum", T: proto3.getEnumType(Game) },
+    { no: 14, name: "test", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Clash {
@@ -1548,6 +1562,90 @@ export class LockClashResponse extends Message<LockClashResponse> {
 }
 
 /**
+ * @generated from message clashes.v1.ChangeClashRequest
+ */
+export class ChangeClashRequest extends Message<ChangeClashRequest> {
+  /**
+   * @generated from field: string clash_id = 1;
+   */
+  clashId = "";
+
+  /**
+   * One of the rules' games, or the call is refused with GAME_NOT_OFFERED.
+   *
+   * @generated from field: minigames.v1.Game game = 2;
+   */
+  game = Game.UNSPECIFIED;
+
+  /**
+   * At least the seats a country already holds, or the call is refused with SEATS_TAKEN.
+   *
+   * @generated from field: uint32 team_size = 3;
+   */
+  teamSize = 0;
+
+  constructor(data?: PartialMessage<ChangeClashRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "clashes.v1.ChangeClashRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "clash_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "game", kind: "enum", T: proto3.getEnumType(Game) },
+    { no: 3, name: "team_size", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ChangeClashRequest {
+    return new ChangeClashRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ChangeClashRequest {
+    return new ChangeClashRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ChangeClashRequest {
+    return new ChangeClashRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ChangeClashRequest | PlainMessage<ChangeClashRequest> | undefined, b: ChangeClashRequest | PlainMessage<ChangeClashRequest> | undefined): boolean {
+    return proto3.util.equals(ChangeClashRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message clashes.v1.ChangeClashResponse
+ */
+export class ChangeClashResponse extends Message<ChangeClashResponse> {
+  constructor(data?: PartialMessage<ChangeClashResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "clashes.v1.ChangeClashResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ChangeClashResponse {
+    return new ChangeClashResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ChangeClashResponse {
+    return new ChangeClashResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ChangeClashResponse {
+    return new ChangeClashResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ChangeClashResponse | PlainMessage<ChangeClashResponse> | undefined, b: ChangeClashResponse | PlainMessage<ChangeClashResponse> | undefined): boolean {
+    return proto3.util.equals(ChangeClashResponse, a, b);
+  }
+}
+
+/**
  * @generated from message clashes.v1.ListenForEventsRequest
  */
 export class ListenForEventsRequest extends Message<ListenForEventsRequest> {
@@ -1693,6 +1791,12 @@ export class ClashEvent extends Message<ClashEvent> {
      */
     value: ClashCancelling;
     case: "cancelling";
+  } | {
+    /**
+     * @generated from field: clashes.v1.ClashChanged changed = 19;
+     */
+    value: ClashChanged;
+    case: "changed";
   } | { case: undefined; value?: undefined } = { case: undefined };
 
   constructor(data?: PartialMessage<ClashEvent>) {
@@ -1721,6 +1825,7 @@ export class ClashEvent extends Message<ClashEvent> {
     { no: 16, name: "reopened", kind: "message", T: ClashReopened, oneof: "event" },
     { no: 17, name: "settling", kind: "message", T: ClashSettling, oneof: "event" },
     { no: 18, name: "cancelling", kind: "message", T: ClashCancelling, oneof: "event" },
+    { no: 19, name: "changed", kind: "message", T: ClashChanged, oneof: "event" },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ClashEvent {
@@ -2386,6 +2491,73 @@ export class LockingStopped extends Message<LockingStopped> {
 
   static equals(a: LockingStopped | PlainMessage<LockingStopped> | undefined, b: LockingStopped | PlainMessage<LockingStopped> | undefined): boolean {
     return proto3.util.equals(LockingStopped, a, b);
+  }
+}
+
+/**
+ * @generated from message clashes.v1.ClashChanged
+ */
+export class ClashChanged extends Message<ClashChanged> {
+  /**
+   * @generated from field: string clash_id = 1;
+   */
+  clashId = "";
+
+  /**
+   * @generated from field: uint64 version = 2;
+   */
+  version = protoInt64.zero;
+
+  /**
+   * @generated from field: minigames.v1.Game game = 3;
+   */
+  game = Game.UNSPECIFIED;
+
+  /**
+   * @generated from field: uint32 team_size = 4;
+   */
+  teamSize = 0;
+
+  /**
+   * @generated from field: minigames.v1.Game was_game = 5;
+   */
+  wasGame = Game.UNSPECIFIED;
+
+  /**
+   * @generated from field: uint32 was_team_size = 6;
+   */
+  wasTeamSize = 0;
+
+  constructor(data?: PartialMessage<ClashChanged>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "clashes.v1.ClashChanged";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "clash_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "version", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 3, name: "game", kind: "enum", T: proto3.getEnumType(Game) },
+    { no: 4, name: "team_size", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "was_game", kind: "enum", T: proto3.getEnumType(Game) },
+    { no: 6, name: "was_team_size", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ClashChanged {
+    return new ClashChanged().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ClashChanged {
+    return new ClashChanged().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ClashChanged {
+    return new ClashChanged().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ClashChanged | PlainMessage<ClashChanged> | undefined, b: ClashChanged | PlainMessage<ClashChanged> | undefined): boolean {
+    return proto3.util.equals(ClashChanged, a, b);
   }
 }
 

@@ -70,7 +70,7 @@ driven imperatively, not React Three Fiber, under a React UI. This file is only 
 - [Clashes](docs/clashes.md) — "Clash" for players and code, "Battle" is the world battles'; `?clashes=1`;
   facts by version; the picker is the globe's camera on a 2D canvas; the globe is the stage; one gold "at stake" look;
   edge arrows to far stakes; the splash on `startsAt`; the mode card once per account; one end card, then the payoff;
-  every clash a pin on the map, placed by the globe, drawn in DOM.
+  every clash a pin on the map, placed by the globe, drawn in DOM; a chat room per clash, written only while seated.
 - [Level](docs/level.md) — the page computes no XP; XP moves, never the level.
 - [Titles](docs/titles.md) — the server's order; unknown titles still show; an unlock never closed unseen.
 - [Badges](docs/badges.md) — by account id from one batched store; own changes written at once.

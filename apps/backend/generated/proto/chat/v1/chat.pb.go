@@ -559,7 +559,10 @@ type SendMessageRequest struct {
 	ReplyToMessageId string                    `protobuf:"bytes,5,opt,name=reply_to_message_id,json=replyToMessageId,proto3" json:"reply_to_message_id,omitempty"`
 	// The flag whose room it goes to: only the accounts that play for that flag read and write there. Empty for the chat
 	// everyone reads.
-	FlagRoom      string `protobuf:"bytes,6,opt,name=flag_room,json=flagRoom,proto3" json:"flag_room,omitempty"`
+	FlagRoom string `protobuf:"bytes,6,opt,name=flag_room,json=flagRoom,proto3" json:"flag_room,omitempty"`
+	// The clash whose room it goes to: anyone signed in reads there, and only the players seated in the clash write,
+	// until it ends. Not with flag_room, InvalidArgument.
+	ClashRoom     string `protobuf:"bytes,8,opt,name=clash_room,json=clashRoom,proto3" json:"clash_room,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -636,6 +639,13 @@ func (x *SendMessageRequest) GetReplyToMessageId() string {
 func (x *SendMessageRequest) GetFlagRoom() string {
 	if x != nil {
 		return x.FlagRoom
+	}
+	return ""
+}
+
+func (x *SendMessageRequest) GetClashRoom() string {
+	if x != nil {
+		return x.ClashRoom
 	}
 	return ""
 }
@@ -756,7 +766,9 @@ func (x *MuteRefusal) GetKind() MuteKind {
 type GetHistoryRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// As SendMessageRequest.flag_room. A flag's room has no announcements.
-	FlagRoom      string `protobuf:"bytes,1,opt,name=flag_room,json=flagRoom,proto3" json:"flag_room,omitempty"`
+	FlagRoom string `protobuf:"bytes,1,opt,name=flag_room,json=flagRoom,proto3" json:"flag_room,omitempty"`
+	// As SendMessageRequest.clash_room. A clash's room shows only the lines told in it.
+	ClashRoom     string `protobuf:"bytes,2,opt,name=clash_room,json=clashRoom,proto3" json:"clash_room,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -794,6 +806,13 @@ func (*GetHistoryRequest) Descriptor() ([]byte, []int) {
 func (x *GetHistoryRequest) GetFlagRoom() string {
 	if x != nil {
 		return x.FlagRoom
+	}
+	return ""
+}
+
+func (x *GetHistoryRequest) GetClashRoom() string {
+	if x != nil {
+		return x.ClashRoom
 	}
 	return ""
 }
@@ -871,8 +890,13 @@ type GetHistoryResponse struct {
 	Messages        []*ChatMessage         `protobuf:"bytes,1,rep,name=messages,proto3" json:"messages,omitempty"`
 	Announcements   []*Announcement        `protobuf:"bytes,2,rep,name=announcements,proto3" json:"announcements,omitempty"`
 	SeenUntilUnixMs int64                  `protobuf:"varint,3,opt,name=seen_until_unix_ms,json=seenUntilUnixMs,proto3" json:"seen_until_unix_ms,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Whether the caller may write in the room now: false for a guest without an account, a closed flag's room, a clash
+	// it does not sit in, and a clash that ended.
+	MayWrite bool `protobuf:"varint,4,opt,name=may_write,json=mayWrite,proto3" json:"may_write,omitempty"`
+	// A room closed for good: read, never written again. Never the world or a flag's room.
+	Closed        bool `protobuf:"varint,5,opt,name=closed,proto3" json:"closed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetHistoryResponse) Reset() {
@@ -926,11 +950,27 @@ func (x *GetHistoryResponse) GetSeenUntilUnixMs() int64 {
 	return 0
 }
 
+func (x *GetHistoryResponse) GetMayWrite() bool {
+	if x != nil {
+		return x.MayWrite
+	}
+	return false
+}
+
+func (x *GetHistoryResponse) GetClosed() bool {
+	if x != nil {
+		return x.Closed
+	}
+	return false
+}
+
 type MarkSeenRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	SeenUntilUnixMs int64                  `protobuf:"varint,1,opt,name=seen_until_unix_ms,json=seenUntilUnixMs,proto3" json:"seen_until_unix_ms,omitempty"`
 	// As SendMessageRequest.flag_room: each room keeps its own mark.
-	FlagRoom      string `protobuf:"bytes,2,opt,name=flag_room,json=flagRoom,proto3" json:"flag_room,omitempty"`
+	FlagRoom string `protobuf:"bytes,2,opt,name=flag_room,json=flagRoom,proto3" json:"flag_room,omitempty"`
+	// As SendMessageRequest.clash_room.
+	ClashRoom     string `protobuf:"bytes,3,opt,name=clash_room,json=clashRoom,proto3" json:"clash_room,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -975,6 +1015,13 @@ func (x *MarkSeenRequest) GetSeenUntilUnixMs() int64 {
 func (x *MarkSeenRequest) GetFlagRoom() string {
 	if x != nil {
 		return x.FlagRoom
+	}
+	return ""
+}
+
+func (x *MarkSeenRequest) GetClashRoom() string {
+	if x != nil {
+		return x.ClashRoom
 	}
 	return ""
 }
@@ -1130,7 +1177,9 @@ func (x *ReactResponse) GetVersion() uint64 {
 type ListenForEventsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// As SendMessageRequest.flag_room. A flag's stream ends, FailedPrecondition, once the caller pledges another flag.
-	FlagRoom      string `protobuf:"bytes,1,opt,name=flag_room,json=flagRoom,proto3" json:"flag_room,omitempty"`
+	FlagRoom string `protobuf:"bytes,1,opt,name=flag_room,json=flagRoom,proto3" json:"flag_room,omitempty"`
+	// As SendMessageRequest.clash_room.
+	ClashRoom     string `protobuf:"bytes,2,opt,name=clash_room,json=clashRoom,proto3" json:"clash_room,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1168,6 +1217,13 @@ func (*ListenForEventsRequest) Descriptor() ([]byte, []int) {
 func (x *ListenForEventsRequest) GetFlagRoom() string {
 	if x != nil {
 		return x.FlagRoom
+	}
+	return ""
+}
+
+func (x *ListenForEventsRequest) GetClashRoom() string {
+	if x != nil {
+		return x.ClashRoom
 	}
 	return ""
 }
@@ -1479,34 +1535,42 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\x04text\x18\x04 \x01(\tH\x00R\x04text\x12 \n" +
 	"\x03gif\x18\x06 \x01(\v2\f.chat.v1.GifH\x00R\x03gif\x12\x18\n" +
 	"\aremoved\x18\x05 \x01(\bR\aremovedB\x06\n" +
-	"\x04bodyJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\vauthor_nameR\fauthor_color\"\xe3\x01\n" +
+	"\x04bodyJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\vauthor_nameR\fauthor_color\"\x82\x02\n" +
 	"\x12SendMessageRequest\x12\x1d\n" +
 	"\n" +
 	"country_id\x18\x03 \x01(\tR\tcountryId\x12\x14\n" +
 	"\x04text\x18\x04 \x01(\tH\x00R\x04text\x12 \n" +
 	"\x03gif\x18\a \x01(\v2\f.chat.v1.GifH\x00R\x03gif\x12-\n" +
 	"\x13reply_to_message_id\x18\x05 \x01(\tR\x10replyToMessageId\x12\x1b\n" +
-	"\tflag_room\x18\x06 \x01(\tR\bflagRoomB\x06\n" +
+	"\tflag_room\x18\x06 \x01(\tR\bflagRoom\x12\x1d\n" +
+	"\n" +
+	"clash_room\x18\b \x01(\tR\tclashRoomB\x06\n" +
 	"\x04bodyJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03R\vauthor_nameR\tauthor_id\"E\n" +
 	"\x13SendMessageResponse\x12.\n" +
 	"\amessage\x18\x01 \x01(\v2\x14.chat.v1.ChatMessageR\amessage\"c\n" +
 	"\vMuteRefusal\x12-\n" +
 	"\x13muted_until_unix_ms\x18\x01 \x01(\x03R\x10mutedUntilUnixMs\x12%\n" +
-	"\x04kind\x18\x02 \x01(\x0e2\x11.chat.v1.MuteKindR\x04kind\"0\n" +
+	"\x04kind\x18\x02 \x01(\x0e2\x11.chat.v1.MuteKindR\x04kind\"O\n" +
 	"\x11GetHistoryRequest\x12\x1b\n" +
-	"\tflag_room\x18\x01 \x01(\tR\bflagRoom\"}\n" +
+	"\tflag_room\x18\x01 \x01(\tR\bflagRoom\x12\x1d\n" +
+	"\n" +
+	"clash_room\x18\x02 \x01(\tR\tclashRoom\"}\n" +
 	"\fAnnouncement\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12/\n" +
 	"\x14announced_at_unix_ms\x18\x02 \x01(\x03R\x11announcedAtUnixMs\x12\x12\n" +
 	"\x04kind\x18\x03 \x01(\tR\x04kind\x12\x18\n" +
-	"\apayload\x18\x04 \x01(\tR\apayload\"\xb0\x01\n" +
+	"\apayload\x18\x04 \x01(\tR\apayload\"\xe5\x01\n" +
 	"\x12GetHistoryResponse\x120\n" +
 	"\bmessages\x18\x01 \x03(\v2\x14.chat.v1.ChatMessageR\bmessages\x12;\n" +
 	"\rannouncements\x18\x02 \x03(\v2\x15.chat.v1.AnnouncementR\rannouncements\x12+\n" +
-	"\x12seen_until_unix_ms\x18\x03 \x01(\x03R\x0fseenUntilUnixMs\"[\n" +
+	"\x12seen_until_unix_ms\x18\x03 \x01(\x03R\x0fseenUntilUnixMs\x12\x1b\n" +
+	"\tmay_write\x18\x04 \x01(\bR\bmayWrite\x12\x16\n" +
+	"\x06closed\x18\x05 \x01(\bR\x06closed\"z\n" +
 	"\x0fMarkSeenRequest\x12+\n" +
 	"\x12seen_until_unix_ms\x18\x01 \x01(\x03R\x0fseenUntilUnixMs\x12\x1b\n" +
-	"\tflag_room\x18\x02 \x01(\tR\bflagRoom\"\x12\n" +
+	"\tflag_room\x18\x02 \x01(\tR\bflagRoom\x12\x1d\n" +
+	"\n" +
+	"clash_room\x18\x03 \x01(\tR\tclashRoom\"\x12\n" +
 	"\x10MarkSeenResponse\"l\n" +
 	"\fReactRequest\x12\x1d\n" +
 	"\n" +
@@ -1515,9 +1579,11 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\x02on\x18\x03 \x01(\bR\x02on\"_\n" +
 	"\rReactResponse\x124\n" +
 	"\treactions\x18\x01 \x03(\v2\x16.chat.v1.ReactionCountR\treactions\x12\x18\n" +
-	"\aversion\x18\x02 \x01(\x04R\aversion\"5\n" +
+	"\aversion\x18\x02 \x01(\x04R\aversion\"T\n" +
 	"\x16ListenForEventsRequest\x12\x1b\n" +
-	"\tflag_room\x18\x01 \x01(\tR\bflagRoom\"\xb6\x02\n" +
+	"\tflag_room\x18\x01 \x01(\tR\bflagRoom\x12\x1d\n" +
+	"\n" +
+	"clash_room\x18\x02 \x01(\tR\tclashRoom\"\xb6\x02\n" +
 	"\tChatEvent\x120\n" +
 	"\amessage\x18\x01 \x01(\v2\x14.chat.v1.ChatMessageH\x00R\amessage\x122\n" +
 	"\theartbeat\x18\x02 \x01(\v2\x12.chat.v1.HeartbeatH\x00R\theartbeat\x129\n" +

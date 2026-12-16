@@ -523,6 +523,20 @@ describe("decodedAnnouncement", () => {
         expect(decodedAnnouncement(bomb(`{"board":"earth-2","province":173,"tiles":3}`, "clash_ended"))).toBeUndefined()
     })
 
+    it("reads what happened in a clash's room, and drops a fact it does not know", () => {
+        const at = {id: "announcement-1", announcedAt: 1_700_000_000_000, kind: "clash_fact"}
+        expect(decodedAnnouncement(bomb(`{"fact":"joined","name":"Raph","country":"fr"}`, "clash_fact"))).toEqual({...at, fact: "joined", name: "Raph", country: "fr"})
+        expect(decodedAnnouncement(bomb(`{"fact":"left","name":"Raph","reason":"allegiance_changed"}`, "clash_fact"))).toEqual({...at, fact: "left", name: "Raph", reason: "allegiance_changed"})
+        expect(decodedAnnouncement(bomb(`{"fact":"bet","name":"Raph","bet":{"from":0,"to":4}}`, "clash_fact"))).toEqual({...at, fact: "bet", name: "Raph", from: 0, to: 4})
+        expect(decodedAnnouncement(bomb(`{"fact":"won","country":"de"}`, "clash_fact"))).toEqual({...at, fact: "won", country: "de"})
+        expect(decodedAnnouncement(bomb(`{"fact":"rules","rules":{"fromGame":"plane","toGame":"loop","fromTeam":3,"toTeam":2}}`, "clash_fact"))).toEqual({...at, fact: "rules", fromGame: "plane", toGame: "loop", fromTeam: 3, toTeam: 2})
+        expect(decodedAnnouncement(bomb(`{"fact":"rules","rules":{"fromGame":"plane","toGame":"flag","fromTeam":3,"toTeam":3}}`, "clash_fact"))).toEqual({...at, fact: "rules", fromGame: "plane", toGame: "flag", fromTeam: 3, toTeam: 3})
+        expect(decodedAnnouncement(bomb(`{"fact":"rules","rules":{"fromGame":"chess","toGame":"loop","fromTeam":3,"toTeam":2}}`, "clash_fact"))).toBeUndefined()
+        expect(decodedAnnouncement(bomb(`{"fact":"cancelled","reason":"operator"}`, "clash_fact"))).toEqual({...at, fact: "cancelled", reason: "operator"})
+        expect(decodedAnnouncement(bomb(`{"fact":"joined","name":"Raph"}`, "clash_fact"))).toBeUndefined()
+        expect(decodedAnnouncement(bomb(`{"fact":"surrendered"}`, "clash_fact"))).toBeUndefined()
+    })
+
     it("drops a kind it does not know, and a payload that is not the kind's", () => {
         expect(decodedAnnouncement(bomb(`{"country":"fr"}`, "meteor"))).toBeUndefined()
         expect(decodedAnnouncement(bomb(`not json`))).toBeUndefined()

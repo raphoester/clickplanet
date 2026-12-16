@@ -2,6 +2,7 @@ package create_clash_usecase
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -47,6 +48,8 @@ type Stores struct {
 	Outbox     Outbox
 }
 
+var errUnknownKind = errors.New("no such kind of clash")
+
 type Request struct {
 	Organiser clash.AccountID
 	Province  uint32
@@ -55,8 +58,8 @@ type Request struct {
 	Count     uint32
 }
 
-func New(clashes clashtx.Runner, stores Stores, ports Ports, clock cptime.Clock) *UseCase {
-	return &UseCase{clashes: clashes, stores: stores, ports: ports, clock: clock}
+func New(clashes clashtx.Runner, stores Stores, ports Ports, clock cptime.Clock, kind clash.Kind) *UseCase {
+	return &UseCase{clashes: clashes, stores: stores, ports: ports, clock: clock, kind: kind}
 }
 
 type UseCase struct {
@@ -64,6 +67,7 @@ type UseCase struct {
 	stores  Stores
 	ports   Ports
 	clock   cptime.Clock
+	kind    clash.Kind
 }
 
 func (u *UseCase) Execute(ctx context.Context, in Request) (clash.ID, error) {
@@ -75,7 +79,7 @@ func (u *UseCase) Execute(ctx context.Context, in Request) (clash.ID, error) {
 	if err != nil {
 		return clash.ID{}, err //nolint:wrapcheck // the port names the account.
 	}
-	if err := rules.CheckOrganiser(level); err != nil {
+	if err := u.checkOrganiser(rules, level); err != nil {
 		return clash.ID{}, err //nolint:wrapcheck // the rule says why.
 	}
 	country, err := u.ports.Allegiances.CountryOf(ctx, in.Organiser)
@@ -102,7 +106,7 @@ func (u *UseCase) Execute(ctx context.Context, in Request) (clash.ID, error) {
 		if err := rules.CheckOrganise(day); err != nil {
 			return err //nolint:wrapcheck // the rule says why.
 		}
-		opened, err := clash.Open(id, in.Organiser, country, level, region, in.Game, in.TeamSize, in.Count, held, rules, now)
+		opened, err := u.open(id, in, country, level, region, held, rules, now)
 		if err != nil {
 			return err //nolint:wrapcheck // the clash says why.
 		}
@@ -112,6 +116,7 @@ func (u *UseCase) Execute(ctx context.Context, in Request) (clash.ID, error) {
 		if err := u.stores.Outbox.Record(ctx, &clashesv1.ClashOpened{
 			ClashId: id.String(), OrganiserAccountId: in.Organiser.String(), CountryId: string(country),
 			Board: region.Board, ProvinceId: region.Province, Count: opened.Pot(), CreatedAt: timestamppb.New(now),
+			Test: opened.Snapshot().Kind == clash.KindTest,
 		}); err != nil {
 			return fmt.Errorf("failed to tell clash %s opened: %w", id, err)
 		}
@@ -135,4 +140,27 @@ func (u *UseCase) held(ctx context.Context, in Request, region clash.Region) ([]
 		return nil, nil
 	}
 	return tiles, nil
+}
+
+func (u *UseCase) checkOrganiser(rules clash.Rules, level uint32) error {
+	switch u.kind {
+	case clash.KindReal:
+		return rules.CheckOrganiser(level) //nolint:wrapcheck // the rule says why.
+	case clash.KindTest:
+		return nil
+	}
+	return fmt.Errorf("%w: %q", errUnknownKind, u.kind)
+}
+
+func (u *UseCase) open(
+	id clash.ID, in Request, country clash.Country, level uint32, region clash.Region, held []clash.TileID,
+	rules clash.Rules, now time.Time,
+) (*clash.Clash, error) {
+	switch u.kind {
+	case clash.KindReal:
+		return clash.Open(id, in.Organiser, country, level, region, in.Game, in.TeamSize, in.Count, held, rules, now) //nolint:wrapcheck // the clash says why.
+	case clash.KindTest:
+		return clash.OpenTest(id, in.Organiser, country, level, region, in.Game, in.TeamSize, in.Count, held, rules, now) //nolint:wrapcheck // the clash says why.
+	}
+	return nil, fmt.Errorf("%w: %q", errUnknownKind, u.kind)
 }

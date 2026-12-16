@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { BanPlayerRequest, BanPlayerResponse, FreezeCheatingReportsRequest, FreezeCheatingReportsResponse, GetCheatingCaseRequest, GetCheatingCaseResponse, GetRulesRequest, GetRulesResponse, InspectPlayerRequest, InspectPlayerResponse, SaveRuleSetRequest, SaveRuleSetResponse, UnbanPlayerRequest, UnbanPlayerResponse, WarnPlayerRequest, WarnPlayerResponse } from "./admin_pb.js";
+import { BanPlayerRequest, BanPlayerResponse, FreezeCheatingReportsRequest, FreezeCheatingReportsResponse, GetCheatingCaseRequest, GetCheatingCaseResponse, GetRulesRequest, GetRulesResponse, InspectPlayerRequest, InspectPlayerResponse, ListBansRequest, ListBansResponse, SaveRuleSetRequest, SaveRuleSetResponse, UnbanPlayerRequest, UnbanPlayerResponse, WarnPlayerRequest, WarnPlayerResponse } from "./admin_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -20,7 +20,7 @@ export const AdminService = {
      * A shadow ban: the caller's clicks and bombs are answered OK and dropped, so it learns nothing. Takes a scope or
      * an account_id, never both; an account is banned alone, a scope bans everybody behind it. It counts as an offence,
      * and an unset duration takes the next step of the ladder. Ban before planet's RevertPlayer, or the player repaints
-     * behind the revert.
+     * behind the revert. The reason is kept with the ban, with who banned, and ListBans shows it.
      *
      * @generated from rpc antibot.v1.AdminService.BanPlayer
      */
@@ -33,7 +33,8 @@ export const AdminService = {
     /**
      * Lifts a caller's latest ban, for a false positive, and forgets that offence. The evidence stays: a watchdog that
      * still reads certain bans the caller again on its next click, so fix the rule that misfired first. A guest the jury
-     * banned is banned on its account and its scope: two calls. NotFound when no offence is left.
+     * banned is banned on its account and its scope: two calls. NotFound when no offence is left. The reason is kept
+     * with the lift, with who lifted it.
      *
      * @generated from rpc antibot.v1.AdminService.UnbanPlayer
      */
@@ -42,6 +43,23 @@ export const AdminService = {
       I: UnbanPlayerRequest,
       O: UnbanPlayerResponse,
       kind: MethodKind.Unary,
+    },
+    /**
+     * Every ban given to a caller and every lift, newest first, and why: who banned (the jury or an operator), the
+     * operator's reason, and for the jury the readings that made the ban as they were then, the accounts of the ring,
+     * and the clicks it judged. Give a scope, an account_id, or both: an account is often banned through its scope. A
+     * ban is kept while it runs and 90 days after it ends. A ban given before 2026-12-16 kept no reason, and has no entry
+     * unless it was imported. No entry keeps an address but a guest's own scope; a deleted account is blanked from every
+     * entry, and its own entries are no longer listed.
+     *
+     * @generated from rpc antibot.v1.AdminService.ListBans
+     */
+    listBans: {
+      name: "ListBans",
+      I: ListBansRequest,
+      O: ListBansResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
      * Warns one account that a player plays one account, as the jury warns a ring of accounts it reads taking turns. The

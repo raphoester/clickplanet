@@ -64,9 +64,9 @@ func startChatServer(t *testing.T, sender *stubSender) (*httptest.Server, *cptim
 	mux.Handle(chatv1connect.NewChatServiceHandler(
 		ChatService{
 			SendMessageHandler: send_message_handler.New(sender),
-			GetHistoryHandler:  get_history_handler.New(emptyHistory{}, messages.NewRooms(messages.FakeFlags{})),
+			GetHistoryHandler:  get_history_handler.New(emptyHistory{}, messages.NewRooms(messages.FakeFlags{}, messages.FakeWriters{})),
 			ListenForEventsHandler: listen_for_events_handler.New(listen_for_events_usecase.New(
-				stubSubscriber{}, messages.NewRooms(messages.FakeFlags{}), listen_for_events_usecase.DefaultHeartbeat)),
+				stubSubscriber{}, messages.NewRooms(messages.FakeFlags{}, messages.FakeWriters{}), listen_for_events_usecase.DefaultHeartbeat)),
 		},
 		connect.WithInterceptors(
 			cpconnect.NewErrorInterceptor(nil),

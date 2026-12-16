@@ -2,6 +2,7 @@ package clashesv1controller
 
 import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1/clashesv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/change_clash_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/create_clash_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/get_clash_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller/get_my_allowance_handler"
@@ -32,6 +33,7 @@ type ClashService struct {
 	mark_ready_handler.MarkReadyHandler
 	kick_player_handler.KickPlayerHandler
 	lock_clash_handler.LockClashHandler
+	change_clash_handler.ChangeClashHandler
 	listen_for_events_handler.ListenForEventsHandler
 }
 

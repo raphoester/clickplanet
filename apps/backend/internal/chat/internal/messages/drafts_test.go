@@ -24,7 +24,7 @@ func (failingIDs) NewID() (messages.MessageID, error) { return "", errors.New("n
 
 func drafts(ids messages.IDProvider) messages.Drafts {
 	return messages.NewDrafts(ids, cptime.NewFixedClock(draftedAt), limits, cpflags.Codes{},
-		messages.NewRooms(messages.FakeFlags{ada: "fr"}))
+		messages.NewRooms(messages.FakeFlags{ada: "fr"}, messages.FakeWriters{}))
 }
 
 func TestADraftIsCleanedAndStampedWithAnIDAndTheTime(t *testing.T) {
@@ -87,7 +87,7 @@ func TestAGifOfNoSizeOrAHugeOneIsRefused(t *testing.T) {
 
 func TestTheRoomOfAFlagClosedIsReadAndNotWritten(t *testing.T) {
 	const rennes = "r-k3p9x2ma0b"
-	rooms := messages.NewRooms(messages.FakeClosedFlags{ada: rennes})
+	rooms := messages.NewRooms(messages.FakeClosedFlags{ada: rennes}, messages.FakeWriters{})
 	drafts := messages.NewDrafts(&messages.SequentialIDs{}, cptime.NewFixedClock(draftedAt), limits, cpflags.Codes{}, rooms)
 
 	_, err := drafts.Draft(t.Context(), ada, messages.FlagRoom(rennes), rennes, "kenavo", messages.Gif{})

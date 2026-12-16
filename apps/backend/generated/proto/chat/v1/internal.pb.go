@@ -22,6 +22,54 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// The kinds of room another module opens. A flag's room is the chat's own, from planet's allegiances.
+type RoomKind int32
+
+const (
+	RoomKind_ROOM_KIND_UNSPECIFIED RoomKind = 0
+	// Named by a UUID: the wire's clash_room.
+	RoomKind_ROOM_KIND_CLASH RoomKind = 1
+)
+
+// Enum value maps for RoomKind.
+var (
+	RoomKind_name = map[int32]string{
+		0: "ROOM_KIND_UNSPECIFIED",
+		1: "ROOM_KIND_CLASH",
+	}
+	RoomKind_value = map[string]int32{
+		"ROOM_KIND_UNSPECIFIED": 0,
+		"ROOM_KIND_CLASH":       1,
+	}
+)
+
+func (x RoomKind) Enum() *RoomKind {
+	p := new(RoomKind)
+	*p = x
+	return p
+}
+
+func (x RoomKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (RoomKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_chat_v1_internal_proto_enumTypes[0].Descriptor()
+}
+
+func (RoomKind) Type() protoreflect.EnumType {
+	return &file_chat_v1_internal_proto_enumTypes[0]
+}
+
+func (x RoomKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use RoomKind.Descriptor instead.
+func (RoomKind) EnumDescriptor() ([]byte, []int) {
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{0}
+}
+
 // The kinds of line another module posts. A page writes each from its payload, and shows nothing for a kind it does not
 // know. The chat's own line, a mute, is not one of them.
 type AnnouncementKind int32
@@ -40,6 +88,9 @@ const (
 	AnnouncementKind_ANNOUNCEMENT_KIND_MOVE           AnnouncementKind = 10
 	AnnouncementKind_ANNOUNCEMENT_KIND_CLASH_OPENED   AnnouncementKind = 11
 	AnnouncementKind_ANNOUNCEMENT_KIND_CLASH_ENDED    AnnouncementKind = 12
+	// A fact of one clash, told in its room alone: the payload's "fact" names it, and a page shows nothing for a fact it
+	// does not know.
+	AnnouncementKind_ANNOUNCEMENT_KIND_CLASH_FACT AnnouncementKind = 13
 )
 
 // Enum value maps for AnnouncementKind.
@@ -58,6 +109,7 @@ var (
 		10: "ANNOUNCEMENT_KIND_MOVE",
 		11: "ANNOUNCEMENT_KIND_CLASH_OPENED",
 		12: "ANNOUNCEMENT_KIND_CLASH_ENDED",
+		13: "ANNOUNCEMENT_KIND_CLASH_FACT",
 	}
 	AnnouncementKind_value = map[string]int32{
 		"ANNOUNCEMENT_KIND_UNSPECIFIED":    0,
@@ -73,6 +125,7 @@ var (
 		"ANNOUNCEMENT_KIND_MOVE":           10,
 		"ANNOUNCEMENT_KIND_CLASH_OPENED":   11,
 		"ANNOUNCEMENT_KIND_CLASH_ENDED":    12,
+		"ANNOUNCEMENT_KIND_CLASH_FACT":     13,
 	}
 )
 
@@ -87,11 +140,11 @@ func (x AnnouncementKind) String() string {
 }
 
 func (AnnouncementKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_chat_v1_internal_proto_enumTypes[0].Descriptor()
+	return file_chat_v1_internal_proto_enumTypes[1].Descriptor()
 }
 
 func (AnnouncementKind) Type() protoreflect.EnumType {
-	return &file_chat_v1_internal_proto_enumTypes[0]
+	return &file_chat_v1_internal_proto_enumTypes[1]
 }
 
 func (x AnnouncementKind) Number() protoreflect.EnumNumber {
@@ -100,7 +153,400 @@ func (x AnnouncementKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use AnnouncementKind.Descriptor instead.
 func (AnnouncementKind) EnumDescriptor() ([]byte, []int) {
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{1}
+}
+
+type OpenRoomRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Kind          RoomKind               `protobuf:"varint,1,opt,name=kind,proto3,enum=chat.v1.RoomKind" json:"kind,omitempty"`
+	RoomId        string                 `protobuf:"bytes,2,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenRoomRequest) Reset() {
+	*x = OpenRoomRequest{}
+	mi := &file_chat_v1_internal_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenRoomRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenRoomRequest) ProtoMessage() {}
+
+func (x *OpenRoomRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_internal_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenRoomRequest.ProtoReflect.Descriptor instead.
+func (*OpenRoomRequest) Descriptor() ([]byte, []int) {
 	return file_chat_v1_internal_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *OpenRoomRequest) GetKind() RoomKind {
+	if x != nil {
+		return x.Kind
+	}
+	return RoomKind_ROOM_KIND_UNSPECIFIED
+}
+
+func (x *OpenRoomRequest) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
+	}
+	return ""
+}
+
+type OpenRoomResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenRoomResponse) Reset() {
+	*x = OpenRoomResponse{}
+	mi := &file_chat_v1_internal_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenRoomResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenRoomResponse) ProtoMessage() {}
+
+func (x *OpenRoomResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_internal_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenRoomResponse.ProtoReflect.Descriptor instead.
+func (*OpenRoomResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{1}
+}
+
+type AllowWriterRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Kind          RoomKind               `protobuf:"varint,1,opt,name=kind,proto3,enum=chat.v1.RoomKind" json:"kind,omitempty"`
+	RoomId        string                 `protobuf:"bytes,2,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	AccountId     string                 `protobuf:"bytes,3,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Version       uint64                 `protobuf:"varint,4,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AllowWriterRequest) Reset() {
+	*x = AllowWriterRequest{}
+	mi := &file_chat_v1_internal_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AllowWriterRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AllowWriterRequest) ProtoMessage() {}
+
+func (x *AllowWriterRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_internal_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AllowWriterRequest.ProtoReflect.Descriptor instead.
+func (*AllowWriterRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *AllowWriterRequest) GetKind() RoomKind {
+	if x != nil {
+		return x.Kind
+	}
+	return RoomKind_ROOM_KIND_UNSPECIFIED
+}
+
+func (x *AllowWriterRequest) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
+	}
+	return ""
+}
+
+func (x *AllowWriterRequest) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *AllowWriterRequest) GetVersion() uint64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+type AllowWriterResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AllowWriterResponse) Reset() {
+	*x = AllowWriterResponse{}
+	mi := &file_chat_v1_internal_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AllowWriterResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AllowWriterResponse) ProtoMessage() {}
+
+func (x *AllowWriterResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_internal_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AllowWriterResponse.ProtoReflect.Descriptor instead.
+func (*AllowWriterResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{3}
+}
+
+type StopWriterRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Kind      RoomKind               `protobuf:"varint,1,opt,name=kind,proto3,enum=chat.v1.RoomKind" json:"kind,omitempty"`
+	RoomId    string                 `protobuf:"bytes,2,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	AccountId string                 `protobuf:"bytes,3,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Version   uint64                 `protobuf:"varint,4,opt,name=version,proto3" json:"version,omitempty"`
+	// Never allowed again, whatever the version.
+	Final         bool `protobuf:"varint,5,opt,name=final,proto3" json:"final,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StopWriterRequest) Reset() {
+	*x = StopWriterRequest{}
+	mi := &file_chat_v1_internal_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StopWriterRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StopWriterRequest) ProtoMessage() {}
+
+func (x *StopWriterRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_internal_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StopWriterRequest.ProtoReflect.Descriptor instead.
+func (*StopWriterRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *StopWriterRequest) GetKind() RoomKind {
+	if x != nil {
+		return x.Kind
+	}
+	return RoomKind_ROOM_KIND_UNSPECIFIED
+}
+
+func (x *StopWriterRequest) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
+	}
+	return ""
+}
+
+func (x *StopWriterRequest) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *StopWriterRequest) GetVersion() uint64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *StopWriterRequest) GetFinal() bool {
+	if x != nil {
+		return x.Final
+	}
+	return false
+}
+
+type StopWriterResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StopWriterResponse) Reset() {
+	*x = StopWriterResponse{}
+	mi := &file_chat_v1_internal_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StopWriterResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StopWriterResponse) ProtoMessage() {}
+
+func (x *StopWriterResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_internal_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StopWriterResponse.ProtoReflect.Descriptor instead.
+func (*StopWriterResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{5}
+}
+
+type CloseRoomRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Kind          RoomKind               `protobuf:"varint,1,opt,name=kind,proto3,enum=chat.v1.RoomKind" json:"kind,omitempty"`
+	RoomId        string                 `protobuf:"bytes,2,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CloseRoomRequest) Reset() {
+	*x = CloseRoomRequest{}
+	mi := &file_chat_v1_internal_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CloseRoomRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CloseRoomRequest) ProtoMessage() {}
+
+func (x *CloseRoomRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_internal_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CloseRoomRequest.ProtoReflect.Descriptor instead.
+func (*CloseRoomRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *CloseRoomRequest) GetKind() RoomKind {
+	if x != nil {
+		return x.Kind
+	}
+	return RoomKind_ROOM_KIND_UNSPECIFIED
+}
+
+func (x *CloseRoomRequest) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
+	}
+	return ""
+}
+
+type CloseRoomResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CloseRoomResponse) Reset() {
+	*x = CloseRoomResponse{}
+	mi := &file_chat_v1_internal_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CloseRoomResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CloseRoomResponse) ProtoMessage() {}
+
+func (x *CloseRoomResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_internal_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CloseRoomResponse.ProtoReflect.Descriptor instead.
+func (*CloseRoomResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{7}
 }
 
 type PostAnnouncementRequest struct {
@@ -113,14 +559,17 @@ type PostAnnouncementRequest struct {
 	AnnouncedAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=announced_at,json=announcedAt,proto3" json:"announced_at,omitempty"`
 	// A flag's room the line is told in, as SendMessageRequest.flag_room; none is the world alone. The world shows every
 	// line.
-	FlagRoom      string `protobuf:"bytes,5,opt,name=flag_room,json=flagRoom,proto3" json:"flag_room,omitempty"`
+	FlagRoom string `protobuf:"bytes,5,opt,name=flag_room,json=flagRoom,proto3" json:"flag_room,omitempty"`
+	// A clash's room the line is told in, as SendMessageRequest.clash_room: the world does not show it. Not with
+	// flag_room.
+	ClashRoom     string `protobuf:"bytes,6,opt,name=clash_room,json=clashRoom,proto3" json:"clash_room,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PostAnnouncementRequest) Reset() {
 	*x = PostAnnouncementRequest{}
-	mi := &file_chat_v1_internal_proto_msgTypes[0]
+	mi := &file_chat_v1_internal_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -132,7 +581,7 @@ func (x *PostAnnouncementRequest) String() string {
 func (*PostAnnouncementRequest) ProtoMessage() {}
 
 func (x *PostAnnouncementRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_internal_proto_msgTypes[0]
+	mi := &file_chat_v1_internal_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -145,7 +594,7 @@ func (x *PostAnnouncementRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostAnnouncementRequest.ProtoReflect.Descriptor instead.
 func (*PostAnnouncementRequest) Descriptor() ([]byte, []int) {
-	return file_chat_v1_internal_proto_rawDescGZIP(), []int{0}
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *PostAnnouncementRequest) GetAnnouncementId() string {
@@ -183,6 +632,13 @@ func (x *PostAnnouncementRequest) GetFlagRoom() string {
 	return ""
 }
 
+func (x *PostAnnouncementRequest) GetClashRoom() string {
+	if x != nil {
+		return x.ClashRoom
+	}
+	return ""
+}
+
 type PostAnnouncementResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -191,7 +647,7 @@ type PostAnnouncementResponse struct {
 
 func (x *PostAnnouncementResponse) Reset() {
 	*x = PostAnnouncementResponse{}
-	mi := &file_chat_v1_internal_proto_msgTypes[1]
+	mi := &file_chat_v1_internal_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -203,7 +659,7 @@ func (x *PostAnnouncementResponse) String() string {
 func (*PostAnnouncementResponse) ProtoMessage() {}
 
 func (x *PostAnnouncementResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_internal_proto_msgTypes[1]
+	mi := &file_chat_v1_internal_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -216,21 +672,49 @@ func (x *PostAnnouncementResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostAnnouncementResponse.ProtoReflect.Descriptor instead.
 func (*PostAnnouncementResponse) Descriptor() ([]byte, []int) {
-	return file_chat_v1_internal_proto_rawDescGZIP(), []int{1}
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{9}
 }
 
 var File_chat_v1_internal_proto protoreflect.FileDescriptor
 
 const file_chat_v1_internal_proto_rawDesc = "" +
 	"\n" +
-	"\x16chat/v1/internal.proto\x12\achat.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe7\x01\n" +
+	"\x16chat/v1/internal.proto\x12\achat.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"Q\n" +
+	"\x0fOpenRoomRequest\x12%\n" +
+	"\x04kind\x18\x01 \x01(\x0e2\x11.chat.v1.RoomKindR\x04kind\x12\x17\n" +
+	"\aroom_id\x18\x02 \x01(\tR\x06roomId\"\x12\n" +
+	"\x10OpenRoomResponse\"\x8d\x01\n" +
+	"\x12AllowWriterRequest\x12%\n" +
+	"\x04kind\x18\x01 \x01(\x0e2\x11.chat.v1.RoomKindR\x04kind\x12\x17\n" +
+	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x03 \x01(\tR\taccountId\x12\x18\n" +
+	"\aversion\x18\x04 \x01(\x04R\aversion\"\x15\n" +
+	"\x13AllowWriterResponse\"\xa2\x01\n" +
+	"\x11StopWriterRequest\x12%\n" +
+	"\x04kind\x18\x01 \x01(\x0e2\x11.chat.v1.RoomKindR\x04kind\x12\x17\n" +
+	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x03 \x01(\tR\taccountId\x12\x18\n" +
+	"\aversion\x18\x04 \x01(\x04R\aversion\x12\x14\n" +
+	"\x05final\x18\x05 \x01(\bR\x05final\"\x14\n" +
+	"\x12StopWriterResponse\"R\n" +
+	"\x10CloseRoomRequest\x12%\n" +
+	"\x04kind\x18\x01 \x01(\x0e2\x11.chat.v1.RoomKindR\x04kind\x12\x17\n" +
+	"\aroom_id\x18\x02 \x01(\tR\x06roomId\"\x13\n" +
+	"\x11CloseRoomResponse\"\x86\x02\n" +
 	"\x17PostAnnouncementRequest\x12'\n" +
 	"\x0fannouncement_id\x18\x01 \x01(\tR\x0eannouncementId\x12-\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x19.chat.v1.AnnouncementKindR\x04kind\x12\x18\n" +
 	"\apayload\x18\x03 \x01(\tR\apayload\x12=\n" +
 	"\fannounced_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\vannouncedAt\x12\x1b\n" +
-	"\tflag_room\x18\x05 \x01(\tR\bflagRoom\"\x1a\n" +
-	"\x18PostAnnouncementResponse*\xb7\x03\n" +
+	"\tflag_room\x18\x05 \x01(\tR\bflagRoom\x12\x1d\n" +
+	"\n" +
+	"clash_room\x18\x06 \x01(\tR\tclashRoom\"\x1a\n" +
+	"\x18PostAnnouncementResponse*:\n" +
+	"\bRoomKind\x12\x19\n" +
+	"\x15ROOM_KIND_UNSPECIFIED\x10\x00\x12\x13\n" +
+	"\x0fROOM_KIND_CLASH\x10\x01*\xd9\x03\n" +
 	"\x10AnnouncementKind\x12!\n" +
 	"\x1dANNOUNCEMENT_KIND_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16ANNOUNCEMENT_KIND_BOMB\x10\x01\x12\x1b\n" +
@@ -245,9 +729,15 @@ const file_chat_v1_internal_proto_rawDesc = "" +
 	"\x16ANNOUNCEMENT_KIND_MOVE\x10\n" +
 	"\x12\"\n" +
 	"\x1eANNOUNCEMENT_KIND_CLASH_OPENED\x10\v\x12!\n" +
-	"\x1dANNOUNCEMENT_KIND_CLASH_ENDED\x10\f2o\n" +
+	"\x1dANNOUNCEMENT_KIND_CLASH_ENDED\x10\f\x12 \n" +
+	"\x1cANNOUNCEMENT_KIND_CLASH_FACT\x10\r2\x99\x03\n" +
 	"\x0fInternalService\x12\\\n" +
-	"\x10PostAnnouncement\x12 .chat.v1.PostAnnouncementRequest\x1a!.chat.v1.PostAnnouncementResponse\"\x03\x90\x02\x02B\xa7\x01\n" +
+	"\x10PostAnnouncement\x12 .chat.v1.PostAnnouncementRequest\x1a!.chat.v1.PostAnnouncementResponse\"\x03\x90\x02\x02\x12D\n" +
+	"\bOpenRoom\x12\x18.chat.v1.OpenRoomRequest\x1a\x19.chat.v1.OpenRoomResponse\"\x03\x90\x02\x02\x12M\n" +
+	"\vAllowWriter\x12\x1b.chat.v1.AllowWriterRequest\x1a\x1c.chat.v1.AllowWriterResponse\"\x03\x90\x02\x02\x12J\n" +
+	"\n" +
+	"StopWriter\x12\x1a.chat.v1.StopWriterRequest\x1a\x1b.chat.v1.StopWriterResponse\"\x03\x90\x02\x02\x12G\n" +
+	"\tCloseRoom\x12\x19.chat.v1.CloseRoomRequest\x1a\x1a.chat.v1.CloseRoomResponse\"\x03\x90\x02\x02B\xa7\x01\n" +
 	"\vcom.chat.v1B\rInternalProtoP\x01ZLgithub.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1;chatv1\xa2\x02\x03CXX\xaa\x02\aChat.V1\xca\x02\aChat\\V1\xe2\x02\x13Chat\\V1\\GPBMetadata\xea\x02\bChat::V1b\x06proto3"
 
 var (
@@ -262,24 +752,45 @@ func file_chat_v1_internal_proto_rawDescGZIP() []byte {
 	return file_chat_v1_internal_proto_rawDescData
 }
 
-var file_chat_v1_internal_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_chat_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_chat_v1_internal_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_chat_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_chat_v1_internal_proto_goTypes = []any{
-	(AnnouncementKind)(0),            // 0: chat.v1.AnnouncementKind
-	(*PostAnnouncementRequest)(nil),  // 1: chat.v1.PostAnnouncementRequest
-	(*PostAnnouncementResponse)(nil), // 2: chat.v1.PostAnnouncementResponse
-	(*timestamppb.Timestamp)(nil),    // 3: google.protobuf.Timestamp
+	(RoomKind)(0),                    // 0: chat.v1.RoomKind
+	(AnnouncementKind)(0),            // 1: chat.v1.AnnouncementKind
+	(*OpenRoomRequest)(nil),          // 2: chat.v1.OpenRoomRequest
+	(*OpenRoomResponse)(nil),         // 3: chat.v1.OpenRoomResponse
+	(*AllowWriterRequest)(nil),       // 4: chat.v1.AllowWriterRequest
+	(*AllowWriterResponse)(nil),      // 5: chat.v1.AllowWriterResponse
+	(*StopWriterRequest)(nil),        // 6: chat.v1.StopWriterRequest
+	(*StopWriterResponse)(nil),       // 7: chat.v1.StopWriterResponse
+	(*CloseRoomRequest)(nil),         // 8: chat.v1.CloseRoomRequest
+	(*CloseRoomResponse)(nil),        // 9: chat.v1.CloseRoomResponse
+	(*PostAnnouncementRequest)(nil),  // 10: chat.v1.PostAnnouncementRequest
+	(*PostAnnouncementResponse)(nil), // 11: chat.v1.PostAnnouncementResponse
+	(*timestamppb.Timestamp)(nil),    // 12: google.protobuf.Timestamp
 }
 var file_chat_v1_internal_proto_depIdxs = []int32{
-	0, // 0: chat.v1.PostAnnouncementRequest.kind:type_name -> chat.v1.AnnouncementKind
-	3, // 1: chat.v1.PostAnnouncementRequest.announced_at:type_name -> google.protobuf.Timestamp
-	1, // 2: chat.v1.InternalService.PostAnnouncement:input_type -> chat.v1.PostAnnouncementRequest
-	2, // 3: chat.v1.InternalService.PostAnnouncement:output_type -> chat.v1.PostAnnouncementResponse
-	3, // [3:4] is the sub-list for method output_type
-	2, // [2:3] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	0,  // 0: chat.v1.OpenRoomRequest.kind:type_name -> chat.v1.RoomKind
+	0,  // 1: chat.v1.AllowWriterRequest.kind:type_name -> chat.v1.RoomKind
+	0,  // 2: chat.v1.StopWriterRequest.kind:type_name -> chat.v1.RoomKind
+	0,  // 3: chat.v1.CloseRoomRequest.kind:type_name -> chat.v1.RoomKind
+	1,  // 4: chat.v1.PostAnnouncementRequest.kind:type_name -> chat.v1.AnnouncementKind
+	12, // 5: chat.v1.PostAnnouncementRequest.announced_at:type_name -> google.protobuf.Timestamp
+	10, // 6: chat.v1.InternalService.PostAnnouncement:input_type -> chat.v1.PostAnnouncementRequest
+	2,  // 7: chat.v1.InternalService.OpenRoom:input_type -> chat.v1.OpenRoomRequest
+	4,  // 8: chat.v1.InternalService.AllowWriter:input_type -> chat.v1.AllowWriterRequest
+	6,  // 9: chat.v1.InternalService.StopWriter:input_type -> chat.v1.StopWriterRequest
+	8,  // 10: chat.v1.InternalService.CloseRoom:input_type -> chat.v1.CloseRoomRequest
+	11, // 11: chat.v1.InternalService.PostAnnouncement:output_type -> chat.v1.PostAnnouncementResponse
+	3,  // 12: chat.v1.InternalService.OpenRoom:output_type -> chat.v1.OpenRoomResponse
+	5,  // 13: chat.v1.InternalService.AllowWriter:output_type -> chat.v1.AllowWriterResponse
+	7,  // 14: chat.v1.InternalService.StopWriter:output_type -> chat.v1.StopWriterResponse
+	9,  // 15: chat.v1.InternalService.CloseRoom:output_type -> chat.v1.CloseRoomResponse
+	11, // [11:16] is the sub-list for method output_type
+	6,  // [6:11] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_chat_v1_internal_proto_init() }
@@ -292,8 +803,8 @@ func file_chat_v1_internal_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chat_v1_internal_proto_rawDesc), len(file_chat_v1_internal_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   2,
+			NumEnums:      2,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -463,6 +463,14 @@ export class SendMessageRequest extends Message<SendMessageRequest> {
    */
   flagRoom = "";
 
+  /**
+   * The clash whose room it goes to: anyone signed in reads there, and only the players seated in the clash write,
+   * until it ends. Not with flag_room, InvalidArgument.
+   *
+   * @generated from field: string clash_room = 8;
+   */
+  clashRoom = "";
+
   constructor(data?: PartialMessage<SendMessageRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -476,6 +484,7 @@ export class SendMessageRequest extends Message<SendMessageRequest> {
     { no: 7, name: "gif", kind: "message", T: Gif, oneof: "body" },
     { no: 5, name: "reply_to_message_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 6, name: "flag_room", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "clash_room", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SendMessageRequest {
@@ -586,6 +595,13 @@ export class GetHistoryRequest extends Message<GetHistoryRequest> {
    */
   flagRoom = "";
 
+  /**
+   * As SendMessageRequest.clash_room. A clash's room shows only the lines told in it.
+   *
+   * @generated from field: string clash_room = 2;
+   */
+  clashRoom = "";
+
   constructor(data?: PartialMessage<GetHistoryRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -595,6 +611,7 @@ export class GetHistoryRequest extends Message<GetHistoryRequest> {
   static readonly typeName = "chat.v1.GetHistoryRequest";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "flag_room", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "clash_room", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetHistoryRequest {
@@ -688,6 +705,21 @@ export class GetHistoryResponse extends Message<GetHistoryResponse> {
    */
   seenUntilUnixMs = protoInt64.zero;
 
+  /**
+   * Whether the caller may write in the room now: false for a guest without an account, a closed flag's room, a clash
+   * it does not sit in, and a clash that ended.
+   *
+   * @generated from field: bool may_write = 4;
+   */
+  mayWrite = false;
+
+  /**
+   * A room closed for good: read, never written again. Never the world or a flag's room.
+   *
+   * @generated from field: bool closed = 5;
+   */
+  closed = false;
+
   constructor(data?: PartialMessage<GetHistoryResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -699,6 +731,8 @@ export class GetHistoryResponse extends Message<GetHistoryResponse> {
     { no: 1, name: "messages", kind: "message", T: ChatMessage, repeated: true },
     { no: 2, name: "announcements", kind: "message", T: Announcement, repeated: true },
     { no: 3, name: "seen_until_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 4, name: "may_write", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "closed", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetHistoryResponse {
@@ -734,6 +768,13 @@ export class MarkSeenRequest extends Message<MarkSeenRequest> {
    */
   flagRoom = "";
 
+  /**
+   * As SendMessageRequest.clash_room.
+   *
+   * @generated from field: string clash_room = 3;
+   */
+  clashRoom = "";
+
   constructor(data?: PartialMessage<MarkSeenRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -744,6 +785,7 @@ export class MarkSeenRequest extends Message<MarkSeenRequest> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "seen_until_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
     { no: 2, name: "flag_room", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "clash_room", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MarkSeenRequest {
@@ -897,6 +939,13 @@ export class ListenForEventsRequest extends Message<ListenForEventsRequest> {
    */
   flagRoom = "";
 
+  /**
+   * As SendMessageRequest.clash_room.
+   *
+   * @generated from field: string clash_room = 2;
+   */
+  clashRoom = "";
+
   constructor(data?: PartialMessage<ListenForEventsRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -906,6 +955,7 @@ export class ListenForEventsRequest extends Message<ListenForEventsRequest> {
   static readonly typeName = "chat.v1.ListenForEventsRequest";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "flag_room", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "clash_room", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListenForEventsRequest {

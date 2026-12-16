@@ -7,6 +7,7 @@
 package clashesv1
 
 import (
+	v1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -31,8 +32,10 @@ type ClashOpened struct {
 	ProvinceId         uint32                 `protobuf:"varint,5,opt,name=province_id,json=provinceId,proto3" json:"province_id,omitempty"`
 	Count              uint32                 `protobuf:"varint,6,opt,name=count,proto3" json:"count,omitempty"`
 	CreatedAt          *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// A test clash's dry run: told in its own room alone.
+	Test          bool `protobuf:"varint,8,opt,name=test,proto3" json:"test,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ClashOpened) Reset() {
@@ -114,14 +117,25 @@ func (x *ClashOpened) GetCreatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *ClashOpened) GetTest() bool {
+	if x != nil {
+		return x.Test
+	}
+	return false
+}
+
 type ClashEnded struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
-	Board         string                 `protobuf:"bytes,2,opt,name=board,proto3" json:"board,omitempty"`
-	ProvinceId    uint32                 `protobuf:"varint,3,opt,name=province_id,json=provinceId,proto3" json:"province_id,omitempty"`
-	Ranking       []string               `protobuf:"bytes,4,rep,name=ranking,proto3" json:"ranking,omitempty"`
-	Gifts         []*Gift                `protobuf:"bytes,5,rep,name=gifts,proto3" json:"gifts,omitempty"`
-	EndedAt       *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=ended_at,json=endedAt,proto3" json:"ended_at,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	ClashId    string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
+	Board      string                 `protobuf:"bytes,2,opt,name=board,proto3" json:"board,omitempty"`
+	ProvinceId uint32                 `protobuf:"varint,3,opt,name=province_id,json=provinceId,proto3" json:"province_id,omitempty"`
+	Ranking    []string               `protobuf:"bytes,4,rep,name=ranking,proto3" json:"ranking,omitempty"`
+	Gifts      []*Gift                `protobuf:"bytes,5,rep,name=gifts,proto3" json:"gifts,omitempty"`
+	EndedAt    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=ended_at,json=endedAt,proto3" json:"ended_at,omitempty"`
+	// Set when the clash was cancelled: its ranking and gifts are then empty.
+	CancelReason CancelReason `protobuf:"varint,7,opt,name=cancel_reason,json=cancelReason,proto3,enum=clashes.v1.CancelReason" json:"cancel_reason,omitempty"`
+	// A test clash's dry run: no tile moved, so it is told in its own room alone and names no tiles.
+	Test          bool `protobuf:"varint,8,opt,name=test,proto3" json:"test,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -198,12 +212,482 @@ func (x *ClashEnded) GetEndedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *ClashEnded) GetCancelReason() CancelReason {
+	if x != nil {
+		return x.CancelReason
+	}
+	return CancelReason_CANCEL_REASON_UNSPECIFIED
+}
+
+func (x *ClashEnded) GetTest() bool {
+	if x != nil {
+		return x.Test
+	}
+	return false
+}
+
+type ClashPlayerJoined struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
+	Version       uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	AccountId     string                 `protobuf:"bytes,3,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	CountryId     string                 `protobuf:"bytes,4,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
+	At            *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=at,proto3" json:"at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClashPlayerJoined) Reset() {
+	*x = ClashPlayerJoined{}
+	mi := &file_clashes_v1_events_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClashPlayerJoined) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClashPlayerJoined) ProtoMessage() {}
+
+func (x *ClashPlayerJoined) ProtoReflect() protoreflect.Message {
+	mi := &file_clashes_v1_events_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClashPlayerJoined.ProtoReflect.Descriptor instead.
+func (*ClashPlayerJoined) Descriptor() ([]byte, []int) {
+	return file_clashes_v1_events_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ClashPlayerJoined) GetClashId() string {
+	if x != nil {
+		return x.ClashId
+	}
+	return ""
+}
+
+func (x *ClashPlayerJoined) GetVersion() uint64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *ClashPlayerJoined) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *ClashPlayerJoined) GetCountryId() string {
+	if x != nil {
+		return x.CountryId
+	}
+	return ""
+}
+
+func (x *ClashPlayerJoined) GetAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.At
+	}
+	return nil
+}
+
+type ClashPlayerLeft struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
+	Version       uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	AccountId     string                 `protobuf:"bytes,3,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Reason        LeaveReason            `protobuf:"varint,4,opt,name=reason,proto3,enum=clashes.v1.LeaveReason" json:"reason,omitempty"`
+	At            *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=at,proto3" json:"at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClashPlayerLeft) Reset() {
+	*x = ClashPlayerLeft{}
+	mi := &file_clashes_v1_events_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClashPlayerLeft) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClashPlayerLeft) ProtoMessage() {}
+
+func (x *ClashPlayerLeft) ProtoReflect() protoreflect.Message {
+	mi := &file_clashes_v1_events_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClashPlayerLeft.ProtoReflect.Descriptor instead.
+func (*ClashPlayerLeft) Descriptor() ([]byte, []int) {
+	return file_clashes_v1_events_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ClashPlayerLeft) GetClashId() string {
+	if x != nil {
+		return x.ClashId
+	}
+	return ""
+}
+
+func (x *ClashPlayerLeft) GetVersion() uint64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *ClashPlayerLeft) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *ClashPlayerLeft) GetReason() LeaveReason {
+	if x != nil {
+		return x.Reason
+	}
+	return LeaveReason_LEAVE_REASON_UNSPECIFIED
+}
+
+func (x *ClashPlayerLeft) GetAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.At
+	}
+	return nil
+}
+
+type ClashPlayerKicked struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
+	Version       uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	AccountId     string                 `protobuf:"bytes,3,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	At            *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=at,proto3" json:"at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClashPlayerKicked) Reset() {
+	*x = ClashPlayerKicked{}
+	mi := &file_clashes_v1_events_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClashPlayerKicked) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClashPlayerKicked) ProtoMessage() {}
+
+func (x *ClashPlayerKicked) ProtoReflect() protoreflect.Message {
+	mi := &file_clashes_v1_events_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClashPlayerKicked.ProtoReflect.Descriptor instead.
+func (*ClashPlayerKicked) Descriptor() ([]byte, []int) {
+	return file_clashes_v1_events_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *ClashPlayerKicked) GetClashId() string {
+	if x != nil {
+		return x.ClashId
+	}
+	return ""
+}
+
+func (x *ClashPlayerKicked) GetVersion() uint64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *ClashPlayerKicked) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *ClashPlayerKicked) GetAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.At
+	}
+	return nil
+}
+
+type ClashBetChanged struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
+	Version       uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	AccountId     string                 `protobuf:"bytes,3,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	PreviousCount uint32                 `protobuf:"varint,4,opt,name=previous_count,json=previousCount,proto3" json:"previous_count,omitempty"`
+	Count         uint32                 `protobuf:"varint,5,opt,name=count,proto3" json:"count,omitempty"`
+	At            *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=at,proto3" json:"at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClashBetChanged) Reset() {
+	*x = ClashBetChanged{}
+	mi := &file_clashes_v1_events_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClashBetChanged) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClashBetChanged) ProtoMessage() {}
+
+func (x *ClashBetChanged) ProtoReflect() protoreflect.Message {
+	mi := &file_clashes_v1_events_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClashBetChanged.ProtoReflect.Descriptor instead.
+func (*ClashBetChanged) Descriptor() ([]byte, []int) {
+	return file_clashes_v1_events_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ClashBetChanged) GetClashId() string {
+	if x != nil {
+		return x.ClashId
+	}
+	return ""
+}
+
+func (x *ClashBetChanged) GetVersion() uint64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *ClashBetChanged) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *ClashBetChanged) GetPreviousCount() uint32 {
+	if x != nil {
+		return x.PreviousCount
+	}
+	return 0
+}
+
+func (x *ClashBetChanged) GetCount() uint32 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
+func (x *ClashBetChanged) GetAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.At
+	}
+	return nil
+}
+
+type ClashBetsLocked struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
+	Version       uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	At            *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=at,proto3" json:"at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClashBetsLocked) Reset() {
+	*x = ClashBetsLocked{}
+	mi := &file_clashes_v1_events_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClashBetsLocked) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClashBetsLocked) ProtoMessage() {}
+
+func (x *ClashBetsLocked) ProtoReflect() protoreflect.Message {
+	mi := &file_clashes_v1_events_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClashBetsLocked.ProtoReflect.Descriptor instead.
+func (*ClashBetsLocked) Descriptor() ([]byte, []int) {
+	return file_clashes_v1_events_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ClashBetsLocked) GetClashId() string {
+	if x != nil {
+		return x.ClashId
+	}
+	return ""
+}
+
+func (x *ClashBetsLocked) GetVersion() uint64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *ClashBetsLocked) GetAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.At
+	}
+	return nil
+}
+
+type ClashRulesChanged struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
+	Version       uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	Game          v1.Game                `protobuf:"varint,3,opt,name=game,proto3,enum=minigames.v1.Game" json:"game,omitempty"`
+	TeamSize      uint32                 `protobuf:"varint,4,opt,name=team_size,json=teamSize,proto3" json:"team_size,omitempty"`
+	WasGame       v1.Game                `protobuf:"varint,5,opt,name=was_game,json=wasGame,proto3,enum=minigames.v1.Game" json:"was_game,omitempty"`
+	WasTeamSize   uint32                 `protobuf:"varint,6,opt,name=was_team_size,json=wasTeamSize,proto3" json:"was_team_size,omitempty"`
+	At            *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=at,proto3" json:"at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClashRulesChanged) Reset() {
+	*x = ClashRulesChanged{}
+	mi := &file_clashes_v1_events_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClashRulesChanged) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClashRulesChanged) ProtoMessage() {}
+
+func (x *ClashRulesChanged) ProtoReflect() protoreflect.Message {
+	mi := &file_clashes_v1_events_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClashRulesChanged.ProtoReflect.Descriptor instead.
+func (*ClashRulesChanged) Descriptor() ([]byte, []int) {
+	return file_clashes_v1_events_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ClashRulesChanged) GetClashId() string {
+	if x != nil {
+		return x.ClashId
+	}
+	return ""
+}
+
+func (x *ClashRulesChanged) GetVersion() uint64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *ClashRulesChanged) GetGame() v1.Game {
+	if x != nil {
+		return x.Game
+	}
+	return v1.Game(0)
+}
+
+func (x *ClashRulesChanged) GetTeamSize() uint32 {
+	if x != nil {
+		return x.TeamSize
+	}
+	return 0
+}
+
+func (x *ClashRulesChanged) GetWasGame() v1.Game {
+	if x != nil {
+		return x.WasGame
+	}
+	return v1.Game(0)
+}
+
+func (x *ClashRulesChanged) GetWasTeamSize() uint32 {
+	if x != nil {
+		return x.WasTeamSize
+	}
+	return 0
+}
+
+func (x *ClashRulesChanged) GetAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.At
+	}
+	return nil
+}
+
 var File_clashes_v1_events_proto protoreflect.FileDescriptor
 
 const file_clashes_v1_events_proto_rawDesc = "" +
 	"\n" +
 	"\x17clashes/v1/events.proto\x12\n" +
-	"clashes.v1\x1a\x18clashes/v1/clashes.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x81\x02\n" +
+	"clashes.v1\x1a\x18clashes/v1/clashes.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cminigames/v1/minigames.proto\"\x95\x02\n" +
 	"\vClashOpened\x12\x19\n" +
 	"\bclash_id\x18\x01 \x01(\tR\aclashId\x120\n" +
 	"\x14organiser_account_id\x18\x02 \x01(\tR\x12organiserAccountId\x12\x1d\n" +
@@ -214,7 +698,8 @@ const file_clashes_v1_events_proto_rawDesc = "" +
 	"provinceId\x12\x14\n" +
 	"\x05count\x18\x06 \x01(\rR\x05count\x129\n" +
 	"\n" +
-	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xd7\x01\n" +
+	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12\x12\n" +
+	"\x04test\x18\b \x01(\bR\x04test\"\xaa\x02\n" +
 	"\n" +
 	"ClashEnded\x12\x19\n" +
 	"\bclash_id\x18\x01 \x01(\tR\aclashId\x12\x14\n" +
@@ -223,7 +708,50 @@ const file_clashes_v1_events_proto_rawDesc = "" +
 	"provinceId\x12\x18\n" +
 	"\aranking\x18\x04 \x03(\tR\aranking\x12&\n" +
 	"\x05gifts\x18\x05 \x03(\v2\x10.clashes.v1.GiftR\x05gifts\x125\n" +
-	"\bended_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\aendedAtB\xba\x01\n" +
+	"\bended_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\aendedAt\x12=\n" +
+	"\rcancel_reason\x18\a \x01(\x0e2\x18.clashes.v1.CancelReasonR\fcancelReason\x12\x12\n" +
+	"\x04test\x18\b \x01(\bR\x04test\"\xb2\x01\n" +
+	"\x11ClashPlayerJoined\x12\x19\n" +
+	"\bclash_id\x18\x01 \x01(\tR\aclashId\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x04R\aversion\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x03 \x01(\tR\taccountId\x12\x1d\n" +
+	"\n" +
+	"country_id\x18\x04 \x01(\tR\tcountryId\x12*\n" +
+	"\x02at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\"\xc2\x01\n" +
+	"\x0fClashPlayerLeft\x12\x19\n" +
+	"\bclash_id\x18\x01 \x01(\tR\aclashId\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x04R\aversion\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x03 \x01(\tR\taccountId\x12/\n" +
+	"\x06reason\x18\x04 \x01(\x0e2\x17.clashes.v1.LeaveReasonR\x06reason\x12*\n" +
+	"\x02at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\"\x93\x01\n" +
+	"\x11ClashPlayerKicked\x12\x19\n" +
+	"\bclash_id\x18\x01 \x01(\tR\aclashId\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x04R\aversion\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x03 \x01(\tR\taccountId\x12*\n" +
+	"\x02at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\"\xce\x01\n" +
+	"\x0fClashBetChanged\x12\x19\n" +
+	"\bclash_id\x18\x01 \x01(\tR\aclashId\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x04R\aversion\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x03 \x01(\tR\taccountId\x12%\n" +
+	"\x0eprevious_count\x18\x04 \x01(\rR\rpreviousCount\x12\x14\n" +
+	"\x05count\x18\x05 \x01(\rR\x05count\x12*\n" +
+	"\x02at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\"r\n" +
+	"\x0fClashBetsLocked\x12\x19\n" +
+	"\bclash_id\x18\x01 \x01(\tR\aclashId\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x04R\aversion\x12*\n" +
+	"\x02at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\"\x8c\x02\n" +
+	"\x11ClashRulesChanged\x12\x19\n" +
+	"\bclash_id\x18\x01 \x01(\tR\aclashId\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x04R\aversion\x12&\n" +
+	"\x04game\x18\x03 \x01(\x0e2\x12.minigames.v1.GameR\x04game\x12\x1b\n" +
+	"\tteam_size\x18\x04 \x01(\rR\bteamSize\x12-\n" +
+	"\bwas_game\x18\x05 \x01(\x0e2\x12.minigames.v1.GameR\awasGame\x12\"\n" +
+	"\rwas_team_size\x18\x06 \x01(\rR\vwasTeamSize\x12*\n" +
+	"\x02at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\x02atB\xba\x01\n" +
 	"\x0ecom.clashes.v1B\vEventsProtoP\x01ZRgithub.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1;clashesv1\xa2\x02\x03CXX\xaa\x02\n" +
 	"Clashes.V1\xca\x02\n" +
 	"Clashes\\V1\xe2\x02\x16Clashes\\V1\\GPBMetadata\xea\x02\vClashes::V1b\x06proto3"
@@ -240,22 +768,41 @@ func file_clashes_v1_events_proto_rawDescGZIP() []byte {
 	return file_clashes_v1_events_proto_rawDescData
 }
 
-var file_clashes_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_clashes_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_clashes_v1_events_proto_goTypes = []any{
 	(*ClashOpened)(nil),           // 0: clashes.v1.ClashOpened
 	(*ClashEnded)(nil),            // 1: clashes.v1.ClashEnded
-	(*timestamppb.Timestamp)(nil), // 2: google.protobuf.Timestamp
-	(*Gift)(nil),                  // 3: clashes.v1.Gift
+	(*ClashPlayerJoined)(nil),     // 2: clashes.v1.ClashPlayerJoined
+	(*ClashPlayerLeft)(nil),       // 3: clashes.v1.ClashPlayerLeft
+	(*ClashPlayerKicked)(nil),     // 4: clashes.v1.ClashPlayerKicked
+	(*ClashBetChanged)(nil),       // 5: clashes.v1.ClashBetChanged
+	(*ClashBetsLocked)(nil),       // 6: clashes.v1.ClashBetsLocked
+	(*ClashRulesChanged)(nil),     // 7: clashes.v1.ClashRulesChanged
+	(*timestamppb.Timestamp)(nil), // 8: google.protobuf.Timestamp
+	(*Gift)(nil),                  // 9: clashes.v1.Gift
+	(CancelReason)(0),             // 10: clashes.v1.CancelReason
+	(LeaveReason)(0),              // 11: clashes.v1.LeaveReason
+	(v1.Game)(0),                  // 12: minigames.v1.Game
 }
 var file_clashes_v1_events_proto_depIdxs = []int32{
-	2, // 0: clashes.v1.ClashOpened.created_at:type_name -> google.protobuf.Timestamp
-	3, // 1: clashes.v1.ClashEnded.gifts:type_name -> clashes.v1.Gift
-	2, // 2: clashes.v1.ClashEnded.ended_at:type_name -> google.protobuf.Timestamp
-	3, // [3:3] is the sub-list for method output_type
-	3, // [3:3] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	8,  // 0: clashes.v1.ClashOpened.created_at:type_name -> google.protobuf.Timestamp
+	9,  // 1: clashes.v1.ClashEnded.gifts:type_name -> clashes.v1.Gift
+	8,  // 2: clashes.v1.ClashEnded.ended_at:type_name -> google.protobuf.Timestamp
+	10, // 3: clashes.v1.ClashEnded.cancel_reason:type_name -> clashes.v1.CancelReason
+	8,  // 4: clashes.v1.ClashPlayerJoined.at:type_name -> google.protobuf.Timestamp
+	11, // 5: clashes.v1.ClashPlayerLeft.reason:type_name -> clashes.v1.LeaveReason
+	8,  // 6: clashes.v1.ClashPlayerLeft.at:type_name -> google.protobuf.Timestamp
+	8,  // 7: clashes.v1.ClashPlayerKicked.at:type_name -> google.protobuf.Timestamp
+	8,  // 8: clashes.v1.ClashBetChanged.at:type_name -> google.protobuf.Timestamp
+	8,  // 9: clashes.v1.ClashBetsLocked.at:type_name -> google.protobuf.Timestamp
+	12, // 10: clashes.v1.ClashRulesChanged.game:type_name -> minigames.v1.Game
+	12, // 11: clashes.v1.ClashRulesChanged.was_game:type_name -> minigames.v1.Game
+	8,  // 12: clashes.v1.ClashRulesChanged.at:type_name -> google.protobuf.Timestamp
+	13, // [13:13] is the sub-list for method output_type
+	13, // [13:13] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_clashes_v1_events_proto_init() }
@@ -270,7 +817,7 @@ func file_clashes_v1_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_clashes_v1_events_proto_rawDesc), len(file_clashes_v1_events_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

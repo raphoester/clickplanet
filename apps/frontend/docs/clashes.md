@@ -31,7 +31,11 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
 
 - **A fact older than the clash the page holds is dropped; a fact of the version it holds applies again.** One version
   can tell several facts (a player left, the locking stopped, the ready marks cleared), and a clash read at that
-  version already holds them, so each fact must change nothing when applied twice. A bet told again does not flash.
+  version already holds them, so each fact must change nothing when applied twice. A bet or a change of the rules told
+  again does not flash.
+- **A fact this build does not know is skipped, never guessed** (`factOf` answers none for an unknown event, and an
+  unknown enum value reads as `unknown`, never as a known one). An old tab that skips a fact catches up at the next
+  version gap, by one read: it never loops on it. A refusal reason it does not know is a plain failure.
 - **A gap in the versions is applied, then the clashes are read again** (`rereads`). The server tells every version in
   order, but a restart can still leave a gap. A stream that opens again is a gap too: its first message counts as one.
 - **Facts before the first list wait in `pending`** and are replayed on it.
@@ -236,6 +240,11 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
 - **The pot is the big number on top** (`ClashRoom.tsx`). Gold is the
   stake, as it is the reward it becomes. A bet that grows sends its tiles flying into the pot, which counts up and
   shakes; the slot flashes. When every seat is taken and set, the room glows and the organiser's start beats.
+- **The organiser changes the game and the team size in the room until the lock** ("Change rules", beside the
+  room's game tag and "2v2" chip): the open form's game cards and seat choices, with the clash's settings picked.
+  The region is not there: it never changes. Every other player sees the tag and the chip flash (the bet's flash) and
+  its ready mark clear, so a yes is never for a fight it did not see. A size smaller than a country's seats is refused
+  (`seatsTaken`): the organiser kicks first. Players ask for a change in the clash's chat, not with a vote.
 - **The organiser's Leave asks first, as a kick does**: it calls the clash off for everyone, so one stray tap ended
   every player's room. Another player's Leave asks nothing: it ends only its own seat.
 - **The organiser picks no country**: any country may join, up to the rules' `mostCountries`. The strip's dashed "+"
@@ -305,8 +314,9 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
   `flagClash` for Flag Chase, see [Guides](guides.md)). Knowing one game's controls says nothing about the others.
   The card appears on the first attempt to join that game from the list or a pin, or when an organiser first
   submits the open form for that game. The organiser picks the game inside the form, so the card has to wait for
-  that choice. "Got it" resumes the action. Closing any other way (the close button, a tap outside, Escape) cancels
-  the action and still marks the card as seen.
+  that choice. A seated player meets it at "Ready" after the organiser changed the game: a change clears every ready
+  mark, so each player taps Ready again before the match. "Got it" resumes the action. Closing any other way (the
+  close button, a tap outside, Escape) cancels the action and still marks the card as seen.
 - **One gate for every door** (`clashDoor`'s `first`): a pin's Join is the door a new player finds first, and a second
   gate would let one door skip the card. The card shows where it was asked (`ClashModeGate`), since the place may be
   shut when a pin asks.
@@ -394,3 +404,18 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
 - **`clash_opened` and `clash_ended` announcements name the region only when the line's board is the page's**; another
   board's provinces are not loaded, so the line names none. Where the clashes play, an opened clash's line is a button
   that opens the place with that clash first.
+
+## The clash's chat
+
+- **The room's chat is the live chat's own parts** (`ClashChat.tsx`): the log, the composer, the report modal. Replies,
+  reactions, GIFs and reports work as in the world.
+- **A seated player opens it from the room's header, with an unread count; anyone signed in opens it from a poster.**
+  Which clash's chat is open is `clashDoor`'s, not the place's: a phone turned sideways mounts the desktop menu's
+  place instead of the sheet's, and the chat stays open there, with the menu opened on the clashes tab.
+- **Only a seated player, while the clash runs, gets an input, reactions and replies**: the server refuses a reader's
+  reaction, so a reader sees none of them, only Report. After the end the chat stays readable, with a line
+  that it is closed: the server keeps its messages for reports. The chat's `closed` closes it, as does the clash's
+  end: a test clash's room closes the same way.
+- **A test clash wears a "Test" chip** (`ClashTestChip`, from `Clash.test`) in the room's header, on its poster, its pin's card and its end cards. It moves no tile, so its end card shows the winner and the ranking with no tile count and never "Moving the tiles…", and its pin's burst names the winner with no count.
+- **What happened in the clash is told in its room**: joins, leaves, kicks, bet changes, a change of the rules (old → new game and team size), the lock and the end, as
+  `clash_fact` lines. A fact this build does not know is dropped.

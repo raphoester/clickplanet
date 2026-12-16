@@ -267,6 +267,7 @@ const (
 	ClashRefusalReason_CLASH_REFUSAL_REASON_NOT_READY        ClashRefusalReason = 12
 	ClashRefusalReason_CLASH_REFUSAL_REASON_TEAMS_NOT_FULL   ClashRefusalReason = 13
 	ClashRefusalReason_CLASH_REFUSAL_REASON_GAME_NOT_OFFERED ClashRefusalReason = 14
+	ClashRefusalReason_CLASH_REFUSAL_REASON_SEATS_TAKEN      ClashRefusalReason = 15
 )
 
 // Enum value maps for ClashRefusalReason.
@@ -287,6 +288,7 @@ var (
 		12: "CLASH_REFUSAL_REASON_NOT_READY",
 		13: "CLASH_REFUSAL_REASON_TEAMS_NOT_FULL",
 		14: "CLASH_REFUSAL_REASON_GAME_NOT_OFFERED",
+		15: "CLASH_REFUSAL_REASON_SEATS_TAKEN",
 	}
 	ClashRefusalReason_value = map[string]int32{
 		"CLASH_REFUSAL_REASON_UNSPECIFIED":      0,
@@ -304,6 +306,7 @@ var (
 		"CLASH_REFUSAL_REASON_NOT_READY":        12,
 		"CLASH_REFUSAL_REASON_TEAMS_NOT_FULL":   13,
 		"CLASH_REFUSAL_REASON_GAME_NOT_OFFERED": 14,
+		"CLASH_REFUSAL_REASON_SEATS_TAKEN":      15,
 	}
 )
 
@@ -348,8 +351,10 @@ type Clash struct {
 	OpenedAtUnixMs     int64                  `protobuf:"varint,10,opt,name=opened_at_unix_ms,json=openedAtUnixMs,proto3" json:"opened_at_unix_ms,omitempty"`
 	StartsAtUnixMs     *int64                 `protobuf:"varint,11,opt,name=starts_at_unix_ms,json=startsAtUnixMs,proto3,oneof" json:"starts_at_unix_ms,omitempty"`
 	KickedAccountIds   []string               `protobuf:"bytes,12,rep,name=kicked_account_ids,json=kickedAccountIds,proto3" json:"kicked_account_ids,omitempty"`
-	// The minigame that decides it, picked by the organiser at the open; it never changes.
-	Game          v1.Game `protobuf:"varint,13,opt,name=game,proto3,enum=minigames.v1.Game" json:"game,omitempty"`
+	// The minigame that decides it; the organiser may change it until the lock.
+	Game v1.Game `protobuf:"varint,13,opt,name=game,proto3,enum=minigames.v1.Game" json:"game,omitempty"`
+	// A tester's dry run: it moves no tile, so the page shows no tile count at its end.
+	Test          bool `protobuf:"varint,14,opt,name=test,proto3" json:"test,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -473,6 +478,13 @@ func (x *Clash) GetGame() v1.Game {
 		return x.Game
 	}
 	return v1.Game(0)
+}
+
+func (x *Clash) GetTest() bool {
+	if x != nil {
+		return x.Test
+	}
+	return false
 }
 
 type Player struct {
@@ -1868,6 +1880,104 @@ func (*LockClashResponse) Descriptor() ([]byte, []int) {
 	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{30}
 }
 
+type ChangeClashRequest struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	ClashId string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
+	// One of the rules' games, or the call is refused with GAME_NOT_OFFERED.
+	Game v1.Game `protobuf:"varint,2,opt,name=game,proto3,enum=minigames.v1.Game" json:"game,omitempty"`
+	// At least the seats a country already holds, or the call is refused with SEATS_TAKEN.
+	TeamSize      uint32 `protobuf:"varint,3,opt,name=team_size,json=teamSize,proto3" json:"team_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangeClashRequest) Reset() {
+	*x = ChangeClashRequest{}
+	mi := &file_clashes_v1_clashes_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangeClashRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangeClashRequest) ProtoMessage() {}
+
+func (x *ChangeClashRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_clashes_v1_clashes_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangeClashRequest.ProtoReflect.Descriptor instead.
+func (*ChangeClashRequest) Descriptor() ([]byte, []int) {
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *ChangeClashRequest) GetClashId() string {
+	if x != nil {
+		return x.ClashId
+	}
+	return ""
+}
+
+func (x *ChangeClashRequest) GetGame() v1.Game {
+	if x != nil {
+		return x.Game
+	}
+	return v1.Game(0)
+}
+
+func (x *ChangeClashRequest) GetTeamSize() uint32 {
+	if x != nil {
+		return x.TeamSize
+	}
+	return 0
+}
+
+type ChangeClashResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangeClashResponse) Reset() {
+	*x = ChangeClashResponse{}
+	mi := &file_clashes_v1_clashes_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangeClashResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangeClashResponse) ProtoMessage() {}
+
+func (x *ChangeClashResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_clashes_v1_clashes_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangeClashResponse.ProtoReflect.Descriptor instead.
+func (*ChangeClashResponse) Descriptor() ([]byte, []int) {
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{32}
+}
+
 type ListenForEventsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -1876,7 +1986,7 @@ type ListenForEventsRequest struct {
 
 func (x *ListenForEventsRequest) Reset() {
 	*x = ListenForEventsRequest{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[31]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1888,7 +1998,7 @@ func (x *ListenForEventsRequest) String() string {
 func (*ListenForEventsRequest) ProtoMessage() {}
 
 func (x *ListenForEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[31]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1901,7 +2011,7 @@ func (x *ListenForEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListenForEventsRequest.ProtoReflect.Descriptor instead.
 func (*ListenForEventsRequest) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{31}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{33}
 }
 
 type ClashEvent struct {
@@ -1926,6 +2036,7 @@ type ClashEvent struct {
 	//	*ClashEvent_Reopened
 	//	*ClashEvent_Settling
 	//	*ClashEvent_Cancelling
+	//	*ClashEvent_Changed
 	Event         isClashEvent_Event `protobuf_oneof:"event"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1933,7 +2044,7 @@ type ClashEvent struct {
 
 func (x *ClashEvent) Reset() {
 	*x = ClashEvent{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[32]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1945,7 +2056,7 @@ func (x *ClashEvent) String() string {
 func (*ClashEvent) ProtoMessage() {}
 
 func (x *ClashEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[32]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1958,7 +2069,7 @@ func (x *ClashEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClashEvent.ProtoReflect.Descriptor instead.
 func (*ClashEvent) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{32}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ClashEvent) GetEvent() isClashEvent_Event {
@@ -2130,6 +2241,15 @@ func (x *ClashEvent) GetCancelling() *ClashCancelling {
 	return nil
 }
 
+func (x *ClashEvent) GetChanged() *ClashChanged {
+	if x != nil {
+		if x, ok := x.Event.(*ClashEvent_Changed); ok {
+			return x.Changed
+		}
+	}
+	return nil
+}
+
 type isClashEvent_Event interface {
 	isClashEvent_Event()
 }
@@ -2206,6 +2326,10 @@ type ClashEvent_Cancelling struct {
 	Cancelling *ClashCancelling `protobuf:"bytes,18,opt,name=cancelling,proto3,oneof"`
 }
 
+type ClashEvent_Changed struct {
+	Changed *ClashChanged `protobuf:"bytes,19,opt,name=changed,proto3,oneof"`
+}
+
 func (*ClashEvent_Heartbeat) isClashEvent_Event() {}
 
 func (*ClashEvent_Opened) isClashEvent_Event() {}
@@ -2242,6 +2366,8 @@ func (*ClashEvent_Settling) isClashEvent_Event() {}
 
 func (*ClashEvent_Cancelling) isClashEvent_Event() {}
 
+func (*ClashEvent_Changed) isClashEvent_Event() {}
+
 type Heartbeat struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -2250,7 +2376,7 @@ type Heartbeat struct {
 
 func (x *Heartbeat) Reset() {
 	*x = Heartbeat{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[33]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2262,7 +2388,7 @@ func (x *Heartbeat) String() string {
 func (*Heartbeat) ProtoMessage() {}
 
 func (x *Heartbeat) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[33]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2275,7 +2401,7 @@ func (x *Heartbeat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Heartbeat.ProtoReflect.Descriptor instead.
 func (*Heartbeat) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{33}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{35}
 }
 
 type NewClash struct {
@@ -2287,7 +2413,7 @@ type NewClash struct {
 
 func (x *NewClash) Reset() {
 	*x = NewClash{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[34]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2299,7 +2425,7 @@ func (x *NewClash) String() string {
 func (*NewClash) ProtoMessage() {}
 
 func (x *NewClash) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[34]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2312,7 +2438,7 @@ func (x *NewClash) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NewClash.ProtoReflect.Descriptor instead.
 func (*NewClash) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{34}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *NewClash) GetClash() *Clash {
@@ -2335,7 +2461,7 @@ type PlayerJoined struct {
 
 func (x *PlayerJoined) Reset() {
 	*x = PlayerJoined{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[35]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2347,7 +2473,7 @@ func (x *PlayerJoined) String() string {
 func (*PlayerJoined) ProtoMessage() {}
 
 func (x *PlayerJoined) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[35]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2360,7 +2486,7 @@ func (x *PlayerJoined) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlayerJoined.ProtoReflect.Descriptor instead.
 func (*PlayerJoined) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{35}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *PlayerJoined) GetClashId() string {
@@ -2410,7 +2536,7 @@ type PlayerLeft struct {
 
 func (x *PlayerLeft) Reset() {
 	*x = PlayerLeft{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[36]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2422,7 +2548,7 @@ func (x *PlayerLeft) String() string {
 func (*PlayerLeft) ProtoMessage() {}
 
 func (x *PlayerLeft) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[36]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2435,7 +2561,7 @@ func (x *PlayerLeft) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlayerLeft.ProtoReflect.Descriptor instead.
 func (*PlayerLeft) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{36}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *PlayerLeft) GetClashId() string {
@@ -2477,7 +2603,7 @@ type PlayerKicked struct {
 
 func (x *PlayerKicked) Reset() {
 	*x = PlayerKicked{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[37]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2489,7 +2615,7 @@ func (x *PlayerKicked) String() string {
 func (*PlayerKicked) ProtoMessage() {}
 
 func (x *PlayerKicked) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[37]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2502,7 +2628,7 @@ func (x *PlayerKicked) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlayerKicked.ProtoReflect.Descriptor instead.
 func (*PlayerKicked) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{37}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *PlayerKicked) GetClashId() string {
@@ -2540,7 +2666,7 @@ type BetChanged struct {
 
 func (x *BetChanged) Reset() {
 	*x = BetChanged{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[38]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2552,7 +2678,7 @@ func (x *BetChanged) String() string {
 func (*BetChanged) ProtoMessage() {}
 
 func (x *BetChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[38]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2565,7 +2691,7 @@ func (x *BetChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BetChanged.ProtoReflect.Descriptor instead.
 func (*BetChanged) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{38}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *BetChanged) GetClashId() string {
@@ -2621,7 +2747,7 @@ type ReadyMarked struct {
 
 func (x *ReadyMarked) Reset() {
 	*x = ReadyMarked{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[39]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2633,7 +2759,7 @@ func (x *ReadyMarked) String() string {
 func (*ReadyMarked) ProtoMessage() {}
 
 func (x *ReadyMarked) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[39]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2646,7 +2772,7 @@ func (x *ReadyMarked) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadyMarked.ProtoReflect.Descriptor instead.
 func (*ReadyMarked) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{39}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ReadyMarked) GetClashId() string {
@@ -2680,7 +2806,7 @@ type ReadyCleared struct {
 
 func (x *ReadyCleared) Reset() {
 	*x = ReadyCleared{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[40]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2692,7 +2818,7 @@ func (x *ReadyCleared) String() string {
 func (*ReadyCleared) ProtoMessage() {}
 
 func (x *ReadyCleared) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[40]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2705,7 +2831,7 @@ func (x *ReadyCleared) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadyCleared.ProtoReflect.Descriptor instead.
 func (*ReadyCleared) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{40}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *ReadyCleared) GetClashId() string {
@@ -2732,7 +2858,7 @@ type ClashLocking struct {
 
 func (x *ClashLocking) Reset() {
 	*x = ClashLocking{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[41]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2744,7 +2870,7 @@ func (x *ClashLocking) String() string {
 func (*ClashLocking) ProtoMessage() {}
 
 func (x *ClashLocking) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[41]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2757,7 +2883,7 @@ func (x *ClashLocking) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClashLocking.ProtoReflect.Descriptor instead.
 func (*ClashLocking) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{41}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ClashLocking) GetClashId() string {
@@ -2786,7 +2912,7 @@ type ClashLocked struct {
 
 func (x *ClashLocked) Reset() {
 	*x = ClashLocked{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[42]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2798,7 +2924,7 @@ func (x *ClashLocked) String() string {
 func (*ClashLocked) ProtoMessage() {}
 
 func (x *ClashLocked) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[42]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2811,7 +2937,7 @@ func (x *ClashLocked) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClashLocked.ProtoReflect.Descriptor instead.
 func (*ClashLocked) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{42}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *ClashLocked) GetClashId() string {
@@ -2852,7 +2978,7 @@ type Stake struct {
 
 func (x *Stake) Reset() {
 	*x = Stake{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[43]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2864,7 +2990,7 @@ func (x *Stake) String() string {
 func (*Stake) ProtoMessage() {}
 
 func (x *Stake) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[43]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2877,7 +3003,7 @@ func (x *Stake) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Stake.ProtoReflect.Descriptor instead.
 func (*Stake) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{43}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *Stake) GetAccountId() string {
@@ -2908,7 +3034,7 @@ type BetShort struct {
 
 func (x *BetShort) Reset() {
 	*x = BetShort{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[44]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2920,7 +3046,7 @@ func (x *BetShort) String() string {
 func (*BetShort) ProtoMessage() {}
 
 func (x *BetShort) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[44]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2933,7 +3059,7 @@ func (x *BetShort) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BetShort.ProtoReflect.Descriptor instead.
 func (*BetShort) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{44}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *BetShort) GetClashId() string {
@@ -2989,7 +3115,7 @@ type LockingStopped struct {
 
 func (x *LockingStopped) Reset() {
 	*x = LockingStopped{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[45]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3001,7 +3127,7 @@ func (x *LockingStopped) String() string {
 func (*LockingStopped) ProtoMessage() {}
 
 func (x *LockingStopped) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[45]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3014,7 +3140,7 @@ func (x *LockingStopped) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LockingStopped.ProtoReflect.Descriptor instead.
 func (*LockingStopped) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{45}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *LockingStopped) GetClashId() string {
@@ -3038,6 +3164,90 @@ func (x *LockingStopped) GetReason() StopReason {
 	return StopReason_STOP_REASON_UNSPECIFIED
 }
 
+type ClashChanged struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
+	Version       uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	Game          v1.Game                `protobuf:"varint,3,opt,name=game,proto3,enum=minigames.v1.Game" json:"game,omitempty"`
+	TeamSize      uint32                 `protobuf:"varint,4,opt,name=team_size,json=teamSize,proto3" json:"team_size,omitempty"`
+	WasGame       v1.Game                `protobuf:"varint,5,opt,name=was_game,json=wasGame,proto3,enum=minigames.v1.Game" json:"was_game,omitempty"`
+	WasTeamSize   uint32                 `protobuf:"varint,6,opt,name=was_team_size,json=wasTeamSize,proto3" json:"was_team_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClashChanged) Reset() {
+	*x = ClashChanged{}
+	mi := &file_clashes_v1_clashes_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClashChanged) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClashChanged) ProtoMessage() {}
+
+func (x *ClashChanged) ProtoReflect() protoreflect.Message {
+	mi := &file_clashes_v1_clashes_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClashChanged.ProtoReflect.Descriptor instead.
+func (*ClashChanged) Descriptor() ([]byte, []int) {
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{48}
+}
+
+func (x *ClashChanged) GetClashId() string {
+	if x != nil {
+		return x.ClashId
+	}
+	return ""
+}
+
+func (x *ClashChanged) GetVersion() uint64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *ClashChanged) GetGame() v1.Game {
+	if x != nil {
+		return x.Game
+	}
+	return v1.Game(0)
+}
+
+func (x *ClashChanged) GetTeamSize() uint32 {
+	if x != nil {
+		return x.TeamSize
+	}
+	return 0
+}
+
+func (x *ClashChanged) GetWasGame() v1.Game {
+	if x != nil {
+		return x.WasGame
+	}
+	return v1.Game(0)
+}
+
+func (x *ClashChanged) GetWasTeamSize() uint32 {
+	if x != nil {
+		return x.WasTeamSize
+	}
+	return 0
+}
+
 type ClashReopened struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
@@ -3048,7 +3258,7 @@ type ClashReopened struct {
 
 func (x *ClashReopened) Reset() {
 	*x = ClashReopened{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[46]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3060,7 +3270,7 @@ func (x *ClashReopened) String() string {
 func (*ClashReopened) ProtoMessage() {}
 
 func (x *ClashReopened) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[46]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3073,7 +3283,7 @@ func (x *ClashReopened) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClashReopened.ProtoReflect.Descriptor instead.
 func (*ClashReopened) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{46}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *ClashReopened) GetClashId() string {
@@ -3101,7 +3311,7 @@ type MatchStarted struct {
 
 func (x *MatchStarted) Reset() {
 	*x = MatchStarted{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[47]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3113,7 +3323,7 @@ func (x *MatchStarted) String() string {
 func (*MatchStarted) ProtoMessage() {}
 
 func (x *MatchStarted) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[47]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3126,7 +3336,7 @@ func (x *MatchStarted) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchStarted.ProtoReflect.Descriptor instead.
 func (*MatchStarted) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{47}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *MatchStarted) GetClashId() string {
@@ -3163,7 +3373,7 @@ type ClashFinished struct {
 
 func (x *ClashFinished) Reset() {
 	*x = ClashFinished{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[48]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3175,7 +3385,7 @@ func (x *ClashFinished) String() string {
 func (*ClashFinished) ProtoMessage() {}
 
 func (x *ClashFinished) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[48]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3188,7 +3398,7 @@ func (x *ClashFinished) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClashFinished.ProtoReflect.Descriptor instead.
 func (*ClashFinished) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{48}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *ClashFinished) GetClashId() string {
@@ -3237,7 +3447,7 @@ type ClashSettling struct {
 
 func (x *ClashSettling) Reset() {
 	*x = ClashSettling{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[49]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3249,7 +3459,7 @@ func (x *ClashSettling) String() string {
 func (*ClashSettling) ProtoMessage() {}
 
 func (x *ClashSettling) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[49]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3262,7 +3472,7 @@ func (x *ClashSettling) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClashSettling.ProtoReflect.Descriptor instead.
 func (*ClashSettling) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{49}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *ClashSettling) GetClashId() string {
@@ -3297,7 +3507,7 @@ type Outcome struct {
 
 func (x *Outcome) Reset() {
 	*x = Outcome{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[50]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3309,7 +3519,7 @@ func (x *Outcome) String() string {
 func (*Outcome) ProtoMessage() {}
 
 func (x *Outcome) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[50]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3322,7 +3532,7 @@ func (x *Outcome) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Outcome.ProtoReflect.Descriptor instead.
 func (*Outcome) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{50}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *Outcome) GetAccountId() string {
@@ -3357,7 +3567,7 @@ type Gift struct {
 
 func (x *Gift) Reset() {
 	*x = Gift{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[51]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3369,7 +3579,7 @@ func (x *Gift) String() string {
 func (*Gift) ProtoMessage() {}
 
 func (x *Gift) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[51]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3382,7 +3592,7 @@ func (x *Gift) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Gift.ProtoReflect.Descriptor instead.
 func (*Gift) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{51}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *Gift) GetFromAccountId() string {
@@ -3417,7 +3627,7 @@ type ClashCancelling struct {
 
 func (x *ClashCancelling) Reset() {
 	*x = ClashCancelling{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[52]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3429,7 +3639,7 @@ func (x *ClashCancelling) String() string {
 func (*ClashCancelling) ProtoMessage() {}
 
 func (x *ClashCancelling) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[52]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3442,7 +3652,7 @@ func (x *ClashCancelling) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClashCancelling.ProtoReflect.Descriptor instead.
 func (*ClashCancelling) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{52}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *ClashCancelling) GetClashId() string {
@@ -3477,7 +3687,7 @@ type ClashCancelled struct {
 
 func (x *ClashCancelled) Reset() {
 	*x = ClashCancelled{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[53]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3489,7 +3699,7 @@ func (x *ClashCancelled) String() string {
 func (*ClashCancelled) ProtoMessage() {}
 
 func (x *ClashCancelled) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[53]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3502,7 +3712,7 @@ func (x *ClashCancelled) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClashCancelled.ProtoReflect.Descriptor instead.
 func (*ClashCancelled) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{53}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *ClashCancelled) GetClashId() string {
@@ -3535,7 +3745,7 @@ type ClashRefusal struct {
 
 func (x *ClashRefusal) Reset() {
 	*x = ClashRefusal{}
-	mi := &file_clashes_v1_clashes_proto_msgTypes[54]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3547,7 +3757,7 @@ func (x *ClashRefusal) String() string {
 func (*ClashRefusal) ProtoMessage() {}
 
 func (x *ClashRefusal) ProtoReflect() protoreflect.Message {
-	mi := &file_clashes_v1_clashes_proto_msgTypes[54]
+	mi := &file_clashes_v1_clashes_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3560,7 +3770,7 @@ func (x *ClashRefusal) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClashRefusal.ProtoReflect.Descriptor instead.
 func (*ClashRefusal) Descriptor() ([]byte, []int) {
-	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{54}
+	return file_clashes_v1_clashes_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *ClashRefusal) GetReason() ClashRefusalReason {
@@ -3575,7 +3785,7 @@ var File_clashes_v1_clashes_proto protoreflect.FileDescriptor
 const file_clashes_v1_clashes_proto_rawDesc = "" +
 	"\n" +
 	"\x18clashes/v1/clashes.proto\x12\n" +
-	"clashes.v1\x1a\x16clashes/v1/rules.proto\x1a\x1cminigames/v1/minigames.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x86\x04\n" +
+	"clashes.v1\x1a\x16clashes/v1/rules.proto\x1a\x1cminigames/v1/minigames.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9a\x04\n" +
 	"\x05Clash\x12\x19\n" +
 	"\bclash_id\x18\x01 \x01(\tR\aclashId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x04R\aversion\x120\n" +
@@ -3591,7 +3801,8 @@ const file_clashes_v1_clashes_proto_rawDesc = "" +
 	" \x01(\x03R\x0eopenedAtUnixMs\x12.\n" +
 	"\x11starts_at_unix_ms\x18\v \x01(\x03H\x00R\x0estartsAtUnixMs\x88\x01\x01\x12,\n" +
 	"\x12kicked_account_ids\x18\f \x03(\tR\x10kickedAccountIds\x12&\n" +
-	"\x04game\x18\r \x01(\x0e2\x12.minigames.v1.GameR\x04gameB\x14\n" +
+	"\x04game\x18\r \x01(\x0e2\x12.minigames.v1.GameR\x04game\x12\x12\n" +
+	"\x04test\x18\x0e \x01(\bR\x04testB\x14\n" +
 	"\x12_starts_at_unix_ms\"\xd1\x01\n" +
 	"\x06Player\x12\x1d\n" +
 	"\n" +
@@ -3668,8 +3879,13 @@ const file_clashes_v1_clashes_proto_rawDesc = "" +
 	"\x12KickPlayerResponse\"-\n" +
 	"\x10LockClashRequest\x12\x19\n" +
 	"\bclash_id\x18\x01 \x01(\tR\aclashId\"\x13\n" +
-	"\x11LockClashResponse\"\x18\n" +
-	"\x16ListenForEventsRequest\"\x98\b\n" +
+	"\x11LockClashResponse\"t\n" +
+	"\x12ChangeClashRequest\x12\x19\n" +
+	"\bclash_id\x18\x01 \x01(\tR\aclashId\x12&\n" +
+	"\x04game\x18\x02 \x01(\x0e2\x12.minigames.v1.GameR\x04game\x12\x1b\n" +
+	"\tteam_size\x18\x03 \x01(\rR\bteamSize\"\x15\n" +
+	"\x13ChangeClashResponse\"\x18\n" +
+	"\x16ListenForEventsRequest\"\xce\b\n" +
 	"\n" +
 	"ClashEvent\x125\n" +
 	"\theartbeat\x18\x01 \x01(\v2\x15.clashes.v1.HeartbeatH\x00R\theartbeat\x12.\n" +
@@ -3693,7 +3909,8 @@ const file_clashes_v1_clashes_proto_rawDesc = "" +
 	"\bsettling\x18\x11 \x01(\v2\x19.clashes.v1.ClashSettlingH\x00R\bsettling\x12=\n" +
 	"\n" +
 	"cancelling\x18\x12 \x01(\v2\x1b.clashes.v1.ClashCancellingH\x00R\n" +
-	"cancellingB\a\n" +
+	"cancelling\x124\n" +
+	"\achanged\x18\x13 \x01(\v2\x18.clashes.v1.ClashChangedH\x00R\achangedB\a\n" +
 	"\x05event\"\v\n" +
 	"\tHeartbeat\"3\n" +
 	"\bNewClash\x12'\n" +
@@ -3758,7 +3975,14 @@ const file_clashes_v1_clashes_proto_rawDesc = "" +
 	"\x0eLockingStopped\x12\x19\n" +
 	"\bclash_id\x18\x01 \x01(\tR\aclashId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x04R\aversion\x12.\n" +
-	"\x06reason\x18\x03 \x01(\x0e2\x16.clashes.v1.StopReasonR\x06reason\"D\n" +
+	"\x06reason\x18\x03 \x01(\x0e2\x16.clashes.v1.StopReasonR\x06reason\"\xdb\x01\n" +
+	"\fClashChanged\x12\x19\n" +
+	"\bclash_id\x18\x01 \x01(\tR\aclashId\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x04R\aversion\x12&\n" +
+	"\x04game\x18\x03 \x01(\x0e2\x12.minigames.v1.GameR\x04game\x12\x1b\n" +
+	"\tteam_size\x18\x04 \x01(\rR\bteamSize\x12-\n" +
+	"\bwas_game\x18\x05 \x01(\x0e2\x12.minigames.v1.GameR\awasGame\x12\"\n" +
+	"\rwas_team_size\x18\x06 \x01(\rR\vwasTeamSize\"D\n" +
 	"\rClashReopened\x12\x19\n" +
 	"\bclash_id\x18\x01 \x01(\tR\aclashId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x04R\aversion\"^\n" +
@@ -3822,7 +4046,7 @@ const file_clashes_v1_clashes_proto_rawDesc = "" +
 	"\x18CANCEL_REASON_MATCH_LOST\x10\x02\x12 \n" +
 	"\x1cCANCEL_REASON_PLANET_REFUSED\x10\x03\x12\x1a\n" +
 	"\x16CANCEL_REASON_OPERATOR\x10\x04\x12\x1e\n" +
-	"\x1aCANCEL_REASON_SWITCHED_OFF\x10\x05*\xb9\x04\n" +
+	"\x1aCANCEL_REASON_SWITCHED_OFF\x10\x05*\xdf\x04\n" +
 	"\x12ClashRefusalReason\x12$\n" +
 	" CLASH_REFUSAL_REASON_UNSPECIFIED\x10\x00\x12$\n" +
 	" CLASH_REFUSAL_REASON_DAILY_LIMIT\x10\x01\x12\x1d\n" +
@@ -3839,7 +4063,8 @@ const file_clashes_v1_clashes_proto_rawDesc = "" +
 	"\x1eCLASH_REFUSAL_REASON_SHORT_BET\x10\v\x12\"\n" +
 	"\x1eCLASH_REFUSAL_REASON_NOT_READY\x10\f\x12'\n" +
 	"#CLASH_REFUSAL_REASON_TEAMS_NOT_FULL\x10\r\x12)\n" +
-	"%CLASH_REFUSAL_REASON_GAME_NOT_OFFERED\x10\x0e2\xa5\t\n" +
+	"%CLASH_REFUSAL_REASON_GAME_NOT_OFFERED\x10\x0e\x12$\n" +
+	" CLASH_REFUSAL_REASON_SEATS_TAKEN\x10\x0f2\xf5\t\n" +
 	"\fClashService\x12h\n" +
 	"\x12ListCurrentClashes\x12%.clashes.v1.ListCurrentClashesRequest\x1a&.clashes.v1.ListCurrentClashesResponse\"\x03\x90\x02\x01\x12Y\n" +
 	"\rGetClashRules\x12 .clashes.v1.GetClashRulesRequest\x1a!.clashes.v1.GetClashRulesResponse\"\x03\x90\x02\x01\x12P\n" +
@@ -3856,7 +4081,8 @@ const file_clashes_v1_clashes_proto_rawDesc = "" +
 	"\tMarkReady\x12\x1c.clashes.v1.MarkReadyRequest\x1a\x1d.clashes.v1.MarkReadyResponse\x12K\n" +
 	"\n" +
 	"KickPlayer\x12\x1d.clashes.v1.KickPlayerRequest\x1a\x1e.clashes.v1.KickPlayerResponse\x12H\n" +
-	"\tLockClash\x12\x1c.clashes.v1.LockClashRequest\x1a\x1d.clashes.v1.LockClashResponse\x12O\n" +
+	"\tLockClash\x12\x1c.clashes.v1.LockClashRequest\x1a\x1d.clashes.v1.LockClashResponse\x12N\n" +
+	"\vChangeClash\x12\x1e.clashes.v1.ChangeClashRequest\x1a\x1f.clashes.v1.ChangeClashResponse\x12O\n" +
 	"\x0fListenForEvents\x12\".clashes.v1.ListenForEventsRequest\x1a\x16.clashes.v1.ClashEvent0\x01B\xbb\x01\n" +
 	"\x0ecom.clashes.v1B\fClashesProtoP\x01ZRgithub.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1;clashesv1\xa2\x02\x03CXX\xaa\x02\n" +
 	"Clashes.V1\xca\x02\n" +
@@ -3875,7 +4101,7 @@ func file_clashes_v1_clashes_proto_rawDescGZIP() []byte {
 }
 
 var file_clashes_v1_clashes_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_clashes_v1_clashes_proto_msgTypes = make([]protoimpl.MessageInfo, 55)
+var file_clashes_v1_clashes_proto_msgTypes = make([]protoimpl.MessageInfo, 58)
 var file_clashes_v1_clashes_proto_goTypes = []any{
 	(Phase)(0),                         // 0: clashes.v1.Phase
 	(LeaveReason)(0),                   // 1: clashes.v1.LeaveReason
@@ -3913,112 +4139,121 @@ var file_clashes_v1_clashes_proto_goTypes = []any{
 	(*KickPlayerResponse)(nil),         // 33: clashes.v1.KickPlayerResponse
 	(*LockClashRequest)(nil),           // 34: clashes.v1.LockClashRequest
 	(*LockClashResponse)(nil),          // 35: clashes.v1.LockClashResponse
-	(*ListenForEventsRequest)(nil),     // 36: clashes.v1.ListenForEventsRequest
-	(*ClashEvent)(nil),                 // 37: clashes.v1.ClashEvent
-	(*Heartbeat)(nil),                  // 38: clashes.v1.Heartbeat
-	(*NewClash)(nil),                   // 39: clashes.v1.NewClash
-	(*PlayerJoined)(nil),               // 40: clashes.v1.PlayerJoined
-	(*PlayerLeft)(nil),                 // 41: clashes.v1.PlayerLeft
-	(*PlayerKicked)(nil),               // 42: clashes.v1.PlayerKicked
-	(*BetChanged)(nil),                 // 43: clashes.v1.BetChanged
-	(*ReadyMarked)(nil),                // 44: clashes.v1.ReadyMarked
-	(*ReadyCleared)(nil),               // 45: clashes.v1.ReadyCleared
-	(*ClashLocking)(nil),               // 46: clashes.v1.ClashLocking
-	(*ClashLocked)(nil),                // 47: clashes.v1.ClashLocked
-	(*Stake)(nil),                      // 48: clashes.v1.Stake
-	(*BetShort)(nil),                   // 49: clashes.v1.BetShort
-	(*LockingStopped)(nil),             // 50: clashes.v1.LockingStopped
-	(*ClashReopened)(nil),              // 51: clashes.v1.ClashReopened
-	(*MatchStarted)(nil),               // 52: clashes.v1.MatchStarted
-	(*ClashFinished)(nil),              // 53: clashes.v1.ClashFinished
-	(*ClashSettling)(nil),              // 54: clashes.v1.ClashSettling
-	(*Outcome)(nil),                    // 55: clashes.v1.Outcome
-	(*Gift)(nil),                       // 56: clashes.v1.Gift
-	(*ClashCancelling)(nil),            // 57: clashes.v1.ClashCancelling
-	(*ClashCancelled)(nil),             // 58: clashes.v1.ClashCancelled
-	(*ClashRefusal)(nil),               // 59: clashes.v1.ClashRefusal
-	(v1.Game)(0),                       // 60: minigames.v1.Game
-	(*Rules)(nil),                      // 61: clashes.v1.Rules
-	(*timestamppb.Timestamp)(nil),      // 62: google.protobuf.Timestamp
+	(*ChangeClashRequest)(nil),         // 36: clashes.v1.ChangeClashRequest
+	(*ChangeClashResponse)(nil),        // 37: clashes.v1.ChangeClashResponse
+	(*ListenForEventsRequest)(nil),     // 38: clashes.v1.ListenForEventsRequest
+	(*ClashEvent)(nil),                 // 39: clashes.v1.ClashEvent
+	(*Heartbeat)(nil),                  // 40: clashes.v1.Heartbeat
+	(*NewClash)(nil),                   // 41: clashes.v1.NewClash
+	(*PlayerJoined)(nil),               // 42: clashes.v1.PlayerJoined
+	(*PlayerLeft)(nil),                 // 43: clashes.v1.PlayerLeft
+	(*PlayerKicked)(nil),               // 44: clashes.v1.PlayerKicked
+	(*BetChanged)(nil),                 // 45: clashes.v1.BetChanged
+	(*ReadyMarked)(nil),                // 46: clashes.v1.ReadyMarked
+	(*ReadyCleared)(nil),               // 47: clashes.v1.ReadyCleared
+	(*ClashLocking)(nil),               // 48: clashes.v1.ClashLocking
+	(*ClashLocked)(nil),                // 49: clashes.v1.ClashLocked
+	(*Stake)(nil),                      // 50: clashes.v1.Stake
+	(*BetShort)(nil),                   // 51: clashes.v1.BetShort
+	(*LockingStopped)(nil),             // 52: clashes.v1.LockingStopped
+	(*ClashChanged)(nil),               // 53: clashes.v1.ClashChanged
+	(*ClashReopened)(nil),              // 54: clashes.v1.ClashReopened
+	(*MatchStarted)(nil),               // 55: clashes.v1.MatchStarted
+	(*ClashFinished)(nil),              // 56: clashes.v1.ClashFinished
+	(*ClashSettling)(nil),              // 57: clashes.v1.ClashSettling
+	(*Outcome)(nil),                    // 58: clashes.v1.Outcome
+	(*Gift)(nil),                       // 59: clashes.v1.Gift
+	(*ClashCancelling)(nil),            // 60: clashes.v1.ClashCancelling
+	(*ClashCancelled)(nil),             // 61: clashes.v1.ClashCancelled
+	(*ClashRefusal)(nil),               // 62: clashes.v1.ClashRefusal
+	(v1.Game)(0),                       // 63: minigames.v1.Game
+	(*Rules)(nil),                      // 64: clashes.v1.Rules
+	(*timestamppb.Timestamp)(nil),      // 65: google.protobuf.Timestamp
 }
 var file_clashes_v1_clashes_proto_depIdxs = []int32{
 	0,  // 0: clashes.v1.Clash.phase:type_name -> clashes.v1.Phase
 	6,  // 1: clashes.v1.Clash.players:type_name -> clashes.v1.Player
-	60, // 2: clashes.v1.Clash.game:type_name -> minigames.v1.Game
+	63, // 2: clashes.v1.Clash.game:type_name -> minigames.v1.Game
 	7,  // 3: clashes.v1.Player.bet:type_name -> clashes.v1.Bet
-	61, // 4: clashes.v1.GetClashRulesResponse.rules:type_name -> clashes.v1.Rules
+	64, // 4: clashes.v1.GetClashRulesResponse.rules:type_name -> clashes.v1.Rules
 	5,  // 5: clashes.v1.ListCurrentClashesResponse.clashes:type_name -> clashes.v1.Clash
 	5,  // 6: clashes.v1.GetMyClashResponse.clash:type_name -> clashes.v1.Clash
 	16, // 7: clashes.v1.ListMyEndedClashesResponse.clashes:type_name -> clashes.v1.EndedClash
 	5,  // 8: clashes.v1.EndedClash.clash:type_name -> clashes.v1.Clash
-	56, // 9: clashes.v1.EndedClash.gifts:type_name -> clashes.v1.Gift
+	59, // 9: clashes.v1.EndedClash.gifts:type_name -> clashes.v1.Gift
 	3,  // 10: clashes.v1.EndedClash.cancel_reason:type_name -> clashes.v1.CancelReason
-	62, // 11: clashes.v1.EndedClash.ended_at:type_name -> google.protobuf.Timestamp
-	55, // 12: clashes.v1.EndedClash.outcomes:type_name -> clashes.v1.Outcome
+	65, // 11: clashes.v1.EndedClash.ended_at:type_name -> google.protobuf.Timestamp
+	58, // 12: clashes.v1.EndedClash.outcomes:type_name -> clashes.v1.Outcome
 	17, // 13: clashes.v1.EndedClash.awards:type_name -> clashes.v1.Award
-	60, // 14: clashes.v1.CreateClashRequest.game:type_name -> minigames.v1.Game
+	63, // 14: clashes.v1.CreateClashRequest.game:type_name -> minigames.v1.Game
 	7,  // 15: clashes.v1.SetBetRequest.bet:type_name -> clashes.v1.Bet
-	38, // 16: clashes.v1.ClashEvent.heartbeat:type_name -> clashes.v1.Heartbeat
-	39, // 17: clashes.v1.ClashEvent.opened:type_name -> clashes.v1.NewClash
-	40, // 18: clashes.v1.ClashEvent.joined:type_name -> clashes.v1.PlayerJoined
-	41, // 19: clashes.v1.ClashEvent.left:type_name -> clashes.v1.PlayerLeft
-	42, // 20: clashes.v1.ClashEvent.kicked:type_name -> clashes.v1.PlayerKicked
-	43, // 21: clashes.v1.ClashEvent.bet_changed:type_name -> clashes.v1.BetChanged
-	44, // 22: clashes.v1.ClashEvent.ready_marked:type_name -> clashes.v1.ReadyMarked
-	45, // 23: clashes.v1.ClashEvent.ready_cleared:type_name -> clashes.v1.ReadyCleared
-	46, // 24: clashes.v1.ClashEvent.locking:type_name -> clashes.v1.ClashLocking
-	47, // 25: clashes.v1.ClashEvent.locked:type_name -> clashes.v1.ClashLocked
-	49, // 26: clashes.v1.ClashEvent.short_bet:type_name -> clashes.v1.BetShort
-	52, // 27: clashes.v1.ClashEvent.match_started:type_name -> clashes.v1.MatchStarted
-	53, // 28: clashes.v1.ClashEvent.finished:type_name -> clashes.v1.ClashFinished
-	58, // 29: clashes.v1.ClashEvent.cancelled:type_name -> clashes.v1.ClashCancelled
-	50, // 30: clashes.v1.ClashEvent.locking_stopped:type_name -> clashes.v1.LockingStopped
-	51, // 31: clashes.v1.ClashEvent.reopened:type_name -> clashes.v1.ClashReopened
-	54, // 32: clashes.v1.ClashEvent.settling:type_name -> clashes.v1.ClashSettling
-	57, // 33: clashes.v1.ClashEvent.cancelling:type_name -> clashes.v1.ClashCancelling
-	5,  // 34: clashes.v1.NewClash.clash:type_name -> clashes.v1.Clash
-	1,  // 35: clashes.v1.PlayerLeft.reason:type_name -> clashes.v1.LeaveReason
-	7,  // 36: clashes.v1.BetChanged.bet:type_name -> clashes.v1.Bet
-	48, // 37: clashes.v1.ClashLocked.stakes:type_name -> clashes.v1.Stake
-	2,  // 38: clashes.v1.LockingStopped.reason:type_name -> clashes.v1.StopReason
-	55, // 39: clashes.v1.ClashFinished.outcomes:type_name -> clashes.v1.Outcome
-	56, // 40: clashes.v1.ClashFinished.gifts:type_name -> clashes.v1.Gift
-	3,  // 41: clashes.v1.ClashCancelling.reason:type_name -> clashes.v1.CancelReason
-	3,  // 42: clashes.v1.ClashCancelled.reason:type_name -> clashes.v1.CancelReason
-	4,  // 43: clashes.v1.ClashRefusal.reason:type_name -> clashes.v1.ClashRefusalReason
-	10, // 44: clashes.v1.ClashService.ListCurrentClashes:input_type -> clashes.v1.ListCurrentClashesRequest
-	8,  // 45: clashes.v1.ClashService.GetClashRules:input_type -> clashes.v1.GetClashRulesRequest
-	12, // 46: clashes.v1.ClashService.GetMyClash:input_type -> clashes.v1.GetMyClashRequest
-	14, // 47: clashes.v1.ClashService.ListMyEndedClashes:input_type -> clashes.v1.ListMyEndedClashesRequest
-	18, // 48: clashes.v1.ClashService.MarkResultSeen:input_type -> clashes.v1.MarkResultSeenRequest
-	20, // 49: clashes.v1.ClashService.GetMyAllowance:input_type -> clashes.v1.GetMyAllowanceRequest
-	22, // 50: clashes.v1.ClashService.CreateClash:input_type -> clashes.v1.CreateClashRequest
-	24, // 51: clashes.v1.ClashService.JoinClash:input_type -> clashes.v1.JoinClashRequest
-	26, // 52: clashes.v1.ClashService.LeaveClash:input_type -> clashes.v1.LeaveClashRequest
-	28, // 53: clashes.v1.ClashService.SetBet:input_type -> clashes.v1.SetBetRequest
-	30, // 54: clashes.v1.ClashService.MarkReady:input_type -> clashes.v1.MarkReadyRequest
-	32, // 55: clashes.v1.ClashService.KickPlayer:input_type -> clashes.v1.KickPlayerRequest
-	34, // 56: clashes.v1.ClashService.LockClash:input_type -> clashes.v1.LockClashRequest
-	36, // 57: clashes.v1.ClashService.ListenForEvents:input_type -> clashes.v1.ListenForEventsRequest
-	11, // 58: clashes.v1.ClashService.ListCurrentClashes:output_type -> clashes.v1.ListCurrentClashesResponse
-	9,  // 59: clashes.v1.ClashService.GetClashRules:output_type -> clashes.v1.GetClashRulesResponse
-	13, // 60: clashes.v1.ClashService.GetMyClash:output_type -> clashes.v1.GetMyClashResponse
-	15, // 61: clashes.v1.ClashService.ListMyEndedClashes:output_type -> clashes.v1.ListMyEndedClashesResponse
-	19, // 62: clashes.v1.ClashService.MarkResultSeen:output_type -> clashes.v1.MarkResultSeenResponse
-	21, // 63: clashes.v1.ClashService.GetMyAllowance:output_type -> clashes.v1.GetMyAllowanceResponse
-	23, // 64: clashes.v1.ClashService.CreateClash:output_type -> clashes.v1.CreateClashResponse
-	25, // 65: clashes.v1.ClashService.JoinClash:output_type -> clashes.v1.JoinClashResponse
-	27, // 66: clashes.v1.ClashService.LeaveClash:output_type -> clashes.v1.LeaveClashResponse
-	29, // 67: clashes.v1.ClashService.SetBet:output_type -> clashes.v1.SetBetResponse
-	31, // 68: clashes.v1.ClashService.MarkReady:output_type -> clashes.v1.MarkReadyResponse
-	33, // 69: clashes.v1.ClashService.KickPlayer:output_type -> clashes.v1.KickPlayerResponse
-	35, // 70: clashes.v1.ClashService.LockClash:output_type -> clashes.v1.LockClashResponse
-	37, // 71: clashes.v1.ClashService.ListenForEvents:output_type -> clashes.v1.ClashEvent
-	58, // [58:72] is the sub-list for method output_type
-	44, // [44:58] is the sub-list for method input_type
-	44, // [44:44] is the sub-list for extension type_name
-	44, // [44:44] is the sub-list for extension extendee
-	0,  // [0:44] is the sub-list for field type_name
+	63, // 16: clashes.v1.ChangeClashRequest.game:type_name -> minigames.v1.Game
+	40, // 17: clashes.v1.ClashEvent.heartbeat:type_name -> clashes.v1.Heartbeat
+	41, // 18: clashes.v1.ClashEvent.opened:type_name -> clashes.v1.NewClash
+	42, // 19: clashes.v1.ClashEvent.joined:type_name -> clashes.v1.PlayerJoined
+	43, // 20: clashes.v1.ClashEvent.left:type_name -> clashes.v1.PlayerLeft
+	44, // 21: clashes.v1.ClashEvent.kicked:type_name -> clashes.v1.PlayerKicked
+	45, // 22: clashes.v1.ClashEvent.bet_changed:type_name -> clashes.v1.BetChanged
+	46, // 23: clashes.v1.ClashEvent.ready_marked:type_name -> clashes.v1.ReadyMarked
+	47, // 24: clashes.v1.ClashEvent.ready_cleared:type_name -> clashes.v1.ReadyCleared
+	48, // 25: clashes.v1.ClashEvent.locking:type_name -> clashes.v1.ClashLocking
+	49, // 26: clashes.v1.ClashEvent.locked:type_name -> clashes.v1.ClashLocked
+	51, // 27: clashes.v1.ClashEvent.short_bet:type_name -> clashes.v1.BetShort
+	55, // 28: clashes.v1.ClashEvent.match_started:type_name -> clashes.v1.MatchStarted
+	56, // 29: clashes.v1.ClashEvent.finished:type_name -> clashes.v1.ClashFinished
+	61, // 30: clashes.v1.ClashEvent.cancelled:type_name -> clashes.v1.ClashCancelled
+	52, // 31: clashes.v1.ClashEvent.locking_stopped:type_name -> clashes.v1.LockingStopped
+	54, // 32: clashes.v1.ClashEvent.reopened:type_name -> clashes.v1.ClashReopened
+	57, // 33: clashes.v1.ClashEvent.settling:type_name -> clashes.v1.ClashSettling
+	60, // 34: clashes.v1.ClashEvent.cancelling:type_name -> clashes.v1.ClashCancelling
+	53, // 35: clashes.v1.ClashEvent.changed:type_name -> clashes.v1.ClashChanged
+	5,  // 36: clashes.v1.NewClash.clash:type_name -> clashes.v1.Clash
+	1,  // 37: clashes.v1.PlayerLeft.reason:type_name -> clashes.v1.LeaveReason
+	7,  // 38: clashes.v1.BetChanged.bet:type_name -> clashes.v1.Bet
+	50, // 39: clashes.v1.ClashLocked.stakes:type_name -> clashes.v1.Stake
+	2,  // 40: clashes.v1.LockingStopped.reason:type_name -> clashes.v1.StopReason
+	63, // 41: clashes.v1.ClashChanged.game:type_name -> minigames.v1.Game
+	63, // 42: clashes.v1.ClashChanged.was_game:type_name -> minigames.v1.Game
+	58, // 43: clashes.v1.ClashFinished.outcomes:type_name -> clashes.v1.Outcome
+	59, // 44: clashes.v1.ClashFinished.gifts:type_name -> clashes.v1.Gift
+	3,  // 45: clashes.v1.ClashCancelling.reason:type_name -> clashes.v1.CancelReason
+	3,  // 46: clashes.v1.ClashCancelled.reason:type_name -> clashes.v1.CancelReason
+	4,  // 47: clashes.v1.ClashRefusal.reason:type_name -> clashes.v1.ClashRefusalReason
+	10, // 48: clashes.v1.ClashService.ListCurrentClashes:input_type -> clashes.v1.ListCurrentClashesRequest
+	8,  // 49: clashes.v1.ClashService.GetClashRules:input_type -> clashes.v1.GetClashRulesRequest
+	12, // 50: clashes.v1.ClashService.GetMyClash:input_type -> clashes.v1.GetMyClashRequest
+	14, // 51: clashes.v1.ClashService.ListMyEndedClashes:input_type -> clashes.v1.ListMyEndedClashesRequest
+	18, // 52: clashes.v1.ClashService.MarkResultSeen:input_type -> clashes.v1.MarkResultSeenRequest
+	20, // 53: clashes.v1.ClashService.GetMyAllowance:input_type -> clashes.v1.GetMyAllowanceRequest
+	22, // 54: clashes.v1.ClashService.CreateClash:input_type -> clashes.v1.CreateClashRequest
+	24, // 55: clashes.v1.ClashService.JoinClash:input_type -> clashes.v1.JoinClashRequest
+	26, // 56: clashes.v1.ClashService.LeaveClash:input_type -> clashes.v1.LeaveClashRequest
+	28, // 57: clashes.v1.ClashService.SetBet:input_type -> clashes.v1.SetBetRequest
+	30, // 58: clashes.v1.ClashService.MarkReady:input_type -> clashes.v1.MarkReadyRequest
+	32, // 59: clashes.v1.ClashService.KickPlayer:input_type -> clashes.v1.KickPlayerRequest
+	34, // 60: clashes.v1.ClashService.LockClash:input_type -> clashes.v1.LockClashRequest
+	36, // 61: clashes.v1.ClashService.ChangeClash:input_type -> clashes.v1.ChangeClashRequest
+	38, // 62: clashes.v1.ClashService.ListenForEvents:input_type -> clashes.v1.ListenForEventsRequest
+	11, // 63: clashes.v1.ClashService.ListCurrentClashes:output_type -> clashes.v1.ListCurrentClashesResponse
+	9,  // 64: clashes.v1.ClashService.GetClashRules:output_type -> clashes.v1.GetClashRulesResponse
+	13, // 65: clashes.v1.ClashService.GetMyClash:output_type -> clashes.v1.GetMyClashResponse
+	15, // 66: clashes.v1.ClashService.ListMyEndedClashes:output_type -> clashes.v1.ListMyEndedClashesResponse
+	19, // 67: clashes.v1.ClashService.MarkResultSeen:output_type -> clashes.v1.MarkResultSeenResponse
+	21, // 68: clashes.v1.ClashService.GetMyAllowance:output_type -> clashes.v1.GetMyAllowanceResponse
+	23, // 69: clashes.v1.ClashService.CreateClash:output_type -> clashes.v1.CreateClashResponse
+	25, // 70: clashes.v1.ClashService.JoinClash:output_type -> clashes.v1.JoinClashResponse
+	27, // 71: clashes.v1.ClashService.LeaveClash:output_type -> clashes.v1.LeaveClashResponse
+	29, // 72: clashes.v1.ClashService.SetBet:output_type -> clashes.v1.SetBetResponse
+	31, // 73: clashes.v1.ClashService.MarkReady:output_type -> clashes.v1.MarkReadyResponse
+	33, // 74: clashes.v1.ClashService.KickPlayer:output_type -> clashes.v1.KickPlayerResponse
+	35, // 75: clashes.v1.ClashService.LockClash:output_type -> clashes.v1.LockClashResponse
+	37, // 76: clashes.v1.ClashService.ChangeClash:output_type -> clashes.v1.ChangeClashResponse
+	39, // 77: clashes.v1.ClashService.ListenForEvents:output_type -> clashes.v1.ClashEvent
+	63, // [63:78] is the sub-list for method output_type
+	48, // [48:63] is the sub-list for method input_type
+	48, // [48:48] is the sub-list for extension type_name
+	48, // [48:48] is the sub-list for extension extendee
+	0,  // [0:48] is the sub-list for field type_name
 }
 
 func init() { file_clashes_v1_clashes_proto_init() }
@@ -4029,7 +4264,7 @@ func file_clashes_v1_clashes_proto_init() {
 	file_clashes_v1_rules_proto_init()
 	file_clashes_v1_clashes_proto_msgTypes[0].OneofWrappers = []any{}
 	file_clashes_v1_clashes_proto_msgTypes[8].OneofWrappers = []any{}
-	file_clashes_v1_clashes_proto_msgTypes[32].OneofWrappers = []any{
+	file_clashes_v1_clashes_proto_msgTypes[34].OneofWrappers = []any{
 		(*ClashEvent_Heartbeat)(nil),
 		(*ClashEvent_Opened)(nil),
 		(*ClashEvent_Joined)(nil),
@@ -4048,6 +4283,7 @@ func file_clashes_v1_clashes_proto_init() {
 		(*ClashEvent_Reopened)(nil),
 		(*ClashEvent_Settling)(nil),
 		(*ClashEvent_Cancelling)(nil),
+		(*ClashEvent_Changed)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -4055,7 +4291,7 @@ func file_clashes_v1_clashes_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_clashes_v1_clashes_proto_rawDesc), len(file_clashes_v1_clashes_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   55,
+			NumMessages:   58,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

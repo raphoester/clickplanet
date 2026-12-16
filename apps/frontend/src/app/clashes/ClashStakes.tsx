@@ -1,6 +1,7 @@
 import {useState} from "react"
 import type {Clash} from "../../backends/clashes.ts"
 import {t, translator} from "../../i18n/page.ts"
+import ClashTestChip from "./ClashTestChip.tsx"
 import CountryFlag from "../components/CountryFlag.tsx"
 import PlayerName from "../nameplates/PlayerName.tsx"
 import {WinnerIcon} from "./ClashIcons.tsx"
@@ -17,10 +18,11 @@ export default function ClashStakes() {
     if (!clash) return null
 
     return <div className="clash-stakes" role="status" aria-busy={(result === undefined && closed === undefined) || undefined}>
+        <ClashTestChip clash={clash}/>
         {closed !== undefined
             ? <p className="clash-closed-why">{t(`clashes.cancelled.${closed}`)}</p>
             : result === undefined
-                ? <span className="clash-stakes-wait">{t("clashes.settling")}</span>
+                ? <span className="clash-stakes-wait">{t(clash.test ? "common.loading" : "clashes.settling")}</span>
                 : <Takings clash={clash} result={result} accountId={me}/>}
     </div>
 }
@@ -34,8 +36,9 @@ export function WatchedStakes({clashId}: {clashId: string}) {
     if (!clash) return null
 
     return <div className="clash-stakes" role="status" aria-busy={result === undefined || undefined}>
+        <ClashTestChip clash={clash}/>
         {result === undefined
-            ? <span className="clash-stakes-wait">{t("clashes.settling")}</span>
+            ? <span className="clash-stakes-wait">{t(clash.test ? "common.loading" : "clashes.settling")}</span>
             : <Takings clash={clash} result={result}/>}
     </div>
 }
@@ -62,7 +65,7 @@ export function Takings({clash, result, accountId}: {clash: Clash, result: Battl
                     return <li key={player.accountId}
                                className={player.accountId === accountId ? "clash-takings-player clash-takings-player--mine" : "clash-takings-player"}>
                         <PlayerName accountId={player.accountId} className="clash-takings-name" ownDirection/>
-                        <Delta won={outcome?.won ?? 0} lost={outcome?.lost ?? 0}/>
+                        {!clash.test && <Delta won={outcome?.won ?? 0} lost={outcome?.lost ?? 0}/>}
                     </li>
                 })}
             </ul>

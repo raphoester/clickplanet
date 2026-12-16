@@ -11,12 +11,18 @@ minigame only plays a match. The [frontend](../../frontend/docs/clashes.md) show
   of the board with at least 200 tiles, of which it holds more than half (exactly half is refused). Its bet's
   epicentre is the region's centre. These numbers are the rules document's: the migration seeds it, and
   `GetClashRules` answers it.
-- **The organiser picks the game at the open, and it never changes** (a `clash_game` enum column). A joiner bets on
-  a fight it has seen named: a game switched after the bets would be another fight than the one they bet on. The
-  rules' `games` lists what an organiser may pick. A pick outside it is refused (`GAME_NOT_OFFERED`), so the owner
-  can take a game out of new clashes without touching the ones already open. The seed offers Dogfight, Loop battle
-  and Flag Chase in that order. The migration adds Flag Chase only to the original two-game list, preserving any
-  restrictions or change of order the owner made. Clashes opened before the pick play Dogfight.
+- **The organiser picks the game and the team size at the open, and may change both until the lock**
+  (`ChangeClash`): only while the clash is open, never while it locks, once locked, while it plays or after. Players
+  ask for a change in the clash's chat, and the organiser decides. The checks are the open's: the rules' `games`
+  lists what an organiser may pick, and a pick outside it is refused (`GAME_NOT_OFFERED`), so the owner can take a
+  game out of new clashes and changes without touching the clashes already open; the team size is 1 to the rules'
+  most. A team size smaller than the seats a country already holds is refused (`SEATS_TAKEN`): the organiser kicks
+  first, since the module never picks who leaves. The game is a `clash_game` enum column.
+- **The seed offers Dogfight, Loop battle and Flag Chase, in that order.** The migration adds Flag Chase only to the
+  original two-game list, so it keeps any game the owner took out or any order the owner changed. Clashes opened
+  before the pick play Dogfight.
+- **The region never changes**: the organiser's bet epicentre is the region's centre, and every joiner's bet was
+  placed against that region. To move, the organiser cancels (which gives everything back) and opens again.
 - **Each country seats the same number of players**, set by the organiser; two to four countries, since the page
   draws four at most (`SaveRules` refuses more). A player plays for its own allegiance.
 - **A bet is an epicentre and 0 to 1,000 tiles**: the player's tiles nearest the epicentre, from every tile it holds,
@@ -24,8 +30,10 @@ minigame only plays a match. The [frontend](../../frontend/docs/clashes.md) show
   epicentre must be a tile of the clash's board (read from planet's `GetTiles` at each bet change), or the call is
   `InvalidArgument`: a tile planet does not know would void the clash at the end. The organiser's is the region's
   centre, from planet.
-- **Any join, leave, kick or bet change clears every ready mark**, and the stream says which bet changed: a yes is
-  for the clash as it was, so a clash of three that becomes a duel needs a new one. A kicked player never comes back
+- **Any join, leave, kick, bet change or change of the game or team size clears every ready mark**, and the stream
+  says what changed (`ClashChanged` carries the old and the new game and team size): a yes is for the clash as it
+  was, so nobody plays a fight it did not accept, and a clash of three that becomes a duel needs a new one. A change to
+  the same game and size changes nothing and tells nothing. A kicked player never comes back
   into that clash. A player waits in one open clash at a time.
 - **A player short of its bet cannot be ready.** `MarkReady` picks the stake again from the tiles held now, keeps it,
   then refuses while the stake is smaller than the bet (`SHORT_BET`). Without it, a short player marked ready, the
@@ -43,8 +51,8 @@ minigame only plays a match. The [frontend](../../frontend/docs/clashes.md) show
   the day.
 - **Each game day (to 21:00 UTC), 3 organised and 10 joined clashes are free**; past that the call is refused. A
   clash counts once locked, unless cancelled.
-- **The knobs are one rules document** (`clashes.v1.AdminService/SaveRules`), as the flag missions'. The switch is
-  `clashes.enabled`, off on the droplet.
+- **The knobs are one rules document** (`clashes.v1.AdminService/SaveRules`), as the flag missions'. The switch has
+  three states ([The switch](#the-switch-off-test-on)); the droplet's is off.
 
 ## State in postgres, one reconciler
 
@@ -104,9 +112,42 @@ The module reads the player's tiles again and decides:
   opens again with that reason (`STOP_REASON_MAP_BUSY`), and no bet is marked short. A reset that took the tiles
   leaves the player holding fewer, which is short.
 
-## The switch off drains
+## The switch: off, test, on
 
-**With `clashes.enabled` off and a database set, the module still runs its reconciler, and serves no call.** Each
+- **Off** (`clashes.enabled: false`, `clashes.test: false`): no call is served, and the reconciler drains.
+- **Test** (`clashes.test: true`): only the rules' testers (`tester_account_ids`) play, and nothing a clash does
+  reaches the rest of the game. The owner tests clashes in production, on real phones, with no effect on any player.
+- **On** (`clashes.enabled: true`): clashes are real for every player. Both true refuses the boot.
+
+### Test
+
+- **Every other account gets what the switch off gives**: each call of `ClashService`, the stream and
+  `GetClashRules` included, answers `Unimplemented`, as a path no one serves. The page shows no door, no pin and no
+  clash. The gate reads the caller's session on every call, the public ones too, so the page sends its session on
+  `GetClashRules`, `ListCurrentClashes` and the stream. `GetClashRules` never names the testers.
+- **A test clash is a dry run.** Its `kind` is `test`, kept on its row when it opens, so a later switch never turns it
+  into a real one. The reconciler never calls planet's `LockTiles`, `UnlockTiles` or `TransferTiles` for it: no tile
+  freezes or moves, and the ledger gets nothing. Bets, stakes, the match, the ranking, the awards and the gifts are
+  computed and kept as usual, in the clash's own tables, and the testers' pages show them.
+- **The checks that protect real tiles are off**: no organiser level, no region majority, no short bet (a stake is
+  what the player holds, never short). The owner may test with any account. The region's size, the games, the team
+  sizes, the most bet and the daily limits still hold.
+- **A test clash tells every fact, marked `test`**: `ClashOpened` and `ClashEnded` carry `test: true`, so the
+  announcements open, feed and close its chat room as a real clash's, and post no world line and no flag room line.
+  The room's end line names no tiles won. The seated testers write in the room; the others read it.
+- **The reconciler drains the other kind**: at test it cancels every real clash, and on it cancels every test clash;
+  off cancels both. A test clash already settling when the switch changes still ends dry.
+
+### The operator's steps
+
+1. Set `clashes.test: true` (with `enabled: false`) in `deploy/vps/backend.yaml`, and deploy.
+2. Set the testers with `clashes.v1.AdminService/SaveRules`: the rules `GetRules` gives, plus `tester_account_ids`.
+   It takes effect on the next call. No account id goes in the repo.
+3. To end the test, set `test: false` and deploy: every test clash is cancelled.
+
+### Off drains
+
+**With the switch off and a database set, the module still runs its reconciler, and serves no call.** Each
 tick it cancels every clash not over (`CANCEL_REASON_SWITCHED_OFF`), then steps them as usual, so every lock is given
 back. A clash whose tiles are moving ends as it would. Without it, turning the switch off while a clash is locked
 would freeze its bets' tiles until the switch came back. The cost is the module's two connections to postgres, and
@@ -124,9 +165,20 @@ its schema created on a database that never had a clash.
   `StopMatch` stops it when the clash is cancelled (`minigames.v1.InternalService`). The booked matches run as the
   practice's do, in memory. The match's id is the clash's: a page that watches a clash's match asks the minigames
   for it by the clash's id (`WatchMatch`, see [Minigames](minigames.md)), so watching added nothing to this module.
+- **A clash's own chat line for a change** hooks on the `clash.Changed` fact: the use case's transaction tells it
+  through the feed after the commit, with the old and the new settings, as it tells the page's `ClashChanged`.
 - **The chat**: `ClashOpened` and `ClashEnded` go out through the module's outbox; the
   [announcements](announcements.md) turn them into a `clash_opened` and a `clash_ended` line. `ClashOpened`'s count is
   the pot at the opening, as the page shows it, not the organiser's bet: a short organiser stakes fewer tiles.
+- **Each clash's chat room hears its seat facts**: `clashtx` records `ClashPlayerJoined`, `ClashPlayerLeft`,
+  `ClashPlayerKicked`, `ClashBetChanged` (the count before and after; a restake that keeps the count tells nothing),
+  `ClashRulesChanged` (the game and team size before and after) and `ClashBetsLocked` in the outbox, in the transaction that keeps the clash, so a fact is told once the row is. A cancel
+  is a `ClashEnded` with its `cancel_reason` and no ranking; the world's `clash_ended` line skips it. Each becomes one
+  `clash_fact` line in the clash's room alone. A new fact is a case in `clashtx/room_facts.go`, an event, a subscriber in
+  the announcements' `clash_room_subscriber` and the page's sentence.
+- **The chat never asks the clashes who sits.** The announcements tell the chat who writes in the room from these
+  facts (see [Chat](chat.md)); the module serves no internal call. With the switch off, the drain's cancels close
+  every room.
 
 ## The wire
 
@@ -158,7 +210,7 @@ its schema created on a database that never had a clash.
   The answer is bounded instead. A player who left before the end has seen it: one who left or was kicked has no seat,
   and an organiser who left (or pledged another flag) keeps its seat in the cancelled clash with the mark set. A seen
   mark changes no version and tells no fact: no other player sees it.
-- **`GetClashRules` is public**, as the list and the stream are: the page reads who may organise and the most bet
+- **`GetClashRules` is public**, as the list and the stream are (but see [Test](#test)): the page reads who may organise and the most bet
   before it shows a door, and a refusal (the switch off) shows none.
 - **A refusal the page names carries a `ClashRefusal` detail** (its reason), as the chat's mutes carry a
   `MuteRefusal`: the page reads the reason, never the text. The Connect code stays the same. A refusal its code says

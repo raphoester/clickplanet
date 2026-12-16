@@ -65,6 +65,9 @@ const (
 	ClashServiceKickPlayerProcedure = "/clashes.v1.ClashService/KickPlayer"
 	// ClashServiceLockClashProcedure is the fully-qualified name of the ClashService's LockClash RPC.
 	ClashServiceLockClashProcedure = "/clashes.v1.ClashService/LockClash"
+	// ClashServiceChangeClashProcedure is the fully-qualified name of the ClashService's ChangeClash
+	// RPC.
+	ClashServiceChangeClashProcedure = "/clashes.v1.ClashService/ChangeClash"
 	// ClashServiceListenForEventsProcedure is the fully-qualified name of the ClashService's
 	// ListenForEvents RPC.
 	ClashServiceListenForEventsProcedure = "/clashes.v1.ClashService/ListenForEvents"
@@ -85,6 +88,7 @@ type ClashServiceClient interface {
 	MarkReady(context.Context, *connect.Request[v1.MarkReadyRequest]) (*connect.Response[v1.MarkReadyResponse], error)
 	KickPlayer(context.Context, *connect.Request[v1.KickPlayerRequest]) (*connect.Response[v1.KickPlayerResponse], error)
 	LockClash(context.Context, *connect.Request[v1.LockClashRequest]) (*connect.Response[v1.LockClashResponse], error)
+	ChangeClash(context.Context, *connect.Request[v1.ChangeClashRequest]) (*connect.Response[v1.ChangeClashResponse], error)
 	ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest]) (*connect.ServerStreamForClient[v1.ClashEvent], error)
 }
 
@@ -183,6 +187,12 @@ func NewClashServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(clashServiceMethods.ByName("LockClash")),
 			connect.WithClientOptions(opts...),
 		),
+		changeClash: connect.NewClient[v1.ChangeClashRequest, v1.ChangeClashResponse](
+			httpClient,
+			baseURL+ClashServiceChangeClashProcedure,
+			connect.WithSchema(clashServiceMethods.ByName("ChangeClash")),
+			connect.WithClientOptions(opts...),
+		),
 		listenForEvents: connect.NewClient[v1.ListenForEventsRequest, v1.ClashEvent](
 			httpClient,
 			baseURL+ClashServiceListenForEventsProcedure,
@@ -207,6 +217,7 @@ type clashServiceClient struct {
 	markReady          *connect.Client[v1.MarkReadyRequest, v1.MarkReadyResponse]
 	kickPlayer         *connect.Client[v1.KickPlayerRequest, v1.KickPlayerResponse]
 	lockClash          *connect.Client[v1.LockClashRequest, v1.LockClashResponse]
+	changeClash        *connect.Client[v1.ChangeClashRequest, v1.ChangeClashResponse]
 	listenForEvents    *connect.Client[v1.ListenForEventsRequest, v1.ClashEvent]
 }
 
@@ -275,6 +286,11 @@ func (c *clashServiceClient) LockClash(ctx context.Context, req *connect.Request
 	return c.lockClash.CallUnary(ctx, req)
 }
 
+// ChangeClash calls clashes.v1.ClashService.ChangeClash.
+func (c *clashServiceClient) ChangeClash(ctx context.Context, req *connect.Request[v1.ChangeClashRequest]) (*connect.Response[v1.ChangeClashResponse], error) {
+	return c.changeClash.CallUnary(ctx, req)
+}
+
 // ListenForEvents calls clashes.v1.ClashService.ListenForEvents.
 func (c *clashServiceClient) ListenForEvents(ctx context.Context, req *connect.Request[v1.ListenForEventsRequest]) (*connect.ServerStreamForClient[v1.ClashEvent], error) {
 	return c.listenForEvents.CallServerStream(ctx, req)
@@ -295,6 +311,7 @@ type ClashServiceHandler interface {
 	MarkReady(context.Context, *connect.Request[v1.MarkReadyRequest]) (*connect.Response[v1.MarkReadyResponse], error)
 	KickPlayer(context.Context, *connect.Request[v1.KickPlayerRequest]) (*connect.Response[v1.KickPlayerResponse], error)
 	LockClash(context.Context, *connect.Request[v1.LockClashRequest]) (*connect.Response[v1.LockClashResponse], error)
+	ChangeClash(context.Context, *connect.Request[v1.ChangeClashRequest]) (*connect.Response[v1.ChangeClashResponse], error)
 	ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest], *connect.ServerStream[v1.ClashEvent]) error
 }
 
@@ -389,6 +406,12 @@ func NewClashServiceHandler(svc ClashServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(clashServiceMethods.ByName("LockClash")),
 		connect.WithHandlerOptions(opts...),
 	)
+	clashServiceChangeClashHandler := connect.NewUnaryHandler(
+		ClashServiceChangeClashProcedure,
+		svc.ChangeClash,
+		connect.WithSchema(clashServiceMethods.ByName("ChangeClash")),
+		connect.WithHandlerOptions(opts...),
+	)
 	clashServiceListenForEventsHandler := connect.NewServerStreamHandler(
 		ClashServiceListenForEventsProcedure,
 		svc.ListenForEvents,
@@ -423,6 +446,8 @@ func NewClashServiceHandler(svc ClashServiceHandler, opts ...connect.HandlerOpti
 			clashServiceKickPlayerHandler.ServeHTTP(w, r)
 		case ClashServiceLockClashProcedure:
 			clashServiceLockClashHandler.ServeHTTP(w, r)
+		case ClashServiceChangeClashProcedure:
+			clashServiceChangeClashHandler.ServeHTTP(w, r)
 		case ClashServiceListenForEventsProcedure:
 			clashServiceListenForEventsHandler.ServeHTTP(w, r)
 		default:
@@ -484,6 +509,10 @@ func (UnimplementedClashServiceHandler) KickPlayer(context.Context, *connect.Req
 
 func (UnimplementedClashServiceHandler) LockClash(context.Context, *connect.Request[v1.LockClashRequest]) (*connect.Response[v1.LockClashResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("clashes.v1.ClashService.LockClash is not implemented"))
+}
+
+func (UnimplementedClashServiceHandler) ChangeClash(context.Context, *connect.Request[v1.ChangeClashRequest]) (*connect.Response[v1.ChangeClashResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("clashes.v1.ClashService.ChangeClash is not implemented"))
 }
 
 func (UnimplementedClashServiceHandler) ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest], *connect.ServerStream[v1.ClashEvent]) error {

@@ -51,4 +51,19 @@ describe("the match's end card", () => {
         expect(endedAs(useClashes.getState(), true)).toBeUndefined()
         expect(screen.queryByText("The clash is off. You keep your bet.")).toBeNull()
     })
+
+    it("tells a test clash's end with a Test chip and its ranking, never tiles moving or a tile count", () => {
+        const test: Clash = {...clash, phase: "finished", test: true}
+        useClashes.setState({clashes: {[test.id]: test}, mine: test.id, me: "a-1"})
+
+        const {rerender} = render(<ClashStakes/>)
+        expect(screen.getByText("Test")).toBeTruthy()
+        expect(screen.queryByText("Moving the tiles…")).toBeNull()
+
+        useClashes.setState({results: {[test.id]: {ranking: ["fr", "de"], outcomes: [{accountId: "a-1", won: 5, lost: 0}, {accountId: "a-2", won: 0, lost: 5}], gifts: []}}})
+        rerender(<ClashStakes/>)
+
+        expect(document.querySelector(".clash-takings-winner")?.textContent).toContain("France")
+        expect(document.querySelectorAll(".chip-gain, .chip-loss")).toHaveLength(0)
+    })
 })

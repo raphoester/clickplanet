@@ -47,12 +47,22 @@ type Kicked struct {
 }
 
 type BetChanged struct {
-	Clash   ID
-	Version uint64
-	Account AccountID
-	Bet     Bet
-	Stake   []TileID
-	Short   bool
+	Clash    ID
+	Version  uint64
+	Account  AccountID
+	Bet      Bet
+	Previous uint32
+	Stake    []TileID
+	Short    bool
+}
+
+type Changed struct {
+	Clash       ID
+	Version     uint64
+	Game        Game
+	TeamSize    uint32
+	WasGame     Game
+	WasTeamSize uint32
 }
 
 type ReadyMarked struct {
@@ -139,6 +149,7 @@ func (f Joined) Stamp() Stamp         { return Stamp{Clash: f.Clash, Version: f.
 func (f Left) Stamp() Stamp           { return Stamp{Clash: f.Clash, Version: f.Version} }
 func (f Kicked) Stamp() Stamp         { return Stamp{Clash: f.Clash, Version: f.Version} }
 func (f BetChanged) Stamp() Stamp     { return Stamp{Clash: f.Clash, Version: f.Version} }
+func (f Changed) Stamp() Stamp        { return Stamp{Clash: f.Clash, Version: f.Version} }
 func (f ReadyMarked) Stamp() Stamp    { return Stamp{Clash: f.Clash, Version: f.Version} }
 func (f ReadyCleared) Stamp() Stamp   { return Stamp{Clash: f.Clash, Version: f.Version} }
 func (f LockingStarted) Stamp() Stamp { return Stamp{Clash: f.Clash, Version: f.Version} }

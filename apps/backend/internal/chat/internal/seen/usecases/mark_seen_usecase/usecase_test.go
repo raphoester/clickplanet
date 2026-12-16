@@ -22,7 +22,7 @@ var (
 func markSeen(t *testing.T, store *inmemory_seen_storage.Storage, in mark_seen_usecase.In) error {
 	t.Helper()
 
-	return mark_seen_usecase.New(store, messages.NewRooms(messages.FakeFlags{ada: "fr"}), cptime.NewFixedClock(now)).
+	return mark_seen_usecase.New(store, messages.NewRooms(messages.FakeFlags{ada: "fr"}, messages.FakeWriters{}), cptime.NewFixedClock(now)).
 		Execute(t.Context(), in)
 }
 
