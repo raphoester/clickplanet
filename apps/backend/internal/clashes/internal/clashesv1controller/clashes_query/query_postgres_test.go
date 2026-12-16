@@ -166,3 +166,17 @@ func TestTheQueryCountsTheDaysClashesAsTheStore(t *testing.T) {
 		assert.Equal(t, fromStore, fromQuery)
 	}
 }
+
+func TestTheQueryTellsATestClashAsATest(t *testing.T) {
+	db := cppgtest.StartServer(t).OpenNewSchema(t, "clashes", migrations.FS)
+	store, query := postgres_clash_store.New(db), clashes_query.NewPostgresQuery(db)
+	open, err := clash.OpenTest(clash.NewID(), ada, "fr", 1, ohio, clash.GamePlane, 1, 2, []clash.TileID{77}, rules(t), now)
+	require.NoError(t, err)
+	require.NoError(t, store.Save(t.Context(), open))
+
+	clashes, err := query.Open(t.Context())
+	require.NoError(t, err)
+	require.Len(t, clashes, 1)
+	assert.True(t, clashes[0].GetTest())
+	assert.True(t, proto.Equal(clashmessage.Clash(open.Snapshot()), clashes[0]), "%v", clashes[0])
+}

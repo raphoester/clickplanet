@@ -33,7 +33,7 @@ type row struct {
 	endedAt sql.NullTime
 }
 
-const columns = `clash_id, version, organiser_id, board, province_id, centre_tile_id, team_size, game, phase, opened_at,
+const columns = `clash_id, version, organiser_id, board, province_id, centre_tile_id, team_size, game, kind, phase, opened_at,
 	starts_at, ranking, cancel_reason, ended_at`
 
 func (q *PostgresQuery) Open(ctx context.Context) ([]*clashesv1.Clash, error) {
@@ -183,16 +183,18 @@ func (q *PostgresQuery) read(ctx context.Context, query string, args ...any) ([]
 			r        = row{clash: &clashesv1.Clash{}}
 			phase    string
 			game     string
+			kind     string
 			startsAt sql.NullTime
 			openedAt time.Time
 		)
 		l := r.clash
 		if err := found.Scan(&l.ClashId, &l.Version, &l.OrganiserAccountId, &l.Board, &l.ProvinceId, &l.CentreTileId,
-			&l.TeamSize, &game, &phase, &openedAt, &startsAt, pq.Array(&r.ranking), &r.cancel, &r.endedAt); err != nil {
+			&l.TeamSize, &game, &kind, &phase, &openedAt, &startsAt, pq.Array(&r.ranking), &r.cancel, &r.endedAt); err != nil {
 			return nil, fmt.Errorf("failed to read a clash: %w", err)
 		}
 		l.Phase, l.OpenedAtUnixMs = clashmessage.Phase(clash.Phase(phase)), openedAt.UnixMilli()
 		l.Game = clashmessage.Game(clash.Game(game))
+		l.Test = clash.Kind(kind) == clash.KindTest
 		if startsAt.Valid {
 			at := startsAt.Time.UnixMilli()
 			l.StartsAtUnixMs = &at
