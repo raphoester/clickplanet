@@ -94,7 +94,7 @@ export default function MatchFinish({won, watching, title, places, record, armed
                    mood={wonHere ? "default" : "quiet"}
                    stacked={!!replay}
                    actions={<>
-                       {replay && <button className="button button-action" type="button" disabled={!armed} onClick={replay.again}>{t("loopTest.again")}</button>}
+                       {replay && <button className="button button-action" type="button" onClick={replay.again}>{t("loopTest.again")}</button>}
                        {replay && <button className="button button-secondary" type="button" disabled={!armed} onClick={replay.maps}>{t("loopTest.maps")}</button>}
                        <button className={replay ? "button button-secondary" : "button button-action"} type="button" disabled={!armed} onClick={onDone}>
                            {t("battleTest.back")}

@@ -26,6 +26,15 @@ describe("match finish", () => {
         expect(back).toHaveBeenCalledOnce()
     })
 
+    it("accepts a rematch during the entrance without allowing an accidental exit", () => {
+        const again = vi.fn(), back = vi.fn()
+        render(<MatchFinish places={places} won armed={false} onDone={back} replay={{again, maps: vi.fn()}}/>)
+        fireEvent.click(screen.getByRole("button", {name: /again|replay/i}))
+        fireEvent.click(screen.getByRole("button", {name: /map$/i}))
+        expect(again).toHaveBeenCalledOnce()
+        expect(back).not.toHaveBeenCalled()
+    })
+
     it("puts the actual placement on the broken shield and honours the game's exit guard", () => {
         const onDone = vi.fn()
         const props = {places: [...places].reverse(), won: false, onDone}

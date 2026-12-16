@@ -170,7 +170,7 @@ export function useRoomLog({backend, accountId, onLeft, asleep}: UseRoomLogOptio
             setFailure(failed)
             return failed
         }
-    }, [backend, receive, leave, asleep])
+    }, [backend, receive, leave])
 
     const react = useCallback(async (reaction: OutgoingReaction) => {
         if (!backend) return
