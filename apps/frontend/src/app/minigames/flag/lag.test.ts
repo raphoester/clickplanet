@@ -12,7 +12,7 @@ const province = new Province({
 const setup = {teams: ["fr", "it"], teamOf: [0, 0, 1, 1], rules: FLAG_RULES}
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
-function measure(rtt: number) {
+function measure(rtt: number, stalledRival = false) {
     let seed = 123
     const random = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 2 ** 32
     const transit = () => Math.max(0, rtt / 2 + 60 * random() - 30)
@@ -29,23 +29,32 @@ function measure(rtt: number) {
     const inputs: {at: number, command: FlagCommand, view: FlagFrame}[] = []
     const flight = new Flight(province, match, command => inputs.push({at: Infinity, command, view}))
     let view = flight.current, ack = 0, still = 0, moving = 0
-    const own: number[] = [], rivals: number[] = [], contact: number[] = []
+    const own: number[] = [], rivals: number[] = [], contact: number[] = [], travel: number[] = []
+    const rivalPath = [server.pilots[2]]
+    const holdStart = FLAG_HZ / 2, holdTicks = 0.3 * FLAG_HZ
     const fps = 2 * FLAG_HZ
     const enemies = [2, 3]
-    for (let frame = 1; frame <= 60 * fps; frame++) {
+    for (let frame = 1; frame <= (stalledRival ? 1.5 : 60) * fps; frame++) {
         const now = 1000 * frame / fps
         const step = frame % 2 === 0
         if (step) {
             const input = inputs[0]?.at <= now ? inputs.shift() : undefined
             battle.step(input?.command.want)
             server = battle.frame()
+            if (stalledRival) {
+                rivalPath.push(server.pilots[2])
+                const tick = frame / 2
+                const sinceHold = tick - holdStart
+                const debt = Math.max(0, Math.min(sinceHold, 2 * holdTicks - sinceHold))
+                server.pilots[2] = rivalPath[tick - debt]
+            }
             if (input) {
                 ack = input.command.seq
                 for (const i of enemies) contact.push(distance(input.view.pilots[i], server.pilots[i]))
             }
-            const stall = now % 10000 - 5000
             const at = now + transit() + (random() < 0.01 ? 100 : 0)
-            ticks.push({at: stall >= 0 && stall < 300 ? Math.max(at, now + 300 - stall) : at,
+            const stall = at % 10000 - 5000
+            ticks.push({at: stall >= 0 && stall < 300 ? at + 300 - stall : at,
                 tick: {game: "flag", time: server.time, ack, watchers: 0, state: server}})
         }
         while (ticks.length && ticks[0].at <= now) flight.receive(ticks.shift()!.tick, now / 1000)
@@ -55,6 +64,11 @@ function measure(rtt: number) {
             for (const input of inputs.slice(-2)) input.at = arrival
         }
         const next = flight.draw(frame % 2 / 2, 1 / fps, now / 1000)
+        if (stalledRival && frame >= holdStart * 2) {
+            const p = view.pilots[2], q = next.pilots[2]
+            const heading = rivalPath[0].heading
+            travel.push(((q.x - p.x) * Math.cos(heading) + (q.y - p.y) * Math.sin(heading)) * fps / FLAG_RULES.speed)
+        }
         for (const i of [0, ...enemies]) {
             const p = view.pilots[i]
             const moved = distance(p, next.pilots[i])
@@ -73,8 +87,14 @@ function measure(rtt: number) {
         const at = (p: number) => values[Math.floor(values.length * p)]
         return {max: values.at(-1)!, p95: at(0.95), median: at(0.5)}
     }
-    return {own: percentiles(own), rivals: percentiles(rivals), still: still / moving, contact: percentiles(contact)}
+    return {own: percentiles(own), rivals: percentiles(rivals), still: still / moving, contact: percentiles(contact), travel}
 }
+
+it.each([40, 150, 250])("smooths a rival's 300 ms hold and double steps at %i ms", rtt => {
+    const {travel} = measure(rtt, true)
+    expect(Math.min(...travel)).toBeGreaterThan(0.2)
+    expect(Math.max(...travel)).toBeLessThan(1.75)
+})
 
 it.each([[40, 0.5, 1.2], [150, 1.1, 2.5], [250, 2, 3.5]])("draws Flag Chase through a %i ms round trip", (rtt, median, p95) => {
     const {own, rivals, still, contact} = measure(rtt)

@@ -119,6 +119,20 @@ describe("online Flag Chase", () => {
         expect(flight.draw(0, 0).pilots[0].x).toBeCloseTo(before.pilots[0].x)
     })
 
+    it("keeps a rival's spin and shots on the capped clock through a missing burst", () => {
+        const match = join()
+        match.state.pilots[1].spinUntil = 0.6
+        match.state.shots = [{owner: 1, x: 0, y: 0, heading: 0, until: 0.32}]
+        const flight = new Flight(province, match, vi.fn())
+        for (let i = 0; i < 21; i++) flight.step(0)
+        const view = flight.draw(0, dt)
+        expect(view.pilots[1].spinUntil - view.time).toBeCloseTo(0.35)
+        expect(view.shots![0].until - view.time).toBeCloseTo(0.07)
+        expect(view.shots![0].x).toBeCloseTo(41 * 0.25)
+        expect(flight.current.pilots[1].spinUntil).toBe(0.6)
+        expect(flight.current.shots![0].until).toBe(0.32)
+    })
+
     it("keeps the replay exact while easing corrections across a burst, including a carried flag", () => {
         const match = join()
         match.state.carrier = 0

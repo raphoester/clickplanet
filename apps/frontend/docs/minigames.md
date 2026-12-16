@@ -318,9 +318,9 @@ from a snapshot and successive hooks. Drawing never changes that record.
 A steal depends on body contact. Showing the player ahead of the server and a carrier behind it
 can put their planes together on screen even when they miss each other by several tiles.
 The client replays up to 60 unacknowledged commands from the newest tick. This matches the
-server queue because even a late command gets its own step after a stall. It flies
+server queue because even a late command gets its own step after a stall. The client flies
 the other pilots toward that same moment using their last steering and the same turns, boosts
-and wall slides. Their forecast stops at a quarter second because their next turns are unknown.
+and wall slides. Their forecast eases to a stop at a quarter second because their next turns are unknown.
 Shots advance with them. Only the server decides contacts, knock-outs, steals and scores.
 
 At each display frame, `flight.ts` compares the last drawing with the corrected prediction for
@@ -328,6 +328,12 @@ that instant. A burst of ticks produces one correction. The drawing sheds positi
 error over about 100 ms for the player and 120 ms for other pilots. A large displacement snaps.
 The hook follows the drawn carrier and the correction tapers into the ribbon. The next replay
 always starts from the server state.
+
+The [input buffer](../../backend/docs/minigames.md#inputs-one-buffer-per-pilot-inputs) can hold a
+pilot still and then play two steps a tick. Identical positions outside a spin tell the drawing
+to limit corrections along that pilot's heading during catch-up. That keeps a correction from
+pulling the plane backwards or sending it racing ahead. The lower speed bound falls away when
+the forecast runs out, so a lost stream cannot carry the pilot across the map.
 
 Spectators have no steering to predict. `playback.ts` interpolates the whole match, including
 handoffs, behind the server. It allows one tick plus the 90th percentile of recent arrival jitter,

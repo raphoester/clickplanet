@@ -73,9 +73,11 @@ export class Flight {
 
     receive(tick: FlagTick, now = performance.now() / 1000): boolean {
         if (tick.time <= this.current.time) return false
+        const before = this.current
         this.current = nextFrame(this.current, tick)
         this.ack = Math.max(this.ack, tick.ack)
         if (this.flies) {
+            this.corrections.observe(before, this.current)
             if (tick.ack > this.seq) this.seq = tick.ack + TAKEOVER_SEQ
             this.pending = this.pending.filter((cmd) => cmd.seq > tick.ack)
         }
@@ -112,7 +114,8 @@ export class Flight {
         }
         const rivalsAt = rivalTime(current.time, pending.length + phase, last?.rivalsAt, dt)
         const raw = this.frame(phase, rivalsAt)
-        const view = this.corrections.apply(raw, pilot, dt)
+        const progress = rivalsAt - (last?.rivalsAt ?? rivalsAt)
+        const view = this.corrections.apply(raw, this.match, dt, last?.view, progress)
         this.last = {view, own: raw.pilots[pilot], phase, rivalsAt, tick: current.time, seq: this.seq, capped}
         return view
     }
