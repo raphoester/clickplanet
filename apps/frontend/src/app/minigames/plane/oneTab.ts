@@ -14,7 +14,9 @@ export function supersedes(theirs: Claim, mine: Claim): boolean {
 
 export type MatchClaim = {claim: () => void, close: () => void}
 
-export function claimMatch(matchId: string, onLost: () => void): MatchClaim {
+type Page = Pick<Document, "visibilityState" | "addEventListener" | "removeEventListener">
+
+export function claimMatch(matchId: string, onLost: () => void, onShown: () => void = () => undefined, page: Page = document): MatchClaim {
     if (typeof BroadcastChannel === "undefined") return {claim: () => undefined, close: () => undefined}
     const tab = Math.random().toString(36).slice(2)
     let mine: Claim = {matchId, at: Date.now(), tab}
@@ -26,6 +28,19 @@ export function claimMatch(matchId: string, onLost: () => void): MatchClaim {
         mine = {matchId, at: Date.now(), tab}
         channel.postMessage(mine)
     }
-    claim()
-    return {claim, close: () => channel.close()}
+    const shown = () => {
+        if (page.visibilityState !== "visible") return
+        claim()
+        onShown()
+    }
+    if (page.visibilityState === "visible") claim()
+    else onLost()
+    page.addEventListener("visibilitychange", shown)
+    return {
+        claim,
+        close: () => {
+            page.removeEventListener("visibilitychange", shown)
+            channel.close()
+        },
+    }
 }

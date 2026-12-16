@@ -109,6 +109,9 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
                 const claim = claimMatch(match.matchId, () => {
                     sender.standDown()
                     setElsewhere("tab")
+                }, () => {
+                    sender.claim()
+                    setElsewhere(undefined)
                 })
                 game.startNet(match, province, sender)
                 started = {game, province, link: sender, sender, claim}

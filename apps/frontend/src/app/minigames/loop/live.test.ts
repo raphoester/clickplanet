@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import type {LoopEvent, LoopMatch, LoopTick} from "../../../backends/minigames.ts"
+import type {LoopCommand, LoopEvent, LoopMatch, LoopTick} from "../../../backends/minigames.ts"
 import {applyTick, LiveBattle, TICK, worldOf} from "./live.ts"
 import {provinceOfGrid} from "./province.ts"
 import run from "./goRun.json"
@@ -183,5 +183,37 @@ describe("the loop predictor against the Go sim's run", () => {
         for (let k = 0; k < 60; k++) battle.receive(tickOf(ticks[k], k), k * TICK)
         expect(battle.stats.corrections).toBe(0)
         expect(battle.predictedPilot()!.x).toBe(ticks[59].Pilots[0].X)
+    })
+})
+
+describe("a tab that does not fly the pilot", () => {
+    it("draws its own pilot from the server, sends nothing and corrects nothing", () => {
+        const match = matchOf()
+        const sent: LoopCommand[] = []
+        const battle = new LiveBattle(provinceOfGrid(match.grid, () => 0), match, (command) => sent.push(command))
+        battle.land()
+        for (let k = 0; k < 200; k++) {
+            battle.players[0].want = ticks[k].Wants[0] + Math.PI
+            battle.step(TICK)
+            battle.receive(tickOf(ticks[k], k), k * TICK)
+        }
+
+        expect(sent).toEqual([])
+        expect(battle.stats.corrections).toBe(0)
+        expect(battle.predictedPilot()!.x).toBeCloseTo(ticks[199].Pilots[0].X, 6)
+        expect(battle.predictedPilot()!.y).toBeCloseTo(ticks[199].Pilots[0].Y, 6)
+    })
+
+    it("numbers its commands above every one the other tab sent once it flies again", () => {
+        const match = matchOf()
+        const sent: LoopCommand[] = []
+        const battle = new LiveBattle(provinceOfGrid(match.grid, () => 0), match, (command) => sent.push(command))
+        battle.land()
+        for (let k = 0; k < 50; k++) battle.receive(tickOf(ticks[k], k), k * TICK)
+        battle.fly()
+        battle.step(TICK)
+
+        expect(sent.length).toBeGreaterThan(0)
+        expect(sent[0].seq).toBeGreaterThan(50 + 64)
     })
 })

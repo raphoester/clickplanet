@@ -106,6 +106,15 @@ the page sends what the player pressed and draws what it hears. The backend's si
 - **One tab of a browser flies a match: the last to claim it** (`oneTab.ts`, a `BroadcastChannel` as the moments use).
   The other tabs stop sending and say the match is open in another tab, with "Play here" to claim it back. Two tabs
   sent twice the commands, the server refused many, and the plane froze with no word.
+- **Only a tab on screen claims**: when it opens the match visible, and each time it is shown again. Every tab of the
+  account opens the match when it starts, and a hidden one opens it late (its timers are slowed), so when every tab
+  claimed at its opening, the clash screen left in a background tab took the pilot from the tab the player flew with:
+  its commands were dropped and the pilot flew straight. A tab hidden at its opening starts as a tab that lost the
+  claim. The view pauses in a hidden tab anyway, so it could never fly.
+- **A loop tab that does not fly draws its own pilot from the server, as a rival** (`LiveBattle.land`): it predicted
+  on with a want no one sent, about 15 corrections a second under its card. When it flies again (`fly`), it numbers
+  its commands 300 above the last the server played, above any the other tab still has in flight: the server drops a
+  number at or below the last it took, and the tab's own count had stopped.
 - **Another device is known only by the server's refusals**: the server takes 20 calls of commands a second per
   account, with a burst of 10, and a tab sends at most 15, so three refused calls within 3 s mean another sender. That
   tab stops sending, as a tab that lost the claim does, and says the plane is flown from another device too, with "Play

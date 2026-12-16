@@ -72,12 +72,10 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
             const kindAt = (x: number, y: number, z: number) => kinds[cellOf(faces, asset.lattice, x, y, z)]
             const own = match.watching ? 0 : match.pilots[match.pilot]?.team ?? 0
             const knobs = {...DEFAULT_KNOBS, flag: match.teams[own] ?? DEFAULT_KNOBS.flag, speed: match.rules.speed, roundSeconds: match.rules.roundSeconds}
-            const sender = match.watching ? undefined : new InputSender<LoopCommand>(backend, match.matchId, () => setElsewhere("device"),
-                (matchId, commands) => backend.sendLoopInputs(matchId, commands))
-            const claim = sender && claimMatch(match.matchId, () => {
-                sender.standDown()
-                setElsewhere("tab")
-            })
+            const sender = match.watching ? undefined : new InputSender<LoopCommand>(backend, match.matchId, () => {
+                running.current?.battle.land()
+                setElsewhere("device")
+            }, (matchId, commands) => backend.sendLoopInputs(matchId, commands))
             const view = await startLive(host.current, top.current, map.current, knobs, {
                 grid: match.grid,
                 kindAt,
@@ -86,10 +84,18 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
             if (controller.signal.aborted) {
                 view.dispose()
                 sender?.stop()
-                claim?.close()
                 return
             }
             const battle = view.live!
+            const claim = sender && claimMatch(match.matchId, () => {
+                sender.standDown()
+                battle.land()
+                setElsewhere("tab")
+            }, () => {
+                sender.claim()
+                battle.fly()
+                setElsewhere(undefined)
+            })
             started = {view, battle, sender, claim}
             running.current = started
             setColours(view.colours)
@@ -183,6 +189,7 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
         const now = running.current
         now?.claim?.claim()
         now?.sender?.claim()
+        now?.battle.fly()
         setElsewhere(undefined)
     }
 
