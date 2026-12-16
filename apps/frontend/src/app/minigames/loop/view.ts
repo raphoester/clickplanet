@@ -1,7 +1,10 @@
 import * as THREE from "three"
+import type {MatchClock} from "@clickplanet/ui/matchClock.ts"
 import {boardOf} from "../../viewer/boards.ts"
 import {netStats} from "../netStats.ts"
 import {t} from "../../../i18n/page.ts"
+import {matchSounds} from "../matchSounds.ts"
+import {bindSteering, STEER_HINT_SECONDS} from "../steering.ts"
 import {loadWorld, type World} from "./world.ts"
 import {GroundLayer} from "./ground.ts"
 import {coloursFor, loadAtlas} from "./look.ts"
@@ -13,9 +16,8 @@ import {buzz, sounds} from "./sounds.ts"
 import {PLANE_LENGTH, Stage} from "./stage.ts"
 import type {Knobs} from "./tuning.ts"
 
-
 export type Hud = {
-    seconds: number
+    clock: MatchClock
     shares: number[]
     alive: boolean
     hint: boolean
@@ -172,12 +174,12 @@ export class BattleView {
     private readonly lead = {x: new Spring(0, LEAD_SPRING), y: new Spring(0, LEAD_SPRING)}
     private readonly fit: number[] = []
     private words: Word[] = []
-    private drag: {x: number, y: number} | null = null
-    private pointer: number | null = null
+    private stopSteering?: () => void
     private steered = false
     private danger = false
     private lastBeat = 0
     private hudAt = 0
+    private audio?: ReturnType<typeof matchSounds>
     private fixedAt = 0
     private halted = false
     frames = 0
@@ -185,7 +187,6 @@ export class BattleView {
     private redFlash = 0
     private whiteFlash = 0
     private nextSample = 0
-    private readonly keys = new Set<string>()
     private readonly centre: {x: number, y: number}
     private readonly point = new THREE.Vector3()
     private readonly plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0)
@@ -229,17 +230,16 @@ export class BattleView {
         this.anchor = {...this.centre}
         this.resize()
 
-        top.addEventListener("pointerdown", this.onDown)
-        top.addEventListener("pointermove", this.onMove)
-        top.addEventListener("pointerup", this.onUp)
-        top.addEventListener("pointercancel", this.onUp)
         window.addEventListener("resize", this.resize)
-        window.addEventListener("keydown", this.onKey)
-        window.addEventListener("keyup", this.onKey)
         document.addEventListener("visibilitychange", this.onVisibility)
     }
 
     start() {
+        if (!this.live?.watching) {
+            const stick = this.host.querySelector<HTMLElement>(".match-stick")!
+            this.stopSteering = bindSteering(this.top, stick, angle => this.steer(angle), {deadZone: DRAG_DEAD, reach: DRAG_LEASH})
+        }
+        this.audio = matchSounds(sounds)
         this.last = performance.now()
         this.frame = requestAnimationFrame(this.tick)
     }
@@ -249,20 +249,20 @@ export class BattleView {
         this.pause()
     }
 
+    resync(match: LiveBattle["match"]) {
+        this.audio?.resync()
+        this.live?.resync(match)
+    }
+
     private pause() {
         this.paused = this.held || document.hidden
         this.last = performance.now()
     }
 
     dispose() {
-        cancelAnimationFrame(this.frame)
-        this.top.removeEventListener("pointerdown", this.onDown)
-        this.top.removeEventListener("pointermove", this.onMove)
-        this.top.removeEventListener("pointerup", this.onUp)
-        this.top.removeEventListener("pointercancel", this.onUp)
+        this.halt()
+        this.audio?.dispose()
         window.removeEventListener("resize", this.resize)
-        window.removeEventListener("keydown", this.onKey)
-        window.removeEventListener("keyup", this.onKey)
         document.removeEventListener("visibilitychange", this.onVisibility)
         this.stage.scene.remove(this.ground.mesh)
         this.ground.dispose()
@@ -310,53 +310,12 @@ export class BattleView {
         this.perspective.updateProjectionMatrix()
     }
 
-    private readonly onDown = (event: PointerEvent) => {
-        event.preventDefault()
-        sounds.unlock()
-        if (this.pointer !== null) return
-        this.pointer = event.pointerId
-        this.drag = {x: event.clientX, y: event.clientY}
-        this.top.setPointerCapture?.(event.pointerId)
-    }
-
-    private readonly onMove = (event: PointerEvent) => {
-        if (event.pointerId !== this.pointer || !this.drag) return
-        event.preventDefault()
-        const dx = event.clientX - this.drag.x, dy = event.clientY - this.drag.y
-        const length = Math.hypot(dx, dy)
-        if (length < DRAG_DEAD) return
-        this.steer(Math.atan2(-dy, dx))
-        if (length > DRAG_LEASH) {
-            this.drag.x = event.clientX - (dx / length) * DRAG_LEASH
-            this.drag.y = event.clientY - (dy / length) * DRAG_LEASH
-        }
-    }
-
-    private readonly onUp = (event: PointerEvent) => {
-        if (event.pointerId !== this.pointer) return
-        this.pointer = null
-        this.drag = null
-    }
-
-    private readonly onKey = (event: KeyboardEvent) => {
-        const map: Record<string, [number, number]> = {
-            ArrowUp: [0, 1], KeyW: [0, 1], ArrowDown: [0, -1], KeyS: [0, -1],
-            ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0],
-        }
-        if (!(event.code in map)) return
-        if (event.type === "keydown") this.keys.add(event.code)
-        else this.keys.delete(event.code)
-        let x = 0, y = 0
-        for (const key of this.keys) {
-            x += map[key][0]
-            y += map[key][1]
-        }
-        if (x !== 0 || y !== 0) this.steer(Math.atan2(y, x))
-    }
-
     halt() {
+        if (this.halted) return
         this.halted = true
+        this.stopSteering?.()
         cancelAnimationFrame(this.frame)
+        if (!this.ended) this.audio?.dispose()
     }
 
     private readonly tick = (now: number) => {
@@ -364,6 +323,7 @@ export class BattleView {
         this.frame = requestAnimationFrame(this.tick)
         this.frames++
         if (this.live) netStats.frame(now)
+        // The first animation frame's timestamp can precede start() or resume().
         const elapsed = Math.max(0, Math.min(0.1, (now - this.last) / 1000))
         this.last = now
         if (this.paused) return
@@ -376,10 +336,7 @@ export class BattleView {
                 this.started = true
                 sounds.play("go")
             }
-            const before = battle.t
             live.step(elapsed)
-            const left = this.knobs.roundSeconds - battle.t
-            if (this.started && left < 5.5 && left > 0 && Math.ceil(left) !== Math.ceil(this.knobs.roundSeconds - before)) sounds.play("tick")
             if (!this.ended && live.ended) {
                 this.ended = true
                 this.endedAt = this.clock
@@ -408,8 +365,6 @@ export class BattleView {
                     break
                 }
             }
-            const left = this.knobs.roundSeconds - battle.t
-            if (left < 5.5 && Math.ceil(left) !== Math.ceil(left + elapsed)) sounds.play("tick")
         }
         this.react()
         this.paint()
@@ -435,11 +390,17 @@ export class BattleView {
 
         if (now - this.hudAt > 100) {
             this.hudAt = now
+            // The local pilot may fly a few ticks ahead. Clear the start
+            // count on "go", but keep the finish on the server's clock.
+            const duration = this.knobs.roundSeconds
+            const time = live ? live.serverTime() : this.started ? battle.t : this.clock - (INTRO_HOLD + INTRO_ZOOM)
+            const clock = {duration, elapsed: this.ended ? duration : this.started ? Math.max(0, time) : time}
+            this.audio?.countdown(clock)
             this.onHud({
-                seconds: Math.max(0, this.knobs.roundSeconds - battle.t),
+                clock,
                 shares: this.shownTiles.slice(1).map((n) => n / this.province.count),
                 alive: battle.human.alive,
-                hint: !this.steered,
+                hint: !this.steered && clock.elapsed < STEER_HINT_SECONDS,
             })
         }
         if (finishing) this.halt()
@@ -732,9 +693,11 @@ export class BattleView {
         const shares = battle.shares()
         const best = Math.max(...shares)
         const won = this.live ? this.live.won : shares[0] === best && shares.filter((s) => s === best).length === 1
-        sounds.play(won ? "win" : "lose")
-        buzz(won ? [30, 60, 30, 60, 80] : 200)
-        this.onEnd({codes: this.codes, colours: this.colours, shares, won, kills: battle.human.kills, deaths: battle.human.deaths})
+        if (won !== undefined && (!this.live || this.live.flies)) {
+            this.audio?.finish(won)
+            buzz(won ? [30, 60, 30, 60, 80] : 200)
+        }
+        this.onEnd({codes: this.codes, colours: this.colours, shares, won: won ?? false, kills: battle.human.kills, deaths: battle.human.deaths})
     }
 
     private drawTop() {

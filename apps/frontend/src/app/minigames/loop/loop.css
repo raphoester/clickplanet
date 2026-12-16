@@ -45,21 +45,6 @@
     touch-action: manipulation;
 }
 
-.loop-corner {
-    position: absolute;
-    top: calc(env(safe-area-inset-top) + var(--space-3));
-    right: var(--space-3);
-    display: flex;
-    gap: var(--space-2);
-    z-index: 5;
-}
-
-.loop-corner .icon-button {
-    width: 44px;
-    height: 44px;
-}
-
-
 .loop-menu {
     position: absolute;
     inset: 0;
@@ -174,9 +159,6 @@
 }
 
 .loop-minimap {
-    position: absolute;
-    top: calc(env(safe-area-inset-top) + 84px);
-    left: var(--space-3);
     width: 96px;
     border: var(--outline-thin) solid var(--ink);
     border-radius: var(--radius-m);
@@ -185,25 +167,19 @@
     pointer-events: none;
 }
 
-.loop-minimap--hidden {
-    visibility: hidden;
-}
-
 .loop-hud {
-    position: absolute;
-    top: calc(env(safe-area-inset-top) + var(--space-3));
-    left: var(--space-3);
-    right: calc(var(--space-3) + 3 * 44px + 3 * var(--space-2));
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    pointer-events: none;
 }
 
-.loop-hud-row {
+.loop-instruments {
+    margin-top: var(--space-2);
     display: flex;
-    align-items: center;
-    gap: var(--space-3);
+    align-items: flex-start;
+    justify-content: space-between;
+    /* The floor arrows are projected around the map on the left. */
+    direction: ltr;
 }
 
 .loop-mine {
@@ -223,17 +199,6 @@
 .loop-mine--lead {
     color: var(--gold-ink);
     background: var(--gold);
-}
-
-.loop-clock {
-    font-family: var(--font-display);
-    font-size: var(--display-l);
-    text-shadow: var(--text-drop);
-    font-variant-numeric: tabular-nums;
-}
-
-.loop-clock--late {
-    color: var(--danger);
 }
 
 .loop-share-bar {
@@ -401,18 +366,24 @@
     border-radius: var(--radius-m);
 }
 
-@media (max-width: 380px) {
-    .loop-hud-row {
-        gap: var(--space-2);
-    }
-
-    .loop-mine,
-    .loop-clock {
-        font-size: var(--display-m);
+@media (max-width: 480px) {
+    /* Leave two thumb-sized controls beside the dial on a narrow phone. */
+    .loop-hud .loop-tune {
+        position: fixed;
+        right: calc(env(safe-area-inset-right) + var(--space-3));
+        bottom: calc(env(safe-area-inset-bottom) + var(--space-3));
     }
 
     .loop-mine {
-        padding: 4px 10px 0;
+        font-size: var(--display-m);
+        padding-inline: var(--space-2);
+        gap: var(--space-1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loop-hint {
+        animation: none;
     }
 }
 
@@ -465,18 +436,27 @@
     .loop-end {
         padding: var(--space-2) var(--space-4);
     }
-
 }
 
 .loop-side {
-    position: absolute;
-    top: calc(env(safe-area-inset-top) + var(--space-3));
-    right: var(--space-3);
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     gap: var(--space-2);
     pointer-events: none;
+}
+
+:root:dir(rtl) .loop-side {
+    direction: rtl;
+    align-items: flex-start;
+}
+
+/* Use two columns when six rows no longer fit below the dial. */
+@media (max-height: 430px) {
+    .loop-side:has(.loop-follow:nth-child(4)) {
+        display: grid;
+        grid-template-columns: repeat(2, auto);
+    }
 }
 
 .loop-side > * {

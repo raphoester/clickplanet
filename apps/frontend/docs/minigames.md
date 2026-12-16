@@ -36,6 +36,26 @@ ranking and booking. The Loop and Flag Chase test switches also offer local matc
   order comes from the game. Reduced motion keeps the final layout without the entrance sequence.
 - **At the end the match fades out and the globe wakes where it slept**, on the province; the main UI comes back.
 
+## The round clock and controls
+
+Dogfight, Loop and Flag Chase use `MatchLoading` while the board opens and `MatchHeader` during play.
+The speaker toggles the page's sound setting. A game can omit the header's `clock` prop entirely.
+For timed rounds, pass a `MatchClock` from `@clickplanet/ui/matchClock.ts` with `duration` and `elapsed` in
+seconds. Use the same values for `matchSounds.countdown`. Online games read match time, independent of
+the delay used to draw rivals. Practice rounds follow their simulation, including pauses.
+
+- **Negative elapsed time** shows a gold start count over the field. The clock holds the full round length
+  until play starts, then rounds up so the last second stays visible until time runs out.
+- **At ten seconds** the shared `Countdown` switches to a segmented dial. Each second pulses the screen edge
+  and raises the pitch of a drumbeat. At three, the dial turns red, gains gold wings and gets a double beat.
+  Reduced motion keeps the colours and segments without the pulse or number animation. Keep the header
+  outside transformed elements so the edge effect spans the viewport.
+- **Sound follows a single round.** Use `matchPlayer` for the game's own effects and `matchSounds` for the
+  clock and result. A join, resync or return from mute establishes a fresh baseline. Call `finish` once for a
+  player's win or loss, skip it for neutral results, and dispose the sounds when leaving the game.
+- **The steering stick** follows the drag without catching any taps. Flag Chase and Loop share `bindSteering`
+  with each game's original sensitivity. Dogfight uses `showStick` with its own steering and tap gestures.
+
 ## Dogfight predicts only the player's plane
 
 - **`plane/` is the lab's drawing and netcode** (`apps/battle-lab-plane` on its branch), moved here. Its `Dogfight`
@@ -321,8 +341,7 @@ continuous hold, then the most defensive interceptions, then the match draw. A l
 chase easier to catch and gives wingmates more space to defend. Only the local carrier hears the
 rising notes. Each capture starts low. Pitch follows that uninterrupted hold and climbs more slowly
 on long runs, so it never loops. Losing the flag ends the climb with a single tear. Spectators hear
-a handoff only on the flag they follow. Sound follows the player's setting. The final ten seconds switch to a segmented
-clock with a rising audio cue and a border pulse. The last three seconds get a double beat.
+a handoff only on the flag they follow. The final seconds use the [shared round clock](#the-round-clock-and-controls).
 
 ### Keep the record
 

@@ -1,16 +1,18 @@
-import {useCallback, useEffect, useRef, useState} from "react"
+import {type ReactNode, useEffect, useRef, useState} from "react"
 import Choices from "@clickplanet/ui/Choices.tsx"
 import CountryFlag from "@clickplanet/ui/CountryFlag.tsx"
 import {CloseIcon} from "@clickplanet/ui/icons.tsx"
 import {t, translator} from "../../../i18n/page.ts"
 import {provinceNamesOf} from "../../../i18n/load.ts"
 import {boardOf} from "../../viewer/boards.ts"
-import {useSoundSettings} from "../../sound/soundSettingsStore.ts"
 import MatchFinish from "../MatchFinish.tsx"
+import MatchHeader, {MatchLoading} from "../MatchHeader.tsx"
+import LoopHud from "./LoopHud.tsx"
+import {percentOf} from "./percents.ts"
 import {CHOICES} from "./province.ts"
 import {sounds} from "./sounds.ts"
 import {type CutCost, DEFAULT_KNOBS, type Knobs, type Level, LEVELS, loadKnobs, nextRound, roundSoFar, saveKnobs} from "./tuning.ts"
-import {BattleView, preloadGlobe, releaseGlobe, type Hud, type RoundResult, startRound} from "./view.ts"
+import {type BattleView, preloadGlobe, releaseGlobe, type Hud, type RoundResult, startRound} from "./view.ts"
 
 type Screen = "menu" | "play"
 
@@ -24,7 +26,6 @@ export default function LoopScreen({flag, onLeave}: {flag?: string, onLeave: () 
     const [game, setGame] = useState(0)
     const [tuning, setTuning] = useState(false)
     const [names, setNames] = useState<Record<string, string>>({})
-    const enabled = useSoundSettings((store) => store.settings.enabled)
 
     useEffect(() => {
         preloadGlobe()
@@ -51,26 +52,16 @@ export default function LoopScreen({flag, onLeave}: {flag?: string, onLeave: () 
         setScreen("play")
     }
 
-    const toggleSound = () => {
-        const {settings, setSettings} = useSoundSettings.getState()
-        setSettings({...settings, enabled: !settings.enabled})
-        if (!settings.enabled) sounds.unlock()
-    }
-
+    const tools = <button className="icon-button loop-tune" type="button" aria-label="Tuning" onClick={() => setTuning(true)}>
+        <SettingsIcon/>
+    </button>
     return <div className="loop-app">
-        {screen === "menu" && <Menu knobs={knobs} round={round} names={names} onPick={(province) => change({province})} onPlay={play}/>}
-        {screen === "play" && <Round key={game} knobs={knobs} round={round} paused={tuning} onAgain={play} onMenu={() => setScreen("menu")} onLeave={onLeave}/>}
-        <div className="loop-corner">
-            <button className="icon-button" type="button" aria-label={t(enabled ? "loopTest.soundOff" : "loopTest.soundOn")} onClick={toggleSound}>
-                <SpeakerIcon muted={!enabled}/>
-            </button>
-            <button className="icon-button" type="button" aria-label="Tuning" onClick={() => setTuning(true)}>
-                <SettingsIcon/>
-            </button>
-            <button className="icon-button" type="button" aria-label={t("battleTest.back")} onClick={onLeave}>
-                <CloseIcon size={22}/>
-            </button>
-        </div>
+        {screen === "menu" && <>
+            <Menu knobs={knobs} round={round} names={names} onPick={(province) => change({province})} onPlay={play}/>
+            <div className="match-top"><MatchHeader tools={tools} onClose={onLeave}/></div>
+        </>}
+        {screen === "play" && <Round key={game} knobs={knobs} round={round} paused={tuning} tools={tools}
+                                     onAgain={play} onMenu={() => setScreen("menu")} onLeave={onLeave}/>}
         {tuning && <Tuning knobs={knobs} ownFlag={flag !== undefined} onChange={change} onClose={() => setTuning(false)}/>}
     </div>
 }
@@ -96,75 +87,60 @@ function Menu({knobs, round, names, onPick, onPlay}: {knobs: Knobs, round: numbe
     </div>
 }
 
-function Round({knobs, round, paused, onAgain, onMenu, onLeave}: {knobs: Knobs, round: number, paused: boolean, onAgain: () => void, onMenu: () => void, onLeave: () => void}) {
+function Round({knobs, round, paused, tools, onAgain, onMenu, onLeave}: {knobs: Knobs, round: number, paused: boolean, tools: ReactNode, onAgain: () => void, onMenu: () => void, onLeave: () => void}) {
     const host = useRef<HTMLDivElement>(null)
     const top = useRef<HTMLCanvasElement>(null)
     const map = useRef<HTMLCanvasElement>(null)
-    const view = useRef<BattleView | null>(null)
+    const [setup] = useState(knobs)
+    const [view, setView] = useState<BattleView>()
     const [hud, setHud] = useState<Hud | null>(null)
-    const [colours, setColours] = useState<string[]>([])
-    const [codes, setCodes] = useState<string[]>([])
     const [result, setResult] = useState<RoundResult | null>(null)
     const [failure, setFailure] = useState<string | null>(null)
 
-    const onEnd = useCallback((r: RoundResult) => setResult(r), [])
-
     useEffect(() => {
         let disposed = false
+        let opened: BattleView | undefined
         if (!host.current || !top.current || !map.current) return
-        startRound(host.current, top.current, map.current, knobs, setHud, onEnd).then((v) => {
+        startRound(host.current, top.current, map.current, {...setup}, setHud, setResult).then((v) => {
             if (disposed) {
                 v.dispose()
                 return
             }
-            try {
-                view.current = v
-                setColours(v.colours)
-                setCodes(v.battle.players.map((p) => p.code))
-                v.start()
-            } catch (error) {
-                setFailure(String(error))
-            }
+            opened = v
+            setView(v)
         }, (error) => setFailure(String(error)))
         return () => {
             disposed = true
-            view.current?.dispose()
-            view.current = null
+            opened?.dispose()
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [])
+    }, [setup])
 
-    useEffect(() => view.current?.setPaused(paused), [paused])
-    useEffect(() => view.current?.setLevel(knobs.level), [knobs.level])
+    // Tuning can open while the map loads. Apply it before the first frame
+    // so the count-in waits for the player, then follow changes during play.
+    useEffect(() => view?.setPaused(paused), [view, paused])
+    useEffect(() => view?.setLevel(knobs.level), [view, knobs.level])
+    useEffect(() => {
+        try {
+            view?.start()
+        } catch (error) {
+            setFailure(String(error))
+        }
+    }, [view])
 
-    const shares = hud?.shares ?? []
-    const mine = shares[0] ?? 0
-    const leader = shares.length > 0 && mine >= Math.max(...shares)
     return <div className="loop-round" ref={host}>
         <canvas className="loop-layer loop-layer-top" ref={top}/>
-        <canvas className={result ? "loop-minimap loop-minimap--hidden" : "loop-minimap"} ref={map}/>
+        <LoopHud hud={result || failure ? null : hud} map={map} colours={view?.colours ?? []} flag={setup.flag} tools={tools} onClose={onLeave}/>
+        {!hud && !failure && !result && <MatchLoading tools={tools} onClose={onLeave}/>}
+        {failure && <div className="match-top"><MatchHeader tools={tools} onClose={onLeave}/></div>}
         {failure && <div className="loop-failure panel">{failure}</div>}
-        {hud && !result && <div className="loop-hud">
-            <div className="loop-hud-row">
-                <div className={leader ? "loop-mine loop-mine--lead" : "loop-mine"}>
-                    <CountryFlag code={knobs.flag}/>
-                    <span>{percentOf(mine)}</span>
-                </div>
-                <div className={hud.seconds < 10 ? "loop-clock loop-clock--late" : "loop-clock"}>{clockOf(hud.seconds)}</div>
-            </div>
-            <div className="loop-share-bar">
-                {shares.map((share, i) => <span key={i} style={{width: `${share * 100}%`, background: colours[i]}}/>)}
-            </div>
-        </div>}
-        {hud?.hint && !result && <div className="loop-hint">{t("loopTest.hint")}</div>}
-        {result && <End result={result} round={round} codes={codes} onAgain={onAgain} onMenu={onMenu} onLeave={onLeave}/>}
+        {result && <End result={result} round={round} onAgain={onAgain} onMenu={onMenu} onLeave={onLeave}/>}
     </div>
 }
 
-function End({result, round, codes, onAgain, onMenu, onLeave}: {result: RoundResult, round: number, codes: string[], onAgain: () => void, onMenu: () => void, onLeave: () => void}) {
+function End({result, round, onAgain, onMenu, onLeave}: {result: RoundResult, round: number, onAgain: () => void, onMenu: () => void, onLeave: () => void}) {
     const order = result.shares.map((share, i) => ({share, i})).sort((a, b) => b.share - a.share)
     const places = order.map(({share, i}) => ({
-        country: codes[i],
+        country: result.codes[i],
         me: i === 0,
         colour: result.colours[i],
         amount: share / Math.max(order[0].share, 0.001),
@@ -238,20 +214,4 @@ function SettingsIcon() {
         <path d="M12 17h8"/>
         <circle cx="9" cy="17" r="2.6"/>
     </svg>
-}
-
-function SpeakerIcon({muted}: {muted: boolean}) {
-    return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>
-        {muted ? <path d="M17 9l5 6M22 9l-5 6"/> : <path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12"/>}
-    </svg>
-}
-
-function percentOf(share: number): string {
-    return translator().number(share, {style: "percent", maximumFractionDigits: share < 0.1 ? 1 : 0})
-}
-
-function clockOf(seconds: number): string {
-    const s = Math.ceil(seconds)
-    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`
 }

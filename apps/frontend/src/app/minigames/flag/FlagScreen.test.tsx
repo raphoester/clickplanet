@@ -15,7 +15,7 @@ vi.mock("../../../i18n/load.ts", () => ({provinceNamesOf: async () => undefined}
 vi.mock("./colours.ts", () => ({flightColours: async () => ["blue", "red"]}))
 vi.mock("./chart.ts", () => ({chart: () => vi.fn(), aim: vi.fn()}))
 vi.mock("./stage.ts", () => ({createFlagStage: async () => ({draw: vi.fn(), project: vi.fn(), dispose: vi.fn()})}))
-vi.mock("./sounds.ts", () => ({flagSounds: () => ({update: vi.fn(), finish: vi.fn(), dispose: vi.fn()})}))
+vi.mock("./sounds.ts", () => ({flagSounds: () => ({update: vi.fn(), resync: vi.fn(), finish: vi.fn(), dispose: vi.fn()})}))
 vi.mock("./Result.tsx", () => ({default: () => null}))
 
 const board = Promise.resolve({urls: {terrain: ""}, lattice: {cols: 1}} as BoardAsset)
@@ -130,8 +130,14 @@ describe("Flag Chase in the active tab", () => {
         expect(send).toHaveBeenCalledWith(match.matchId, [])
         expect(commands()).toEqual([])
         expect(ping()).not.toBeNull()
+        expect(document.querySelector(".countdown-start")).not.toBeNull()
+        const joined = {...match, time: match.rules.roundSeconds - 2.8}
+        view.rerender(<FlagScreen {...props} match={joined}/>)
+        await advance(150)
+        expect(screen.getByRole("timer", {name: "0:03"}).dataset.critical).toBe("true")
         view.rerender(<FlagScreen {...props} over={{matchId: match.matchId, standings: []}}/>)
         expect(ping()).toBeNull()
+        expect(document.querySelector(".countdown-time-edge")).toBeNull()
         const calls = send.mock.calls.length
         await advance(2000)
         expect(send).toHaveBeenCalledTimes(calls)

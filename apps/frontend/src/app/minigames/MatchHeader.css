@@ -1,0 +1,65 @@
+.match-top {
+    position: absolute;
+    top: calc(env(safe-area-inset-top) + var(--space-2));
+    left: calc(env(safe-area-inset-left) + var(--space-3));
+    right: calc(env(safe-area-inset-right) + var(--space-3));
+    pointer-events: none;
+}
+
+.match-loading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: var(--display-xl);
+    pointer-events: none;
+}
+
+.match-header {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    column-gap: var(--space-1);
+    align-items: start;
+    pointer-events: none;
+}
+
+.match-status, .match-tools {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.match-status > .chip {
+    max-width: 100%;
+    white-space: normal;
+    text-wrap: balance;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.match-tools {
+    grid-column: 3;
+    justify-content: flex-end;
+}
+
+.match-tools:only-child {
+    grid-column: 1 / -1;
+}
+
+.match-tools .icon-button {
+    width: var(--tap);
+    height: var(--tap);
+    flex: none;
+    pointer-events: auto;
+    touch-action: manipulation;
+}
+
+.match-header .countdown-clock {
+    grid-column: 2;
+    align-self: center;
+}

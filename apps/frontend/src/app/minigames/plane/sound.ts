@@ -1,5 +1,5 @@
 import {useSoundSettings} from "../../sound/soundSettingsStore.ts"
-import {createSoundPlayer, type SoundPlayer} from "@clickplanet/globe/soundPlayer.ts"
+import {matchPlayer} from "../matchSounds.ts"
 import {blastRig, click, detune, fall, filteredNoise, landBlast, refused, type Rig, shatter, spread, type Synth, tone, waterBlast} from "@clickplanet/globe/synths.ts"
 
 const MINE_FUSE = 0.05
@@ -57,15 +57,10 @@ const boost: Synth = (ctx, at, {volume}) => {
     tone(ctx, at, volume, {type: "triangle", from: 300, to: 900, start: 0, length: 0.22, gain: 0.18})
 }
 
-export type PlaneSound = "bomb" | "click" | "refused" | "shatter" | "mine" | "gun" | "flak" | "hurt" | "loop" | "boost" | "spread"
-
-const MIN_GAP_MS: Record<PlaneSound, number> = {bomb: 150, click: 35, refused: 250, shatter: 60, mine: 80, gun: 55, flak: 90, hurt: 90, loop: 200, boost: 200, spread: 200}
-
-export const sound: SoundPlayer<PlaneSound> = createSoundPlayer({
-    synths: {bomb, click, refused, shatter, mine, gun, flak, hurt, loop, boost, spread},
-    minGapMs: MIN_GAP_MS,
-    isAudible: () => useSoundSettings.getState().settings.enabled,
-})
+export const sound = matchPlayer(
+    {bomb, click, refused, shatter, mine, gun, flak, hurt, loop, boost, spread},
+    {bomb: 150, click: 35, refused: 250, shatter: 60, mine: 80, gun: 55, flak: 90, hurt: 90, loop: 200, boost: 200, spread: 200},
+)
 
 export function buzz(ms: number | number[]) {
     if (!useSoundSettings.getState().settings.enabled || typeof navigator.vibrate !== "function") return

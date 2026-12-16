@@ -1,7 +1,10 @@
 import * as THREE from "three"
 import {terrainColours} from "@clickplanet/globe/terrain.ts"
+import {type MatchClock, secondsLeft} from "@clickplanet/ui/matchClock.ts"
 import type {Field, Framing} from "./field.ts"
 import {buzz, sound} from "./sound.ts"
+import {matchSounds} from "../matchSounds.ts"
+import {showStick} from "../steering.ts"
 import {type Dogfight, FLAK, type Bomb, type Fort, type Plane, type Shell} from "./dogfight.ts"
 import {FlagFrames} from "./flagFrames.ts"
 import {CREAM, type Floater, GOLD, IDENTITY, INK, loadAtlas, LOSS} from "./draw.ts"
@@ -28,7 +31,8 @@ export type Result = {
 
 export type Hud = {
     root: HTMLElement
-    timer: HTMLElement
+    timer: (clock: MatchClock) => void
+    stick: HTMLElement
     shares: HTMLElement
     kills: HTMLElement
     health: HTMLElement
@@ -97,6 +101,8 @@ export class Game {
     private readonly fingers = new Map<number, Pointer>()
     private keys = new Set<string>()
     private hudAt = 0
+    private shownSecond?: number
+    private readonly audio: ReturnType<typeof matchSounds>
     private bannerUntil = 0
     private readonly at = {x: 0, y: 0, front: true as boolean | undefined}
     private raf = 0
@@ -132,6 +138,7 @@ export class Game {
             },
         })
         this.stage.setAltitude(tuning.height)
+        this.audio = matchSounds(sound)
         this.listen()
         void loadAtlas().then((image) => {
             this.atlas = image
@@ -172,6 +179,9 @@ export class Game {
 
     startNet(match: PlaneMatch, province: Province, link: Link) {
         if (this.net && this.net.matchId === match.matchId && this.net.seat === match.plane) {
+            this.netArgs = {match, province, link}
+            if (this.phase === "intro") this.introAt = this.clock - match.time - INTRO_SECONDS
+            this.audio.resync()
             this.net.resync(match)
             this.net.paintAll()
             return
@@ -237,7 +247,7 @@ export class Game {
         return best
     }
 
-    finishNet(over: MatchOver) {
+    finishNet(over: MatchOver, announce: boolean) {
         const net = this.net, dogfight = this.dogfight
         if (!net || !dogfight || this.phase === "over") return
         net.playing = false
@@ -252,13 +262,12 @@ export class Game {
         })
         const mine = over.standings.find((standing) => standing.country === dogfight.flags[0])
         const won = !this.watching && over.standings[0]?.country === dogfight.flags[0]
-        if (!this.watching) {
-            sound.play(won ? "shatter" : "refused", {volume: 0.8})
+        if (announce && mine && !this.watching) {
+            this.audio.finish(won)
             buzz(won ? [30, 40, 30, 40, 120] : [200])
         }
         this.overAt = this.clock
-        this.steering = undefined
-        this.fingers.clear()
+        this.resetInput()
         this.setPhase("over", {won, rows, digits, kills: mine?.kills ?? 0, deaths: mine?.deaths ?? 0})
     }
 
@@ -273,13 +282,14 @@ export class Game {
 
     halt() {
         if (this.net) this.net.playing = false
+        this.resetInput()
+        this.audio.dispose()
         cancelAnimationFrame(this.raf)
         this.listening.abort()
     }
 
     dispose() {
-        cancelAnimationFrame(this.raf)
-        this.listening.abort()
+        this.halt()
         this.stage.dispose()
         this.field.dispose()
     }
@@ -493,6 +503,13 @@ export class Game {
         el.dispatchEvent(new CustomEvent("flag", {detail: flag}))
     }
 
+    private readonly resetInput = () => {
+        this.keys.clear()
+        this.fingers.clear()
+        this.steering = undefined
+        this.hud.stick.hidden = true
+    }
+
     private listen() {
         const el = this.overlay
         const {signal} = this.listening
@@ -505,7 +522,6 @@ export class Game {
         }
         el.addEventListener("pointerdown", (e) => {
             e.preventDefault()
-            sound.unlock()
             if (this.phase !== "play") return
             const p: Pointer = {id: e.pointerId, x: e.clientX, y: e.clientY, anchorX: e.clientX, anchorY: e.clientY, downAt: e.timeStamp, travel: 0}
             this.fingers.set(e.pointerId, p)
@@ -514,6 +530,7 @@ export class Game {
                 return
             }
             this.steering = p
+            showStick(this.hud.stick, p.x, p.y, 0, 0)
             el.setPointerCapture?.(e.pointerId)
         }, {signal})
         el.addEventListener("pointermove", (e) => {
@@ -525,10 +542,13 @@ export class Game {
             if (this.steering !== p || !this.dogfight) return
             const dx = p.x - p.anchorX, dy = p.y - p.anchorY
             const d = Math.hypot(dx, dy)
-            if (d < STEER_PX) return
-            this.dogfight.steer(this.screenToHeading(dx, dy))
-            p.anchorX = p.x - dx / d * STEER_PX
-            p.anchorY = p.y - dy / d * STEER_PX
+            if (d >= STEER_PX) {
+                this.hud.hint.classList.remove("on")
+                this.dogfight.steer(this.screenToHeading(dx, dy))
+                p.anchorX = p.x - dx / d * STEER_PX
+                p.anchorY = p.y - dy / d * STEER_PX
+            }
+            showStick(this.hud.stick, p.anchorX, p.anchorY, p.x - p.anchorX, p.y - p.anchorY)
         }, {signal})
         const end = (e: PointerEvent) => {
             const p = this.fingers.get(e.pointerId)
@@ -536,26 +556,27 @@ export class Game {
             this.fingers.delete(e.pointerId)
             if (this.steering === p) {
                 this.steering = undefined
+                this.hud.stick.hidden = true
                 const quick = e.timeStamp - p.downAt < TAP_MS && p.travel < TAP_PX
                 if (quick && e.type === "pointerup" && this.phase === "play") this.bomb()
             }
         }
-        el.addEventListener("pointerup", end, {signal})
-        el.addEventListener("pointercancel", end, {signal})
+        window.addEventListener("pointerup", end, {signal, capture: true})
+        window.addEventListener("pointercancel", end, {signal, capture: true})
+        el.addEventListener("lostpointercapture", end, {signal})
         this.hud.bombButton.addEventListener("pointerdown", (e) => {
             e.preventDefault()
             e.stopPropagation()
-            sound.unlock()
             if (this.phase === "play") this.bomb()
         }, {signal})
         this.hud.loopButton.addEventListener("pointerdown", (e) => {
             e.preventDefault()
             e.stopPropagation()
-            sound.unlock()
             if (this.phase === "play") this.loopBack()
         }, {signal})
         window.addEventListener("keydown", (e) => {
             if (e.repeat) return
+            if (e.key === " " && e.target instanceof HTMLButtonElement && e.target.closest(".match-tools")) return
             this.keys.add(e.key)
             if (e.key === " " && this.phase === "play") {
                 e.preventDefault()
@@ -567,7 +588,9 @@ export class Game {
             }
         }, {signal})
         window.addEventListener("keyup", (e) => this.keys.delete(e.key), {signal})
-        window.addEventListener("blur", () => this.keys.clear(), {signal})
+        window.addEventListener("blur", this.resetInput, {signal})
+        window.addEventListener("pagehide", this.resetInput, {signal})
+        document.addEventListener("visibilitychange", this.resetInput, {signal})
     }
 
     private screenToHeading(dx: number, dy: number): number {
@@ -644,7 +667,6 @@ export class Game {
             if (k >= 1) {
                 if (this.net) this.net.playing = true
                 this.setPhase("play")
-                setTimeout(() => this.hud.hint.classList.remove("on"), 2600)
             }
         }
         if (this.flagFrames && dogfight) {
@@ -929,7 +951,10 @@ export class Game {
             }
         }
 
-        for (const plane of dogfight.planes) if (!plane.alive && plane.respawnAt < Infinity) this.drawComeback(dogfight, plane, t)
+        // A pilot awaiting the first snapshot has no comeback time yet.
+        for (const plane of dogfight.planes) {
+            if (!plane.alive && plane.respawnAt > 0 && plane.respawnAt < Infinity) this.drawComeback(dogfight, plane, t)
+        }
 
         this.drawMinimap(dogfight, H)
 
@@ -953,19 +978,6 @@ export class Game {
                 ctx.stroke()
             }
             ctx.restore()
-        }
-
-        const s = this.steering
-        if (s && this.phase === "play") {
-            ctx.beginPath()
-            ctx.arc(s.anchorX, s.anchorY, 26, 0, Math.PI * 2)
-            ctx.strokeStyle = "rgba(255,247,230,0.35)"
-            ctx.lineWidth = 3
-            ctx.stroke()
-            ctx.beginPath()
-            ctx.arc(s.x, s.y, 10, 0, Math.PI * 2)
-            ctx.fillStyle = "rgba(255,247,230,0.5)"
-            ctx.fill()
         }
     }
 
@@ -1018,10 +1030,21 @@ export class Game {
     private updateHud() {
         const dogfight = this.dogfight
         if (!dogfight) return
-        const left = Math.max(0, Math.min(this.tuning.roundSeconds, this.tuning.roundSeconds - dogfight.time))
-        const m = Math.floor(left / 60), s = Math.floor(left % 60)
-        this.hud.timer.textContent = `${m}:${String(s).padStart(2, "0")}`
-        this.hud.timer.classList.toggle("hurry", left < 10 && this.phase === "play")
+        if (this.net && this.netArgs && (this.phase === "intro" || this.phase === "play")) {
+            // Rivals are drawn a jitter buffer behind the match. The clock
+            // follows the same server time that starts play, even when watching.
+            const now = this.net.serverNow()
+            const elapsed = this.phase === "intro" ? this.clock - this.introAt - INTRO_SECONDS
+                : Math.max(0, Number.isNaN(now) ? this.netArgs.match.time : now)
+            const clock = {duration: this.tuning.roundSeconds, elapsed}
+            if (elapsed >= 2.6) this.hud.hint.classList.remove("on")
+            this.audio.countdown(clock)
+            const second = elapsed < 0 ? Math.floor(elapsed) : secondsLeft(clock)
+            if (second !== this.shownSecond) {
+                this.shownSecond = second
+                this.hud.timer(clock)
+            }
+        }
         const total = dogfight.province.count
         const segments = this.hud.shares.children
         const {percents, digits} = shownShares(dogfight.held.slice(1), total)
