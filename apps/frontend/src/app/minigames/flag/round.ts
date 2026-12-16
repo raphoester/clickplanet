@@ -59,7 +59,10 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
     const watching = match?.watching ?? false
     const queued: FlagBonus[] = []
     const sender = match && backend && !watching ? new InputSender<FlagCommand>(backend, match.matchId,
-        () => elsewhere("device"), (id, commands) => backend.sendFlagInputs(id, commands)) : undefined
+        () => elsewhere("device"), (id, commands) => {
+            net?.posted(commands)
+            return backend.sendFlagInputs(id, commands)
+        }) : undefined
     const net = match && new Flight(province, match, (command) => sender?.send(command))
     const local = !net ? new FlagBattle(province, setup, 0, Math.floor(Math.random() * 0x7fffffff)) : undefined
     let current = net?.current ?? {...local!.frame(), time: -3}

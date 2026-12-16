@@ -4,6 +4,7 @@ import {FLAG_HZ, type FlagPilot, type FlagRules, type Point} from "./types.ts"
 // Keep solo flight and online prediction in lockstep with flags/flight.go.
 // Side remembers the way around a corner until the pilot changes course.
 export const SUBSTEP = 0.1
+export const PATH_LENGTH = 32
 
 export function wrap(angle: number) {
     return Math.atan2(Math.sin(angle), Math.cos(angle))
@@ -30,7 +31,7 @@ export function commandPilot(p: FlagPilot, want: number, rules: FlagRules) {
 export function advance(p: FlagPilot, dx: number, dy: number, path?: Point[]) {
     if (path) {
         path.unshift({x: p.x, y: p.y})
-        if (path.length > 32) path.pop()
+        if (path.length > PATH_LENGTH) path.pop()
     }
     p.x += dx
     p.y += dy
@@ -86,4 +87,13 @@ function slide(province: Province, p: FlagPilot, step: number) {
     }
     p.heading = wrap(heading)
     p.side = side
+}
+
+export function fly(province: Province, rules: FlagRules, p: FlagPilot, carrier: boolean, time: number, dt: number, path?: Point[]) {
+    if (p.spinUntil > time + 1e-9) {
+        p.heading = wrap(p.heading + 2 * Math.PI * dt / rules.spin)
+        return
+    }
+    const burst = (p.gustUntil ?? 0) > time + 1e-9
+    movePilot(province, p, flightRules(rules, carrier, burst), dt, path)
 }

@@ -24,16 +24,16 @@ type recentMatch struct {
 }
 
 type MatchStats struct {
-	NetworkCountry                           string
-	RTTP50Ms, RTTP95Ms                       uint32
-	TickGapP50Ms, TickGapP95Ms, TickGapMaxMs uint32
-	TickGapsOver100Ms, TickGapsOver250Ms     uint32
-	Corrections                              uint32
-	CorrectionP95Tiles, CorrectionMaxTiles   float64
-	ExtrapolatedShare, FrozenShare           float64
-	FPSP50, FPSP5, FramesOver50Ms            uint32
-	PlayedSeconds, HiddenSeconds             float64
-	Touch                                    bool
+	NetworkCountry                                             string
+	RTTP50Ms, RTTP95Ms                                         uint32
+	TickGapP50Ms, TickGapP95Ms, TickGapMaxMs                   uint32
+	TickGapsOver100Ms, TickGapsOver250Ms                       uint32
+	Corrections, Knocks                                        uint32
+	CorrectionP50Tiles, CorrectionP95Tiles, CorrectionMaxTiles float64
+	ExtrapolatedShare, FrozenShare                             float64
+	FPSP50, FPSP5, FramesOver50Ms                              uint32
+	PlayedSeconds, HiddenSeconds                               float64
+	Touch                                                      bool
 }
 
 func (s MatchStats) valid() bool {
@@ -45,7 +45,8 @@ func (s MatchStats) valid() bool {
 	return s.RTTP50Ms <= s.RTTP95Ms && s.RTTP95Ms <= maxMs &&
 		s.TickGapP50Ms <= s.TickGapP95Ms && s.TickGapP95Ms <= s.TickGapMaxMs && s.TickGapMaxMs <= maxMs &&
 		s.TickGapsOver250Ms <= s.TickGapsOver100Ms && s.TickGapsOver100Ms <= maxTicks &&
-		s.Corrections <= maxTicks && 0 <= s.CorrectionP95Tiles && s.CorrectionP95Tiles <= s.CorrectionMaxTiles && s.CorrectionMaxTiles <= 1000 &&
+		s.Corrections <= maxTicks && s.Knocks <= maxTicks &&
+		0 <= s.CorrectionP50Tiles && s.CorrectionP50Tiles <= s.CorrectionP95Tiles && s.CorrectionP95Tiles <= s.CorrectionMaxTiles && s.CorrectionMaxTiles <= 1000 &&
 		0 <= s.ExtrapolatedShare && s.ExtrapolatedShare <= 1 && 0 <= s.FrozenShare && s.FrozenShare <= 1 &&
 		s.FPSP5 <= s.FPSP50 && s.FPSP50 <= 1000 && s.FramesOver50Ms <= maxMs/50 &&
 		0 <= s.HiddenSeconds && s.HiddenSeconds <= s.PlayedSeconds && s.PlayedSeconds <= maxSeconds

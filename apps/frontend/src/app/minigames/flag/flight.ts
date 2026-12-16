@@ -3,8 +3,11 @@ import type {Province} from "../loop/province.ts"
 import {TAKEOVER_SEQ} from "../plane/oneTab.ts"
 import {netStats} from "../netStats.ts"
 import {Playback} from "./playback.ts"
-import {Corrections, MAX_PENDING, project, rivalTime} from "./projection.ts"
-import type {FlagBonus, FlagObjective, Ribbon, FlagFrame, Point} from "./types.ts"
+import {Replay} from "./replay.ts"
+import {commandPilot, fly, PATH_LENGTH} from "./motion.ts"
+import {carriedBy} from "./objectives.ts"
+import {Corrections, project, rivalTime} from "./projection.ts"
+import {FLAG_HZ, type FlagBonus, type FlagObjective, type Ribbon, type FlagFrame, type FlagPilot, type Point} from "./types.ts"
 
 // The stream is ordered. The full cloth is sent only on join. The new hook
 // and the number of points to keep describe the entire change for a tick.
@@ -23,12 +26,13 @@ export function nextFrame(last: FlagFrame, tick: FlagTick): FlagFrame {
 
 export class Flight {
     current: FlagFrame
-    private pending: FlagCommand[] = []
+    private replay = new Replay()
+    private paths: Point[][] = []
     private seq: number
     private ack: number
     private flying = true
     private corrections = new Corrections()
-    private last?: {view: FlagFrame, own: Point, phase: number, rivalsAt: number, tick: number, seq: number, capped: boolean}
+    private last?: {view: FlagFrame, own: FlagPilot, phase: number, rivalsAt: number, tick: number, seq: number, capped: boolean}
     private playback?: Playback
 
     constructor(private province: Province, private match: FlagMatch, private send: (command: FlagCommand) => void) {
@@ -41,7 +45,8 @@ export class Flight {
         this.match = match
         this.seq = Math.max(this.seq, match.heard)
         this.ack = Math.max(this.ack, match.heard)
-        this.pending = []
+        this.replay = new Replay()
+        this.paths = []
         this.corrections = new Corrections()
         this.last = undefined
         this.current = {...match.state, time: match.time, trail: match.trail}
@@ -59,7 +64,8 @@ export class Flight {
     land() {
         this.flying = false
         this.playback = new Playback(this.province, this.current)
-        this.pending = []
+        this.replay = new Replay()
+        this.paths = []
         this.corrections = new Corrections()
         this.last = undefined
     }
@@ -71,6 +77,24 @@ export class Flight {
         this.seq = Math.max(this.seq, this.ack + TAKEOVER_SEQ)
     }
 
+    private track(before: FlagFrame) {
+        this.paths = before.pilots.map((p, i) => {
+            const next = this.current.pilots[i]
+            const path = this.paths[i] ?? []
+            if (p.x === next.x && p.y === next.y) return path
+            if (carriedBy(before, i)) {
+                const moved = {...p}
+                commandPilot(moved, next.want, this.match.rules)
+                const points: Point[] = []
+                fly(this.province, this.match.rules, moved, true, before.time, 1 / FLAG_HZ, points)
+                if (Math.hypot(moved.x - next.x, moved.y - next.y) < 1e-8) return [...points, ...path].slice(0, PATH_LENGTH)
+            }
+            path.unshift(p)
+            if (path.length > PATH_LENGTH) path.pop()
+            return path
+        })
+    }
+
     receive(tick: FlagTick, now = performance.now() / 1000): boolean {
         if (tick.time <= this.current.time) return false
         const before = this.current
@@ -78,8 +102,13 @@ export class Flight {
         this.ack = Math.max(this.ack, tick.ack)
         if (this.flies) {
             this.corrections.observe(before, this.current)
+            this.track(before)
+            const {pilot} = this.match
+            const prior = before.pilots[pilot]
+            if (this.current.pilots[pilot].spinUntil > prior.spinUntil) netStats.knocked()
             if (tick.ack > this.seq) this.seq = tick.ack + TAKEOVER_SEQ
-            this.pending = this.pending.filter((cmd) => cmd.seq > tick.ack)
+            const deadline = prior.spinUntil > tick.time + 1e-9 ? prior.spinUntil : prior.gustUntil ?? 0
+            if (tick.time > 0) this.replay.receive(tick.ack, deadline - tick.time)
         }
         this.playback?.receive(this.current, now)
         return true
@@ -88,32 +117,37 @@ export class Flight {
     step(want?: number, activate?: FlagBonus) {
         if (!this.flies || this.current.time < 0 || this.current.time >= this.match.rules.roundSeconds) return
         const command = {seq: ++this.seq, activate, want: want ?? this.current.pilots[this.match.pilot].want}
+        this.replay.push(command)
         this.send(command)
-        if (this.pending.length === MAX_PENDING) this.pending.shift()
-        this.pending.push(command)
+    }
+
+    posted(batch: FlagCommand[]) {
+        this.replay.sent(batch)
     }
 
     frame(phase = 0, rivalsAt?: number): FlagFrame {
-        return project(this.province, this.match.rules, this.current, this.match.pilot, this.pending, phase, rivalsAt)
+        return project(this.province, this.match, this.current, this.paths, this.replay.plan(phase), rivalsAt)
     }
 
     draw(phase: number, dt: number, now = performance.now() / 1000): FlagFrame {
         if (this.playback) return this.playback.draw(now, dt)
-        const {current, pending, last, match: {rules, pilot}} = this
-        const capped = pending.length === MAX_PENDING
+        const {current, replay, last, match: {pilot}} = this
+        const capped = replay.capped
         const shifted = capped && last?.capped && last.seq !== this.seq
-        if (last && (last.tick !== current.time || shifted)) {
-            const previous = shifted ? pending : pending.filter(cmd => cmd.seq <= last.seq)
-            const corrected = project(this.province, rules, current, pilot, previous, last.phase, last.rivalsAt)
+        if (last && (last.tick !== current.time || shifted || replay.changed)) {
+            const previous = replay.plan(last.phase, shifted ? undefined : last.seq)
+            const corrected = project(this.province, this.match, current, this.paths, previous, last.rivalsAt)
             this.corrections.reconcile(last.view, corrected)
-            if (netStats.measuring) {
+            if (netStats.measuring && current.pilots[pilot].spinUntil <= last.own.spinUntil) {
                 const p = corrected.pilots[pilot]
                 const distance = Math.hypot(last.own.x - p.x, last.own.y - p.y)
                 if (distance > 0.002) netStats.corrected(distance)
             }
         }
-        const rivalsAt = rivalTime(current.time, pending.length + phase, last?.rivalsAt, dt)
-        const raw = this.frame(phase, rivalsAt)
+        replay.resume(dt)
+        const plan = replay.plan(phase)
+        const rivalsAt = rivalTime(current.time, plan.steps, last?.rivalsAt, dt)
+        const raw = project(this.province, this.match, current, this.paths, plan, rivalsAt)
         const progress = rivalsAt - (last?.rivalsAt ?? rivalsAt)
         const view = this.corrections.apply(this.province, raw, this.match, dt, last?.view, progress)
         this.last = {view, own: raw.pilots[pilot], phase, rivalsAt, tick: current.time, seq: this.seq, capped}

@@ -70,6 +70,9 @@ describe("NetStats", () => {
     it("counts corrections per second over the time measured", () => {
         const stats = new NetStats(true, 0)
         for (let k = 0; k < 8; k++) stats.corrected(k === 7 ? 2 : 0.1, 100 + k * 100)
+        stats.knocked(102)
+        expect(stats.report(4000).knocks).toBe(1)
+        expect(stats.report(4000).corrections.p50).toBe(0.1)
         const r = stats.report(4_000)
         expect(r.corrections.perSecond).toBe(2)
         expect(r.corrections.max).toBe(2)
@@ -111,7 +114,7 @@ describe("NetStats", () => {
             "input rtt ms: p50 42 p90 42 max 42 (n 1)",
             "input gap ms: p50 66 p95 66 max 66 (n 1)",
             "tick gap ms: p50 - p95 - max - >100 0 >250 0 (n 0)",
-            "corrections: 0.0/s size p95 - max - tiles (n 0)",
+            "corrections: 0.0/s size p50 - p95 - max - tiles (n 0) knocks 0",
             "others behind ms: p50 - p95 - max - extrapolated - frozen -",
             "fps: p50 - p5 - frames >50ms 0 (n 0)",
         ])
@@ -126,6 +129,7 @@ describe("whole match totals", () => {
             stats.roundTrip(i * 5, i * 100)
             stats.corrected(i / 100, i * 100)
         }
+        stats.knocked(2000)
         stats.reset(12_000)
         for (const at of [12000, 12100, 12201, 12451, 12702]) stats.tick(at)
         for (const at of [12000, 12016, 12032, 12082, 12162]) stats.frame(at)
@@ -139,7 +143,7 @@ describe("whole match totals", () => {
             rttP50Ms: 50, rttP95Ms: 95,
             tickGapP50Ms: 101, tickGapP95Ms: 251, tickGapMaxMs: 251,
             tickGapsOver100Ms: 3, tickGapsOver250Ms: 1,
-            corrections: 20, correctionP95Tiles: 0.19, correctionMaxTiles: 0.2,
+            knocks: 1, corrections: 20, correctionP50Tiles: 0.1, correctionP95Tiles: 0.19, correctionMaxTiles: 0.2,
             extrapolatedShare: 0.5, frozenShare: 0.25,
             fpsP50: 20, fpsP5: 13, framesOver50Ms: 1,
         })
@@ -158,6 +162,7 @@ describe("whole match totals", () => {
         stats.tick(2000)
         stats.frame(2000)
         stats.corrected(1.5)
+        stats.knocked(2000)
         stats.drawn(300, "frozen")
         stats.roundTrip(800, 2000)
         match.visibility(false, 5100)
@@ -172,7 +177,7 @@ describe("whole match totals", () => {
         expect(stats.finish(8100)).toMatchObject({
             playedSeconds: 8.1, hiddenSeconds: 7, touch: false,
             rttP95Ms: 30, tickGapMaxMs: 33, tickGapsOver100Ms: 0,
-            fpsP5: 50, framesOver50Ms: 0, corrections: 0,
+            fpsP5: 50, framesOver50Ms: 0, knocks: 0, corrections: 0,
             extrapolatedShare: 1, frozenShare: 0,
         })
         expect(stats.measuring).toBe(false)

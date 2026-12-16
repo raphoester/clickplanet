@@ -66,7 +66,8 @@ export type NetReport = {
     rtt: Spread
     sendGaps: Spread
     tickGaps: Spread & {over100: number, over250: number}
-    corrections: {perSecond: number, p95?: number, max?: number, n: number}
+    knocks: number
+    corrections: {perSecond: number, p50?: number, p95?: number, max?: number, n: number}
     behind: Spread & {frames: number, extrapolated: number, frozen: number}
     fps: {p50?: number, p5?: number, slow: number, frames: number}
 }
@@ -77,6 +78,7 @@ export class NetStats {
     private readonly sends = new Series()
     private readonly ticks = new Series()
     private readonly corrections = new Series()
+    private readonly knocks = new Series()
     private readonly behind = new Series()
     private readonly drawnHow = new Series()
     private readonly frameTimes = new Series()
@@ -106,7 +108,7 @@ export class NetStats {
     }
 
     reset(now = nowMs()) {
-        for (const s of [this.rtts, this.sends, this.ticks, this.corrections, this.behind, this.drawnHow, this.frameTimes]) s.clear()
+        for (const s of [this.rtts, this.sends, this.ticks, this.knocks, this.corrections, this.behind, this.drawnHow, this.frameTimes]) s.clear()
         this.since = now
     }
 
@@ -122,6 +124,11 @@ export class NetStats {
     tick(now = nowMs()) {
         this.match?.tick(now)
         if (this.on) this.ticks.push(now, 0)
+    }
+
+    knocked(now?: number) {
+        this.match?.knocked()
+        if (this.on) this.knocks.push(now ?? nowMs(), 1)
     }
 
     corrected(tiles: number, now?: number) {
@@ -158,7 +165,8 @@ export class NetStats {
             rtt: spread(this.rtts.values(now)),
             sendGaps: spread(gapsOf(this.sends.times(now))),
             tickGaps: {...spread(tickGaps), over100: countOver(tickGaps, 100), over250: countOver(tickGaps, 250)},
-            corrections: {perSecond: sizes.length / seconds, p95: percentile(sizes, 95), max: sizes.length ? Math.max(...sizes) : undefined, n: sizes.length},
+            knocks: this.knocks.values(now).length,
+            corrections: {perSecond: sizes.length / seconds, ...spread(sizes)},
             behind: {...spread(this.behind.values(now)), frames: how.length, extrapolated: how.filter((v) => v === 1).length, frozen: how.filter((v) => v === 2).length},
             fps: {p50: percentile(fps, 50), p5: percentile(fps, 5), slow: countOver(frameGaps, 50), frames: frameGaps.length},
         }
@@ -182,7 +190,7 @@ export function reportLines(r: NetReport): string[] {
         `input rtt ms: p50 ${ms(r.rtt.p50)} p90 ${ms(r.rtt.p90)} max ${ms(r.rtt.max)} (n ${r.rtt.n})`,
         `input gap ms: p50 ${ms(r.sendGaps.p50)} p95 ${ms(r.sendGaps.p95)} max ${ms(r.sendGaps.max)} (n ${r.sendGaps.n})`,
         `tick gap ms: p50 ${ms(r.tickGaps.p50)} p95 ${ms(r.tickGaps.p95)} max ${ms(r.tickGaps.max)} >100 ${r.tickGaps.over100} >250 ${r.tickGaps.over250} (n ${r.tickGaps.n})`,
-        `corrections: ${r.corrections.perSecond.toFixed(1)}/s size p95 ${tiles(r.corrections.p95)} max ${tiles(r.corrections.max)} tiles (n ${r.corrections.n})`,
+        `corrections: ${r.corrections.perSecond.toFixed(1)}/s size p50 ${tiles(r.corrections.p50)} p95 ${tiles(r.corrections.p95)} max ${tiles(r.corrections.max)} tiles (n ${r.corrections.n}) knocks ${r.knocks}`,
         `others behind ms: p50 ${ms(r.behind.p50)} p95 ${ms(r.behind.p95)} max ${ms(r.behind.max)} extrapolated ${share(r.behind.extrapolated, r.behind.frames)} frozen ${share(r.behind.frozen, r.behind.frames)}`,
         `fps: p50 ${ms(r.fps.p50)} p5 ${ms(r.fps.p5)} frames >50ms ${r.fps.slow} (n ${r.fps.frames})`,
     ]

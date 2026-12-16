@@ -208,7 +208,7 @@ function refusalOf(e: unknown): unknown {
     }
 }
 
-function eventOf(message: MinigameEventPb): MinigameEvent | undefined {
+export function eventOf(message: MinigameEventPb): MinigameEvent | undefined {
     const {event} = message
     switch (event.case) {
         case "practice":

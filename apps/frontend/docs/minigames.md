@@ -352,12 +352,22 @@ The client replays up to 60 unacknowledged commands from the newest tick. This m
 server queue because even a late command gets its own step after a stall. The client flies
 the other pilots toward that same moment using their last steering and the same turns, boosts
 and wall slides. Their forecast eases to a stop at a quarter second because their next turns are unknown.
-Shots advance with them. The player gains and loses speed crossing the latest known ribbon
-during replay. Only the server decides contacts, knock-outs, steals and scores.
+Shots advance with them.
+
+The replay moves the hook along the carrier's recent path, widens the cloth and drops old
+points on each whole tick. Crossing that strip changes speed on the **next** step. A static
+strip misses the leading edge and gives a boost at an expired tail. A pilot finishing a spin
+on the cloth can use the boost on the first step out of it. Near an unprotected hook the
+replay uses the nearest eligible pilot to estimate the next ribbon and turn radius. It keeps
+these estimates private. The drawing keeps the confirmed carrier, and a player carrying a
+flag keeps its turn radius until the server confirms a steal. The server alone resolves
+the opening race, hits, ownership and scores.
 
 At each display frame, `flight.ts` compares the last drawing with the corrected prediction for
 that instant. A burst of ticks produces one correction. The drawing sheds position and heading
 error over about 100 ms for the player and 120 ms for other pilots. A large displacement snaps.
+A new or extended spin starts immediately. The pilot travels straight from the last drawing
+to the hit position in 100 ms. Further ticks during the throw keep its original landing time.
 The hook follows the drawn carrier and the correction tapers into the ribbon. The next replay
 always starts from the server state. If smoothing or interpolation puts a pilot or hook outside
 a bend in the wall, the drawing stops at the last point inside it.
@@ -368,9 +378,40 @@ to limit corrections along that pilot's heading during catch-up. That keeps a co
 pulling the plane backwards or sending it racing ahead. The lower speed bound falls away when
 the forecast runs out, so a lost stream cannot carry the pilot across the map.
 
+The server advances the match clock once even when it plays zero or two commands. When a
+spin or gust ends within the pending commands, `replay.ts` uses the acknowledgements to
+estimate one catch-up step or hold. Two steps in a tick share the same deadline checks.
+After 15 holds, a step without an acknowledgement uses the previous steering. Replay
+subtracts these steps from the lead and restores it gradually when inputs resume. During
+a two-way outage the last known lead estimates how many commands were in flight and how
+long the reply will take. The next outgoing batch reveals any commands that never left
+the page. The server fills holes of up to three with plain steering and skips longer holes.
+
 Spectators have no steering to predict. `playback.ts` interpolates the whole match, including
 handoffs, behind the server. It allows one tick plus the 90th percentile of recent arrival jitter,
 bounded to 50–300 ms. The clock eases toward that delay so a late batch cannot skip the chase.
+
+### Replay a four-pilot match
+
+From the repository root, record a deterministic Go match and play its protobuf ticks
+through four copies of the page's predictor at 60 Hz. The trace also records the commands
+the server actually played. The test checks movement, deadlines, ribbon lengths and boosts
+against those steps before measuring the predictions. It groups errors by events in the
+same update, including ribbon crossings between frames. A wall slide can coincide with
+a crossing. The table counts all four pilots together.
+
+```sh
+(
+  set -e
+  FLAG_CHASE_TRACE=$(mktemp)
+  export FLAG_CHASE_TRACE
+  trap 'rm -f "$FLAG_CHASE_TRACE"' EXIT
+  (cd apps/backend && nice -n 15 go test -tags testing -p 3 -count=1 \
+    -run '^TestFourPilotChase$' ./internal/minigames/internal/flagmatches)
+  (cd apps/frontend && nice -n 15 ./node_modules/.bin/vitest run --maxWorkers=3 --minWorkers=1 \
+    src/app/minigames/flag/chase.test.ts)
+)
+```
 
 ## Match lag
 
@@ -383,7 +424,10 @@ There is no wait or retry. A closed tab can lose the report.
 Each histogram counts single units up to 512, then uses 64 bins per doubling. Units are
 milliseconds, thousandths of a tile or frames per second. Maxima are tracked separately.
 The report covers input RTT p50/p95, tick arrival gaps p50/p95/max and counts over
-100/250 ms, correction count and p95/max tiles, FPS p50/p5 and frames over 50 ms.
+100/250 ms, correction count and p50/p95/max tiles, FPS p50/p5 and frames over 50 ms.
+Flag Chase counts each server tick that starts or extends the player's spin as a knock,
+even when several ticks arrive together. A knock is excluded from correction sizes and
+counts. The 0.002-tile threshold applies to the change in prediction before smoothing.
 Each rival frame counts once per mode present, extrapolated or frozen. Shares run from
 0 to 1. It also reports touch or mouse and elapsed seconds including hidden seconds.
 Hidden samples, gaps across a hidden interval and input calls spanning it are skipped.
@@ -403,7 +447,7 @@ journalctl CONTAINER_TAG=cp-backend -o cat | grep -E 'a minigame (pilot reported
 - **What it shows** (`netStats.ts`, `NetPanel.tsx`): the input calls' round trip (p50, p90, max) and the time between
   them as sent (p50, p95, max), from `InputSender`; the gaps between server ticks as they arrive (p50, p95, max, and
   how many are over 100 ms and 250 ms: a stall and the burst after it), from the store; the own pilot's corrections
-  (per second, size p95 and max in tiles), where each game reconciles with a tick; how far in the past the other
+  (per second, size p50, p95 and max in tiles) and knock count, where each game reconciles with a tick; how far in the past the other
   pilots are drawn and the share of frames they were extrapolated or frozen at the end of their buffer or
   forecast. Loop also counts the projection during an input hold, and reports its most delayed rival. Flag Chase subtracts the rival forecast from the newest tick's age, with a floor of zero.
   The panel also reports frame rate (FPS p50 and p5) and frames over 50 ms.

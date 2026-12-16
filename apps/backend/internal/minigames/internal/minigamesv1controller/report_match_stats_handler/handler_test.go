@@ -40,6 +40,7 @@ func TestTheReportNamesOnlyTheMatchFlagGameAndNetworkCountry(t *testing.T) {
 	req := connect.NewRequest(&minigamesv1.ReportMatchStatsRequest{
 		MatchId: id.String(), RttP50Ms: 120, RttP95Ms: 250,
 		TickGapP50Ms: 33, TickGapP95Ms: 43, TickGapMaxMs: 301, TickGapsOver_100Ms: 3, TickGapsOver_250Ms: 1,
+		Knocks: 7, CorrectionP50Tiles: 0.05,
 		Corrections: 8, CorrectionP95Tiles: 0.1, CorrectionMaxTiles: 0.2, ExtrapolatedShare: 0.02, FrozenShare: 0.01,
 		FpsP50: 60, FpsP5: 30, FramesOver_50Ms: 6, PlayedSeconds: 120, HiddenSeconds: 4, Touch: true,
 	})
@@ -52,6 +53,7 @@ func TestTheReportNamesOnlyTheMatchFlagGameAndNetworkCountry(t *testing.T) {
 	assert.Equal(t, booked.MatchStats{
 		NetworkCountry: "BR", RTTP50Ms: 120, RTTP95Ms: 250,
 		TickGapP50Ms: 33, TickGapP95Ms: 43, TickGapMaxMs: 301, TickGapsOver100Ms: 3, TickGapsOver250Ms: 1,
+		Knocks: 7, CorrectionP50Tiles: 0.05,
 		Corrections: 8, CorrectionP95Tiles: 0.1, CorrectionMaxTiles: 0.2, ExtrapolatedShare: 0.02, FrozenShare: 0.01,
 		FPSP50: 60, FPSP5: 30, FramesOver50Ms: 6, PlayedSeconds: 120, HiddenSeconds: 4, Touch: true,
 	}, got.stats)
@@ -59,6 +61,7 @@ func TestTheReportNamesOnlyTheMatchFlagGameAndNetworkCountry(t *testing.T) {
 	assert.Equal(t, 1, strings.Count(line, "\n"))
 	assert.Contains(t, line, "minigame=flags match="+id.String()+" country=fr network_country=BR input=touch")
 	assert.Contains(t, line, "tick_gaps_over_250_ms=1")
+	assert.Contains(t, line, "knocks=7 correction_p50_tiles=0.05")
 	assert.NotContains(t, line, pilot.String())
 	assert.NotContains(t, line, "203.0.113.1")
 	for _, value := range []string{"XX", "T1", "fr", "203.0.113.1", "Name", ""} {

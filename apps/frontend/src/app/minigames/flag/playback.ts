@@ -12,6 +12,7 @@ export function between(province: Province, a: FlagFrame, b: FlagFrame, alpha: n
     })
     const pilots = a.pilots.map((p, i) => {
         const next = b.pilots[i]
+        if (next.spinUntil > p.spinUntil) return p
         return {...p, ...insideWall(province, p, blend(p, next)), heading: wrap(p.heading + wrap(next.heading - p.heading) * alpha)}
     })
     const ribbon = (from: Ribbon, to?: Ribbon) => {
