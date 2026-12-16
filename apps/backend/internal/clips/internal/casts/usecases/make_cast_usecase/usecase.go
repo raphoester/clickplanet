@@ -6,12 +6,11 @@ import (
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/clips/internal/casts"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
 type Ledger interface {
-	Takes(ctx context.Context, window casts.Window) ([]casts.Take, error)
+	Takes(ctx context.Context, window casts.Window, visit func([]casts.Take) error) error
 }
 
 type Names interface {
@@ -38,7 +37,7 @@ type UseCase struct {
 }
 
 // The cast kept, and the takes of its fighters under their numbers. The casts too old to be posted are forgotten.
-func (u *UseCase) Execute(ctx context.Context, since, until time.Time) (casts.Cast, []casts.NumberedTake, error) {
+func (u *UseCase) Execute(ctx context.Context, since, until time.Time, send func([]casts.NumberedTake) error) (casts.Cast, []casts.Number, error) {
 	now := u.clock.Now()
 	window, err := casts.WindowOf(since, until, now)
 	if err != nil {
@@ -48,24 +47,34 @@ func (u *UseCase) Execute(ctx context.Context, since, until time.Time) (casts.Ca
 		return casts.Cast{}, nil, err
 	}
 
-	takes, err := u.ledger.Takes(ctx, window)
+	roster := casts.NewRoster()
+	err = u.ledger.Takes(ctx, window, func(page []casts.Take) error {
+		var names map[casts.AccountID]string
+		if accounts := roster.Unseen(page); len(accounts) > 0 {
+			shown, err := u.names.Shown(ctx, accounts)
+			if err != nil {
+				return fmt.Errorf("failed to read the players' names: %w", err)
+			}
+			names = shown
+		}
+		if takes := roster.Add(page, names); len(takes) > 0 {
+			return send(takes)
+		}
+		return nil
+	})
 	if err != nil {
 		return casts.Cast{}, nil, fmt.Errorf("failed to read who took what: %w", err)
-	}
-	names, err := u.names.Shown(ctx, accountsOf(takes))
-	if err != nil {
-		return casts.Cast{}, nil, fmt.Errorf("failed to read the players' names: %w", err)
 	}
 	id, err := u.ids.NewID()
 	if err != nil {
 		return casts.Cast{}, nil, err //nolint:wrapcheck // the provider named what failed.
 	}
 
-	cast := casts.CastOf(id, now, window, takes, names)
+	cast, numbers := roster.Rank(id, now, window)
 	if err := u.store.Keep(ctx, cast); err != nil {
 		return casts.Cast{}, nil, fmt.Errorf("failed to keep the cast: %w", err)
 	}
-	return cast, cast.Numbered(takes), nil
+	return cast, numbers, nil
 }
 
 func (u *UseCase) forget(ctx context.Context, now time.Time) error {
@@ -79,16 +88,4 @@ func (u *UseCase) forget(ctx context.Context, now time.Time) error {
 		}
 	}
 	return nil
-}
-
-func accountsOf(takes []casts.Take) []casts.AccountID {
-	seen := cpcolls.NewSet[casts.AccountID]()
-	var accounts []casts.AccountID
-	for _, take := range takes {
-		if !seen.Contains(take.Account) {
-			seen.Add(take.Account)
-			accounts = append(accounts, take.Account)
-		}
-	}
-	return accounts
 }

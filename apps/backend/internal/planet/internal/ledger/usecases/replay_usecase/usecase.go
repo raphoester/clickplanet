@@ -23,7 +23,7 @@ var (
 
 // Ledger replays the ledger memory keeps, read through what a revert forgot before it too.
 type Ledger interface {
-	Replay(ctx context.Context, see func(on clicks.Stage, event ledger.Event)) (ledger.Position, error)
+	Replay(ctx context.Context, see func(on clicks.Stage, event ledger.Event) error) (ledger.Position, error)
 }
 
 // Eras names the board the world plays, and the eras a window covers.
@@ -56,7 +56,6 @@ type Out struct {
 	Since   time.Time
 	Until   time.Time
 	Opening clicks.DenseBatch
-	Scenes  []ledger.Scene
 	Asides  []arenas.Stretch
 	// The board the world plays, whose events the replay films: the opening's tiles are its tiles.
 	Board eras.Board
@@ -81,7 +80,7 @@ type UseCase struct {
 // switch of the world's board at it, on the map carried over; a window that ended before either cannot be rewound to.
 // Only the events of the world's map on the board it plays are its scenes, as each event names them: an arena's are
 // left out, the world's map came back.
-func (u *UseCase) Execute(ctx context.Context, in In) (Out, error) {
+func (u *UseCase) Execute(ctx context.Context, in In, show func(ledger.Scene) error) (Out, error) {
 	until := in.Until
 	if until.IsZero() {
 		until = u.clock.Now()
@@ -125,13 +124,18 @@ func (u *UseCase) Execute(ctx context.Context, in In) (Out, error) {
 		return Out{}, err
 	}
 
-	footage := ledger.NewFootage(in.Since, until, world.Stage())
-	if _, err := u.ledger.Replay(ctx, footage.See); err != nil {
+	footage := ledger.NewFootage(in.Since, until, world.Stage(), show)
+	if _, err := u.ledger.Replay(ctx, func(on clicks.Stage, event ledger.Event) error {
+		if err := ctx.Err(); err != nil {
+			return fmt.Errorf("replay stopped: %w", err)
+		}
+		return footage.See(on, event)
+	}); err != nil {
 		return Out{}, fmt.Errorf("failed to replay the ledger: %w", err)
 	}
 
 	return Out{
-		Since: in.Since, Until: until, Opening: footage.Opening(now), Scenes: footage.Scenes(),
+		Since: in.Since, Until: until, Opening: footage.Opening(now),
 		Asides: maps.Asides(in.Since, until), Board: world.Board, Eras: covering,
 	}, nil
 }

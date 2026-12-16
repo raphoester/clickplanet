@@ -30,16 +30,40 @@ type PostgresQuery struct {
 // are on the board before, the map is carried over at it, and the first frame after it holds every tile held on its
 // own. The map at the window's start is every take before it, from the last reset at or before it.
 func (q *PostgresQuery) History(ctx context.Context, since, until time.Time, step time.Duration) (*planetv1.MapHistory, error) {
+	var frames []*planetv1.MapFrame
+	answer, err := q.Stream(ctx, since, until, step, func(frame *planetv1.MapFrame) error {
+		frames = append(frames, frame)
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	answer.Frames = frames
+	return answer, nil
+}
+
+func (q *PostgresQuery) Stream(
+	ctx context.Context, since, until time.Time, step time.Duration,
+	emit func(*planetv1.MapFrame) error,
+) (*planetv1.MapHistory, error) {
 	plan, err := q.world.Plan(ctx, since, until)
 	if err != nil {
 		return nil, fmt.Errorf("failed to plan the world's replay: %w", err)
 	}
-	history, err := ledger.NewHistory(since, until, step, plan.Eras[0].Stage())
+	var previous time.Time
+	history, err := ledger.NewHistory(since, until, step, plan.Eras[0].Stage(), func(frame ledger.Frame) error {
+		shown := planetmessage.MapFrame(frame, previous)
+		previous = frame.At
+		return emit(shown)
+	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to start the map's history: %w", err)
 	}
 	if _, err := q.world.Replay(ctx, plan, until, history); err != nil {
 		return nil, fmt.Errorf("failed to replay the world: %w", err)
 	}
-	return planetmessage.MapHistory(history.Frames(), history.Hits(), eras.From(plan.Eras, since)), nil
+	if err := history.Finish(); err != nil {
+		return nil, fmt.Errorf("failed to finish the map history: %w", err)
+	}
+	return planetmessage.HistoryTotals(history.Hits(), eras.From(plan.Eras, since)), nil
 }

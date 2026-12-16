@@ -35,13 +35,23 @@
 
 ## The ledger's reads
 
+- **A job must never build a large answer in the game process.** Read a cursor or a page at a time and send
+  bounded batches. Assemble the file on the runner. The game, postgres and Redis share a small host. Keeping
+  scenes, protobuf messages and the encoded response together pushed live match data into swap. During a clips
+  fetch, unrelated inputs stalled for hundreds of milliseconds. Waiting for quiet helps, but another clash can
+  start during the read.
+- **The clip streams each make one pass.** `StreamReplay` walks the immutable views of the retained ledger outside
+  the ledger lock. It sends events as it goes, then the opening map, because rewinding a tile needs the first change
+  after the start, even one past the end. `StreamMapHistory` walks postgres in position order, sending each frame
+  before advancing to the next. It keeps the board state, the previous frame time and the hit counts per era and
+  tile. Its last message carries the sorted hits and eras. See [The clips job](clips-job.md).
 - **Memory keeps 72 hours of the ledger; postgres's `ledger_events` keeps every event**, and only blanks an event's
   address past the retention. A read of older history reads postgres.
 - **`GetMapHistory` replays from the last map reset at or before `since`.** The map is blank at a reset, so what came
   before it changes nothing, and a season's history reads that season's events alone.
-- **The whole ledger is read for one caller at a time** (`world_replay.PostgresReplay.Replay`): every `GetMapHistory`
-  (the gamemaster's season parts, the clips) and every revert wait in one line. Each read holds a season in memory and
-  in postgres's page cache, and four at once stopped the clicks in production. A read has 10 minutes from its turn, so
+- **The whole ledger is read for one caller at a time** (`world_replay.PostgresReplay.Replay`). History reads
+  (the gamemaster's season parts and the clips) and reverts wait in one line. Four concurrent reads of a season
+  once stopped the clicks in production. A read has 10 minutes from its turn, so
   the reads ahead of it spend none of its time; a caller that leaves the line reads nothing.
 - **A read starts at its season's first position, found on the primary key.** Positions follow time to a few
   milliseconds, so a few dozen lookups of the key find the first event a minute before the blank map, and the read

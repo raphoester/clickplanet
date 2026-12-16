@@ -107,6 +107,10 @@ service InternalService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
+  rpc StreamMapHistory(GetMapHistoryRequest) returns (stream GetMapHistoryResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
   rpc GetTerritories(GetTerritoriesRequest) returns (GetTerritoriesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }

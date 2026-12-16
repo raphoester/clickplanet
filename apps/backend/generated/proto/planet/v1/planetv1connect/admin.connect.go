@@ -48,6 +48,9 @@ const (
 	AdminServiceGrantChargesProcedure = "/planet.v1.AdminService/GrantCharges"
 	// AdminServiceGetReplayProcedure is the fully-qualified name of the AdminService's GetReplay RPC.
 	AdminServiceGetReplayProcedure = "/planet.v1.AdminService/GetReplay"
+	// AdminServiceStreamReplayProcedure is the fully-qualified name of the AdminService's StreamReplay
+	// RPC.
+	AdminServiceStreamReplayProcedure = "/planet.v1.AdminService/StreamReplay"
 	// AdminServiceReleaseAllegianceProcedure is the fully-qualified name of the AdminService's
 	// ReleaseAllegiance RPC.
 	AdminServiceReleaseAllegianceProcedure = "/planet.v1.AdminService/ReleaseAllegiance"
@@ -97,6 +100,7 @@ type AdminServiceClient interface {
 	// The world's map as it was at since, and every act on it until until, for the clip generator; the acts on an arena's
 	// map are left out. Megabytes for a day, so the connector does not offer it.
 	GetReplay(context.Context, *connect.Request[v1.GetReplayRequest]) (*connect.Response[v1.GetReplayResponse], error)
+	StreamReplay(context.Context, *connect.Request[v1.GetReplayRequest]) (*connect.ServerStreamForClient[v1.GetReplayResponse], error)
 	// Lifts the account's hour of wait, so its next change of flag goes at once. A lock of the rules in force still holds.
 	ReleaseAllegiance(context.Context, *connect.Request[v1.ReleaseAllegianceRequest]) (*connect.Response[v1.ReleaseAllegianceResponse], error)
 	// Every change the live stream showed in a window of at most 72 hours, from postgres, and who made it, a page at a
@@ -175,6 +179,13 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		streamReplay: connect.NewClient[v1.GetReplayRequest, v1.GetReplayResponse](
+			httpClient,
+			baseURL+AdminServiceStreamReplayProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("StreamReplay")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 		releaseAllegiance: connect.NewClient[v1.ReleaseAllegianceRequest, v1.ReleaseAllegianceResponse](
 			httpClient,
 			baseURL+AdminServiceReleaseAllegianceProcedure,
@@ -231,6 +242,7 @@ type adminServiceClient struct {
 	getReverts        *connect.Client[v1.GetRevertsRequest, v1.GetRevertsResponse]
 	grantCharges      *connect.Client[v1.GrantChargesRequest, v1.GrantChargesResponse]
 	getReplay         *connect.Client[v1.GetReplayRequest, v1.GetReplayResponse]
+	streamReplay      *connect.Client[v1.GetReplayRequest, v1.GetReplayResponse]
 	releaseAllegiance *connect.Client[v1.ReleaseAllegianceRequest, v1.ReleaseAllegianceResponse]
 	getLedger         *connect.Client[v1.GetLedgerRequest, v1.GetLedgerResponse]
 	getTerritories    *connect.Client[v1.GetTerritoriesRequest, v1.GetTerritoriesResponse]
@@ -268,6 +280,11 @@ func (c *adminServiceClient) GrantCharges(ctx context.Context, req *connect.Requ
 // GetReplay calls planet.v1.AdminService.GetReplay.
 func (c *adminServiceClient) GetReplay(ctx context.Context, req *connect.Request[v1.GetReplayRequest]) (*connect.Response[v1.GetReplayResponse], error) {
 	return c.getReplay.CallUnary(ctx, req)
+}
+
+// StreamReplay calls planet.v1.AdminService.StreamReplay.
+func (c *adminServiceClient) StreamReplay(ctx context.Context, req *connect.Request[v1.GetReplayRequest]) (*connect.ServerStreamForClient[v1.GetReplayResponse], error) {
+	return c.streamReplay.CallServerStream(ctx, req)
 }
 
 // ReleaseAllegiance calls planet.v1.AdminService.ReleaseAllegiance.
@@ -333,6 +350,7 @@ type AdminServiceHandler interface {
 	// The world's map as it was at since, and every act on it until until, for the clip generator; the acts on an arena's
 	// map are left out. Megabytes for a day, so the connector does not offer it.
 	GetReplay(context.Context, *connect.Request[v1.GetReplayRequest]) (*connect.Response[v1.GetReplayResponse], error)
+	StreamReplay(context.Context, *connect.Request[v1.GetReplayRequest], *connect.ServerStream[v1.GetReplayResponse]) error
 	// Lifts the account's hour of wait, so its next change of flag goes at once. A lock of the rules in force still holds.
 	ReleaseAllegiance(context.Context, *connect.Request[v1.ReleaseAllegianceRequest]) (*connect.Response[v1.ReleaseAllegianceResponse], error)
 	// Every change the live stream showed in a window of at most 72 hours, from postgres, and who made it, a page at a
@@ -407,6 +425,13 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceStreamReplayHandler := connect.NewServerStreamHandler(
+		AdminServiceStreamReplayProcedure,
+		svc.StreamReplay,
+		connect.WithSchema(adminServiceMethods.ByName("StreamReplay")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	adminServiceReleaseAllegianceHandler := connect.NewUnaryHandler(
 		AdminServiceReleaseAllegianceProcedure,
 		svc.ReleaseAllegiance,
@@ -466,6 +491,8 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceGrantChargesHandler.ServeHTTP(w, r)
 		case AdminServiceGetReplayProcedure:
 			adminServiceGetReplayHandler.ServeHTTP(w, r)
+		case AdminServiceStreamReplayProcedure:
+			adminServiceStreamReplayHandler.ServeHTTP(w, r)
 		case AdminServiceReleaseAllegianceProcedure:
 			adminServiceReleaseAllegianceHandler.ServeHTTP(w, r)
 		case AdminServiceGetLedgerProcedure:
@@ -511,6 +538,10 @@ func (UnimplementedAdminServiceHandler) GrantCharges(context.Context, *connect.R
 
 func (UnimplementedAdminServiceHandler) GetReplay(context.Context, *connect.Request[v1.GetReplayRequest]) (*connect.Response[v1.GetReplayResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.AdminService.GetReplay is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) StreamReplay(context.Context, *connect.Request[v1.GetReplayRequest], *connect.ServerStream[v1.GetReplayResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.AdminService.StreamReplay is not implemented"))
 }
 
 func (UnimplementedAdminServiceHandler) ReleaseAllegiance(context.Context, *connect.Request[v1.ReleaseAllegianceRequest]) (*connect.Response[v1.ReleaseAllegianceResponse], error) {

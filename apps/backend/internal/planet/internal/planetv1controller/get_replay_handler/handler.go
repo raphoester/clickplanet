@@ -15,7 +15,7 @@ import (
 )
 
 type UseCase interface {
-	Execute(ctx context.Context, in replay_usecase.In) (replay_usecase.Out, error)
+	Execute(ctx context.Context, in replay_usecase.In, emit func(ledger.Scene) error) (replay_usecase.Out, error)
 }
 
 func New(useCase UseCase) GetReplayHandler {
@@ -30,6 +30,49 @@ func (h GetReplayHandler) GetReplay(
 	ctx context.Context,
 	req *connect.Request[planetv1.GetReplayRequest],
 ) (*connect.Response[planetv1.GetReplayResponse], error) {
+	var events []*planetv1.ReplayedEvent
+	answer, err := h.replay(ctx, req, func(event *planetv1.ReplayedEvent) error {
+		events = append(events, event)
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	answer.Events = events
+	return connect.NewResponse(answer), nil
+}
+
+const batchSize = 4096
+
+func (h GetReplayHandler) StreamReplay(
+	ctx context.Context,
+	req *connect.Request[planetv1.GetReplayRequest],
+	stream *connect.ServerStream[planetv1.GetReplayResponse],
+) error {
+	events := make([]*planetv1.ReplayedEvent, 0, batchSize)
+	answer, err := h.replay(ctx, req, func(event *planetv1.ReplayedEvent) error {
+		events = append(events, event)
+		if len(events) < batchSize {
+			return nil
+		}
+		if err := stream.Send(&planetv1.GetReplayResponse{Events: events}); err != nil {
+			return err
+		}
+		events = events[:0]
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	answer.Events = events
+	return stream.Send(answer)
+}
+
+func (h GetReplayHandler) replay(
+	ctx context.Context,
+	req *connect.Request[planetv1.GetReplayRequest],
+	emit func(*planetv1.ReplayedEvent) error) (*planetv1.GetReplayResponse, error,
+) {
 	var in replay_usecase.In
 	if since := req.Msg.GetSince(); since != nil {
 		in.Since = since.AsTime()
@@ -38,7 +81,9 @@ func (h GetReplayHandler) GetReplay(
 		in.Until = until.AsTime()
 	}
 
-	out, err := h.useCase.Execute(ctx, in)
+	out, err := h.useCase.Execute(ctx, in, func(scene ledger.Scene) error {
+		return emit(&planetv1.ReplayedEvent{At: timestamppb.New(scene.At), Event: eventOf(scene)})
+	})
 	if errors.Is(err, replay_usecase.ErrInvalidWindow) {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
@@ -47,11 +92,6 @@ func (h GetReplayHandler) GetReplay(
 	}
 	if err != nil {
 		return nil, err
-	}
-
-	events := make([]*planetv1.ReplayedEvent, len(out.Scenes))
-	for i, scene := range out.Scenes {
-		events[i] = &planetv1.ReplayedEvent{At: timestamppb.New(scene.At), Event: eventOf(scene)}
 	}
 
 	asides := make([]*planetv1.ReplayAside, len(out.Asides))
@@ -64,14 +104,13 @@ func (h GetReplayHandler) GetReplay(
 
 	opening := planetmessage.Map(out.Opening)
 	opening.Board = string(out.Board.Name)
-	return connect.NewResponse(&planetv1.GetReplayResponse{
+	return &planetv1.GetReplayResponse{
 		Opening: opening,
-		Events:  events,
 		Since:   timestamppb.New(out.Since),
 		Until:   timestamppb.New(out.Until),
 		Asides:  asides,
 		Eras:    planetmessage.Eras(out.Eras),
-	}), nil
+	}, nil
 }
 
 func eventOf(scene ledger.Scene) *planetv1.PlanetEvent {

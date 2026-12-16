@@ -31,8 +31,10 @@ func TestFightersAreNumberedByTilesTakenFromAnotherFlag(t *testing.T) {
 		take(eve, 4, "it", ""), take(eve, 5, "it", ""), take(eve, 6, "it", "it"),
 	}
 
-	cast := casts.CastOf(casts.CastID{1}, at, casts.Window{Since: at.Add(-time.Hour), Until: at}, takes,
-		map[casts.AccountID]string{ada: "Ada", bob: "Bob", eve: "Eve"})
+	roster := casts.NewRoster()
+	roster.Add(takes, map[casts.AccountID]string{ada: "Ada", bob: "Bob", eve: "Eve"})
+	cast, numbers := roster.Rank(casts.CastID{1}, at, casts.Window{Since: at.Add(-time.Hour), Until: at})
+	assert.Equal(t, []casts.Number{2, 1}, numbers)
 
 	assert.Equal(t, []casts.FighterSnapshot{{Number: 1, Account: bob, Name: "Bob"}, {Number: 2, Account: ada, Name: "Ada"}},
 		cast.TakeSnapshot().Fighters, "filling empty ground and a shield on its own tile are no fight")
@@ -42,7 +44,9 @@ func TestATieIsOrderedByName(t *testing.T) {
 	ada, bob := account(t, "01"), account(t, "02")
 	takes := []casts.Take{take(bob, 1, "fr", "de"), take(ada, 2, "de", "fr")}
 
-	cast := casts.CastOf(casts.CastID{1}, at, casts.Window{}, takes, map[casts.AccountID]string{ada: "Zed", bob: "Amy"})
+	roster := casts.NewRoster()
+	roster.Add(takes, map[casts.AccountID]string{ada: "Zed", bob: "Amy"})
+	cast, _ := roster.Rank(casts.CastID{1}, at, casts.Window{})
 
 	assert.Equal(t, "Amy", cast.TakeSnapshot().Fighters[0].Name)
 }

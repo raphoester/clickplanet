@@ -12,8 +12,24 @@ measured), `Pick` (the story to render) and `Clip` (what it rendered).
   agent, config and known hosts of whoever runs it, a laptop or the workflow. `--` ends ssh's options, so a host that
   starts with a dash is never read as `-oProxyCommand=…`. The adapter formats every body itself, so nothing a shell
   reads goes between its single quotes (a round id holds only letters, digits, dashes and slashes).
-- **What `fetch` gets is checked before it is kept, then kept byte for byte.** A 502 page or an empty answer fails the
-  fetch at once, not three jobs later in a browser. The generator reads the backend's own JSON, never a re-encoding.
+- **Before fetching, wait up to 90 seconds for clashes to finish.** The job uses the deploy's count of locking,
+  locked and playing clashes. A timeout or a failed check lets the job proceed. A fresh clash can still start.
+  Reserve the rest of the workflow's ten minutes for compiling, reading and uploading.
+- **Join large reads on the runner.** Use the binary Connect streams `StreamReplay`, `StreamCast` and
+  `StreamMapHistory` over the backend container's loopback ports. Each ssh invocation runs a fixed `nc` command.
+  Keep its input open until the HTTP response ends. Closing it after the request cancels the handler, and
+  waiting for the process to exit before closing it can hang. Only a missing procedure before the first message
+  falls back to the old calls. A broken stream never yields a file. See [The ledger's reads](planet-module.md#the-ledgers-reads)
+  and [The cast](clip-appearances.md#the-cast-and-the-appearances).
+- **On an older backend, slice the replay.** Encoding 1.3 million replay events
+  at once added over a GiB of Go heap in a local test. Two hours added about 55 MiB. Ask oldest first before
+  retention moves, one slice at a time with a short pause. Each slice includes its start and excludes its end.
+  Keep the first opening and count an arena spanning a cut once. A reset or board switch can refuse the early
+  slices. Only a later answer that explicitly moves the start forward proves those slices were outside the replay.
+- **On an older backend, history has at most three slices.** Each query reads from the last reset to reconstruct its opening.
+  More cuts would multiply that work. Keep the delta at each shared hour unless a new board starts there, and add
+  hits by era and tile. A cast needs one call because each call creates its own id and numbers players afresh.
+- **Check each answer before keeping the file.** A failed slice must never leave the generator a partial replay.
 - **The replay covers 72 hours, but stories are searched in the last 12.** 72 hours is all the ledger keeps, and the
   carousel's fight-the-most list counts 3 days. A clip is news, so the generator searches the last 12 hours only.
 - **Only the replay is required.** A turn, round, cast, flag list or history the backend does not answer is a warning:

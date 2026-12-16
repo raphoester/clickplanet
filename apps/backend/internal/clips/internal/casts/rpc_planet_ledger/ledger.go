@@ -34,23 +34,21 @@ type Ledger struct {
 var _ make_cast_usecase.Ledger = (*Ledger)(nil)
 
 // Every change of the window an account made, page after page.
-func (l *Ledger) Takes(ctx context.Context, window casts.Window) ([]casts.Take, error) {
-	var (
-		takes []casts.Take
-		page  string
-	)
+func (l *Ledger) Takes(ctx context.Context, window casts.Window, visit func([]casts.Take) error) error {
+	var page string
 	for {
 		answer, err := l.page(ctx, window, page)
 		if err != nil {
-			return nil, err
+			return err
 		}
+		takes := make([]casts.Take, 0, len(answer.GetChanges()))
 		for _, change := range answer.GetChanges() {
 			if change.GetAccountId() == "" {
 				continue
 			}
 			account, err := casts.AccountIDOf(change.GetAccountId())
 			if err != nil {
-				return nil, fmt.Errorf("the planet module answered a change by %q: %w", change.GetAccountId(), err)
+				return fmt.Errorf("the planet module answered a change by %q: %w", change.GetAccountId(), err)
 			}
 			update := change.GetUpdate()
 			takes = append(takes, casts.Take{
@@ -58,8 +56,13 @@ func (l *Ledger) Takes(ctx context.Context, window casts.Window) ([]casts.Take, 
 				Previous: update.GetPreviousCountryId(), Account: account,
 			})
 		}
+		if len(takes) > 0 {
+			if err := visit(takes); err != nil {
+				return err
+			}
+		}
 		if page = answer.GetNextPage(); page == "" {
-			return takes, nil
+			return nil
 		}
 	}
 }

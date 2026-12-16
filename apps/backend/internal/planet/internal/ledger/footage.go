@@ -12,27 +12,29 @@ import (
 // Scenes of one stage from since until until, the world's map on the board it plays, and what each tile held at since:
 // the first scene after since that touches it says. An event names its stage: one made on an arena's map, or on another
 // board, is none of these scenes.
-func NewFootage(since, until time.Time, filmed clicks.Stage) *Footage {
-	return &Footage{since: since, until: until, filmed: filmed, owners: make(map[uint32]string), shields: make(map[uint32]int)}
+func NewFootage(since, until time.Time, filmed clicks.Stage, show func(Scene) error) *Footage {
+	return &Footage{since: since, until: until, filmed: filmed, show: show, owners: make(map[uint32]string), shields: make(map[uint32]int)}
 }
 
 type Footage struct {
 	since   time.Time
 	until   time.Time
 	filmed  clicks.Stage
-	scenes  []Scene
+	show    func(Scene) error
+	failed  error
 	owners  map[uint32]string
 	shields map[uint32]int
 }
 
-func (f *Footage) See(on clicks.Stage, event Event) {
+func (f *Footage) See(on clicks.Stage, event Event) error {
 	if on == f.filmed {
 		event.Show(f.see)
 	}
+	return f.failed
 }
 
 func (f *Footage) see(scene Scene) {
-	if scene.At.Before(f.since) {
+	if f.failed != nil || scene.At.Before(f.since) {
 		return
 	}
 
@@ -60,7 +62,7 @@ func (f *Footage) see(scene Scene) {
 	}
 
 	if scene.At.Before(f.until) {
-		f.scenes = append(f.scenes, scene)
+		f.failed = f.show(scene)
 	}
 }
 
@@ -74,10 +76,6 @@ func (f *Footage) rewindShields(tile uint32, shields int) {
 	if _, seen := f.shields[tile]; !seen {
 		f.shields[tile] = shields
 	}
-}
-
-func (f *Footage) Scenes() []Scene {
-	return slices.Clone(f.scenes)
 }
 
 // The map as it was at since, from the map now.

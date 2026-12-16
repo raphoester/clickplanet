@@ -55,12 +55,12 @@ func TestAMoveRepaintsItsTilesAndIsNoTake(t *testing.T) {
 }
 
 func TestAHistoryDrawsAMoveWithNoHit(t *testing.T) {
-	history, err := ledger.NewHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
+	history, err := newHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
 	require.NoError(t, err)
 
 	record(t, history, take(7, "fr", historySince.Add(-time.Hour)), moved(historySince.Add(10*time.Minute)))
 
-	frames := history.Frames()
+	frames := history.Frames(t)
 	assert.Equal(t, "xb", frames[1].Owners[7].Country)
 	assert.Empty(t, history.Hits(), "nobody fought over the tiles")
 }

@@ -46,7 +46,12 @@ func TestEveryPageIsReadAndAChangeOfNoAccountIsLeftOut(t *testing.T) {
 	}}
 	window := casts.Window{Since: at.Add(-12 * time.Hour), Until: at}
 
-	takes, err := rpc_planet_ledger.New(ledger).Takes(t.Context(), window)
+	var takes []casts.Take
+	err := rpc_planet_ledger.New(ledger).Takes(t.Context(), window, func(page []casts.Take) error {
+		require.Len(t, page, 1)
+		takes = append(takes, page...)
+		return nil
+	})
 	require.NoError(t, err)
 
 	account, err := casts.AccountIDOf(ada)
@@ -63,7 +68,7 @@ func TestEveryPageIsReadAndAChangeOfNoAccountIsLeftOut(t *testing.T) {
 func TestAChangeByWhatIsNotAnAccountFailsTheRead(t *testing.T) {
 	ledger := &planet{pages: map[string]*planetv1.GetLedgerResponse{"": {Changes: []*planetv1.LedgerChange{change(1, "nobody")}}}}
 
-	_, err := rpc_planet_ledger.New(ledger).Takes(t.Context(), casts.Window{Since: at.Add(-time.Hour), Until: at})
+	err := rpc_planet_ledger.New(ledger).Takes(t.Context(), casts.Window{Since: at.Add(-time.Hour), Until: at}, func([]casts.Take) error { return nil })
 
 	assert.ErrorIs(t, err, casts.ErrInvalidAccount)
 }

@@ -1,6 +1,7 @@
 package ledger_test
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -16,13 +17,37 @@ var (
 	historyUntil = historySince.Add(90 * time.Minute)
 )
 
-func record(t *testing.T, history *ledger.History, events ...ledger.Event) {
+type recordedHistory struct {
+	*ledger.History
+	frames []ledger.Frame
+}
+
+func newHistory(since, until time.Time, step time.Duration, on clicks.Stage) (*recordedHistory, error) {
+	h := &recordedHistory{}
+	history, err := ledger.NewHistory(since, until, step, on, func(frame ledger.Frame) error {
+		h.frames = append(h.frames, frame)
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to start a history: %w", err)
+	}
+	h.History = history
+	return h, nil
+}
+
+func (h *recordedHistory) Frames(t *testing.T) []ledger.Frame {
+	t.Helper()
+	require.NoError(t, h.Finish())
+	return h.frames
+}
+
+func record(t *testing.T, history *recordedHistory, events ...ledger.Event) {
 	t.Helper()
 	recordOn(t, history, clicks.WorldStage, events...)
 }
 
 // recordOn records events made on a stage: their map, on the board it played.
-func recordOn(t *testing.T, history *ledger.History, on clicks.Stage, events ...ledger.Event) {
+func recordOn(t *testing.T, history *recordedHistory, on clicks.Stage, events ...ledger.Event) {
 	t.Helper()
 	for _, event := range events {
 		entry, err := event.Entry()
@@ -38,7 +63,7 @@ func take(tile uint32, country string, at time.Time) ledger.Taking {
 }
 
 func TestAHistoryOpensOnEveryTileHeldThenKeepsWhatChangedAtEachStep(t *testing.T) {
-	history, err := ledger.NewHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
+	history, err := newHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
 	require.NoError(t, err)
 
 	record(t, history,
@@ -60,11 +85,11 @@ func TestAHistoryOpensOnEveryTileHeldThenKeepsWhatChangedAtEachStep(t *testing.T
 		{At: historyUntil, Owners: map[uint32]ledger.Owner{
 			2: {At: historySince.Add(80 * time.Minute)}, 3: {Country: "jp", At: historySince.Add(time.Hour)},
 		}},
-	}, history.Frames(), "tile 1 went back to France within the hour; a take at a step's time is in the next frame")
+	}, history.Frames(t), "tile 1 went back to France within the hour; a take at a step's time is in the next frame")
 }
 
 func TestATileKeepsWhenItWentToItsOwnerLastSoAnEnclosuresTilesLandTogether(t *testing.T) {
-	history, err := ledger.NewHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
+	history, err := newHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
 	require.NoError(t, err)
 
 	enclosed := historySince.Add(70 * time.Minute)
@@ -79,11 +104,11 @@ func TestATileKeepsWhenItWentToItsOwnerLastSoAnEnclosuresTilesLandTogether(t *te
 
 	assert.Equal(t, map[uint32]ledger.Owner{
 		1: {Country: "de", At: historySince.Add(68 * time.Minute)}, 2: {Country: "de", At: enclosed}, 3: {Country: "de", At: enclosed},
-	}, history.Frames()[2].Owners)
+	}, history.Frames(t)[2].Owners)
 }
 
 func TestAHistoryCountsEachTilesChangesAndShieldHitsDuringTheWindowOnly(t *testing.T) {
-	history, err := ledger.NewHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
+	history, err := newHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
 	require.NoError(t, err)
 
 	record(t, history,
@@ -97,7 +122,7 @@ func TestAHistoryCountsEachTilesChangesAndShieldHitsDuringTheWindowOnly(t *testi
 }
 
 func TestAWipeAtTheWindowsStartOpensItOnAnEmptyMap(t *testing.T) {
-	history, err := ledger.NewHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
+	history, err := newHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
 	require.NoError(t, err)
 
 	record(t, history, take(1, "fr", historySince.Add(-time.Hour)))
@@ -108,11 +133,11 @@ func TestAWipeAtTheWindowsStartOpensItOnAnEmptyMap(t *testing.T) {
 		{At: historySince, Whole: true, Owners: map[uint32]ledger.Owner{}},
 		{At: historySince.Add(time.Hour), Owners: map[uint32]ledger.Owner{2: {Country: "de", At: historySince.Add(time.Minute)}}},
 		{At: historyUntil, Owners: map[uint32]ledger.Owner{}},
-	}, history.Frames())
+	}, history.Frames(t))
 }
 
 func TestAHistoryIsDoneWithTheEntriesFromItsEnd(t *testing.T) {
-	history, err := ledger.NewHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
+	history, err := newHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
 	require.NoError(t, err)
 
 	entry, err := take(1, "fr", historyUntil).Entry()
@@ -121,14 +146,14 @@ func TestAHistoryIsDoneWithTheEntriesFromItsEnd(t *testing.T) {
 }
 
 func TestAHistoryStartsBeforeItEndsAndMovesByAStep(t *testing.T) {
-	_, err := ledger.NewHistory(historyUntil, historySince, time.Hour, clicks.WorldStage)
+	_, err := newHistory(historyUntil, historySince, time.Hour, clicks.WorldStage)
 	require.ErrorIs(t, err, ledger.ErrInvalidHistory)
-	_, err = ledger.NewHistory(historySince, historyUntil, 0, clicks.WorldStage)
+	_, err = newHistory(historySince, historyUntil, 0, clicks.WorldStage)
 	require.ErrorIs(t, err, ledger.ErrInvalidHistory)
 }
 
 func TestAnArenasTakesChangeNoFrameNorHitAndTheWorldJoinsUpAroundIt(t *testing.T) {
-	history, err := ledger.NewHistory(historySince, historyUntil, 30*time.Minute, clicks.WorldStage)
+	history, err := newHistory(historySince, historyUntil, 30*time.Minute, clicks.WorldStage)
 	require.NoError(t, err)
 	battle := clicks.MapID("battle").On(clicks.TestBoard)
 
@@ -147,7 +172,7 @@ func TestAnArenasTakesChangeNoFrameNorHitAndTheWorldJoinsUpAroundIt(t *testing.T
 	record(t, history, take(2, "it", historySince.Add(46*time.Minute)))
 	recordOn(t, history, battle, take(5, "ar", historySince.Add(47*time.Minute)))
 
-	frames := history.Frames()
+	frames := history.Frames(t)
 	assert.Equal(t, map[uint32]ledger.Owner{2: {Country: "de", At: historySince.Add(10 * time.Minute)}}, frames[1].Owners,
 		"the battle's first take changed nothing on the world's map")
 	assert.Equal(t, map[uint32]ledger.Owner{2: {Country: "it", At: historySince.Add(46 * time.Minute)}}, frames[2].Owners,
@@ -156,7 +181,7 @@ func TestAnArenasTakesChangeNoFrameNorHitAndTheWorldJoinsUpAroundIt(t *testing.T
 }
 
 func TestAHistoryAcrossTwoErasDrawsEachOnItsBoardWithTheCut(t *testing.T) {
-	history, err := ledger.NewHistory(historySince, historyUntil, 30*time.Minute, clicks.WorldStage)
+	history, err := newHistory(historySince, historyUntil, 30*time.Minute, clicks.WorldStage)
 	require.NoError(t, err)
 	fixture := clicks.World.On(clicks.TestBoard + 2)
 	cut := historySince.Add(40 * time.Minute)
@@ -182,14 +207,14 @@ func TestAHistoryAcrossTwoErasDrawsEachOnItsBoardWithTheCut(t *testing.T) {
 			3: {Country: "es", At: historySince.Add(55 * time.Minute)},
 		}},
 		{At: historySince.Add(90 * time.Minute), Owners: map[uint32]ledger.Owner{}},
-	}, history.Frames(), "the frames before the cut are earth-1's, untouched by the fixture's take before its era; "+
+	}, history.Frames(t), "the frames before the cut are earth-1's, untouched by the fixture's take before its era; "+
 		"the first after it holds every tile held on the fixture, whole, and an earth-1 take after the cut is no longer the map's")
 	assert.Equal(t, map[ledger.EraTile]uint32{{Era: 0, Tile: 2}: 1, {Era: 1, Tile: 3}: 2}, history.Hits(),
 		"each era's hits on its own board")
 }
 
 func TestTheFirstFrameAfterACutHoldsEveryTileHeldOnTheNewBoard(t *testing.T) {
-	history, err := ledger.NewHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
+	history, err := newHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
 	require.NoError(t, err)
 	fixture := clicks.World.On(clicks.TestBoard + 2)
 
@@ -201,7 +226,7 @@ func TestTheFirstFrameAfterACutHoldsEveryTileHeldOnTheNewBoard(t *testing.T) {
 	)
 	recordOn(t, history, fixture, take(5, "de", historySince.Add(70*time.Minute)))
 
-	frames := history.Frames()
+	frames := history.Frames(t)
 	require.Len(t, frames, 3)
 	assert.Equal(t, map[uint32]ledger.Owner{
 		5: {Country: "de", At: historySince.Add(30 * time.Minute)}, 6: {Country: "de", At: historySince.Add(31 * time.Minute)},
@@ -211,7 +236,7 @@ func TestTheFirstFrameAfterACutHoldsEveryTileHeldOnTheNewBoard(t *testing.T) {
 }
 
 func TestACutAtOrBeforeTheWindowsStartIsTheEraInForceAtIt(t *testing.T) {
-	history, err := ledger.NewHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
+	history, err := newHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
 	require.NoError(t, err)
 	fixture := clicks.World.On(clicks.TestBoard + 2)
 
@@ -219,13 +244,13 @@ func TestACutAtOrBeforeTheWindowsStartIsTheEraInForceAtIt(t *testing.T) {
 	history.Cut(historySince.Add(-time.Hour), fixture.Board, carried{})
 	recordOn(t, history, fixture, take(4, "de", historySince.Add(-time.Minute)), take(4, "it", historySince.Add(time.Minute)))
 
-	assert.Equal(t, map[uint32]ledger.Owner{4: {Country: "de", At: historySince.Add(-time.Minute)}}, history.Frames()[0].Owners,
+	assert.Equal(t, map[uint32]ledger.Owner{4: {Country: "de", At: historySince.Add(-time.Minute)}}, history.Frames(t)[0].Owners,
 		"the window opens on the fixture's map")
 	assert.Equal(t, map[ledger.EraTile]uint32{{Era: 0, Tile: 4}: 1}, history.Hits(), "its first era")
 }
 
 func TestACutCarriesEachTileOverFromTheTileItComesFrom(t *testing.T) {
-	history, err := ledger.NewHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
+	history, err := newHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
 	require.NoError(t, err)
 	fixture := clicks.World.On(clicks.TestBoard + 2)
 	switched := historySince.Add(20 * time.Minute)
@@ -237,7 +262,7 @@ func TestACutCarriesEachTileOverFromTheTileItComesFrom(t *testing.T) {
 	history.Cut(switched, fixture.Board, carried{10: 1, 11: 1, 12: 2, 13: 3})
 	recordOn(t, history, fixture, take(11, "it", historySince.Add(30*time.Minute)))
 
-	frames := history.Frames()
+	frames := history.Frames(t)
 	assert.Equal(t, ledger.Frame{At: historySince.Add(time.Hour), Whole: true, Owners: map[uint32]ledger.Owner{
 		10: {Country: "fr", At: switched}, 11: {Country: "it", At: historySince.Add(30 * time.Minute)},
 		12: {Country: "de", At: switched},
@@ -256,7 +281,7 @@ func (c carried) Each(visit func(child, parent uint32)) {
 }
 
 func TestAForgottenDrawingIsInNoFrameAndNoHitAndItsPaintOverIsNone(t *testing.T) {
-	history, err := ledger.NewHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
+	history, err := newHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
 	require.NoError(t, err)
 
 	for _, entry := range []ledger.Entry{
@@ -270,14 +295,14 @@ func TestAForgottenDrawingIsInNoFrameAndNoHitAndItsPaintOverIsNone(t *testing.T)
 		require.NoError(t, history.Record(entry))
 	}
 
-	frames := history.Frames()
+	frames := history.Frames(t)
 	assert.Empty(t, frames[1].Owners, "Ireland painting over the drawing changed nothing")
 	assert.Equal(t, map[uint32]ledger.Owner{2: {Country: "fr", At: historySince.Add(70 * time.Minute)}}, frames[2].Owners)
 	assert.Equal(t, map[ledger.EraTile]uint32{{Tile: 2}: 1}, history.Hits())
 }
 
 func TestADrawingRevertedBeforeASwitchOfBoardIsNotCarriedOver(t *testing.T) {
-	history, err := ledger.NewHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
+	history, err := newHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
 	require.NoError(t, err)
 	fixture := clicks.World.On(clicks.TestBoard + 2)
 
@@ -293,5 +318,5 @@ func TestADrawingRevertedBeforeASwitchOfBoardIsNotCarriedOver(t *testing.T) {
 	assert.Equal(t, map[uint32]ledger.Owner{
 		10: {Country: "ie", At: historySince.Add(20 * time.Minute)}, 11: {Country: "ie", At: historySince.Add(20 * time.Minute)},
 		12: {Country: "ie", At: historySince.Add(20 * time.Minute)},
-	}, history.Frames()[1].Owners, "on 2026-11-20 a swastika reverted on 17 Nov showed on earth-2, carried over by the history alone")
+	}, history.Frames(t)[1].Owners, "on 2026-11-20 a swastika reverted on 17 Nov showed on earth-2, carried over by the history alone")
 }

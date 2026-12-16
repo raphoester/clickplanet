@@ -56,20 +56,21 @@ type History struct {
 	whole   bool
 	era     int
 	next    time.Time
-	frames  []Frame
+	emit    func(Frame) error
+	failed  error
 	hits    map[EraTile]uint32
 	erasure *Erasure
 }
 
 // NewHistory replays the map on the board of the era in force before its first entry: Cut moves it to the next era's.
-func NewHistory(since, until time.Time, step time.Duration, replayed clicks.Stage) (*History, error) {
+func NewHistory(since, until time.Time, step time.Duration, replayed clicks.Stage, emit func(Frame) error) (*History, error) {
 	if !since.Before(until) || step <= 0 {
 		return nil, ErrInvalidHistory
 	}
 	return &History{
 		since: since, until: until, step: step, replayed: replayed, next: since, whole: true,
 		owners: map[uint32]Owner{}, shown: map[uint32]string{}, changed: cpcolls.NewSet[uint32](), hits: map[EraTile]uint32{},
-		erasure: NewErasure(),
+		erasure: NewErasure(), emit: emit,
 	}, nil
 }
 
@@ -88,6 +89,9 @@ func (h *History) Cut(at time.Time, board clicks.BoardID, carry Carry) {
 		return
 	}
 	h.frameUpTo(at.Add(-time.Nanosecond))
+	if h.failed != nil {
+		return
+	}
 	h.replayed.Board = board
 	before := h.owners
 	h.owners = map[uint32]Owner{}
@@ -116,6 +120,9 @@ func (h *History) Record(entry Entry) error {
 		return err
 	}
 	h.frameUpTo(entry.At)
+	if h.failed != nil {
+		return h.failed
+	}
 	event, kept, err := h.erasure.Read(entry)
 	if err != nil || !kept {
 		return err
@@ -140,6 +147,9 @@ func (h *History) Wipe(at time.Time) {
 		return
 	}
 	h.frameUpTo(at.Add(-time.Nanosecond))
+	if h.failed != nil {
+		return
+	}
 	h.erasure.Wipe()
 	for tile, owner := range h.owners {
 		if owner.Country != "" {
@@ -149,9 +159,9 @@ func (h *History) Wipe(at time.Time) {
 	}
 }
 
-func (h *History) Frames() []Frame {
+func (h *History) Finish() error {
 	h.frameUpTo(h.until)
-	return h.frames
+	return h.failed
 }
 
 func (h *History) Hits() map[EraTile]uint32 {
@@ -160,11 +170,12 @@ func (h *History) Hits() map[EraTile]uint32 {
 
 // frameUpTo keeps a frame at each step not after at: an entry at a step's time is in the next frame.
 func (h *History) frameUpTo(at time.Time) {
-	for !h.next.After(at) && !h.next.After(h.until) {
+	for h.failed == nil && !h.next.After(at) && !h.next.After(h.until) {
 		whole := h.whole
-		h.frames = append(h.frames, Frame{At: h.next, Owners: h.changedOwners(), Whole: whole})
+		h.failed = h.emit(Frame{At: h.next, Owners: h.changedOwners(), Whole: whole})
+		previous := h.next
 		h.next = h.next.Add(h.step)
-		if h.next.After(h.until) && h.frames[len(h.frames)-1].At.Before(h.until) {
+		if h.next.After(h.until) && previous.Before(h.until) {
 			h.next = h.until
 		}
 	}

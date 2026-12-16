@@ -10,7 +10,7 @@ import (
 // Kept is the ledger memory keeps: its last 72 hours, from its head on.
 type Kept interface {
 	ReplayThrough(
-		erased func(head ledger.Position) (*ledger.Erasure, error), see func(on clicks.Stage, event ledger.Event),
+		erased func(head ledger.Position) (*ledger.Erasure, error), see func(on clicks.Stage, event ledger.Event) error,
 	) (ledger.Position, error)
 }
 
@@ -28,7 +28,7 @@ type KeptReplay struct {
 	erased Erased
 }
 
-func (k KeptReplay) Replay(ctx context.Context, see func(on clicks.Stage, event ledger.Event)) (ledger.Position, error) {
+func (k KeptReplay) Replay(ctx context.Context, see func(on clicks.Stage, event ledger.Event) error) (ledger.Position, error) {
 	return k.kept.ReplayThrough(func(head ledger.Position) (*ledger.Erasure, error) { //nolint:wrapcheck // Before names it.
 		return k.erased.Before(ctx, head)
 	}, see)

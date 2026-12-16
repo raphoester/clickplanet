@@ -40,9 +40,12 @@ console listener. The shop refuses calls without the operator account and calls 
 - **An account id, never a scope**: a charge is an account's. Planet does not know which accounts exist, so an id nobody
   holds gets a row nobody reads.
 
-## `GetReplay`
+## `GetReplay` and `StreamReplay`
 
 The map at `since`, then every act on it until `until`, for the frontend's clip generator.
+
+Use the [stream](planet-module.md#the-ledgers-reads) for a job. It sends up to 4,096 acts per message and
+includes the opening, window, asides and eras in its last message. The unary call remains for older clients.
 
 - **It names no player**: no scope and no account goes out, as on the live stream, since the clips' public files are
   made from it.
