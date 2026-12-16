@@ -48,6 +48,7 @@ type Battle struct {
 	events  []Event
 	seen    []bool
 	queue   []int
+	frozen  []bool
 	cx, cy  float64
 }
 
@@ -79,6 +80,7 @@ func NewBattle(field *Field, teams []int, rules Rules, seed uint64) *Battle {
 			Alive: true, Tile: home.Tile,
 		})
 	}
+	b.frozen = make([]bool, len(b.pilots))
 	return b
 }
 
@@ -145,6 +147,20 @@ func (b *Battle) Step(dt float64) {
 			}
 			continue
 		}
+		if !b.frozen[p.ID] {
+			b.fly(p, dt)
+		}
+	}
+}
+
+func (b *Battle) Alive(pilot int) bool { return b.pilots[pilot].Alive }
+
+func (b *Battle) Freeze(pilot int) { b.frozen[pilot] = true }
+
+func (b *Battle) Thaw() { clear(b.frozen) }
+
+func (b *Battle) Advance(pilot int, dt float64) {
+	if p := b.pilots[pilot]; p.Alive {
 		b.fly(p, dt)
 	}
 }

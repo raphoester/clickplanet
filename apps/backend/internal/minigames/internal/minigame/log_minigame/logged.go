@@ -37,9 +37,15 @@ func (l *Logged) Play(ctx context.Context, setup minigame.Setup) (minigame.Ranki
 		return nil, err //nolint:wrapcheck // a decorator adds a log line, not a sentence.
 	}
 	order := make([]string, len(ranking))
+	var lag []any
 	for k, standing := range ranking {
 		order[k] = string(standing.Country)
+		for _, pilot := range standing.Lag {
+			lag = append(lag, map[string]any{
+				"country": string(standing.Country), "late": pilot.Late, "missed": pilot.Missed, "gap_ms": pilot.Gap.Milliseconds(),
+			})
+		}
 	}
-	l.logger.Info("a minigame ended", append(attrs, slog.Any("ranking", order))...)
+	l.logger.Info("a minigame ended", append(attrs, slog.Any("ranking", order), slog.Any("lag", lag))...)
 	return ranking, nil
 }

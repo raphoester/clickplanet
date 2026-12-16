@@ -18,8 +18,6 @@ import (
 const (
 	IntroSeconds = 2.2
 	MaxCommands  = 16
-	maxQueued    = 60
-	maxBehind    = 3
 	tickRate     = 1 / flags.Tick
 )
 
@@ -72,7 +70,7 @@ func (m *Matches) Play(ctx context.Context, setup minigame.Setup) (minigame.Rank
 	if err != nil {
 		return nil, fmt.Errorf("failed to read the ground of province %d on %s: %w", setup.Province.ID, setup.Province.Board, err)
 	}
-	found, err := newMatch(setup, world, spacing, m.rules, m.hub)
+	found, err := newMatch(setup, world, spacing, m.rules, m.hub, m.clock)
 	if err != nil {
 		return nil, err
 	}
@@ -188,6 +186,6 @@ func (m *Matches) Send(id minigame.MatchID, account minigame.AccountID, commands
 	if found.over {
 		return ErrNotInMatch
 	}
-	found.inputs[found.pilot(account)].receive(commands)
+	found.inputs[found.pilot(account)].Receive(commands, m.clock.Now())
 	return nil
 }

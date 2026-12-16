@@ -7,7 +7,7 @@ import {carriedBy, flagsOf} from "./objectives.ts"
 import {follow} from "./sim.ts"
 import {FLAG_HZ, type FlagFrame, type FlagRules, type Point} from "./types.ts"
 
-export const MAX_PENDING = FLAG_HZ / 2
+export const MAX_PENDING = 60
 const RIVAL_LIMIT = 0.25
 const TICK = 1 / FLAG_HZ
 const OWN_SMOOTH = 0.1

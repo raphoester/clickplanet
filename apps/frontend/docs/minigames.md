@@ -317,7 +317,8 @@ from a snapshot and successive hooks. Drawing never changes that record.
 
 A steal depends on body contact. Showing the player ahead of the server and a carrier behind it
 can put their planes together on screen even when they miss each other by several tiles.
-The client replays up to half a second of unacknowledged commands from the newest tick. It flies
+The client replays up to 60 unacknowledged commands from the newest tick. This matches the
+server queue because even a late command gets its own step after a stall. It flies
 the other pilots toward that same moment using their last steering and the same turns, boosts
 and wall slides. Their forecast stops at a quarter second because their next turns are unknown.
 Shots advance with them. Only the server decides contacts, knock-outs, steals and scores.

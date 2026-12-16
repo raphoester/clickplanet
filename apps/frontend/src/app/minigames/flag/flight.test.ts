@@ -68,7 +68,7 @@ describe("online Flag Chase", () => {
         expect(flight.frame().pilots[0].x).toBeCloseTo(-3.5 + 0.35 * Math.cos(5.2 * dt))
         expect(match.state.pilots[0].x).toBe(-3.5)
         for (let i = 0; i < 80; i++) flight.step(0)
-        expect(flight.frame().pilots[0].x).toBeCloseTo(-3.5 + 15 * 0.35)
+        expect(flight.frame().pilots[0].x).toBeCloseTo(-3.5 + 60 * 0.35)
         flight.receive(tick(match, 3, 780))
         expect(flight.frame().pilots[0]).toEqual(match.state.pilots[0])
         flight.step(1)
@@ -112,10 +112,10 @@ describe("online Flag Chase", () => {
         match.state.pilots[0].gustCharges = 1
         const flight = new Flight(province, match, vi.fn())
         flight.step(0, "gust")
-        for (let i = 1; i < 15; i++) flight.step(0)
+        for (let i = 1; i < 60; i++) flight.step(0)
         const before = flight.draw(0, dt)
         flight.step(0)
-        expect(flight.frame().pilots[0].x).toBeCloseTo(-3.5 + 15 * 0.35)
+        expect(flight.frame().pilots[0].x).toBeCloseTo(-3.5 + 60 * 0.35)
         expect(flight.draw(0, 0).pilots[0].x).toBeCloseTo(before.pilots[0].x)
     })
 

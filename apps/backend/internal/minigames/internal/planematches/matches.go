@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/inputs"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/live"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigame"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/planes"
@@ -15,15 +16,10 @@ import (
 )
 
 const (
-	IntroSeconds  = 2.2
-	onlineSeconds = 1
-	maxHeld       = 8
-	maxDepth      = 5
-	window        = 60
-	maxQueued     = 60
-	MaxCommands   = 16
-	maxSteers     = 8
-	maxBombs      = 4
+	IntroSeconds = 2.2
+	MaxCommands  = 16
+	maxSteers    = 8
+	maxBombs     = 4
 )
 
 var (
@@ -74,7 +70,7 @@ func (m *Matches) Play(ctx context.Context, setup minigame.Setup) (minigame.Rank
 	var factions []int
 	for team, t := range setup.Teams {
 		for _, account := range t.Players {
-			seats = append(seats, &seat{account: account, team: team, spare: math.MaxInt})
+			seats = append(seats, &seat{account: account, team: team, inputs: inputs.New[planes.Command](kind{}, m.clock.Now())})
 			factions = append(factions, team+1)
 		}
 	}
