@@ -783,7 +783,7 @@ describe("the ban panel", () => {
 
     function byJury() {
         return new BanCause({by: {case: "jury", value: new JuryVerdict({
-            scope: "203.0.113.7", clickedBy: RING, ring: [RING, ACCOUNT], warnedBefore: true,
+            clickedBy: RING, ring: [RING, ACCOUNT], warnedBefore: true,
             readings: [
                 new WatchdogReading({watchdog: "rotator", level: "suspect", evidence: "rotation accounts=2"}),
                 new WatchdogReading({watchdog: "metronome", level: "clear"}),
@@ -814,6 +814,19 @@ describe("the ban panel", () => {
         expect(within(panel).getByText(/^1541 clicks in /)).toBeTruthy()
         expect(within(panel).getByText('metronome=clear')).toBeTruthy()
         expect(admin.askedFor("listBans")).toContainEqual({accountId: ACCOUNT, scope: "203.0.113.7"})
+    })
+
+    it("shows a deleted account of the ring as deleted, with no button", async () => {
+        const admin = new FakeAdmin()
+        admin.inspection = banned()
+        admin.bans = [given(new BanCause({by: {case: "jury", value: new JuryVerdict({
+            ring: ["", ACCOUNT], readings: [new WatchdogReading({watchdog: "rotator", level: "suspect", evidence: "rotation accounts=2"})],
+        })}}))]
+        render(<Page admin={admin} first={account}/>)
+
+        const panel = await screen.findByRole("region", {name: "Bans"})
+        expect(await within(panel).findByText("deleted account")).toBeTruthy()
+        expect(within(panel).getAllByRole("button").some(button => button.textContent === "")).toBe(false)
     })
 
     it("says who banned and why, and that the ban reaches the account through its address", async () => {

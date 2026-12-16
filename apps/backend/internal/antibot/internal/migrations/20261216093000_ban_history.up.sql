@@ -5,7 +5,7 @@ CREATE TYPE ban_change AS ENUM ('given', 'lifted');
 CREATE TABLE ban_history (
     id       bigserial   PRIMARY KEY,
     caller   ban_caller  NOT NULL,
-    key      text        NOT NULL CHECK (key <> ''),
+    key      text        CHECK (key <> ''),
     at       timestamptz NOT NULL,
     change   ban_change  NOT NULL,
     offence  integer     NOT NULL CHECK (offence >= 0),

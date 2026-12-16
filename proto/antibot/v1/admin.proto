@@ -26,7 +26,8 @@ service AdminService {
   // operator's reason, and for the jury the readings that made the ban as they were then, the accounts of the ring,
   // and the clicks it judged. Give a scope, an account_id, or both: an account is often banned through its scope. A
   // ban is kept while it runs and 90 days after it ends. A ban given before 2026-12-16 kept no reason, and has no entry
-  // unless it was imported.
+  // unless it was imported. No entry keeps an address but a guest's own scope; a deleted account is blanked from every
+  // entry, and its own entries are no longer listed.
   rpc ListBans(ListBansRequest) returns (ListBansResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -346,7 +347,7 @@ message BanCause {
 }
 
 message OperatorAct {
-  // Empty for a call on the console listener, which has no gate.
+  // Empty for a call on the console listener, which has no gate, and once that account is deleted.
   string operator_account_id = 1;
   // The app the operator connected that made the call, as it registered: "Claude". Empty for the operator's own page.
   string client = 2;
@@ -356,13 +357,14 @@ message OperatorAct {
 
 // What the jury read when it banned.
 message JuryVerdict {
-  // The scope judged: the watchdogs read a scope.
-  string scope = 1;
-  // The account whose click made the verdict.
+  // The scope judged: an address is never kept with a ban.
+  reserved 1;
+  reserved "scope";
+  // The account whose click made the verdict. Empty once that account is deleted.
   string clicked_by = 2;
-  // Every account the verdict banned, clicked_by first.
+  // Every account the verdict banned, clicked_by first. A deleted account is an empty string.
   repeated string ring = 3;
-  // Every watchdog, as it read then: clear ones too.
+  // Every watchdog, as it read then: clear ones too. Without an address: a field that held one is left out.
   repeated WatchdogReading readings = 4;
   // An account of the ring was warned before, so a suspect reading of turns banned.
   bool warned_before = 5;

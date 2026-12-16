@@ -241,6 +241,14 @@ The ban row keeps the ladder (offence, end, pardon), not why. The jury's reading
   limit is refused, and nothing is banned.
 - **A row is kept while its ban runs and 90 days after it ends or is lifted**, then pruned every hour. A 100-year ban
   keeps its cause for 100 years. The ban row itself is never deleted (see below), so the ladder outlives its causes.
+- **The cause keeps no address.** Click behaviour tied to an address is kept 72 hours (the privacy page), and a cause
+  lives as long as its ban plus 90 days. So the verdict has no scope, and a reading drops any evidence field whose
+  value is an address or a prefix (`Evidence.WithoutAddresses`: `churner`'s and `cohort`'s `prefix`). Only a guest's
+  scope ban keeps its scope, as the row's key, as the `bans` table does.
+- **A deleted account is blanked, the rest stays** (`player.v1.PlayerForgotten`, as the cheating cases do): the key of
+  its own rows (`ListBans` then never answers them), `clickedBy`, its place in a `ring` (an empty string, so the ring
+  keeps its size) and an operator's id. A blanked row is pruned at its end plus 90 days: with no key, a lift no longer
+  pairs with its ban.
 - **A ban given before the table existed has no row.** The page then says the reason was not kept, never that there
   was none. Rows read back from the log after the fact are marked `imported`.
 

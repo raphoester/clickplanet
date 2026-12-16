@@ -33,6 +33,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/unban_player_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/warn_player_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/ban_history"
+	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/ban_history/usecases/forget_bans_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/ban_history/usecases/prune_ban_history_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/ban_history/usecases/prune_ban_history_usecase/log_prune"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/bans"
@@ -58,6 +59,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/postgres_notice_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/postgres_warning_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/subscribers/ban_changed_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/subscribers/ban_history_forgotten_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/subscribers/player_forgotten_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/subscribers/player_reported_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/usecases/ban_player_usecase"
@@ -178,6 +180,12 @@ func NewModule(config Config) cpbootstrap.Module {
 				closeStores()
 				return fmt.Errorf("failed to subscribe the cheating cases to player.v1.PlayerForgotten: %w", err)
 			}
+			forgottenBans, err := cpredis.Subscribe(ctx, streams, "antibot-ban-history-forgotten",
+				ban_history_forgotten_subscriber.New(forget_bans_usecase.New(history)))
+			if err != nil {
+				closeStores()
+				return fmt.Errorf("failed to subscribe the ban history to player.v1.PlayerForgotten: %w", err)
+			}
 
 			prune := prune_ban_history_usecase.NewRunner(banHistoryPruneInterval, log_prune.New(
 				prune_ban_history_usecase.New(banHistoryRetention, clock, history), props.Logger))
@@ -185,7 +193,7 @@ func NewModule(config Config) cpbootstrap.Module {
 			// Not closers: the evidence and the outbox keep being written until the last fact is handled.
 			props.Runners.Add(cppg.CloseAfter(db, props.Logger, prune, cpredis.CloseAfter(streams, props.Logger,
 				watchdogs.Hearing(feeds...), bansChanged, cpoutbox.NewRelay(moduleName, db, streams, props.Logger),
-				reports, forgotten)))
+				reports, forgotten, forgottenBans)))
 
 			admin := antibotv1controller.AdminService{
 				BanPlayerHandler: ban_player_handler.New(

@@ -49,7 +49,8 @@ export const AdminService = {
      * operator's reason, and for the jury the readings that made the ban as they were then, the accounts of the ring,
      * and the clicks it judged. Give a scope, an account_id, or both: an account is often banned through its scope. A
      * ban is kept while it runs and 90 days after it ends. A ban given before 2026-12-16 kept no reason, and has no entry
-     * unless it was imported.
+     * unless it was imported. No entry keeps an address but a guest's own scope; a deleted account is blanked from every
+     * entry, and its own entries are no longer listed.
      *
      * @generated from rpc antibot.v1.AdminService.ListBans
      */

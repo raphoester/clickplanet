@@ -1697,7 +1697,7 @@ export class BanCause extends Message<BanCause> {
  */
 export class OperatorAct extends Message<OperatorAct> {
   /**
-   * Empty for a call on the console listener, which has no gate.
+   * Empty for a call on the console listener, which has no gate, and once that account is deleted.
    *
    * @generated from field: string operator_account_id = 1;
    */
@@ -1754,28 +1754,21 @@ export class OperatorAct extends Message<OperatorAct> {
  */
 export class JuryVerdict extends Message<JuryVerdict> {
   /**
-   * The scope judged: the watchdogs read a scope.
-   *
-   * @generated from field: string scope = 1;
-   */
-  scope = "";
-
-  /**
-   * The account whose click made the verdict.
+   * The account whose click made the verdict. Empty once that account is deleted.
    *
    * @generated from field: string clicked_by = 2;
    */
   clickedBy = "";
 
   /**
-   * Every account the verdict banned, clicked_by first.
+   * Every account the verdict banned, clicked_by first. A deleted account is an empty string.
    *
    * @generated from field: repeated string ring = 3;
    */
   ring: string[] = [];
 
   /**
-   * Every watchdog, as it read then: clear ones too.
+   * Every watchdog, as it read then: clear ones too. Without an address: a field that held one is left out.
    *
    * @generated from field: repeated antibot.v1.WatchdogReading readings = 4;
    */
@@ -1821,7 +1814,6 @@ export class JuryVerdict extends Message<JuryVerdict> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "antibot.v1.JuryVerdict";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "scope", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "clicked_by", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "ring", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
     { no: 4, name: "readings", kind: "message", T: WatchdogReading, repeated: true },

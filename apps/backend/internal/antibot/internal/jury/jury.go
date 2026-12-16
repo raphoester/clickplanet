@@ -278,6 +278,7 @@ func (j *Jury) flag(
 func verdictOf(report detect.Report, convicts []bans.Caller, warned bool) *antibotv1.BanCause {
 	readings := make([]*antibotv1.WatchdogReading, 0, len(report.Opinions))
 	for _, opinion := range report.Opinions {
+		opinion.Evidence = opinion.Evidence.WithoutAddresses()
 		reading := opinion.Reading()
 		read := &antibotv1.WatchdogReading{Watchdog: reading.Watchdog, Level: reading.Level, Evidence: reading.Evidence}
 		if !reading.At.IsZero() {
@@ -287,7 +288,6 @@ func verdictOf(report detect.Report, convicts []bans.Caller, warned bool) *antib
 	}
 
 	return &antibotv1.BanCause{By: &antibotv1.BanCause_Jury{Jury: &antibotv1.JuryVerdict{
-		Scope:            report.Scope,
 		ClickedBy:        report.Account,
 		Ring:             accountsOf(convicts),
 		Readings:         readings,

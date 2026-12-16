@@ -64,3 +64,28 @@ func (p *PostgresProjection) DeleteBefore(ctx context.Context, cutoff time.Time)
 	}
 	return deleted, nil
 }
+
+// Forget blanks the account wherever the history names it: as the key, in the jury's verdict, as the operator.
+func (p *PostgresProjection) Forget(ctx context.Context, account AccountID) error {
+	err := p.db.InTx(ctx, func(ctx context.Context) error {
+		for _, blank := range []string{
+			`UPDATE ban_history SET key = NULL WHERE caller = 'account' AND key = $1`,
+			`UPDATE ban_history SET cause = cause #- '{jury,clickedBy}' WHERE cause->'jury'->>'clickedBy' = $1`,
+			`UPDATE ban_history SET cause = jsonb_set(cause, '{jury,ring}', (
+				SELECT jsonb_agg(CASE WHEN member = to_jsonb($1::text) THEN to_jsonb(''::text) ELSE member END ORDER BY i)
+				FROM jsonb_array_elements(cause->'jury'->'ring') WITH ORDINALITY AS ring(member, i)))
+			WHERE cause->'jury'->'ring' ? $1`,
+			`UPDATE ban_history SET cause = cause #- '{operator,operatorAccountId}'
+			WHERE cause->'operator'->>'operatorAccountId' = $1`,
+		} {
+			if _, err := p.db.On(ctx).ExecContext(ctx, blank, account.String()); err != nil {
+				return err //nolint:wrapcheck // wrapped once below.
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("failed to forget the account in the ban history: %w", err)
+	}
+	return nil
+}

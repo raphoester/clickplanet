@@ -905,7 +905,7 @@ export class DemoAdmin extends FakeAdmin {
 
         const firstRing = NOW - 2 * 24 * HOUR - 5 * HOUR
         const first = jury({
-            scope: main.scope, clickedBy: third.id, ring: [third.id, main.id], clicks: 2210,
+            clickedBy: third.id, ring: [third.id, main.id], clicks: 2210,
             activeFor: seconds(71 * 60), longestGap: seconds(240), topCountry: main.flag, topCountryClicks: 2210,
             readings: readings({rotator: `certain rotation accounts=2 byChance=31 flag=${main.flag} sharedSeconds=0 sharedSpans=14`}, firstRing),
         })
@@ -914,7 +914,7 @@ export class DemoAdmin extends FakeAdmin {
         this.inspectionOf({accountId: third.id}).offence = 1
         const ringAt = NOW - 3 * HOUR
         const ring = jury({
-            scope: alt.scope, clickedBy: alt.id, ring: [alt.id, main.id], warnedBefore: true, clicks: 1541,
+            clickedBy: alt.id, ring: [alt.id, main.id], warnedBefore: true, clicks: 1541,
             activeFor: seconds(54 * 60 + 24), longestGap: seconds(363), topCountry: main.flag, topCountryClicks: 1541,
             readings: readings({rotator: `suspect rotation accounts=2 byChance=26 flag=${main.flag} sharedSeconds=0 sharedSpans=10`}, ringAt),
         })
@@ -943,7 +943,7 @@ export class DemoAdmin extends FakeAdmin {
 
         const liftedAt = NOW - 3 * 24 * HOUR
         given({case: "accountId", value: lifted.id}, liftedAt, 1, liftedAt + 24 * HOUR, jury({
-            scope: lifted.scope, clickedBy: lifted.id, ring: [lifted.id], clicks: 3120,
+            clickedBy: lifted.id, ring: [lifted.id], clicks: 3120,
             activeFor: seconds(5 * 3600 + 12 * 60), longestGap: seconds(48), topCountry: lifted.flag, topCountryClicks: 3120,
             readings: readings({metronome: "certain run spread=0.38s for=31m", defender: "suspect share=0.81"}, liftedAt),
         }))

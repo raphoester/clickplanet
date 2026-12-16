@@ -23,9 +23,10 @@
 - **A guest the jury banned is banned on its account and on its scope, and an unban lifts one key.** The player's page
   links to the other half.
 - **A banned player's page says why above the tools, with no click** (`BanPanel`, from `ListBans`): until when, the
-  offence, who banned and the reason typed, or the jury's readings as they were at the ban, its ring linked and whether
-  a warning lowered the bar. The readings `InspectPlayer` shows are today's: they decay to `clear` within hours, so they
-  never stand in for the reason.
+  offence, who banned and the reason typed, or the jury's readings as they were at the ban, its ring linked (a deleted
+  account reads "deleted account", with no link) and whether a warning lowered the bar. No address: the server keeps
+  none with a ban. The readings `InspectPlayer` shows are today's: they decay to `clear` within hours, so they never
+  stand in for the reason.
 - **The running ban is the kept one whose end is `InspectPlayer`'s `bannedUntil`.** None matches a ban given before bans
   kept their cause: the page says "not kept", never "no reason". The page asks both keys (the account and its address),
   so a ban that reaches the player through the other one says so and opens it. An account opened by its link learns its

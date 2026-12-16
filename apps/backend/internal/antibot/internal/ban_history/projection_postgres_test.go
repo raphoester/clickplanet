@@ -25,7 +25,7 @@ var now = time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC)
 
 func jury() *antibotv1.BanCause {
 	return &antibotv1.BanCause{By: &antibotv1.BanCause_Jury{Jury: &antibotv1.JuryVerdict{
-		Scope: scope, ClickedBy: account, Ring: []string{account, other}, WarnedBefore: true, Clicks: 1541,
+		ClickedBy: account, Ring: []string{account, other}, WarnedBefore: true, Clicks: 1541,
 		Readings: []*antibotv1.WatchdogReading{{Watchdog: "rotator", Level: "suspect", Evidence: "rotation accounts=2"}},
 	}}}
 }
@@ -96,4 +96,41 @@ func TestABanIsKeptWhileItRunsAndNinetyDaysAfterItEnds(t *testing.T) {
 		require.NoError(t, err)
 		assert.Len(t, entries, want, key)
 	}
+}
+
+func TestADeletedAccountIsBlankedFromTheHistoryAndItsBansAreNoLongerListed(t *testing.T) {
+	db := cppgtest.StartServer(t).OpenNewSchema(t, "antibot", migrations.FS)
+	history := ban_history.NewPostgresProjection(db)
+	ban := bans.Sentence{Offence: 1, Until: now.Add(24 * time.Hour)}
+	require.NoError(t, history.Keep(t.Context(), bans.Entry{Caller: bans.Caller{Account: account}, At: now, Sentence: ban, Cause: jury()}))
+	require.NoError(t, history.Keep(t.Context(), bans.Entry{Caller: bans.Caller{Scope: scope}, At: now, Sentence: ban, Cause: jury()}))
+	require.NoError(t, history.Keep(t.Context(), bans.Entry{Caller: bans.Caller{Account: other}, At: now, Sentence: ban, Cause: jury()}))
+	require.NoError(t, history.Keep(t.Context(), bans.Entry{
+		Caller: bans.Caller{Scope: scope}, At: now.Add(time.Hour), Lifted: true, Sentence: ban, Cause: operator("false positive"),
+	}))
+	id, err := ban_history.AccountIDOf(account)
+	require.NoError(t, err)
+
+	require.NoError(t, history.Forget(t.Context(), id))
+	operatorID, err := ban_history.AccountIDOf(other)
+	require.NoError(t, err)
+	require.NoError(t, history.Forget(t.Context(), operatorID))
+
+	query := bans_query.NewPostgresQuery(db)
+	own, err := query.Bans(t.Context(), bans.Caller{Account: account})
+	require.NoError(t, err)
+	assert.Empty(t, own)
+	theirs, err := query.Bans(t.Context(), bans.Caller{Scope: scope})
+	require.NoError(t, err)
+	require.Len(t, theirs, 2)
+	assert.Empty(t, theirs[0].GetCause().GetOperator().GetOperatorAccountId())
+	assert.Equal(t, "false positive", theirs[0].GetCause().GetOperator().GetReason())
+	verdict := theirs[1].GetCause().GetJury()
+	assert.Empty(t, verdict.GetClickedBy())
+	assert.Equal(t, []string{"", ""}, verdict.GetRing())
+	assert.Equal(t, uint32(1541), verdict.GetClicks())
+	assert.Equal(t, "rotation accounts=2", verdict.GetReadings()[0].GetEvidence())
+	var rows int
+	require.NoError(t, db.On(t.Context()).QueryRowContext(t.Context(), `SELECT count(*) FROM ban_history`).Scan(&rows))
+	assert.Equal(t, 4, rows)
 }

@@ -11,7 +11,7 @@ import (
 )
 
 var (
-	byJury     = &antibotv1.BanCause{By: &antibotv1.BanCause_Jury{Jury: &antibotv1.JuryVerdict{Scope: "bot"}}}
+	byJury     = &antibotv1.BanCause{By: &antibotv1.BanCause_Jury{Jury: &antibotv1.JuryVerdict{ClickedBy: "bot"}}}
 	byOperator = &antibotv1.BanCause{By: &antibotv1.BanCause_Operator{Operator: &antibotv1.OperatorAct{Reason: "test"}}}
 )
 

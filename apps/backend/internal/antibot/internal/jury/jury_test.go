@@ -796,7 +796,6 @@ func TestABanKeepsWhatTheJuryReadAndWhetherAWarningLoweredTheBar(t *testing.T) {
 	require.Len(t, kept, 2)
 	verdict := kept[1].Cause.GetJury()
 	assert.Equal(t, bans.Caller{Account: "main"}, kept[1].Caller)
-	assert.Equal(t, "school", verdict.GetScope())
 	assert.Equal(t, "alt", verdict.GetClickedBy())
 	assert.Equal(t, []string{"alt", "main"}, verdict.GetRing())
 	assert.True(t, verdict.GetWarnedBefore())

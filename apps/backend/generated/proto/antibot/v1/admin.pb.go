@@ -2102,7 +2102,7 @@ func (*BanCause_Operator) isBanCause_By() {}
 
 type OperatorAct struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Empty for a call on the console listener, which has no gate.
+	// Empty for a call on the console listener, which has no gate, and once that account is deleted.
 	OperatorAccountId string `protobuf:"bytes,1,opt,name=operator_account_id,json=operatorAccountId,proto3" json:"operator_account_id,omitempty"`
 	// The app the operator connected that made the call, as it registered: "Claude". Empty for the operator's own page.
 	Client string `protobuf:"bytes,2,opt,name=client,proto3" json:"client,omitempty"`
@@ -2166,13 +2166,11 @@ func (x *OperatorAct) GetReason() string {
 // What the jury read when it banned.
 type JuryVerdict struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The scope judged: the watchdogs read a scope.
-	Scope string `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
-	// The account whose click made the verdict.
+	// The account whose click made the verdict. Empty once that account is deleted.
 	ClickedBy string `protobuf:"bytes,2,opt,name=clicked_by,json=clickedBy,proto3" json:"clicked_by,omitempty"`
-	// Every account the verdict banned, clicked_by first.
+	// Every account the verdict banned, clicked_by first. A deleted account is an empty string.
 	Ring []string `protobuf:"bytes,3,rep,name=ring,proto3" json:"ring,omitempty"`
-	// Every watchdog, as it read then: clear ones too.
+	// Every watchdog, as it read then: clear ones too. Without an address: a field that held one is left out.
 	Readings []*WatchdogReading `protobuf:"bytes,4,rep,name=readings,proto3" json:"readings,omitempty"`
 	// An account of the ring was warned before, so a suspect reading of turns banned.
 	WarnedBefore     bool                 `protobuf:"varint,5,opt,name=warned_before,json=warnedBefore,proto3" json:"warned_before,omitempty"`
@@ -2213,13 +2211,6 @@ func (x *JuryVerdict) ProtoReflect() protoreflect.Message {
 // Deprecated: Use JuryVerdict.ProtoReflect.Descriptor instead.
 func (*JuryVerdict) Descriptor() ([]byte, []int) {
 	return file_antibot_v1_admin_proto_rawDescGZIP(), []int{28}
-}
-
-func (x *JuryVerdict) GetScope() string {
-	if x != nil {
-		return x.Scope
-	}
-	return ""
 }
 
 func (x *JuryVerdict) GetClickedBy() string {
@@ -2461,9 +2452,8 @@ const file_antibot_v1_admin_proto_rawDesc = "" +
 	"\vOperatorAct\x12.\n" +
 	"\x13operator_account_id\x18\x01 \x01(\tR\x11operatorAccountId\x12\x16\n" +
 	"\x06client\x18\x02 \x01(\tR\x06client\x12\x16\n" +
-	"\x06reason\x18\x03 \x01(\tR\x06reason\"\x91\x03\n" +
-	"\vJuryVerdict\x12\x14\n" +
-	"\x05scope\x18\x01 \x01(\tR\x05scope\x12\x1d\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\"\x88\x03\n" +
+	"\vJuryVerdict\x12\x1d\n" +
 	"\n" +
 	"clicked_by\x18\x02 \x01(\tR\tclickedBy\x12\x12\n" +
 	"\x04ring\x18\x03 \x03(\tR\x04ring\x127\n" +
@@ -2477,7 +2467,7 @@ const file_antibot_v1_admin_proto_rawDesc = "" +
 	"\vtop_country\x18\t \x01(\tR\n" +
 	"topCountry\x12,\n" +
 	"\x12top_country_clicks\x18\n" +
-	" \x01(\rR\x10topCountryClicks*\x8e\x01\n" +
+	" \x01(\rR\x10topCountryClicksJ\x04\b\x01\x10\x02R\x05scope*\x8e\x01\n" +
 	"\rFreezeOutcome\x12\x1e\n" +
 	"\x1aFREEZE_OUTCOME_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15FREEZE_OUTCOME_FROZEN\x10\x01\x12!\n" +

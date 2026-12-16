@@ -74,7 +74,8 @@ type AdminServiceClient interface {
 	// operator's reason, and for the jury the readings that made the ban as they were then, the accounts of the ring,
 	// and the clicks it judged. Give a scope, an account_id, or both: an account is often banned through its scope. A
 	// ban is kept while it runs and 90 days after it ends. A ban given before 2026-12-16 kept no reason, and has no entry
-	// unless it was imported.
+	// unless it was imported. No entry keeps an address but a guest's own scope; a deleted account is blanked from every
+	// entry, and its own entries are no longer listed.
 	ListBans(context.Context, *connect.Request[v1.ListBansRequest]) (*connect.Response[v1.ListBansResponse], error)
 	// Warns one account that a player plays one account, as the jury warns a ring of accounts it reads taking turns. The
 	// player's page shows "One account per player" at once, or when it next opens, until the player holds to confirm.
@@ -257,7 +258,8 @@ type AdminServiceHandler interface {
 	// operator's reason, and for the jury the readings that made the ban as they were then, the accounts of the ring,
 	// and the clicks it judged. Give a scope, an account_id, or both: an account is often banned through its scope. A
 	// ban is kept while it runs and 90 days after it ends. A ban given before 2026-12-16 kept no reason, and has no entry
-	// unless it was imported.
+	// unless it was imported. No entry keeps an address but a guest's own scope; a deleted account is blanked from every
+	// entry, and its own entries are no longer listed.
 	ListBans(context.Context, *connect.Request[v1.ListBansRequest]) (*connect.Response[v1.ListBansResponse], error)
 	// Warns one account that a player plays one account, as the jury warns a ring of accounts it reads taking turns. The
 	// player's page shows "One account per player" at once, or when it next opens, until the player holds to confirm.

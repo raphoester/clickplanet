@@ -152,7 +152,9 @@ function Verdict({verdict, names, onOpen}: {verdict: JuryVerdict, names: Identit
             {ring.length > 1 && (
                 <div className="ban-ring">
                     <span className="muted">Ring</span>
-                    {ring.map(accountId => (
+                    {ring.map((accountId, at) => accountId === "" ? (
+                        <span key={`deleted-${at}`} className="muted">deleted account</span>
+                    ) : (
                         <button key={accountId} type="button" className="button-small" onClick={() => onOpen({accountId})}>
                             {names.get(accountId)?.name || accountId.slice(0, 8)}
                             {accountId === verdict.clickedBy && ring.length > 1 ? " (clicked)" : ""}
@@ -163,7 +165,6 @@ function Verdict({verdict, names, onOpen}: {verdict: JuryVerdict, names: Identit
             <p className="muted">
                 {verdict.clicks} clicks in {spanOf(verdict.activeFor)}, longest gap {spanOf(verdict.longestGap)}
                 {verdict.topCountry !== "" && `, ${verdict.topCountry.toUpperCase()} ${verdict.topCountryClicks}`}
-                {verdict.scope !== "" && <>, on <span className="mono">{verdict.scope}</span></>}
             </p>
             <details className="ban-raw">
                 <summary>Every reading</summary>
