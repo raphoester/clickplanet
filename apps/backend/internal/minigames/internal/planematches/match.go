@@ -5,6 +5,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/inputs"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/live"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigame"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/planes"
@@ -12,18 +13,9 @@ import (
 )
 
 type seat struct {
-	account  minigame.AccountID
-	team     int
-	queue    []planes.Command
-	ack      uint32
-	last     uint32
-	heard    bool
-	heardAt  time.Time
-	held     int
-	depth    int
-	starved  int
-	spare    int
-	windowAt int
+	account minigame.AccountID
+	team    int
+	inputs  *inputs.Buffer[planes.Command]
 }
 
 type match struct {
@@ -43,9 +35,7 @@ type match struct {
 func (mt *match) start() {
 	mt.mu.Lock()
 	defer mt.mu.Unlock()
-	now := mt.clock.Now()
 	for _, s := range mt.seats {
-		s.heardAt = now
 		mt.hub.Tell(s.account, mt.started(s.account))
 	}
 }
@@ -61,7 +51,7 @@ func (mt *match) started(account minigame.AccountID) live.MatchStarted {
 	for k, s := range mt.seats {
 		pilots[k] = live.Pilot{Account: s.account, Team: s.team}
 		if s.account == account {
-			plane, heard = k, s.last
+			plane, heard = k, s.inputs.Last()
 		}
 	}
 	return live.MatchStarted{
@@ -85,17 +75,7 @@ func (mt *match) receive(account minigame.AccountID, commands []planes.Command) 
 		if s.account != account {
 			continue
 		}
-		for _, c := range commands {
-			if s.heard && c.Seq <= s.last {
-				continue
-			}
-			s.queue = append(s.queue, c)
-			s.last, s.heard = c.Seq, true
-		}
-		if len(s.queue) > maxQueued {
-			s.queue = s.queue[len(s.queue)-maxQueued:]
-		}
-		s.heardAt = mt.clock.Now()
+		s.inputs.Receive(commands, mt.clock.Now())
 	}
 }
 
@@ -126,38 +106,18 @@ func (mt *match) tick() {
 }
 
 func (mt *match) commands(k int, s *seat, now time.Time) {
-	if s.windowAt++; s.windowAt >= window {
-		if s.starved >= 2 {
-			s.depth = min(maxDepth, s.depth+1)
-		} else if s.spare >= 2 && s.depth > 0 {
-			s.depth--
-		}
-		s.windowAt, s.starved, s.spare = 0, 0, math.MaxInt
+	turn := s.inputs.Next(now, mt.dogfight.Alive(k))
+	if turn.Hold {
+		mt.dogfight.Freeze(k)
 	}
-	if len(s.queue) == 0 {
-		s.starved++
-		if s.held < maxHeld && now.Sub(s.heardAt) < onlineSeconds*time.Second {
-			mt.dogfight.Freeze(k)
-			s.held++
+	for i, c := range turn.Commands {
+		if i > 0 {
+			for range planes.TickSteps {
+				mt.dogfight.Advance(k, planes.Tick/planes.TickSteps)
+			}
 		}
-		return
+		mt.dogfight.Command(k, c)
 	}
-	mt.apply(k, s)
-	s.spare = min(s.spare, len(s.queue))
-	if len(s.queue) > s.depth && (s.held > 0 || len(s.queue) > s.depth+2) {
-		for range planes.TickSteps {
-			mt.dogfight.Advance(k, planes.Tick/planes.TickSteps)
-		}
-		mt.apply(k, s)
-		s.held = max(0, s.held-1)
-	}
-}
-
-func (mt *match) apply(k int, s *seat) {
-	c := s.queue[0]
-	s.queue = s.queue[1:]
-	mt.dogfight.Command(k, c)
-	s.ack = c.Seq
 }
 
 func (mt *match) snapshot() {
@@ -167,7 +127,7 @@ func (mt *match) snapshot() {
 	watchers := mt.hub.Watchers(mt.setup.Match)
 	for _, s := range mt.seats {
 		mt.hub.Tell(s.account, live.MatchTick{
-			Match: mt.setup.Match, Time: time, Ack: s.ack, Planes: all, Events: events, Watchers: watchers,
+			Match: mt.setup.Match, Time: time, Ack: s.inputs.Ack(), Planes: all, Events: events, Watchers: watchers,
 		})
 	}
 	mt.hub.Show(mt.setup.Match, live.MatchTick{Match: mt.setup.Match, Time: time, Planes: all, Events: events, Watchers: watchers})
@@ -179,7 +139,7 @@ func (mt *match) finish() {
 	for _, team := range planes.Rank(scores, mt.setup.Seed) {
 		score := scores[team]
 		ranking = append(ranking, minigame.Standing{
-			Country: mt.setup.Teams[team].Country, Tiles: score.Tiles, Kills: score.Kills, Deaths: score.Deaths,
+			Country: mt.setup.Teams[team].Country, Tiles: score.Tiles, Kills: score.Kills, Deaths: score.Deaths, Lag: mt.lag(team),
 		})
 	}
 	mt.over = true
@@ -203,4 +163,14 @@ func (mt *match) callOff() {
 	}
 	mt.hub.Show(mt.setup.Match, live.MatchCalledOff{Match: mt.setup.Match})
 	mt.hub.EndWatch(mt.setup.Match)
+}
+
+func (mt *match) lag(team int) []minigame.Lag {
+	var out []minigame.Lag
+	for _, s := range mt.seats {
+		if s.team == team {
+			out = append(out, s.inputs.Lag())
+		}
+	}
+	return out
 }

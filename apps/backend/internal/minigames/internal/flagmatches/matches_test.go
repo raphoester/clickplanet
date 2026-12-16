@@ -6,11 +6,13 @@ import (
 	"slices"
 	"testing"
 	"testing/synctest"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/flags"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/inputs"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/live"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigame"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/planes"
@@ -158,26 +160,26 @@ func TestFlagInputsAreFiniteAndBounded(t *testing.T) {
 		require.ErrorIs(t, m.Send(id, ada, []flags.Command{{Seq: 1}, {Seq: 2, Activate: invalid}}), ErrBadCommand)
 	}
 	require.ErrorIs(t, m.Send(id, ada, make([]flags.Command, MaxCommands+1)), ErrTooManyInOne)
-	var in input
-	for seq := range uint32(maxQueued + 5) {
-		in.receive([]flags.Command{{Seq: seq}})
+	in := inputs.New[flags.Command](kind{}, time.Time{})
+	for seq := range uint32(65) {
+		in.Receive([]flags.Command{{Seq: seq}}, time.Time{})
 	}
-	require.Len(t, in.queue, maxQueued)
-	assert.Equal(t, uint32(5), in.queue[0].Seq)
+	require.Len(t, in.Queue(), 60)
+	assert.Equal(t, uint32(5), in.Queue()[0].Seq)
 }
 
 func TestCatchUpKeepsEachActivationAmidRetriesAndExcessSteering(t *testing.T) {
-	var in input
+	in := inputs.New[flags.Command](kind{}, time.Time{})
 	taps := []flags.Command{{Seq: 1, Activate: flags.ShieldPickup}, {Seq: 2, Activate: flags.FirePickup}, {Seq: 3, Activate: flags.GustPickup}}
-	in.receive(taps)
-	in.receive(taps)
+	in.Receive(taps, time.Time{})
+	in.Receive(taps, time.Time{})
 	for seq := uint32(4); seq <= 120; seq++ {
-		in.receive([]flags.Command{{Seq: seq, Want: float64(seq)}})
+		in.Receive([]flags.Command{{Seq: seq, Want: float64(seq)}}, time.Time{})
 	}
-	require.Len(t, in.queue, maxQueued)
-	assert.Equal(t, taps, in.queue[:3])
-	assert.Equal(t, uint32(64), in.queue[3].Seq)
-	assert.Equal(t, uint32(120), in.last)
+	require.Len(t, in.Queue(), 60)
+	assert.Equal(t, taps, in.Queue()[:3])
+	assert.Equal(t, uint32(64), in.Queue()[3].Seq)
+	assert.Equal(t, uint32(120), in.Last())
 }
 
 func TestFlagStandingsKeepTicksBestAndInterceptionsInRankOrder(t *testing.T) {
@@ -203,7 +205,7 @@ func TestAQueuedTapAppliesBeforeFlightAndItsRetryCannotSpendAnotherCharge(t *tes
 	rules.Grace = rules.RoundSeconds
 	world, spacing, err := (island{}).Ground(t.Context(), setup.Province)
 	require.NoError(t, err)
-	mt, err := newMatch(setup, world, spacing, rules, hub)
+	mt, err := newMatch(setup, world, spacing, rules, hub, cptime.SystemClock{})
 	require.NoError(t, err)
 	mt.ticks = 0
 	// Fly the carrier through a real drop. No queue or synthetic inventory
@@ -230,23 +232,23 @@ func TestAQueuedTapAppliesBeforeFlightAndItsRetryCannotSpendAnotherCharge(t *tes
 	events, stop := hub.Listen(mt.pilots[i].Account)
 	defer stop()
 	tap := flags.Command{Seq: 1, Want: p.Heading, Activate: flags.GustPickup}
-	in := &mt.inputs[i]
-	in.receive([]flags.Command{tap})
+	in := mt.inputs[i]
+	in.Receive([]flags.Command{tap}, time.Now())
 	for seq := uint32(2); seq <= 64; seq++ {
-		in.receive([]flags.Command{{Seq: seq, Want: p.Heading}})
+		in.Receive([]flags.Command{{Seq: seq, Want: p.Heading}}, time.Now())
 	}
 	mt.tick()
 	tick, ok := (<-events).(live.FlagTick)
 	require.True(t, ok)
-	assert.Equal(t, uint32(64-maxBehind), tick.Ack)
+	assert.Equal(t, uint32(6), tick.Ack)
 	now := tick.State.Pilots[i]
 	assert.InDelta(t, at+1.2, now.GustUntil, 1e-9)
-	assert.InDelta(t, rules.Speed*flags.Tick*1.55, math.Hypot(p.X-now.X, p.Y-now.Y), 1e-9)
+	assert.InDelta(t, 2*rules.Speed*flags.Tick*1.55, math.Hypot(p.X-now.X, p.Y-now.Y), 1e-9)
 	assert.Equal(t, p.GustCharges-1, now.GustCharges)
 	assert.Equal(t, p.PickupTick, now.PickupTick)
-	in.receive([]flags.Command{tap})
-	require.Len(t, in.queue, maxBehind)
-	for _, cmd := range in.queue {
+	in.Receive([]flags.Command{tap}, time.Now())
+	require.Len(t, in.Queue(), 58)
+	for _, cmd := range in.Queue() {
 		assert.Equal(t, flags.NoPickup, cmd.Activate)
 	}
 }
@@ -259,7 +261,7 @@ func TestAllFlagTrailsReachARejoinAndAWatcherButStayOutOfTicks(t *testing.T) {
 	m := New(island{}, hub, flags.DefaultRules(), cptime.SystemClock{})
 	world, spacing, err := m.grounds.Ground(t.Context(), setup.Province)
 	require.NoError(t, err)
-	mt, err := newMatch(setup, world, spacing, m.rules, hub)
+	mt, err := newMatch(setup, world, spacing, m.rules, hub, m.clock)
 	require.NoError(t, err)
 	require.NoError(t, m.seat(mt))
 	defer m.unseat(mt)
