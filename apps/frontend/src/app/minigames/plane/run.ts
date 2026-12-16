@@ -11,6 +11,7 @@ import {type Tuning, tuningOf} from "./tuning.ts"
 import {type Link, NetPlay} from "./play.ts"
 import type {MatchOver, PlaneMatch, PlaneTick} from "../../../backends/minigames.ts"
 import {shownShares, type TieBreak, tieBreakOf} from "./standings.ts"
+import {ringOnScreen} from "./comeback.ts"
 import atlasRegions from "@flag-atlas/atlas.json"
 
 export type Phase = "loading" | "intro" | "play" | "over"
@@ -967,14 +968,11 @@ export class Game {
         const beat = last < 1 ? 0.5 + 0.5 * Math.sin(t * 18) : 0
         const r = COMEBACK_RING * (1 + 0.08 * beat)
         const steps = 48
+        const project = (x: number, y: number) => this.screen(x, y)
+        if (!ringOnScreen(project, plane.comebackX, plane.comebackY, r, 0, 1, steps)) return
         const path = (from: number, to: number) => {
             ctx.beginPath()
-            for (let i = 0; i <= steps; i++) {
-                const a = Math.PI / 2 - (from + (to - from) * i / steps) * Math.PI * 2
-                const s = this.screen(plane.comebackX + Math.cos(a) * r, plane.comebackY + Math.sin(a) * r)
-                if (i === 0) ctx.moveTo(s.x, s.y)
-                else ctx.lineTo(s.x, s.y)
-            }
+            ringOnScreen(project, plane.comebackX, plane.comebackY, r, from, to, steps)?.forEach((s, i) => i === 0 ? ctx.moveTo(s.x, s.y) : ctx.lineTo(s.x, s.y))
         }
         ctx.save()
         ctx.lineCap = "round"

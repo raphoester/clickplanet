@@ -339,9 +339,11 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
   a second picked game.
 - **Record clips from a watched match** at 960 × 540 and pixel ratio 2, without its HUD. A clip shows the game's point:
   two countries fight and tiles change hands, a flag is stolen. Bots that chase the nearest enemy (Dogfight) or a
-  local round with bots in every seat and the camera on the carrier (Flag Chase) give such footage. The frame fills the
-  card's width and crops the clip (`object-fit: cover`), so a button in the recording could get cut off. Use
-  H.264 for iPhone playback and keep each muted loop under 600 KB. Vite gives it a hashed name under `/assets/`,
+  local round with bots in every seat and the camera on the carrier (Flag Chase), or a local Loop round where a bot
+  flies the own seat too, give such footage. The match canvas itself draws the Dogfight's minimap and edge arrows:
+  hide them in the recording build. The frame fills the card's width and crops the clip (`object-fit: cover`), so a
+  button in the recording could get cut off. Use H.264 for iPhone playback and keep each muted loop under about 700 KB;
+  a short crossfade from the end into the start hides the loop's seam. Vite gives it a hashed name under `/assets/`,
   cached for a year.
 - **On short screens held sideways the card has three columns**: the clip, the steps, then the controls in one
   column. The steps and the controls set the clip's height.

@@ -168,6 +168,9 @@ ranking and booking. The Loop and Flag Chase test switches also offer local matc
 
 - **The match's canvas and 3D files are outside the design system**, as the globe is (`DESIGN.md`); the test that
   hunts hex colours skips `app/minigames/plane/*.ts`. The HUD over them is DOM and uses the tokens.
+- **A 2D shape drawn from ground points is skipped when one point is behind the camera** (`ringOnScreen` for the
+  respawn ring): that point's projection flips, and the stroke crossed the whole screen as a long blue line with a
+  dark twin.
 - **Enemy fire is red whoever shoots** (`LOSS` in `stage.ts`), never the shooter's colour: red is the threat cue, and
   a bullet in a teammate's or a rival's colour reads as harmless.
 - **An end card that comes up under a thumb on the bomb or the loop takes no tap until the taps stop for 1 s**
