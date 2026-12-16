@@ -103,7 +103,8 @@ judgment (the shooter's view wins) do not change.
   its last drawn velocity, takes anything off that path over 0.05 tiles as an error, and settles it at most 60% of the
   plane's speed. `NetLog.jumps` still counts seams over 0.25 tiles.
 - **`plane/lagsim.ts` measures it without a browser**: it runs `NetPlay` against a copy of the server's input buffer
-  (`planematches/match.go`: the queue, the depth, the freeze of up to 8 ticks) through a link with delay, ±30 ms jitter,
+  (`inputs/buffer.go`: one command a tick, a hold of up to 15 ticks then one catch-up step a tick,
+  a depth of 0 to 5, a gap of up to 3 lost commands filled) through a link with delay, ±30 ms jitter,
   1% loss as a retransmit, a 300 ms stall every 10 s and tick bursts. `lagsim.test.ts` holds every setting (40, 150 and
   250 ms, at 60 and 120 Hz) to no own-plane jump, no rival move over 0.2 tiles in a frame and at most one freeze a
   minute. It shares the page's simulation, so it does not show the corrections that come from the Go server alone.
@@ -188,6 +189,24 @@ judgment (the shooter's view wins) do not change.
 - **A watcher's end card has the ranking and the clash's land with no row of its own**, then "Back to the map". Its
   top row (the timer, "Watching" and the close button) is part of the HUD, which hides while the end card shows, as
   the pilots' timer and controls do.
+
+## The Dogfight: one zoom for every screen, with a cap
+
+- **Every screen gets the phone's zoom** (`screenArea.ts`): the Dogfight was tuned on a 390x844 phone held upright,
+  so a screen shows as many CSS pixels per world unit as that phone (390/18). A camera fitted to the screen's width
+  showed a 1440x900 laptop each unit almost 4 times larger than the phone ("really, really zoomed in ... unplayable").
+- **A phone never sees less than it was tuned for**: a screen narrower than 390 px zooms out to keep 18 units across.
+  390x844 and 360x780 are unchanged.
+- **The cap**: at the phone's zoom a big screen would see the whole field. When the ground it sees is over
+  `AREA_CAP` (2.5) times the phone's, the camera zooms in until it sees exactly that much. The owner chose a slight
+  advantage for big screens over a zoomed-in view, and the cap bounds the advantage. It caps the area, not the width,
+  so an ultra-wide screen gets a wide, short view and is not zoomed in much. At 1440x900: 27 px a unit, 53x33 units.
+  At 3440x1440: 53 px a unit, 65x27 units. `AREA_CAP` is the owner's knob.
+- **Only the camera changes**: speeds, ranges and the rules stay in world units. The fight camera's widths and when it
+  engages follow the screen's width, so it frames a fight the same way on every screen. How loud and close an event
+  feels (`nearness`) stays on the tuned 18 units: it is a distance in the world, the same for every player.
+- **The Loop battle and Flag Chase do not follow this rule yet**: they fit their tuned width to the screen's shorter
+  side, so a laptop sees each unit about twice as large as a phone.
 
 ## Colours and sound
 
@@ -321,5 +340,23 @@ Compatible phones offer the share sheet. A computer downloads the image.
 
 Online the server supplies the winning paths once, with the final standings. In solo play `round.ts`
 saves a record for each ribbon at a handover or the final tick. `flight.ts` rebuilds the
-live path from a snapshot and successive hooks. It predicts only the local plane and replays at most
-nine unacknowledged steering commands. `motion.ts` mirrors the Go turn rate, wall direction and substeps.
+live path from a snapshot and successive hooks. It predicts only the local plane and replays every unacknowledged
+steering command, up to 60 (the server keeps that many). The server plays each one on its own step, so a cap below the
+commands in flight put a player 250 ms away behind on every tick (a 0.35-tile snap each tick). `motion.ts` mirrors the
+Go turn rate, wall direction and substeps.
+
+## `?net=1`: the net stats panel
+
+- **Why it exists**: players far from Frankfurt called every game laggy, and nothing on the page said which part lags:
+  the link, the server's ticks, the prediction, the drawing of the others or the frames. `?net=1` on the page's
+  address shows a small panel top-left over a live match, in all three games, refreshed each second over the last
+  10 s. Its "Copy" button copies the numbers as plain text, for the owner to paste to us. It is a debug tool: English
+  only, no strings for players, and it takes no tap but its button. Without the parameter it neither shows nor
+  records anything (`netStats.on`).
+- **What it shows** (`netStats.ts`, `NetPanel.tsx`): the input calls' round trip (p50, p90, max) and the time between
+  them as sent (p50, p95, max), from `InputSender`; the gaps between server ticks as they arrive (p50, p95, max, and
+  how many are over 100 ms and 250 ms: a stall and the burst after it), from the store; the own pilot's corrections
+  (per second, size p95 and max in tiles), where each game reconciles with a tick; how far in the past the other
+  pilots are drawn and the share of frames they were extrapolated (Dogfight past its last tick) or frozen (Dogfight
+  past its 0.25 s of extrapolation, Loop and Flag Chase past their last tick); and the frames (FPS p50 and p5, frames
+  over 50 ms). Flag Chase draws the others from the newest tick, so its "behind" is that tick's age plus the blend.

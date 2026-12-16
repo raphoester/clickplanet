@@ -30,7 +30,8 @@ export const LAGS: Record<string, Lag> = {
 const RULES = {speed: 12, turnRate: 4.4, bombRadius: 4, bombs: 4, reload: 1.5, roundSeconds: 120, loopRecharge: 5, knockout: 6}
 const CALLS_APART_MS = 66
 const RETRANSMIT_MS = 200
-const MAX_HELD = 8
+const MAX_HELD = 15
+const MAX_GAP = 3
 const MAX_DEPTH = 5
 const WINDOW = 60
 const MAX_QUEUED = 60
@@ -81,11 +82,11 @@ class Pipe<T> {
     }
 }
 
-type Seat = {queue: Command[], ack: number, last: number, heard: boolean, held: number, depth: number, starved: number, spare: number, windowAt: number}
+type Seat = {queue: Command[], previous: Command | undefined, ack: number, last: number, heard: boolean, run: number, debt: number, depth: number, starved: number, spare: number, windowAt: number}
 
 class Server {
     readonly dogfight: Dogfight
-    readonly seat: Seat = {queue: [], ack: 0, last: 0, heard: false, held: 0, depth: 0, starved: 0, spare: Infinity, windowAt: 0}
+    readonly seat: Seat = {queue: [], previous: undefined, ack: 0, last: 0, heard: false, run: 0, debt: 0, depth: 0, starved: 0, spare: Infinity, windowAt: 0}
     readonly history: {time: number, x: number, y: number}[] = []
     private botTurnAt = 0
     private botLoopAt = 4
@@ -101,11 +102,20 @@ class Server {
         const s = this.seat
         for (const c of commands) {
             if (s.heard && c.seq <= s.last) continue
-            s.queue.push(c)
+            if (s.heard && c.seq - s.last - 1 <= MAX_GAP) {
+                for (let missing = s.last + 1; missing < c.seq; missing++) this.push({seq: missing, steers: [], loop: false, bombs: 0, view: s.previous?.view ?? 0})
+            }
+            this.push(c)
+            s.previous = c
             s.last = c.seq
             s.heard = true
         }
-        if (s.queue.length > MAX_QUEUED) s.queue.splice(0, s.queue.length - MAX_QUEUED)
+    }
+
+    private push(c: Command) {
+        const s = this.seat
+        if (s.queue.length >= MAX_QUEUED) s.queue.shift()
+        s.queue.push(c)
     }
 
     tick(): PlaneTick {
@@ -122,17 +132,19 @@ class Server {
         }
         if (s.queue.length === 0) {
             s.starved++
-            if (s.held < MAX_HELD) {
+            if (s.run < MAX_HELD) {
                 frozen = true
-                s.held++
+                s.run++
+                s.debt++
             }
         } else {
+            s.run = 0
             this.apply(me)
             s.spare = Math.min(s.spare, s.queue.length)
-            if (s.queue.length > s.depth && (s.held > 0 || s.queue.length > s.depth + 2)) {
+            if (s.queue.length > s.depth && (s.debt > 0 || s.queue.length > s.depth + 2)) {
                 for (let k = 0; k < TICK_STEPS; k++) d.advance(me, TICK / TICK_STEPS)
                 this.apply(me)
-                s.held = Math.max(0, s.held - 1)
+                s.debt = Math.max(0, s.debt - 1)
             }
         }
         if (d.time >= this.botTurnAt) {

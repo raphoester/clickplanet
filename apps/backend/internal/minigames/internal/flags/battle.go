@@ -30,6 +30,7 @@ type Battle struct {
 	order     []int
 	held      []bool
 	collided  []bool
+	frozen    []bool
 }
 
 func NewBattle(ground *planes.Ground, teams []int, rules Rules, seed uint64) *Battle {
@@ -52,7 +53,7 @@ func newBattle(ground *planes.Ground, teams []int, rules Rules, seed uint64, cou
 		flags: make([]*Objective, count), nextDrop: make([]int, count),
 		best: make([][]Point, countries), flights: make([]flight, n),
 		random: random, drops: drops, supply: supply, order: random.Perm(n),
-		held: make([]bool, n), collided: make([]bool, n*n), ready: make([]int, n),
+		held: make([]bool, n), collided: make([]bool, n*n), ready: make([]int, n), frozen: make([]bool, n),
 	}
 	b.flags[0] = &b.state.Objective
 	for i := range b.state.Additional {
@@ -175,13 +176,21 @@ func (b *Battle) Step(dt float64) {
 	}
 }
 
+func (b *Battle) Freeze(pilot int) { b.frozen[pilot] = true }
+
+func (b *Battle) Thaw() { clear(b.frozen) }
+
+func (b *Battle) Advance(pilot int) { b.fly(pilot) }
+
 // Durations are seconds on the wire. A sum of two tick times can round
 // just above the tick on which the grace or spin should end.
 func (b *Battle) before(deadline float64) bool { return b.Time()+1e-9 < deadline }
 
 func (b *Battle) step() {
 	for i := range b.state.Pilots {
-		b.fly(i)
+		if !b.frozen[i] {
+			b.fly(i)
+		}
 	}
 	b.ticks++
 	// One shuffled order breaks simultaneous claims and pairs up a pile-up

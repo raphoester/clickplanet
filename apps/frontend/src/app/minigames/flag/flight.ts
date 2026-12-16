@@ -1,6 +1,7 @@
 import type {FlagMatch, FlagTick, FlagCommand} from "../../../backends/minigames.ts"
 import type {Province} from "../loop/province.ts"
 import {TAKEOVER_SEQ} from "../plane/oneTab.ts"
+import {netStats} from "../netStats.ts"
 import {commandPilot, flightRules, movePilot} from "./motion.ts"
 import {carriedBy} from "./objectives.ts"
 import {spend} from "./charges.ts"
@@ -20,6 +21,8 @@ export function nextFrame(last: FlagFrame, tick: FlagTick): FlagFrame {
     const additional = state.additional?.map((flag, i) => ({...flag, trail: advance(last.additional?.[i], flag)}))
     return {...state, time, additional, trail: advance(last, state)}
 }
+
+const PENDING_AT_MOST = 60
 
 export class Flight {
     current: FlagFrame
@@ -66,8 +69,11 @@ export class Flight {
         if (this.flies) {
             if (tick.ack > this.seq) this.seq = tick.ack + TAKEOVER_SEQ
             this.pending = this.pending.filter((cmd) => cmd.seq > tick.ack)
+            const before = this.predicted
             this.predicted = {...tick.state.pilots[this.match.pilot]}
             this.pending.forEach((cmd, i) => this.predict(cmd, i))
+            const d = before ? Math.hypot(before.x - this.predicted.x, before.y - this.predicted.y) : 0
+            if (d > 0.002) netStats.corrected(d)
         }
         return true
     }
@@ -76,8 +82,7 @@ export class Flight {
         if (!this.flies || this.current.time < 0 || this.current.time >= this.match.rules.roundSeconds) return
         const command = {seq: ++this.seq, activate, want: want ?? this.current.pilots[this.match.pilot].want}
         this.send(command)
-        // Do not fly away from the authoritative position on a stalled connection.
-        if (this.pending.length === 9) this.pending.shift()
+        if (this.pending.length === PENDING_AT_MOST) this.pending.shift()
         else this.predict(command, this.pending.length)
         this.pending.push(command)
     }

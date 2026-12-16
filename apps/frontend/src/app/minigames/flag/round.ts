@@ -1,6 +1,7 @@
 import type {FlagMatch, FlagCommand, MinigamesBackend, Standing} from "../../../backends/minigames.ts"
 import type {Province} from "../loop/province.ts"
 import {useMinigames} from "../minigamesStore.ts"
+import {netStats} from "../netStats.ts"
 import type {Pinger} from "../PingChip.tsx"
 import {InputSender} from "../plane/inputs.ts"
 import {claimMatch} from "../plane/oneTab.ts"
@@ -116,8 +117,10 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
         audio.update(focus, follow, flags.findIndex(flag => flag.hook === focus.hook))
     }
 
+    let heardAt = NaN
     const off = net && useMinigames.getState().listenForTicks((tick) => {
         if (halted || tick.game !== "flag" || !net.receive(tick)) return
+        heardAt = performance.now()
         watchers = tick.watchers
         accept(net.current)
     })
@@ -156,6 +159,11 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
             if (local && current.time >= rules.roundSeconds) break
         }
         const frame = between(previous, draw, lag)
+        if (net && netStats.on && !Number.isNaN(heardAt)) {
+            const tickMs = 1000 / FLAG_HZ
+            const age = Math.max(0, now - heardAt)
+            netStats.drawn(age + (1 - lag) * tickMs, age > 1.5 * tickMs ? "frozen" : "interpolated")
+        }
         stage.draw(frame, follow, dt)
         const focus = focusOf(frame, follow, teamOf)
         const gust = follow === focus.carrier && hasRoom(frame.pilots[follow], "gust") && focus.gust

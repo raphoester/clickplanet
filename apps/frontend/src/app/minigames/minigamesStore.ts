@@ -1,5 +1,6 @@
 import {create} from "zustand"
 import type {Game, Match, MatchOver, MinigameEvent, Practice, PracticeRefused, Tick} from "../../backends/minigames.ts"
+import {netStats} from "./netStats.ts"
 
 const PLAYING_KEY = "clickplanet-minigame-playing"
 const CUT_WAIT_MS = 1_500
@@ -52,6 +53,7 @@ export const useMinigames = create<MinigamesState>()((set, get) => ({
                 return
             case "tick":
                 if (!running(get()) || get().cut) return
+                netStats.tick()
                 if (ticks.size === 0 && backlog.length < BACKLOG) backlog.push(event.tick)
                 for (const onTick of ticks) onTick(event.tick)
                 return
