@@ -1314,7 +1314,7 @@
   "clashes.start": "Başlat",
   "clashes.emptySeat": "Boş yer",
   "clashes.anyCountry": "Herhangi bir ülke",
-  "clashes.potLabel": "{count, plural, one {ortadaki kare} other {ortadaki kareler}}",
+  "clashes.potLabel": "{count, plural, one {ortadaki kare} other {ortadaki kare}}",
   "clashes.firstTakesAll": "1. ülke her şeyi alır",
   "clashes.versus": "VS",
   "clashes.go": "Çatışma!",
