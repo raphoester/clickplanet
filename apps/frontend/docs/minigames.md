@@ -161,6 +161,24 @@ ranking and booking. The Loop and Flag Chase test switches also offer local matc
   top row (the timer, "Watching" and the close button) is part of the HUD, which hides while the end card shows, as
   the pilots' timer and controls do.
 
+## The Dogfight: one zoom for every screen, with a cap
+
+- **Every screen gets the phone's zoom** (`screenArea.ts`): the Dogfight was tuned on a 390x844 phone held upright,
+  so a screen shows as many CSS pixels per world unit as that phone (390/18). A camera fitted to the screen's width
+  showed a 1440x900 laptop each unit almost 4 times larger than the phone ("really, really zoomed in ... unplayable").
+- **A phone never sees less than it was tuned for**: a screen narrower than 390 px zooms out to keep 18 units across.
+  390x844 and 360x780 are unchanged.
+- **The cap**: at the phone's zoom a big screen would see the whole field. When the ground it sees is over
+  `AREA_CAP` (2.5) times the phone's, the camera zooms in until it sees exactly that much. The owner chose a slight
+  advantage for big screens over a zoomed-in view, and the cap bounds the advantage. It caps the area, not the width,
+  so an ultra-wide screen gets a wide, short view and is not zoomed in much. At 1440x900: 27 px a unit, 53x33 units.
+  At 3440x1440: 53 px a unit, 65x27 units. `AREA_CAP` is the owner's knob.
+- **Only the camera changes**: speeds, ranges and the rules stay in world units. The fight camera's widths and when it
+  engages follow the screen's width, so it frames a fight the same way on every screen. How loud and close an event
+  feels (`nearness`) stays on the tuned 18 units: it is a distance in the world, the same for every player.
+- **The Loop battle and Flag Chase do not follow this rule yet**: they fit their tuned width to the screen's shorter
+  side, so a laptop sees each unit about twice as large as a phone.
+
 ## Colours and sound
 
 - **All finish bars share one scale.** The widest score sets the last column for the entire table.
