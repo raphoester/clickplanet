@@ -411,6 +411,8 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **The room's chat is the live chat's own parts** (`ClashChat.tsx`): the log, the composer, the report modal. Replies,
   reactions, GIFs and reports work as in the world.
 - **A seated player opens it from the room's header, with an unread count; anyone signed in opens it from a poster.**
+  Which clash's chat is open is `clashDoor`'s, not the place's: a phone turned sideways mounts the desktop menu's
+  place instead of the sheet's, and the chat stays open there, with the menu opened on the clashes tab.
 - **Only a seated player, while the clash runs, gets an input, reactions and replies**: the server refuses a reader's
   reaction, so a reader sees none of them, only Report. After the end the chat stays readable, with a line
   that it is closed: the server keeps its messages for reports.

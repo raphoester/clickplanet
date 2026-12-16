@@ -666,6 +666,13 @@ export default function PlayScreen(props: PlayScreenProps) {
         if (stakePeek) peekStake(stakePeek.accountId)
     }, [stakePeek, peekStake])
     const level = useLevel((levels) => levels.own?.level)
+    const clashChatting = useClashDoor((door) => door.chatting !== undefined || door.reading !== undefined)
+    useEffect(() => {
+        if (compact || !clashChatting) return
+        const screen = useScreen.getState()
+        screen.setMenuTab("clashes")
+        screen.setMenuOpen(true)
+    }, [compact, clashChatting])
     const clashes = clashesOn && backends.clashes ? <Suspense fallback={null}>
         <ClashesPlace backend={backends.clashes}
                       play={sound.play}

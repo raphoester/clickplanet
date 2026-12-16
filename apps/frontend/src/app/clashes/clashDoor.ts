@@ -40,6 +40,11 @@ type ClashDoor = {
     pins: readonly ClashPinSpot[]
     setPins: (pins: readonly ClashPinSpot[]) => void
     modeCard: ModeCard | undefined
+    // Kept here, not in the place: a phone turned sideways mounts the desktop menu's place instead of the sheet's.
+    chatting: string | undefined
+    chatIn: (clashId: string | undefined) => void
+    reading: string | undefined
+    readIn: (clashId: string | undefined) => void
     first: (door: ModeDoor, game: ClashGame, then: () => void) => void
     explain: (games: readonly ClashGame[]) => void
     closeModeCard: (carryOn: boolean) => void
@@ -91,6 +96,10 @@ export const useClashDoor = create<ClashDoor>()((set, get) => ({
     pins: [],
     setPins: (pins) => set({pins}),
     modeCard: undefined,
+    chatting: undefined,
+    chatIn: (chatting) => set({chatting}),
+    reading: undefined,
+    readIn: (reading) => set({reading}),
     first: (door, game, then) => {
         if (modeUnseen(game)) set({modeCard: {door, game, then}})
         else then()

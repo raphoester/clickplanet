@@ -46,6 +46,10 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
     const creating = useClashDoor((door) => door.draft !== undefined)
     const [limit, setLimit] = useState<Key>()
     const regions = useRegions(backend, ground, props.level, props.accountId, mine === undefined)
+    const mineId = mine?.id
+    useEffect(() => {
+        if (useClashDoor.getState().chatting !== mineId) useClashDoor.getState().chatIn(undefined)
+    }, [mineId])
     const [asks, setAsks] = useState(0)
     useAllowance(backend, props.accountId, asks)
 
@@ -89,7 +93,8 @@ type Shared = Omit<ClashesPlaceProps, "backend"> & {backend: ClashesBackend, act
 function List({backend, ground, regions, accountId, country, act, reread, onCreate, chat}: Shared & {
     ground?: BoardGround, regions?: readonly Region[], onCreate: () => void
 }) {
-    const [reading, setReading] = useState<string>()
+    const reading = useClashDoor((door) => door.reading)
+    const setReading = useClashDoor((door) => door.readIn)
     const first = (game: ClashGame, then: () => void) => useClashDoor.getState().first("place", game, then)
     const clashes = useClashes(useShallow(listedClashes))
     const rules = useClashes((state) => state.rules)!
@@ -262,7 +267,8 @@ function Seated({clash, backend, ground, accountId, country, mostBet, act, rerea
     const [betting, setBetting] = useState(false)
     const [changing, setChanging] = useState(false)
     const [busy, setBusy] = useState(false)
-    const [chatting, setChatting] = useState(false)
+    const chatting = useClashDoor((door) => door.chatting === clash.id)
+    const setChatting = (open: boolean) => useClashDoor.getState().chatIn(open ? clash.id : undefined)
     const room = useClashChat(chat, clash.id, accountId, chatting)
     const chatButton = chat && <ClashChatButton room={room} onOpen={() => setChatting(true)}/>
     const done = () => {
