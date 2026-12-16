@@ -1,6 +1,7 @@
 import {AA_RANGE, angleDiff, Dogfight, BOMB_FALL, type Bomb, type Bullet, type Command, type Events, type Fort, type Layout, PLANE_RADIUS, type Plane, type Shell, TICK, TICK_STEPS, wrap} from "./dogfight.ts"
 import type {Province} from "./province.ts"
 import {IDENTITY} from "./draw.ts"
+import {TAKEOVER_SEQ} from "./oneTab.ts"
 import {tuningOf} from "./tuning.ts"
 import type {PlaneCommand, PlaneEvent, PlaneMatch, PlaneState, PlaneTick} from "../../../backends/minigames.ts"
 
@@ -241,6 +242,7 @@ export class NetPlay {
         this.base = base
         this.baseTime = time
         this.baseShift = w - time
+        if (ack > this.seq) this.seq = ack + TAKEOVER_SEQ
         this.ack = ack
         this.cmds = this.cmds.filter((c) => c.seq > ack)
         const p = clonePlane(base)
@@ -469,6 +471,10 @@ export class NetPlay {
             left -= dt
         }
         return p
+    }
+
+    takeOver() {
+        this.seq = Math.max(this.seq, this.ack + TAKEOVER_SEQ)
     }
 
     private predictedTime(): number {

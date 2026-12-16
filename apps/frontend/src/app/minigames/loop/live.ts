@@ -1,5 +1,6 @@
 import type {LoopCommand, LoopEvent, LoopMatch, LoopTick} from "../../../backends/minigames.ts"
 import type {Province} from "./province.ts"
+import {TAKEOVER_SEQ} from "../plane/oneTab.ts"
 import {type BattleEvent, DANGER_SECONDS, fillTimes, flood, lossTimes, type Player, type Round, slide, turned, wrap} from "./sim.ts"
 
 export const TICK = 1 / 30
@@ -322,6 +323,7 @@ export class LiveBattle implements Round {
     private roundTrip = Infinity
     private roundTrips = 0
     private leading = false
+    private flying = true
 
     constructor(readonly province: Province, readonly match: LoopMatch, private readonly send: (command: LoopCommand) => void) {
         this.mirror = new Mirror(province, match)
@@ -364,6 +366,27 @@ export class LiveBattle implements Round {
 
     get watching(): boolean {
         return this.match.watching
+    }
+
+    get flies(): boolean {
+        return !this.watching && this.flying
+    }
+
+    land() {
+        this.flying = false
+        this.pending = []
+        this.err.x = this.err.y = 0
+        this.predicted = cloneWorld(this.server)
+        this.show()
+    }
+
+    fly() {
+        if (this.watching || this.flying) return
+        this.flying = true
+        this.seq = Math.max(this.seq, this.ack + TAKEOVER_SEQ)
+        this.accumulator = 0
+        this.predicted = cloneWorld(this.server)
+        this.show()
     }
 
     get dangerReach(): number {
@@ -412,10 +435,13 @@ export class LiveBattle implements Round {
             if (list.length > SNAPSHOTS) list.shift()
         })
         if (!this.watching) {
+            if (this.flies && tick.ack > this.seq) this.seq = tick.ack + TAKEOVER_SEQ
             if (!this.heard || tick.ack >= this.ack) {
                 this.ack = tick.ack
                 this.heard = true
             }
+        }
+        if (this.flies) {
             const predicting = this.pending.length > 0
             this.pending = this.pending.filter((c) => c.seq > this.ack)
             if (stale) {
@@ -435,6 +461,7 @@ export class LiveBattle implements Round {
                 this.err.x = this.err.y = 0
             }
         } else {
+            this.predictedCaptures = this.predictedCaptures.filter((capture) => capture.time > this.server.time - 1)
             this.predicted = cloneWorld(this.server)
         }
         this.clock = now
@@ -448,7 +475,7 @@ export class LiveBattle implements Round {
             this.leading = true
             this.accumulator = 0
         }
-        if (!this.watching && this.started && !this.ended) {
+        if (this.flies && this.started && !this.ended) {
             this.accumulator += dt
             while (this.accumulator >= TICK) {
                 this.accumulator -= TICK
@@ -491,7 +518,7 @@ export class LiveBattle implements Round {
         this.predictedCaptures = this.predictedCaptures.filter((capture) => capture.time > match.time)
         const kept = this.predicted
         this.predicted = cloneWorld(this.server)
-        if (!this.watching) {
+        if (this.flies) {
             const me = this.match.pilot
             const mine = kept.pilots[me]
             for (const c of this.predicted.pilots[me].trail) this.predicted.trailOf[c] = 0
@@ -616,7 +643,7 @@ export class LiveBattle implements Round {
         this.order.forEach((pilot, i) => {
             const player = this.players[i]
             const state = world.pilots[pilot]
-            const own = !this.watching && pilot === this.match.pilot
+            const own = this.flies && pilot === this.match.pilot
             if (own) {
                 const ahead = state.alive && this.started && !this.ended ? this.accumulator : 0
                 const {speed, turnPerSpeed} = this.match.rules

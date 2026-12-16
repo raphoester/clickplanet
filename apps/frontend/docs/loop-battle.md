@@ -223,6 +223,8 @@ lab's view (`BattleView.startLive`) and decides no rule of it.
   over 100 corrections. So it replays as ticks only the commands a round trip plus the ticks' p90 lateness holds,
   plus 4 (the server plays the older ones in one tick), and a tick over 0.33 s later than the earliest ones updates
   the server's world without moving the prediction, unless the ticks have come that late for 1 s.
+- **A tab that does not fly the pilot predicts nothing** (`land`, `fly`): another tab of the account flies it, so the
+  own pilot is drawn from the server's ticks as a rival's (see [Minigames](minigames.md#one-sender-per-account)).
 - **A head at a wall remembers the way it first turned** (`slide`, the server's rule: the backend's
   [Minigames](../../backend/docs/minigames.md)). That memory is the pilot's state too: a rebuild from the server's state
   without it would turn the other way at the wall and correct, so every tick carries it (`side`).
