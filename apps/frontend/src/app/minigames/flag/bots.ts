@@ -1,3 +1,4 @@
+import {Pursuit} from "./pursuit.ts"
 import {commandPilot} from "./motion.ts"
 import type {Province} from "../loop/province.ts"
 import type {FlagFrame, FlagPilot, FlagSetup, Point} from "./types.ts"
@@ -24,8 +25,11 @@ function ahead(p: FlagPilot, tiles: number): Point {
 
 export class FlagBots {
     private readonly brains: Brain[]
+    private readonly pursuit?: Pursuit
 
     constructor(private readonly province: Province, private readonly setup: FlagSetup, private readonly random: () => number) {
+        // Keep the direct pursuit of duels and two-on-two practice.
+        if (setup.teamOf.length >= 6) this.pursuit = new Pursuit(province, setup)
         this.brains = setup.teamOf.map((team, i) => ({
             next: 0,
             // One direct run per country. Wingmates sweep wide for the first turn.
@@ -38,6 +42,7 @@ export class FlagBots {
 
     steer(f: FlagFrame, human: number, tick: number) {
         const {teamOf} = this.setup
+        this.pursuit?.plan(f, human, tick)
         this.brains.forEach((brain, i) => {
             const p = f.pilots[i]
             if (i === human || tick < brain.next || p.spinUntil > f.time) return
@@ -51,7 +56,8 @@ export class FlagBots {
             } else if (i === f.carrier) {
                 commandPilot(p, this.escape(f, p, brain), this.setup.rules)
             } else {
-                const target = teamOf[i] === teamOf[f.carrier] ? this.defend(f, brain) : this.chase(f, p, brain)
+                const target = this.pursuit?.target(f, i, brain.lead)
+                    ?? (teamOf[i] === teamOf[f.carrier] ? this.defend(f, brain) : this.chase(f, p, brain))
                 const drift = 0.2 * Math.sin(brain.phase + f.time * 2) + (this.random() - 0.5) * 0.36
                 commandPilot(p, toward(p, target) + drift, this.setup.rules)
             }

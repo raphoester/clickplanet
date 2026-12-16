@@ -210,6 +210,15 @@ after pickup, the holder is protected. A rival can then take the ring just behin
 Any other aircraft on the fabric flies 50% faster. A wingmate can fly back along the ribbon and collide
 with a pursuer. Both spin for one second. A collision on the cloth resolves before a steal on that tick.
 
+The gold marker on the minimap points in the carrier's direction in both practice and online matches.
+Use it to cut across an upcoming bend while a teammate chases the ring.
+
+With six or more pilots in local practice, each country assigns one pilot to the wake. If you're
+already racing down the ribbon toward the ring, your teammates leave that route to you. The others
+spread out on both sides to cut off the carrier or cover an incoming attack. Bots estimate the next
+two seconds of flight from the visible heading, the curve of the cloth and the coastline. They
+reassign roles once a second and whenever the flag changes hands.
+
 The country with the most time holding the flag wins the two-minute round. A tie goes to the longest
 continuous hold, then the most defensive interceptions, then the match draw. A longer flag makes the
 chase easier to catch and gives wingmates more space to defend. The sound climbs in a repeating Shepard

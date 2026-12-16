@@ -3,7 +3,7 @@ import {CREAM, GOLD, INK} from "../plane/draw.ts"
 import type {FlagFrame, Point} from "./types.ts"
 
 const SIZE = 256
-const PAD = 18
+const PAD = 28
 
 export function chart(canvas: HTMLCanvasElement, province: Province, teamOf: number[], colours: string[]) {
     const {minX, minY, maxX, maxY, xs, ys} = province
@@ -19,9 +19,18 @@ export function chart(canvas: HTMLCanvasElement, province: Province, teamOf: num
         terrain.fillRect(x(xs[i]) - d / 2, y(ys[i]) - d / 2, d, d)
     }
     const ctx = canvas.getContext("2d")!
-    const dot = (p: Point, colour: string, radius: number, stroke: string) => {
+    const dot = (p: Point, colour: string, radius: number, stroke: string, heading?: number) => {
         ctx.beginPath()
-        ctx.arc(x(p.x), y(p.y), radius, 0, Math.PI * 2)
+        const cx = x(p.x), cy = y(p.y)
+        if (heading === undefined) {
+            ctx.arc(cx, cy, radius, 0, Math.PI * 2)
+        } else {
+            // North is up. Show which way the carrier is actually flying,
+            // even while the hook is off screen or the ribbon is still short.
+            ctx.moveTo(cx + 2 * radius * Math.cos(heading), cy - 2 * radius * Math.sin(heading))
+            ctx.arc(cx, cy, radius, Math.PI / 3 - heading, 5 * Math.PI / 3 - heading)
+            ctx.closePath()
+        }
         ctx.fillStyle = colour
         ctx.fill()
         ctx.lineWidth = 3
@@ -42,7 +51,7 @@ export function chart(canvas: HTMLCanvasElement, province: Province, teamOf: num
         frame.pilots.forEach((p, i) => {
             if (i !== follow) dot(p, colours[teamOf[i]], 6, INK)
         })
-        dot(frame.hook, GOLD, 12, INK)
+        dot(frame.hook, GOLD, 12, INK, frame.pilots[frame.carrier]?.heading)
         dot(frame.pilots[follow], colours[teamOf[follow]], 8, CREAM)
     }
 }
