@@ -5,6 +5,9 @@ package messages
 import (
 	"context"
 	"errors"
+	"slices"
+
+	"github.com/google/uuid"
 )
 
 // The flag each account plays for; an account it does not name plays for none.
@@ -27,4 +30,18 @@ type FailingFlags struct{}
 
 func (FailingFlags) Flag(context.Context, AccountID) (Pledge, error) {
 	return Pledge{}, ErrFlagsDown
+}
+
+// The clashes each account sits in; every clash it names is open, and one it does not name seats nobody.
+type FakeSeats map[AccountID][]uuid.UUID
+
+func (f FakeSeats) Seat(_ context.Context, clash uuid.UUID, account AccountID) (Seat, error) {
+	return Seat{Seated: slices.Contains(f[account], clash)}, nil
+}
+
+// FakeEndedSeats seats as FakeSeats does, every clash over.
+type FakeEndedSeats map[AccountID][]uuid.UUID
+
+func (f FakeEndedSeats) Seat(_ context.Context, clash uuid.UUID, account AccountID) (Seat, error) {
+	return Seat{Seated: slices.Contains(f[account], clash), Over: true}, nil
 }

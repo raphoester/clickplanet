@@ -37,6 +37,7 @@ var kinds = map[lines.Kind]chatv1.AnnouncementKind{
 	lines.KindMove:          chatv1.AnnouncementKind_ANNOUNCEMENT_KIND_MOVE,
 	lines.KindClashOpened:   chatv1.AnnouncementKind_ANNOUNCEMENT_KIND_CLASH_OPENED,
 	lines.KindClashEnded:    chatv1.AnnouncementKind_ANNOUNCEMENT_KIND_CLASH_ENDED,
+	lines.KindClashFact:     chatv1.AnnouncementKind_ANNOUNCEMENT_KIND_CLASH_FACT,
 }
 
 func New(chat Chat) *Poster {
@@ -63,6 +64,7 @@ func (p *Poster) Post(ctx context.Context, line lines.Line) error {
 		Payload:        string(line.Payload()),
 		AnnouncedAt:    timestamppb.New(line.At()),
 		FlagRoom:       line.FlagRoom(),
+		ClashRoom:      line.ClashRoom(),
 	}))
 	if err != nil {
 		return fmt.Errorf("failed to post a %s line in the chat: %w", line.Kind(), err)

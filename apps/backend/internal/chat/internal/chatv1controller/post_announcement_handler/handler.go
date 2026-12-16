@@ -37,6 +37,7 @@ var kinds = map[chatv1.AnnouncementKind]announcements.Kind{
 	chatv1.AnnouncementKind_ANNOUNCEMENT_KIND_MOVE:           announcements.KindMove,
 	chatv1.AnnouncementKind_ANNOUNCEMENT_KIND_CLASH_OPENED:   announcements.KindClashOpened,
 	chatv1.AnnouncementKind_ANNOUNCEMENT_KIND_CLASH_ENDED:    announcements.KindClashEnded,
+	chatv1.AnnouncementKind_ANNOUNCEMENT_KIND_CLASH_FACT:     announcements.KindClashFact,
 }
 
 func (h PostAnnouncementHandler) PostAnnouncement(
@@ -73,6 +74,9 @@ func announcementOf(req *chatv1.PostAnnouncementRequest) (announcements.Announce
 	if err := req.GetAnnouncedAt().CheckValid(); err != nil {
 		return announcements.Announcement{}, fmt.Errorf("%w: %w", announcements.ErrNoTime, err)
 	}
-	return announcements.NewAnnouncement(id, kind, req.GetAnnouncedAt().AsTime(), payload).
-		WithRoom(messages.RoomOf(req.GetFlagRoom())), nil
+	room, err := messages.RoomOf(req.GetFlagRoom(), req.GetClashRoom())
+	if err != nil {
+		return announcements.Announcement{}, err //nolint:wrapcheck // the sentinel says what is wrong.
+	}
+	return announcements.NewAnnouncement(id, kind, req.GetAnnouncedAt().AsTime(), payload).WithRoom(room), nil
 }

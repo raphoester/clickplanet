@@ -272,7 +272,7 @@ func TestARestakeShowsTheTilesLostSinceTheBetAndKeepsTheReadyMarks(t *testing.T)
 		Account: bob, Country: "de", Bet: clash.Bet{Epicentre: 9, Count: 40}, Stake: near(9, 37), Short: true,
 	}, snapshot.Players[1])
 	assert.Equal(t, []clash.Fact{clash.BetChanged{
-		Clash: snapshot.ID, Version: snapshot.Version, Account: bob, Bet: clash.Bet{Epicentre: 9, Count: 40},
+		Clash: snapshot.ID, Version: snapshot.Version, Account: bob, Bet: clash.Bet{Epicentre: 9, Count: 40}, Previous: 40,
 		Stake: near(9, 37), Short: true,
 	}}, l.Facts())
 	require.ErrorIs(t, l.MarkReady(bob), clash.ErrShortBet)

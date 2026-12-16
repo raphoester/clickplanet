@@ -44,6 +44,7 @@ const (
 	KindMove        Kind = "move"
 	KindClashOpened Kind = "clash_opened"
 	KindClashEnded  Kind = "clash_ended"
+	KindClashFact   Kind = "clash_fact"
 )
 
 var (
@@ -54,7 +55,7 @@ var (
 func Kinds() []Kind {
 	return []Kind{
 		KindBomb, KindMute, KindRound, KindFortify, KindChampion, KindFlagMission, KindKnockOut, KindRally, KindBoardSwitched,
-		KindTsunami, KindMove, KindClashOpened, KindClashEnded,
+		KindTsunami, KindMove, KindClashOpened, KindClashEnded, KindClashFact,
 	}
 }
 
@@ -87,7 +88,9 @@ func (a Announcement) At() time.Time { return a.at }
 
 func (a Announcement) Room() messages.Room { return a.room }
 
-func (a Announcement) In(room messages.Room) bool { return room == messages.World || room == a.room }
+func (a Announcement) In(room messages.Room) bool {
+	return room == a.room || (room == messages.World && a.room.ToldInWorld())
+}
 
 func (a Announcement) Payload() json.RawMessage { return a.payload }
 

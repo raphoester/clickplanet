@@ -228,9 +228,7 @@ func (q *PostgresQuery) rows(ctx context.Context, statement string, args ...any)
 		}
 
 		each.message.SentAt = timestamppb.New(sentAt)
-		if messages.Room(room) != messages.World {
-			each.message.FlagRoom = room
-		}
+		each.message.FlagRoom, each.message.ClashRoom = messages.Room(room).Wire()
 		if account.Valid {
 			each.author = cpsession.AccountID(account.UUID)
 			each.message.AccountId = account.UUID.String()

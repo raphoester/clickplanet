@@ -28,9 +28,13 @@ func (h ListenForEventsHandler) ListenForEvents(
 	req *connect.Request[chatv1.ListenForEventsRequest],
 	stream *connect.ServerStream[chatv1.ChatEvent],
 ) error {
-	err := h.useCase.Execute(ctx, listen_for_events_usecase.In{
+	room, err := messages.RoomOf(req.Msg.GetFlagRoom(), req.Msg.GetClashRoom())
+	if err != nil {
+		return connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	err = h.useCase.Execute(ctx, listen_for_events_usecase.In{
 		Viewer: messages.AccountIDOf(cpctx.GetAccount(ctx)),
-		Room:   messages.RoomOf(req.Msg.GetFlagRoom()),
+		Room:   room,
 	}, NewSink(stream))
 
 	switch {

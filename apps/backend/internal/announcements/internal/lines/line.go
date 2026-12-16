@@ -46,15 +46,19 @@ const (
 	KindMove        Kind = "move"
 	KindClashOpened Kind = "clash_opened"
 	KindClashEnded  Kind = "clash_ended"
+	// A fact of one clash, told in its room alone.
+	KindClashFact Kind = "clash_fact"
 )
 
-// A line is told in the world, and in a flag's room too when it names one. The world shows every one.
+// A line is told in the world, and in a flag's room too when it names one: the world shows those. A line told in a
+// clash's room is told there alone.
 type Line struct {
-	id       LineID
-	kind     Kind
-	at       time.Time
-	flagRoom string
-	payload  json.RawMessage
+	id        LineID
+	kind      Kind
+	at        time.Time
+	flagRoom  string
+	clashRoom string
+	payload   json.RawMessage
 }
 
 func NewLine(id LineID, kind Kind, at time.Time, payload json.RawMessage) Line {
@@ -67,6 +71,12 @@ func (l Line) InFlagRoom(flag string) Line {
 	return l
 }
 
+// The line told in the clash's room alone.
+func (l Line) InClashRoom(clash string) Line {
+	l.clashRoom = clash
+	return l
+}
+
 func (l Line) ID() LineID { return l.id }
 
 func (l Line) Kind() Kind { return l.kind }
@@ -75,6 +85,9 @@ func (l Line) At() time.Time { return l.at }
 
 // FlagRoom is the flag whose room tells the line too: none for the world alone.
 func (l Line) FlagRoom() string { return l.flagRoom }
+
+// ClashRoom is the clash whose room alone tells the line: none for a line the world shows.
+func (l Line) ClashRoom() string { return l.clashRoom }
 
 func (l Line) Payload() json.RawMessage { return l.payload }
 

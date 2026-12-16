@@ -40,6 +40,9 @@ const (
 	AnnouncementKind_ANNOUNCEMENT_KIND_MOVE           AnnouncementKind = 10
 	AnnouncementKind_ANNOUNCEMENT_KIND_CLASH_OPENED   AnnouncementKind = 11
 	AnnouncementKind_ANNOUNCEMENT_KIND_CLASH_ENDED    AnnouncementKind = 12
+	// A fact of one clash, told in its room alone: the payload's "fact" names it, and a page shows nothing for a fact it
+	// does not know.
+	AnnouncementKind_ANNOUNCEMENT_KIND_CLASH_FACT AnnouncementKind = 13
 )
 
 // Enum value maps for AnnouncementKind.
@@ -58,6 +61,7 @@ var (
 		10: "ANNOUNCEMENT_KIND_MOVE",
 		11: "ANNOUNCEMENT_KIND_CLASH_OPENED",
 		12: "ANNOUNCEMENT_KIND_CLASH_ENDED",
+		13: "ANNOUNCEMENT_KIND_CLASH_FACT",
 	}
 	AnnouncementKind_value = map[string]int32{
 		"ANNOUNCEMENT_KIND_UNSPECIFIED":    0,
@@ -73,6 +77,7 @@ var (
 		"ANNOUNCEMENT_KIND_MOVE":           10,
 		"ANNOUNCEMENT_KIND_CLASH_OPENED":   11,
 		"ANNOUNCEMENT_KIND_CLASH_ENDED":    12,
+		"ANNOUNCEMENT_KIND_CLASH_FACT":     13,
 	}
 )
 
@@ -113,7 +118,10 @@ type PostAnnouncementRequest struct {
 	AnnouncedAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=announced_at,json=announcedAt,proto3" json:"announced_at,omitempty"`
 	// A flag's room the line is told in, as SendMessageRequest.flag_room; none is the world alone. The world shows every
 	// line.
-	FlagRoom      string `protobuf:"bytes,5,opt,name=flag_room,json=flagRoom,proto3" json:"flag_room,omitempty"`
+	FlagRoom string `protobuf:"bytes,5,opt,name=flag_room,json=flagRoom,proto3" json:"flag_room,omitempty"`
+	// A clash's room the line is told in, as SendMessageRequest.clash_room: the world does not show it. Not with
+	// flag_room.
+	ClashRoom     string `protobuf:"bytes,6,opt,name=clash_room,json=clashRoom,proto3" json:"clash_room,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -183,6 +191,13 @@ func (x *PostAnnouncementRequest) GetFlagRoom() string {
 	return ""
 }
 
+func (x *PostAnnouncementRequest) GetClashRoom() string {
+	if x != nil {
+		return x.ClashRoom
+	}
+	return ""
+}
+
 type PostAnnouncementResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -223,14 +238,16 @@ var File_chat_v1_internal_proto protoreflect.FileDescriptor
 
 const file_chat_v1_internal_proto_rawDesc = "" +
 	"\n" +
-	"\x16chat/v1/internal.proto\x12\achat.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe7\x01\n" +
+	"\x16chat/v1/internal.proto\x12\achat.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x86\x02\n" +
 	"\x17PostAnnouncementRequest\x12'\n" +
 	"\x0fannouncement_id\x18\x01 \x01(\tR\x0eannouncementId\x12-\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\x19.chat.v1.AnnouncementKindR\x04kind\x12\x18\n" +
 	"\apayload\x18\x03 \x01(\tR\apayload\x12=\n" +
 	"\fannounced_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\vannouncedAt\x12\x1b\n" +
-	"\tflag_room\x18\x05 \x01(\tR\bflagRoom\"\x1a\n" +
-	"\x18PostAnnouncementResponse*\xb7\x03\n" +
+	"\tflag_room\x18\x05 \x01(\tR\bflagRoom\x12\x1d\n" +
+	"\n" +
+	"clash_room\x18\x06 \x01(\tR\tclashRoom\"\x1a\n" +
+	"\x18PostAnnouncementResponse*\xd9\x03\n" +
 	"\x10AnnouncementKind\x12!\n" +
 	"\x1dANNOUNCEMENT_KIND_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16ANNOUNCEMENT_KIND_BOMB\x10\x01\x12\x1b\n" +
@@ -245,7 +262,8 @@ const file_chat_v1_internal_proto_rawDesc = "" +
 	"\x16ANNOUNCEMENT_KIND_MOVE\x10\n" +
 	"\x12\"\n" +
 	"\x1eANNOUNCEMENT_KIND_CLASH_OPENED\x10\v\x12!\n" +
-	"\x1dANNOUNCEMENT_KIND_CLASH_ENDED\x10\f2o\n" +
+	"\x1dANNOUNCEMENT_KIND_CLASH_ENDED\x10\f\x12 \n" +
+	"\x1cANNOUNCEMENT_KIND_CLASH_FACT\x10\r2o\n" +
 	"\x0fInternalService\x12\\\n" +
 	"\x10PostAnnouncement\x12 .chat.v1.PostAnnouncementRequest\x1a!.chat.v1.PostAnnouncementResponse\"\x03\x90\x02\x02B\xa7\x01\n" +
 	"\vcom.chat.v1B\rInternalProtoP\x01ZLgithub.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1;chatv1\xa2\x02\x03CXX\xaa\x02\aChat.V1\xca\x02\aChat\\V1\xe2\x02\x13Chat\\V1\\GPBMetadata\xea\x02\bChat::V1b\x06proto3"

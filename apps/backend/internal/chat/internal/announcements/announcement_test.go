@@ -40,6 +40,16 @@ func TestAnAnnouncementInAFlagsRoomIsShownThereAndInTheWorld(t *testing.T) {
 	assert.False(t, announcement.In(messages.FlagRoom("de")))
 }
 
+func TestAnAnnouncementInAClashsRoomIsShownThereAlone(t *testing.T) {
+	brawl := messages.ClashRoom(uuid.MustParse("0193b0f2-0000-7000-8000-000000000001"))
+	announcement := announcements.NewAnnouncement(announcements.AnnouncementID{15: 1}, announcements.KindClashFact, at,
+		json.RawMessage(`{"fact":"locked"}`)).WithRoom(brawl)
+
+	assert.True(t, announcement.In(brawl))
+	assert.False(t, announcement.In(messages.World))
+	assert.False(t, announcement.In(messages.FlagRoom("fr")))
+}
+
 func TestEveryOtherAnnouncementIsTheWorldsAlone(t *testing.T) {
 	announcement := announcements.NewAnnouncement(announcements.AnnouncementID{15: 1}, announcements.KindBomb, at,
 		json.RawMessage(`{}`))

@@ -22,4 +22,46 @@ message ClashEnded {
   repeated string ranking = 4;
   repeated Gift gifts = 5;
   google.protobuf.Timestamp ended_at = 6;
+  // Set when the clash was cancelled: its ranking and gifts are then empty.
+  CancelReason cancel_reason = 7;
+}
+
+// The facts below, with ClashEnded, are told in the clash's own chat room, one line each.
+
+message ClashPlayerJoined {
+  string clash_id = 1;
+  uint64 version = 2;
+  string account_id = 3;
+  string country_id = 4;
+  google.protobuf.Timestamp at = 5;
+}
+
+message ClashPlayerLeft {
+  string clash_id = 1;
+  uint64 version = 2;
+  string account_id = 3;
+  LeaveReason reason = 4;
+  google.protobuf.Timestamp at = 5;
+}
+
+message ClashPlayerKicked {
+  string clash_id = 1;
+  uint64 version = 2;
+  string account_id = 3;
+  google.protobuf.Timestamp at = 4;
+}
+
+message ClashBetChanged {
+  string clash_id = 1;
+  uint64 version = 2;
+  string account_id = 3;
+  uint32 previous_count = 4;
+  uint32 count = 5;
+  google.protobuf.Timestamp at = 6;
+}
+
+message ClashBetsLocked {
+  string clash_id = 1;
+  uint64 version = 2;
+  google.protobuf.Timestamp at = 3;
 }

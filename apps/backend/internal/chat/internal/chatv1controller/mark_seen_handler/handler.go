@@ -30,9 +30,13 @@ func (h MarkSeenHandler) MarkSeen(
 	ctx context.Context,
 	req *connect.Request[chatv1.MarkSeenRequest],
 ) (*connect.Response[chatv1.MarkSeenResponse], error) {
-	err := h.useCase.Execute(ctx, mark_seen_usecase.In{
+	room, err := messages.RoomOf(req.Msg.GetFlagRoom(), req.Msg.GetClashRoom())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	err = h.useCase.Execute(ctx, mark_seen_usecase.In{
 		Account: messages.AccountIDOf(cpctx.GetAccount(ctx)),
-		Room:    messages.RoomOf(req.Msg.GetFlagRoom()),
+		Room:    room,
 		At:      time.UnixMilli(req.Msg.GetSeenUntilUnixMs()).UTC(),
 	})
 	switch {

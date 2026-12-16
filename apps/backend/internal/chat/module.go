@@ -11,6 +11,7 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1/chatv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1/clashesv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/player/v1/playerv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/support/v1/supportv1connect"
@@ -56,6 +57,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages/log_authors"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages/postgres_message_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages/rpc_clashes_seats"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages/rpc_planet_flags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages/rpc_player_authors"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages/usecases/forget_messages_usecase"
@@ -127,7 +129,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 	player := playerv1connect.NewInternalServiceClient(internal, baseURL)
 	support := supportv1connect.NewInternalServiceClient(internal, baseURL)
-	rooms := messages.NewRooms(rpc_planet_flags.New(planetv1connect.NewInternalServiceClient(internal, baseURL)))
+	rooms := messages.NewRooms(rpc_planet_flags.New(planetv1connect.NewInternalServiceClient(internal, baseURL)),
+		rpc_clashes_seats.New(clashesv1connect.NewInternalServiceClient(internal, baseURL)))
 
 	db := cppg.New(config.Database)
 	if err := db.ConnectCtx(ctx); err != nil {

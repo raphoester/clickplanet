@@ -31,6 +31,9 @@ enum AnnouncementKind {
   ANNOUNCEMENT_KIND_MOVE = 10;
   ANNOUNCEMENT_KIND_CLASH_OPENED = 11;
   ANNOUNCEMENT_KIND_CLASH_ENDED = 12;
+  // A fact of one clash, told in its room alone: the payload's "fact" names it, and a page shows nothing for a fact it
+  // does not know.
+  ANNOUNCEMENT_KIND_CLASH_FACT = 13;
 }
 
 message PostAnnouncementRequest {
@@ -43,6 +46,9 @@ message PostAnnouncementRequest {
   // A flag's room the line is told in, as SendMessageRequest.flag_room; none is the world alone. The world shows every
   // line.
   string flag_room = 5;
+  // A clash's room the line is told in, as SendMessageRequest.clash_room: the world does not show it. Not with
+  // flag_room.
+  string clash_room = 6;
 }
 
 message PostAnnouncementResponse {}

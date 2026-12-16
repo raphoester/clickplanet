@@ -27,9 +27,13 @@ func (h SendMessageHandler) SendMessage(
 	ctx context.Context,
 	req *connect.Request[chatv1.SendMessageRequest],
 ) (*connect.Response[chatv1.SendMessageResponse], error) {
+	room, err := messages.RoomOf(req.Msg.GetFlagRoom(), req.Msg.GetClashRoom())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
 	message, err := h.useCase.Execute(ctx, send_message_usecase.In{
 		Account:   messages.AccountIDOf(cpctx.GetAccount(ctx)),
-		Room:      messages.RoomOf(req.Msg.GetFlagRoom()),
+		Room:      room,
 		CountryID: req.Msg.GetCountryId(),
 		Text:      req.Msg.GetText(),
 		Gif:       chatmessage.Gif(req.Msg.GetGif()),

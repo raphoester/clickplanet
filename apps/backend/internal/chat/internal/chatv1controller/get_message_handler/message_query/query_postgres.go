@@ -63,9 +63,7 @@ func (q *PostgresQuery) Message(ctx context.Context, id string) (*chatv1.GetMess
 	if account.Valid {
 		answer.AccountId = account.UUID.String()
 	}
-	if messages.Room(room) != messages.World {
-		answer.FlagRoom = room
-	}
+	answer.FlagRoom, answer.ClashRoom = messages.Room(room).Wire()
 	if removedAt.Valid {
 		answer.RemovedAt = timestamppb.New(removedAt.Time)
 	}

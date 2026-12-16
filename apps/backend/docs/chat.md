@@ -283,3 +283,27 @@ while it was away.
 - **The world shows every announcement; a flag's room shows only what was told in it.**
 - **Mutes, the throttle, removals, reports and the retention are the same in every room.**
 - **A room is not secret**: a new guest in a private tab can pick a flag and read its room.
+
+### A clash's room
+
+**Each clash has a room for its players to agree on the bets**, so they never haggle in the world. It is a room as a
+flag's is, the same tables and the same code: replies, reactions, reports, GIFs, mutes, the throttle, removals, the
+judge, raid mode and seen marks hold there as in the world. No second chat was written.
+
+- **The room's key is `clash:` and the clash's id**, in the `room` column every room uses. No flag id holds a colon, so
+  a clash's room is never a flag's. On the wire it is its own field (`clash_room`), never `flag_room`: a call names one
+  room, and both is `InvalidArgument`.
+- **Anyone signed in reads it; only the players seated in the clash now write**, the organiser too. Who sits is the
+  clashes module's: the chat asks `clashes.v1.InternalService/GetSeat` on each write, as a flag's room asks planet, and
+  keeps no copy. So a player who leaves or is kicked is refused from its next call (`FailedPrecondition`).
+- **Once the clash ends (finished or cancelled) the room is read-only**, as a closed flag's. Its messages stay as every
+  room's do, for reports. A clash nobody opened, or clashes switched off, seats nobody and is over.
+- **`GetHistory` says whether the caller may write** (`may_write`): the page shows the input from it. A server that
+  knows no clash room leaves it false, so a new page on an old server only reads, and never posts a clash's message in
+  the world.
+- **The world shows nothing of a clash's room**, not even its lines: `Announcement.In` and `history_query` leave out a
+  room whose key is a clash's. A flag's room's lines still show in the world.
+- **The room's own lines are one announcement kind, `clash_fact`**, whose payload's `fact` names what happened: joined,
+  left, kicked, bet (from → to), locked, won, cancelled. A new fact needs no migration and no new kind: the page shows
+  nothing for a fact it does not know, so a fact ships server first (see [Announcements](announcements.md)).
+- **The operator's reads name the room**: `GetMessage` and `ListMessages` carry `clash_room` beside `flag_room`.

@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package clashes.v1;
+
+// What another module asks of the clashes.
+service InternalService {
+  // Whether an account sits in a clash now, and whether the clash is over. NotFound for a clash nobody opened.
+  rpc GetSeat(GetSeatRequest) returns (GetSeatResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message GetSeatRequest {
+  string clash_id = 1;
+  string account_id = 2;
+}
+
+message GetSeatResponse {
+  // Seated now, the organiser too. A player who left or was kicked is not.
+  bool seated = 1;
+  // Finished or cancelled.
+  bool over = 2;
+}

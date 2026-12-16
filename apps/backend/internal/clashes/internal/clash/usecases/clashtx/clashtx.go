@@ -5,8 +5,11 @@ import (
 	"fmt"
 	"time"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
 type Store interface {
@@ -21,19 +24,27 @@ type Feed interface {
 	Tell(facts ...clash.Fact)
 }
 
-func New(db cppg.Conn, store Store, feed Feed) Runner {
-	return Runner{db: db, store: store, feed: feed}
+type Outbox interface {
+	Record(ctx context.Context, events ...proto.Message) error
+}
+
+func New(db cppg.Conn, store Store, feed Feed, outbox Outbox, clock cptime.Clock) Runner {
+	return Runner{db: db, store: store, feed: feed, outbox: outbox, clock: clock}
 }
 
 type Runner struct {
-	db    cppg.Conn
-	store Store
-	feed  Feed
+	db     cppg.Conn
+	store  Store
+	feed   Feed
+	outbox Outbox
+	clock  cptime.Clock
 }
 
 type Tx struct {
-	store Store
-	facts []clash.Fact
+	store  Store
+	outbox Outbox
+	clock  cptime.Clock
+	facts  []clash.Fact
 }
 
 func (t *Tx) Clash(ctx context.Context, id clash.ID) (*clash.Clash, error) {
@@ -44,7 +55,13 @@ func (t *Tx) Keep(ctx context.Context, l *clash.Clash) error {
 	if err := t.store.Save(ctx, l); err != nil {
 		return err //nolint:wrapcheck // the store names the clash.
 	}
-	t.facts = append(t.facts, l.Facts()...)
+	facts := l.Facts()
+	if told := roomFacts(l.Snapshot(), facts, t.clock.Now()); len(told) > 0 {
+		if err := t.outbox.Record(ctx, told...); err != nil {
+			return fmt.Errorf("failed to tell clash %s's room what changed: %w", l.Snapshot().ID, err)
+		}
+	}
+	t.facts = append(t.facts, facts...)
 	return nil
 }
 
@@ -79,7 +96,7 @@ func (t *Tx) Seat(ctx context.Context, account clash.AccountID, to clash.ID, now
 }
 
 func (r Runner) Run(ctx context.Context, do func(ctx context.Context, tx *Tx) error) error {
-	tx := &Tx{store: r.store}
+	tx := &Tx{store: r.store, outbox: r.outbox, clock: r.clock}
 	if err := r.db.InTx(ctx, func(ctx context.Context) error { return do(ctx, tx) }); err != nil {
 		return err //nolint:wrapcheck // do names what failed.
 	}

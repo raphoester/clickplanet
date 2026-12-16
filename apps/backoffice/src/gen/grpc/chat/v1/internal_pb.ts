@@ -77,6 +77,14 @@ export enum AnnouncementKind {
    * @generated from enum value: ANNOUNCEMENT_KIND_CLASH_ENDED = 12;
    */
   CLASH_ENDED = 12,
+
+  /**
+   * A fact of one clash, told in its room alone: the payload's "fact" names it, and a page shows nothing for a fact it
+   * does not know.
+   *
+   * @generated from enum value: ANNOUNCEMENT_KIND_CLASH_FACT = 13;
+   */
+  CLASH_FACT = 13,
 }
 // Retrieve enum metadata with: proto3.getEnumType(AnnouncementKind)
 proto3.util.setEnumType(AnnouncementKind, "chat.v1.AnnouncementKind", [
@@ -93,6 +101,7 @@ proto3.util.setEnumType(AnnouncementKind, "chat.v1.AnnouncementKind", [
   { no: 10, name: "ANNOUNCEMENT_KIND_MOVE" },
   { no: 11, name: "ANNOUNCEMENT_KIND_CLASH_OPENED" },
   { no: 12, name: "ANNOUNCEMENT_KIND_CLASH_ENDED" },
+  { no: 13, name: "ANNOUNCEMENT_KIND_CLASH_FACT" },
 ]);
 
 /**
@@ -131,6 +140,14 @@ export class PostAnnouncementRequest extends Message<PostAnnouncementRequest> {
    */
   flagRoom = "";
 
+  /**
+   * A clash's room the line is told in, as SendMessageRequest.clash_room: the world does not show it. Not with
+   * flag_room.
+   *
+   * @generated from field: string clash_room = 6;
+   */
+  clashRoom = "";
+
   constructor(data?: PartialMessage<PostAnnouncementRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -144,6 +161,7 @@ export class PostAnnouncementRequest extends Message<PostAnnouncementRequest> {
     { no: 3, name: "payload", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 4, name: "announced_at", kind: "message", T: Timestamp },
     { no: 5, name: "flag_room", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "clash_room", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PostAnnouncementRequest {
