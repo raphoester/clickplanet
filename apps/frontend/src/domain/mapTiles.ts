@@ -101,10 +101,12 @@ export class MapTiles {
 
     // What is older than the stream's opening, or of another start, or never read.
     public stale(ranges: readonly TileRange[]): TileRange[] {
-        return ranges.filter(({start}) => {
-            const index = this.rangeOf(start)
-            return index === undefined || !this.current(index)
-        })
+        return ranges.filter(({start}) => !this.currentAt(start))
+    }
+
+    public currentAt(tile: number): boolean {
+        const index = this.rangeOf(tile)
+        return index !== undefined && this.current(index)
     }
 
     // The share of the ranges read at least once.

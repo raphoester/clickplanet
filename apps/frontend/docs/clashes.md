@@ -407,9 +407,9 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
   the first too, so its room is measured once the menu has closed. In each stop a wave from its middle tile turns the losers' tiles to the winning flag, as a fortification's
   wave shows its shields, each tile with a click's glint. The player's own tiles won ("+40", `--gain`) rise on the first
   stop; tiles lost (`--loss`) rise only from the player's own stake. Where nothing turns, nothing rises and the camera
-  stays. The tiles already wear the winner's flag when the card closes: the globe paints them back in the loser's flag
-  for the flight, and only a tile the winner still holds turns. The server tells no tile of each gift, so the turned
-  tiles are the losers' stakes.
+  stays. The planet stream sleeps during a match. On return, the payoff waits up to 10 s for the
+  stream to reopen and the stake's map ranges to catch up. The globe paints the winner's tiles
+  back in the loser's flag for the flight. Only tiles the winner still holds turn.
 - **The payoff holds the announcements queue until its last stop's tiles have turned** (`playPayoff` answers how long;
   `announcements.hold`), as a moment does: a nudge or a moment drawn over the payoff hid the tiles it shows.
 - **Dogfight's end card distinguishes close finishes.** Shares get decimals until two different lands

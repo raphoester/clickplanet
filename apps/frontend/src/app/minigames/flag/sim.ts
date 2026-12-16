@@ -20,7 +20,7 @@ function randomFrom(seed: number) {
     }
 }
 
-function follow(province: Province, path: Point[], pilot: FlagPilot): Point {
+export function follow(province: Province, path: Point[], pilot: FlagPilot): Point {
     let a: Point = {x: pilot.x, y: pilot.y}
     let left = HOOK_GAP
     for (const b of path) {
@@ -36,7 +36,7 @@ function follow(province: Province, path: Point[], pilot: FlagPilot): Point {
 }
 
 // Include the round end caps.
-function onRibbon(p: Point, frame: Ribbon): boolean {
+export function onRibbon(p: Point, frame: Ribbon): boolean {
     const {trail, halfWidth} = frame
     for (let i = trail.length - 1; i >= 0; i--) {
         const a = trail[i], b = trail[i - 1] ?? a

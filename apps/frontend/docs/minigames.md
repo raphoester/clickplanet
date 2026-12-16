@@ -36,7 +36,7 @@ ranking and booking. The Loop and Flag Chase test switches also offer local matc
   order comes from the game. Reduced motion keeps the final layout without the entrance sequence.
 - **At the end the match fades out and the globe wakes where it slept**, on the province; the main UI comes back.
 
-## The page predicts only its own plane
+## Dogfight predicts only the player's plane
 
 - **`plane/` is the lab's drawing and netcode** (`apps/battle-lab-plane` on its branch), moved here. Its `Dogfight`
   class is a mirror: it predicts the player's own flight, shots and bombs at once, and draws every other thing from the
@@ -79,6 +79,37 @@ ranking and booking. The Loop and Flag Chase test switches also offer local matc
 
 - **A loop match predicts the same way** (`loop/live.ts`, `LiveBattle`): see [The loop battle](loop-battle.md#a-server-match).
 
+## The plane under lag: nothing jumps on screen
+
+Players come from everywhere, so the page plans for round trips of 40 to 250 ms, jitter, ticks that arrive in
+bursts, and stalls of 300 ms. The rules below are in `plane/play.ts` and `plane/smooth.ts`; the game rules and the hit
+judgment (the shooter's view wins) do not change.
+
+- **A correction moves the plane's state at once, never the plane on screen.** The page keeps the corrected state and
+  draws the difference as an error that settles (`settle`): exponential over 150 ms, but no faster than 40% of the
+  plane's speed plus 1.5 times the error each second. The cap is the point: under a stall the server flies ticks with
+  no command and the page gets several corrections of 0.4 to 6 tiles in one burst; an uncapped decay drew that as a
+  lurch at up to twice the plane's speed. Only an error over 8 tiles (`TELEPORT`), or a death or spawn, snaps.
+- **Boost deadlines travel as float32 seconds.** Compare them with a 10 µs tolerance.
+  Otherwise successive snapshots can disagree on whether the same substep still gets the boost.
+- **The own plane is drawn at display rate**: from the last tick's prediction plus the time owed since (`partial`), so a
+  120 Hz screen gets 120 positions a second, not 30.
+- **Other planes play from a buffer that survives bursts.** Its depth follows the p90 lateness of the ticks, but the
+  page keeps the highest depth of the last 5 s (`PeakHold`), so a burst every few seconds does not pull it up and down.
+  The depth changes the playback speed by at most 15% growing and 5% shrinking: at 50% (before) rivals visibly slowed
+  after each burst.
+- **Past the newest tick a rival is extrapolated on a soft cap** (`softAhead`): plain time for 0.1 s, then bending
+  toward 0.25 s. A hard cap froze the plane, then jumped it when the burst came.
+- **Every seam in a rival's path is smoothed**, not only the ones over 0.25 tiles: the page expects each rival to keep
+  its last drawn velocity, takes anything off that path over 0.05 tiles as an error, and settles it at most 60% of the
+  plane's speed. `NetLog.jumps` still counts seams over 0.25 tiles.
+- **`plane/lagsim.ts` measures it without a browser**: it runs `NetPlay` against a copy of the server's input buffer
+  (`inputs/buffer.go`: one command a tick, a hold of up to 15 ticks then one catch-up step a tick,
+  a depth of 0 to 5, a gap of up to 3 lost commands filled) through a link with delay, ±30 ms jitter,
+  1% loss as a retransmit, a 300 ms stall every 10 s and tick bursts. `lagsim.test.ts` holds every setting (40, 150 and
+  250 ms, at 60 and 120 Hz) to no own-plane jump, no rival move over 0.2 tiles in a frame and at most one freeze a
+  minute. It shares the page's simulation, so it does not show the corrections that come from the Go server alone.
+
 ## A lost connection is not a lost match
 
 - **A pilot who drops keeps the seat until the round ends**: there is no forfeit. When the stream comes back,
@@ -96,11 +127,12 @@ ranking and booking. The Loop and Flag Chase test switches also offer local matc
 
 ## A restart ends the match, and the page says so
 
-- **A backend restart loses the match** (it lives in memory). The store keeps the match played in `sessionStorage`; a
-  stream that comes back with no match within 1.5 s means the match is gone, and the layer tells the player the server
-  restarted. This also holds after a reload.
-- **A match the server calls off (`MatchCalledOff`) ends the same way at once**: its clash was cancelled, or the
-  server stopped it. The page never waits the 1.5 s, and shows no result: the match counts for nothing.
+- **A backend restart loses the match** (it lives in memory). The store remembers a pilot's match
+  in `sessionStorage`, including across a reload. The pilot stream opens with a heartbeat, then the
+  rooms, then any current match. A cut can split that snapshot. Only the next heartbeat on the same
+  connection confirms that the rooms came without a match. Silence proves nothing.
+- **A match the server calls off (`MatchCalledOff`) ends at once**. Its clash was cancelled, or the
+  server stopped it. The page shows no result because the match counts for nothing.
 - **A match stops under its card, cut short or over** (`Game.halt`, the loop's `BattleView.halt`): its clock, its
   commands and its frames, one last frame kept. The timer ran on behind "Called off", and a finished loop round drew
   every frame behind its card.
@@ -309,11 +341,36 @@ the country's flag. Its heading uses the same translated name as the game picker
 Compatible phones offer the share sheet. A computer downloads the image.
 
 Online the server supplies the winning paths once, with the final standings. In solo play `round.ts`
-saves a record for each ribbon at a handover or the final tick. `flight.ts` rebuilds the
-live path from a snapshot and successive hooks. It predicts only the local plane and replays every unacknowledged
-steering command, up to 60 (the server keeps that many). The server plays each one on its own step, so a cap below the
-commands in flight put a player 250 ms away behind on every tick (a 0.35-tile snap each tick). `motion.ts` mirrors the
-Go turn rate, wall direction and substeps.
+saves a record for each ribbon at a handover or the final tick. `flight.ts` rebuilds the live path
+from a snapshot and successive hooks. Drawing never changes that record.
+
+### Draw every pilot at the player's predicted time
+
+A steal depends on body contact. Showing the player ahead of the server and a carrier behind it
+can put their planes together on screen even when they miss each other by several tiles.
+The client replays up to 60 unacknowledged commands from the newest tick. This matches the
+server queue because even a late command gets its own step after a stall. The client flies
+the other pilots toward that same moment using their last steering and the same turns, boosts
+and wall slides. Their forecast eases to a stop at a quarter second because their next turns are unknown.
+Shots advance with them. The player gains and loses speed crossing the latest known ribbon
+during replay. Only the server decides contacts, knock-outs, steals and scores.
+
+At each display frame, `flight.ts` compares the last drawing with the corrected prediction for
+that instant. A burst of ticks produces one correction. The drawing sheds position and heading
+error over about 100 ms for the player and 120 ms for other pilots. A large displacement snaps.
+The hook follows the drawn carrier and the correction tapers into the ribbon. The next replay
+always starts from the server state. If smoothing or interpolation puts a pilot or hook outside
+a bend in the wall, the drawing stops at the last point inside it.
+
+The [input buffer](../../backend/docs/minigames.md#inputs-one-buffer-per-pilot-inputs) can hold a
+pilot still and then play two steps a tick. Identical positions outside a spin tell the drawing
+to limit corrections along that pilot's heading during catch-up. That keeps a correction from
+pulling the plane backwards or sending it racing ahead. The lower speed bound falls away when
+the forecast runs out, so a lost stream cannot carry the pilot across the map.
+
+Spectators have no steering to predict. `playback.ts` interpolates the whole match, including
+handoffs, behind the server. It allows one tick plus the 90th percentile of recent arrival jitter,
+bounded to 50–300 ms. The clock eases toward that delay so a late batch cannot skip the chase.
 
 ## `?net=1`: the net stats panel
 
@@ -327,6 +384,6 @@ Go turn rate, wall direction and substeps.
   them as sent (p50, p95, max), from `InputSender`; the gaps between server ticks as they arrive (p50, p95, max, and
   how many are over 100 ms and 250 ms: a stall and the burst after it), from the store; the own pilot's corrections
   (per second, size p95 and max in tiles), where each game reconciles with a tick; how far in the past the other
-  pilots are drawn and the share of frames they were extrapolated (Dogfight past its last tick) or frozen (Dogfight
-  past its 0.25 s of extrapolation, Loop and Flag Chase past their last tick); and the frames (FPS p50 and p5, frames
-  over 50 ms). Flag Chase draws the others from the newest tick, so its "behind" is that tick's age plus the blend.
+  pilots are drawn and the share of frames they were extrapolated or frozen at the end of their buffer or
+  forecast. Loop also counts the projection during an input hold, and reports its most delayed rival. Flag Chase subtracts the rival forecast from the newest tick's age, with a floor of zero.
+  The panel also reports frame rate (FPS p50 and p5) and frames over 50 ms.

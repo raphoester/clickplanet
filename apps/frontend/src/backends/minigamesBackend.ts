@@ -56,6 +56,7 @@ export class ConnectMinigamesBackend implements MinigamesBackend {
 
     public follow(onEvent: (event: MinigameEvent) => void): () => void {
         const {client, session} = this
+        let snapshot: "opening" | "rooms" | "done" = "opening"
         return openStream(
             async function* (signal) {
                 const token = await session.token()
@@ -69,10 +70,16 @@ export class ConnectMinigamesBackend implements MinigamesBackend {
             },
             (message: MinigameEventPb) => {
                 const event = eventOf(message)
+                if (event?.kind === "practice" && snapshot === "opening") snapshot = "rooms"
+                if (event?.kind === "match" || event?.kind === "tick") snapshot = "done"
+                if (message.event.case === "heartbeat" && snapshot === "rooms") {
+                    snapshot = "done"
+                    onEvent({kind: "noMatch"})
+                }
                 if (event) onEvent(event)
             },
             "minigames",
-            {stopsOn: absent},
+            {stopsOn: absent, onResumed: () => { snapshot = "opening" }},
         )
     }
 

@@ -159,6 +159,7 @@ export type Match = PlaneMatch | LoopMatch | FlagMatch
 export type Tick = PlaneTick | LoopTick | FlagTick
 
 export type MinigameEvent =
+    | {kind: "noMatch"}
     | {kind: "practice", practice: Practice}
     | {kind: "match", match: Match}
     | {kind: "tick", tick: Tick}

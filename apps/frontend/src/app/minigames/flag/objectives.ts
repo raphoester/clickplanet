@@ -1,4 +1,4 @@
-import type {FlagFrame, FlagObjective, Ribbon} from "./types.ts"
+import type {FlagFrame, Ribbon} from "./types.ts"
 
 // Slot zero travels in the original fields. Other slots have the same
 // lifetime as the round, including while unclaimed or changing hands.
@@ -6,7 +6,7 @@ export function flagsOf(frame: FlagFrame): Ribbon[] {
     return [frame, ...frame.additional ?? []]
 }
 
-export function carriedBy(frame: FlagObjective & {additional?: Ribbon[]}, pilot: number) {
+export function carriedBy(frame: FlagFrame, pilot: number) {
     return frame.carrier === pilot ? frame : frame.additional?.find(flag => flag.carrier === pilot)
 }
 

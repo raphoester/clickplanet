@@ -37,8 +37,7 @@ describe("the minigames store", () => {
         const {take} = useMinigames.getState()
         take({kind: "match", match})
 
-        take({kind: "practice", practice})
-        vi.advanceTimersByTime(1_500)
+        take({kind: "noMatch"})
 
         expect(useMinigames.getState().cut).toBe(true)
     })
@@ -48,8 +47,10 @@ describe("the minigames store", () => {
         take({kind: "match", match})
 
         take({kind: "practice", practice})
+        vi.advanceTimersByTime(5_000)
+        expect(useMinigames.getState().cut).toBe(false)
+        expect(storage.get("clickplanet-minigame-playing")).toBe("m1")
         take({kind: "match", match})
-        vi.advanceTimersByTime(1_500)
 
         expect(useMinigames.getState().cut).toBe(false)
         expect(useMinigames.getState().match?.matchId).toBe("m1")
@@ -58,11 +59,18 @@ describe("the minigames store", () => {
     it("says the match ended after a reload that finds no match", () => {
         storage.set("clickplanet-minigame-playing", "m1")
 
-        useMinigames.getState().take({kind: "practice", practice})
-        vi.advanceTimersByTime(1_500)
+        useMinigames.getState().take({kind: "noMatch"})
 
         expect(useMinigames.getState().cut).toBe(true)
         expect(storage.has("clickplanet-minigame-playing")).toBe(false)
+    })
+
+    it("keeps the result when the pilot stream reopens after the match", () => {
+        const {take} = useMinigames.getState()
+        take({kind: "match", match})
+        take({kind: "over", over: {matchId: match.matchId, standings: []}})
+        take({kind: "noMatch"})
+        expect(useMinigames.getState().cut).toBe(false)
     })
 
     it("says the match ended at once when the server calls it off", () => {

@@ -65,7 +65,8 @@ driven imperatively, not React Three Fiber, under a React UI. This file is only 
 - [Coins](docs/coins.md) — earned balances, bonuses and freeze capacity.
 - [Missions](docs/missions.md) — the page never decides done; one red per target.
 - [Quizzes](docs/quizzes.md) — a state machine, the countdown on the compositor, leaving forfeits.
-- [Minigames](docs/minigames.md) — testers only and lazy; the globe sleeps under the match; only the own plane predicted.
+- [Minigames](docs/minigames.md) — live player matches; lazy; the globe sleeps under the match; only the own steering is predicted;
+  rivals are drawn smooth, so nothing jumps under lag (`lagsim`).
 - [Loop battle](docs/loop-battle.md) — `?loopTest=1`, browser only; the lab's battle tiles, camera, cut rule, rivals and defaults.
 - [Clashes](docs/clashes.md) — "Clash" for players and code, "Battle" is the world battles'; the server opens the door, one quiet `GetClashRules`;
   facts by version; the picker is the globe's camera on a 2D canvas; the globe is the stage; one gold "at stake" look;

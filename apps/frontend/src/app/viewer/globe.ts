@@ -371,7 +371,7 @@ export type Globe = {
     setClashStage(stage: ClashStage | undefined, raise: number): void
     peekStake(account: string): void
     setClashPins(spots: readonly ClashPinSpot[]): void
-    playPayoff(payoff: Payoff): number
+    playPayoff(payoff: Payoff): number | undefined
     flyToMission(target: MissionTarget): void
     capture(): Promise<CapturedFrame>
     // The map at a new flag's capital, at a tile's playing size, its picture on the tiles around it for one frame.
@@ -2275,6 +2275,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         }
     }
 
+    let waitingForOpening = false
     let reading: AbortController | undefined
     let firstOpened: (() => void) | undefined
     const opened = new Promise<void>((resolve) => {
@@ -2319,6 +2320,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
     // A stream that opens again had a gap, and nothing replays it: what it may have missed is read again at once.
     const stopOpenings = updatesListener.listenForOpenings((version) => {
+        waitingForOpening = false
         if (holdingsCurrent() && holdingsTold && holdingsAt && holdingsTold.epoch === holdingsAt.epoch && holdingsTold.seq > holdingsAt.seq) holdingsAt = holdingsTold
         const {restarted} = tiles.opened(version)
         if (restarted) holdings.forget()
@@ -2717,7 +2719,10 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         },
         sleep: (asleep) => {
             // A new stream opening on wake will reconcile every missed change.
-            if (asleep) reading?.abort()
+            if (asleep) {
+                waitingForOpening = true
+                reading?.abort()
+            }
             sleep(asleep)
         },
         cover,
@@ -2767,6 +2772,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             frames.wake()
         },
         playPayoff: (payoff: Payoff) => {
+            if (waitingForOpening || payoff.tiles.some(({tile}) => !tiles.currentAt(tile))) return undefined
             for (const timer of payoffFlights) clearTimeout(timer)
             payoffFlights = []
             payoffWave.finish()

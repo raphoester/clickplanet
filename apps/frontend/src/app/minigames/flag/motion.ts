@@ -9,6 +9,18 @@ export function wrap(angle: number) {
     return Math.atan2(Math.sin(angle), Math.cos(angle))
 }
 
+export function insideWall(province: Province, from: Point, to: Point): Point {
+    if (province.tileAt(to.x, to.y) >= 0) return to
+    const dx = to.x - from.x, dy = to.y - from.y
+    let low = 0, high = 1
+    for (let k = 0; k < 8; k++) {
+        const f = (low + high) / 2
+        if (province.tileAt(from.x + f * dx, from.y + f * dy) < 0) high = f
+        else low = f
+    }
+    return {x: from.x + low * dx, y: from.y + low * dy}
+}
+
 export function commandPilot(p: FlagPilot, want: number, rules: FlagRules) {
     want = wrap(want)
     if (Math.abs(wrap(want - p.want)) > rules.turnRate / FLAG_HZ) p.side = 0

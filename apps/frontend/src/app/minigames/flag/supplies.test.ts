@@ -3,7 +3,7 @@ import {Province} from "../loop/province.ts"
 import {spend} from "./charges.ts"
 import {AutoFire} from "./autoFire.ts"
 import {Gusts, Supplies} from "./drops.ts"
-import {between} from "./flight.ts"
+import {between} from "./playback.ts"
 import {FlagBattle} from "./sim.ts"
 import {BONUS_CAPACITY, FLAG_HZ, FLAG_RULES, type FlagFrame, type FlagPilot} from "./types.ts"
 
@@ -128,7 +128,7 @@ describe("Flag Chase side pickups", () => {
         const knock = vi.fn((i: number) => { f.pilots[i].spinUntil = 2 })
         fire.advance(f, 32, knock)
         expect(previous.shots![0].x).toBeCloseTo(1.2)
-        expect(between(previous, f, 0.5).shots![0].x).toBeCloseTo(1.2 + 41 / FLAG_HZ / 2)
+        expect(between(province, previous, f, 0.5).shots![0].x).toBeCloseTo(1.2 + 41 / FLAG_HZ / 2)
         for (let tick = 33; tick < 39; tick++) fire.advance(f, tick, knock)
         expect(knock).toHaveBeenCalledOnce()
         expect(knock).toHaveBeenCalledWith(2, 1, 0)

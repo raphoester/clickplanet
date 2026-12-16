@@ -13,6 +13,27 @@ export type PayoffTile = {tile: number, from: string, account: string}
 
 export type Payoff = {winner: string, tiles: readonly PayoffTile[], delta: number, me: string | undefined}
 
+export function schedulePayoff(play: () => number | undefined, release: () => void) {
+    const until = Date.now() + 10_000
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const finish = () => {
+        timer = undefined
+        release()
+    }
+    const attempt = () => {
+        const seconds = play()
+        if (seconds === undefined && Date.now() < until) timer = setTimeout(attempt, 100)
+        else if (seconds) timer = setTimeout(finish, seconds * 1000)
+        else finish()
+    }
+    attempt()
+    return () => {
+        if (timer === undefined) return
+        clearTimeout(timer)
+        finish()
+    }
+}
+
 export type PayoffLeg = {tiles: number[], centre: number, delta: number}
 
 export function payoffLegs(payoff: Payoff, positions: ArrayLike<number>, spread: number): PayoffLeg[] {
