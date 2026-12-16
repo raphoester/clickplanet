@@ -46,6 +46,11 @@ func roomFact(snapshot clash.Snapshot, fact clash.Fact, at *timestamppb.Timestam
 			ClashId: f.Clash.String(), Version: f.Version, AccountId: f.Account.String(),
 			PreviousCount: f.Previous, Count: f.Bet.Count, At: at,
 		}
+	case clash.Changed:
+		return &clashesv1.ClashRulesChanged{
+			ClashId: f.Clash.String(), Version: f.Version, Game: clashmessage.Game(f.Game), TeamSize: f.TeamSize,
+			WasGame: clashmessage.Game(f.WasGame), WasTeamSize: f.WasTeamSize, At: at,
+		}
 	case clash.LockingDone:
 		return &clashesv1.ClashBetsLocked{ClashId: f.Clash.String(), Version: f.Version, At: at}
 	case clash.Cancelled:

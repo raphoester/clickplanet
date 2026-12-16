@@ -134,6 +134,23 @@ func (s BetChanged) Handle(ctx context.Context, event *clashesv1.ClashBetChanged
 	})
 }
 
+type RulesChanged struct{ useCase UseCase }
+
+func NewRulesChanged(useCase UseCase) RulesChanged { return RulesChanged{useCase: useCase} }
+
+var _ cpredis.Handler[*clashesv1.ClashRulesChanged] = RulesChanged{}
+
+func (s RulesChanged) Handle(ctx context.Context, event *clashesv1.ClashRulesChanged) error {
+	from := reasonOf(event.GetWasGame().String(), "GAME_")
+	to := reasonOf(event.GetGame().String(), "GAME_")
+	return tell(ctx, s.useCase, event.GetClashId(), event.GetAt(), announce_clash_fact_usecase.In{
+		Account: lines.NoAccount,
+		Fact: func(string) lines.ClashFact {
+			return lines.ClashRulesOf(event.GetClashId(), event.GetVersion(), from, to, event.GetWasTeamSize(), event.GetTeamSize())
+		},
+	})
+}
+
 type Locked struct{ useCase UseCase }
 
 func NewLocked(useCase UseCase) Locked { return Locked{useCase: useCase} }

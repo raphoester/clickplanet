@@ -48,6 +48,11 @@ func subscribeClashRooms(
 	if err := keep("bets", runner, err); err != nil {
 		return nil, err
 	}
+	runner, err = cpredis.Subscribe(ctx, streams, group+"rules",
+		log_subscriber.New(clash_room_subscriber.NewRulesChanged(useCase), logger))
+	if err := keep("rules", runner, err); err != nil {
+		return nil, err
+	}
 	runner, err = cpredis.Subscribe(ctx, streams, group+"locked",
 		log_subscriber.New(clash_room_subscriber.NewLocked(useCase), logger))
 	if err := keep("locked", runner, err); err != nil {

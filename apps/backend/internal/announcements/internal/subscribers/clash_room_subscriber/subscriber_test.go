@@ -10,6 +10,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	clashesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1"
+	minigamesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/lines/usecases/announce_clash_fact_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/announcements/internal/subscribers/clash_ended_subscriber"
@@ -43,14 +44,18 @@ func TestEachFactOfAClashIsToldInItsRoomAloneOnce(t *testing.T) {
 		require.NoError(t, clash_room_subscriber.NewLeft(useCase).Handle(ctx, &clashesv1.ClashPlayerLeft{
 			ClashId: clash, Version: 5, AccountId: bob, Reason: clashesv1.LeaveReason_LEAVE_REASON_ALLEGIANCE_CHANGED, At: when,
 		}))
+		require.NoError(t, clash_room_subscriber.NewRulesChanged(useCase).Handle(ctx, &clashesv1.ClashRulesChanged{
+			ClashId: clash, Version: 6, Game: minigamesv1.Game_GAME_LOOP, TeamSize: 2,
+			WasGame: minigamesv1.Game_GAME_PLANE, WasTeamSize: 3, At: when,
+		}))
 		require.NoError(t, clash_room_subscriber.NewLocked(useCase).Handle(ctx,
-			&clashesv1.ClashBetsLocked{ClashId: clash, Version: 6, At: when}))
+			&clashesv1.ClashBetsLocked{ClashId: clash, Version: 7, At: when}))
 		require.NoError(t, clash_room_subscriber.NewEnded(useCase).Handle(ctx,
 			&clashesv1.ClashEnded{ClashId: clash, Ranking: []string{"de", "fr"}, EndedAt: when}))
 	}
 
 	shown := poster.Shown()
-	require.Len(t, shown, 6, "a fact the bus delivers again is one line")
+	require.Len(t, shown, 7, "a fact the bus delivers again is one line")
 	payloads := make([]string, 0, len(shown))
 	for _, line := range shown {
 		assert.Equal(t, lines.KindClashFact, line.Kind())
@@ -63,8 +68,9 @@ func TestEachFactOfAClashIsToldInItsRoomAloneOnce(t *testing.T) {
 	assert.JSONEq(t, `{"fact":"bet","name":"Bob","bet":{"from":0,"to":40}}`, payloads[1])
 	assert.JSONEq(t, `{"fact":"kicked","name":"Bob"}`, payloads[2])
 	assert.JSONEq(t, `{"fact":"left","name":"Bob","reason":"allegiance_changed"}`, payloads[3])
-	assert.JSONEq(t, `{"fact":"locked"}`, payloads[4])
-	assert.JSONEq(t, `{"fact":"won","country":"de"}`, payloads[5])
+	assert.JSONEq(t, `{"fact":"rules","rules":{"fromGame":"plane","toGame":"loop","fromTeam":3,"toTeam":2}}`, payloads[4])
+	assert.JSONEq(t, `{"fact":"locked"}`, payloads[5])
+	assert.JSONEq(t, `{"fact":"won","country":"de"}`, payloads[6])
 }
 
 func TestACancelledClashIsToldInItsRoomAndNotInTheWorld(t *testing.T) {

@@ -6,6 +6,7 @@
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
 import { CancelReason, Gift, LeaveReason } from "./clashes_pb.js";
+import { Game } from "../../minigames/v1/minigames_pb.js";
 
 /**
  * @generated from message clashes.v1.ClashOpened
@@ -445,6 +446,79 @@ export class ClashBetsLocked extends Message<ClashBetsLocked> {
 
   static equals(a: ClashBetsLocked | PlainMessage<ClashBetsLocked> | undefined, b: ClashBetsLocked | PlainMessage<ClashBetsLocked> | undefined): boolean {
     return proto3.util.equals(ClashBetsLocked, a, b);
+  }
+}
+
+/**
+ * @generated from message clashes.v1.ClashRulesChanged
+ */
+export class ClashRulesChanged extends Message<ClashRulesChanged> {
+  /**
+   * @generated from field: string clash_id = 1;
+   */
+  clashId = "";
+
+  /**
+   * @generated from field: uint64 version = 2;
+   */
+  version = protoInt64.zero;
+
+  /**
+   * @generated from field: minigames.v1.Game game = 3;
+   */
+  game = Game.UNSPECIFIED;
+
+  /**
+   * @generated from field: uint32 team_size = 4;
+   */
+  teamSize = 0;
+
+  /**
+   * @generated from field: minigames.v1.Game was_game = 5;
+   */
+  wasGame = Game.UNSPECIFIED;
+
+  /**
+   * @generated from field: uint32 was_team_size = 6;
+   */
+  wasTeamSize = 0;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp at = 7;
+   */
+  at?: Timestamp;
+
+  constructor(data?: PartialMessage<ClashRulesChanged>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "clashes.v1.ClashRulesChanged";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "clash_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "version", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 3, name: "game", kind: "enum", T: proto3.getEnumType(Game) },
+    { no: 4, name: "team_size", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "was_game", kind: "enum", T: proto3.getEnumType(Game) },
+    { no: 6, name: "was_team_size", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ClashRulesChanged {
+    return new ClashRulesChanged().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ClashRulesChanged {
+    return new ClashRulesChanged().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ClashRulesChanged {
+    return new ClashRulesChanged().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ClashRulesChanged | PlainMessage<ClashRulesChanged> | undefined, b: ClashRulesChanged | PlainMessage<ClashRulesChanged> | undefined): boolean {
+    return proto3.util.equals(ClashRulesChanged, a, b);
   }
 }
 

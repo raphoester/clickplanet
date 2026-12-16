@@ -136,8 +136,8 @@ its schema created on a database that never had a clash.
   [announcements](announcements.md) turn them into a `clash_opened` and a `clash_ended` line. `ClashOpened`'s count is
   the pot at the opening, as the page shows it, not the organiser's bet: a short organiser stakes fewer tiles.
 - **Each clash's chat room hears its seat facts**: `clashtx` records `ClashPlayerJoined`, `ClashPlayerLeft`,
-  `ClashPlayerKicked`, `ClashBetChanged` (the count before and after; a restake that keeps the count tells nothing) and
-  `ClashBetsLocked` in the outbox, in the transaction that keeps the clash, so a fact is told once the row is. A cancel
+  `ClashPlayerKicked`, `ClashBetChanged` (the count before and after; a restake that keeps the count tells nothing),
+  `ClashRulesChanged` (the game and team size before and after) and `ClashBetsLocked` in the outbox, in the transaction that keeps the clash, so a fact is told once the row is. A cancel
   is a `ClashEnded` with its `cancel_reason` and no ranking; the world's `clash_ended` line skips it. Each becomes one
   `clash_fact` line in the clash's room alone. A new fact is a case in `clashtx/room_facts.go`, an event, a subscriber in
   the announcements' `clash_room_subscriber` and the page's sentence.

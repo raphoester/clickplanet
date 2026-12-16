@@ -1397,6 +1397,7 @@
   "announcement.clashLeftFlag": "{player} changed flag and left the clash",
   "announcement.clashKicked": "{player} was sent out of the clash",
   "announcement.clashBet": "{player} changed the bet from {from} to {count, plural, one {# tile} other {# tiles}}",
+  "announcement.clashRules": "Rules changed: {fromGame} {fromTeam} vs {fromTeam} → {toGame} {toTeam} vs {toTeam}",
   "announcement.clashLocked": "Bets locked. The fight starts in a few seconds",
   "announcement.clashWon": "{country} won the clash",
   "announcement.clashCancelled": "The clash is off. Everyone keeps their bet",

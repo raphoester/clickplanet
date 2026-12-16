@@ -4,6 +4,7 @@ package clashes.v1;
 
 import "clashes/v1/clashes.proto";
 import "google/protobuf/timestamp.proto";
+import "minigames/v1/minigames.proto";
 
 message ClashOpened {
   string clash_id = 1;
@@ -64,4 +65,14 @@ message ClashBetsLocked {
   string clash_id = 1;
   uint64 version = 2;
   google.protobuf.Timestamp at = 3;
+}
+
+message ClashRulesChanged {
+  string clash_id = 1;
+  uint64 version = 2;
+  minigames.v1.Game game = 3;
+  uint32 team_size = 4;
+  minigames.v1.Game was_game = 5;
+  uint32 was_team_size = 6;
+  google.protobuf.Timestamp at = 7;
 }

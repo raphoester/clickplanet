@@ -12,6 +12,7 @@ const (
 	FactLeft      = "left"
 	FactKicked    = "kicked"
 	FactBet       = "bet"
+	FactRules     = "rules"
 	FactLocked    = "locked"
 	FactWon       = "won"
 	FactCancelled = "cancelled"
@@ -27,16 +28,25 @@ type ClashFact struct {
 }
 
 type clashFactPayload struct {
-	Fact    string      `json:"fact"`
-	Name    string      `json:"name,omitempty"`
-	Country string      `json:"country,omitempty"`
-	Reason  string      `json:"reason,omitempty"`
-	Bet     *betPayload `json:"bet,omitempty"`
+	Fact    string        `json:"fact"`
+	Name    string        `json:"name,omitempty"`
+	Country string        `json:"country,omitempty"`
+	Reason  string        `json:"reason,omitempty"`
+	Bet     *betPayload   `json:"bet,omitempty"`
+	Rules   *rulesPayload `json:"rules,omitempty"`
 }
 
 type betPayload struct {
 	From uint32 `json:"from"`
 	To   uint32 `json:"to"`
+}
+
+// A game is the minigame as the page names it: "plane" or "loop".
+type rulesPayload struct {
+	FromGame string `json:"fromGame"`
+	ToGame   string `json:"toGame"`
+	FromTeam uint32 `json:"fromTeam"`
+	ToTeam   uint32 `json:"toTeam"`
 }
 
 func ClashJoinedOf(clash string, version uint64, account string, name string, country string) ClashFact {
@@ -65,6 +75,15 @@ func ClashBetOf(clash string, version uint64, account string, name string, from 
 	return ClashFact{
 		clash: clash, version: version, account: account,
 		payload: clashFactPayload{Fact: FactBet, Name: name, Bet: &betPayload{From: from, To: to}},
+	}
+}
+
+func ClashRulesOf(clash string, version uint64, fromGame string, toGame string, fromTeam uint32, toTeam uint32) ClashFact {
+	return ClashFact{
+		clash: clash, version: version,
+		payload: clashFactPayload{
+			Fact: FactRules, Rules: &rulesPayload{FromGame: fromGame, ToGame: toGame, FromTeam: fromTeam, ToTeam: toTeam},
+		},
 	}
 }
 

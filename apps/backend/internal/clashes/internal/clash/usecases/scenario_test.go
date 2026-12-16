@@ -15,11 +15,13 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	clashesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1"
+	minigamesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/inprocess_clash_feed"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/postgres_clash_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/advance_clashes_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/cancel_clash_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/change_clash_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/clashtx"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/create_clash_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/drain_clashes_usecase"
@@ -67,6 +69,7 @@ type game struct {
 	ready   *mark_ready_usecase.UseCase
 	seen    *mark_result_seen_usecase.UseCase
 	kick    *kick_player_usecase.UseCase
+	change  *change_clash_usecase.UseCase
 	lock    *lock_clash_usecase.UseCase
 	cancel  *cancel_clash_usecase.UseCase
 	advance *advance_clashes_usecase.UseCase
@@ -106,6 +109,7 @@ func (g *game) boot() {
 	g.ready = mark_ready_usecase.New(runner, g.store, g.planet)
 	g.seen = mark_result_seen_usecase.New(runner)
 	g.kick = kick_player_usecase.New(runner)
+	g.change = change_clash_usecase.New(runner, g.rules)
 	g.lock = lock_clash_usecase.New(runner)
 	g.cancel = cancel_clash_usecase.New(runner, g.clock)
 	g.advance = advance_clashes_usecase.New(runner,
@@ -250,6 +254,7 @@ func TestTheRoomHearsEachSeatChangeAndTheEnd(t *testing.T) {
 	id := g.open(ada, 2, 3)
 	g.seat(id, bob, clash.Bet{Epicentre: 2004, Count: 2})
 	require.NoError(t, g.bet.Execute(g.ctx(), bob, id, clash.Bet{Epicentre: 2004, Count: 4}))
+	require.NoError(t, g.change.Execute(g.ctx(), ada, id, clash.GamePlane, 3))
 	g.seat(id, dan, clash.Bet{Epicentre: 4000, Count: 0})
 	require.NoError(t, g.kick.Execute(g.ctx(), ada, id, dan))
 	require.NoError(t, g.leave.Execute(g.ctx(), bob, id))
@@ -260,14 +265,18 @@ func TestTheRoomHearsEachSeatChangeAndTheEnd(t *testing.T) {
 	room := id.String()
 	at := timestamppb.New(g.clock.Now())
 	told := g.roomFacts()
-	require.Len(t, told, 7)
+	require.Len(t, told, 8)
 	assertProto(t, &clashesv1.ClashPlayerJoined{ClashId: room, Version: 2, AccountId: bob.String(), CountryId: "de", At: at}, told[0])
 	assertProto(t, &clashesv1.ClashBetChanged{ClashId: room, Version: 3, AccountId: bob.String(), PreviousCount: 0, Count: 2, At: at}, told[1])
 	assertProto(t, &clashesv1.ClashBetChanged{ClashId: room, Version: 4, AccountId: bob.String(), PreviousCount: 2, Count: 4, At: at}, told[2])
-	assertProto(t, &clashesv1.ClashPlayerJoined{ClashId: room, Version: 5, AccountId: dan.String(), CountryId: "de", At: at}, told[3])
-	assertProto(t, &clashesv1.ClashPlayerKicked{ClashId: room, Version: 7, AccountId: dan.String(), At: at}, told[4])
-	assertProto(t, &clashesv1.ClashPlayerLeft{ClashId: room, Version: 8, AccountId: bob.String(), Reason: clashesv1.LeaveReason_LEAVE_REASON_CHOSE, At: at}, told[5])
-	ended, ok := told[6].(*clashesv1.ClashEnded)
+	assertProto(t, &clashesv1.ClashRulesChanged{
+		ClashId: room, Version: 5, Game: minigamesv1.Game_GAME_PLANE, TeamSize: 3,
+		WasGame: minigamesv1.Game_GAME_PLANE, WasTeamSize: 2, At: at,
+	}, told[3])
+	assertProto(t, &clashesv1.ClashPlayerJoined{ClashId: room, Version: 6, AccountId: dan.String(), CountryId: "de", At: at}, told[4])
+	assertProto(t, &clashesv1.ClashPlayerKicked{ClashId: room, Version: 8, AccountId: dan.String(), At: at}, told[5])
+	assertProto(t, &clashesv1.ClashPlayerLeft{ClashId: room, Version: 9, AccountId: bob.String(), Reason: clashesv1.LeaveReason_LEAVE_REASON_CHOSE, At: at}, told[6])
+	ended, ok := told[7].(*clashesv1.ClashEnded)
 	require.True(t, ok)
 	assert.Equal(t, clashesv1.CancelReason_CANCEL_REASON_OPERATOR, ended.GetCancelReason())
 	assert.Empty(t, ended.GetRanking())

@@ -40,6 +40,7 @@ import {Code, ConnectError, PromiseClient} from "@connectrpc/connect";
 import {NO_TIMEOUT, openStream, retrying} from "@clickplanet/net/transport.ts";
 import {SESSION_HEADER, SessionProvider} from "./session.ts";
 import {FlagMissionOrder} from "./missions.ts";
+import {Game} from "./minigames.ts";
 
 // The room a call names: none for the World.
 type Room = {flagRoom?: string, clashRoom?: string}
@@ -479,6 +480,10 @@ export function decodedAnnouncement(announcement: AnnouncementPb): ChatAnnouncem
     }
 }
 
+function gameOf(value: unknown): Game | undefined {
+    return value === "plane" || value === "loop" ? value : undefined
+}
+
 function clashFactOf(values: Record<string, unknown>): ClashFact | undefined {
     const name = typeof values.name === "string" && values.name !== "" ? values.name : undefined
     const country = typeof values.country === "string" && values.country !== "" ? values.country : undefined
@@ -494,6 +499,13 @@ function clashFactOf(values: Record<string, unknown>): ClashFact | undefined {
             const bet = values.bet as {from?: unknown, to?: unknown} | undefined
             if (!name || typeof bet?.from !== "number" || typeof bet.to !== "number") return undefined
             return {fact: "bet", name, from: bet.from, to: bet.to}
+        }
+        case "rules": {
+            const rules = values.rules as {fromGame?: unknown, toGame?: unknown, fromTeam?: unknown, toTeam?: unknown} | undefined
+            const fromGame = gameOf(rules?.fromGame)
+            const toGame = gameOf(rules?.toGame)
+            if (!fromGame || !toGame || typeof rules?.fromTeam !== "number" || typeof rules.toTeam !== "number") return undefined
+            return {fact: "rules", fromGame, toGame, fromTeam: rules.fromTeam, toTeam: rules.toTeam}
         }
         case "locked":
             return {fact: "locked"}

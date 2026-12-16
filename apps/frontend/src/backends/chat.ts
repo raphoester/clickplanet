@@ -1,5 +1,6 @@
 import {Reaction} from "../gen/grpc/chat/v1/chat_pb.ts";
 import {FlagMissionOrder} from "./missions.ts";
+import {Game} from "./minigames.ts";
 
 export {Reaction}
 
@@ -177,6 +178,7 @@ export type ClashFact =
     | {fact: "left", name: string, reason: "chose" | "allegiance_changed"}
     | {fact: "kicked", name: string}
     | {fact: "bet", name: string, from: number, to: number}
+    | {fact: "rules", fromGame: Game, toGame: Game, fromTeam: number, toTeam: number}
     | {fact: "locked"}
     | {fact: "won", country: string}
     | {fact: "cancelled", reason: string}

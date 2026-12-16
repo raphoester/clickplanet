@@ -529,6 +529,8 @@ describe("decodedAnnouncement", () => {
         expect(decodedAnnouncement(bomb(`{"fact":"left","name":"Raph","reason":"allegiance_changed"}`, "clash_fact"))).toEqual({...at, fact: "left", name: "Raph", reason: "allegiance_changed"})
         expect(decodedAnnouncement(bomb(`{"fact":"bet","name":"Raph","bet":{"from":0,"to":4}}`, "clash_fact"))).toEqual({...at, fact: "bet", name: "Raph", from: 0, to: 4})
         expect(decodedAnnouncement(bomb(`{"fact":"won","country":"de"}`, "clash_fact"))).toEqual({...at, fact: "won", country: "de"})
+        expect(decodedAnnouncement(bomb(`{"fact":"rules","rules":{"fromGame":"plane","toGame":"loop","fromTeam":3,"toTeam":2}}`, "clash_fact"))).toEqual({...at, fact: "rules", fromGame: "plane", toGame: "loop", fromTeam: 3, toTeam: 2})
+        expect(decodedAnnouncement(bomb(`{"fact":"rules","rules":{"fromGame":"chess","toGame":"loop","fromTeam":3,"toTeam":2}}`, "clash_fact"))).toBeUndefined()
         expect(decodedAnnouncement(bomb(`{"fact":"cancelled","reason":"operator"}`, "clash_fact"))).toEqual({...at, fact: "cancelled", reason: "operator"})
         expect(decodedAnnouncement(bomb(`{"fact":"joined","name":"Raph"}`, "clash_fact"))).toBeUndefined()
         expect(decodedAnnouncement(bomb(`{"fact":"surrendered"}`, "clash_fact"))).toBeUndefined()

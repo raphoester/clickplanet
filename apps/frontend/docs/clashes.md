@@ -412,5 +412,5 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **A seated player opens it from the room's header, with an unread count; anyone signed in opens it from a poster.**
 - **Only a seated player, while the clash runs, gets an input.** After the end the chat stays readable, with a line
   that it is closed: the server keeps its messages for reports.
-- **What happened in the clash is told in its room**: joins, leaves, kicks, bet changes, the lock and the end, as
+- **What happened in the clash is told in its room**: joins, leaves, kicks, bet changes, a change of the rules (old → new game and team size), the lock and the end, as
   `clash_fact` lines. A fact this build does not know is dropped.
