@@ -755,7 +755,8 @@ func TestTheClashesWaitOffInProduction(t *testing.T) {
 
 	assert.False(t, config.Clashes.Enabled)
 	assert.Equal(t, "clashes", config.Clashes.Database.Schema)
-	config.Clashes.Enabled = true
+	require.NoError(t, config.Clashes.Validate())
+	config.Clashes.Enabled, config.Clashes.Test = true, false
 	require.NoError(t, config.Clashes.Validate())
 }
 
