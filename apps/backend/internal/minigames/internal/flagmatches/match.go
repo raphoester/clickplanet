@@ -24,6 +24,7 @@ type match struct {
 	hub      Teller
 
 	mu     sync.Mutex
+	out    sync.Mutex
 	battle *flags.Battle
 	inputs []*inputs.Buffer[flags.Command]
 	clock  cptime.Clock
@@ -91,7 +92,6 @@ func (mt *match) matchTime() float64 {
 
 func (mt *match) tick() minigame.Ranking {
 	mt.mu.Lock()
-	defer mt.mu.Unlock()
 	mt.ticks++
 	if mt.ticks > 0 {
 		now := mt.clock.Now()
@@ -110,24 +110,36 @@ func (mt *match) tick() minigame.Ranking {
 		mt.battle.Step(flags.Tick)
 		mt.battle.Thaw()
 	}
-	tick := live.FlagTick{
-		Match: mt.id, Time: mt.matchTime(), State: mt.battle.State(), Watchers: mt.hub.Watchers(mt.id),
+	state, now := mt.battle.State(), mt.matchTime()
+	acks := make([]uint32, len(mt.inputs))
+	for i := range mt.inputs {
+		acks[i] = mt.inputs[i].Ack()
 	}
-	mt.hub.Show(mt.id, tick)
-	for i, p := range mt.pilots {
-		tick.Ack = mt.inputs[i].Ack()
-		mt.hub.Tell(p.Account, tick)
-	}
+	var ranking minigame.Ranking
+	var ended live.Event
 	// Count steps so rounding in the simulation's accumulated time cannot add a possession tick.
-	if float64(mt.ticks)*flags.Tick < mt.battle.Rules().RoundSeconds {
-		return nil
+	if float64(mt.ticks)*flags.Tick >= mt.battle.Rules().RoundSeconds {
+		ranking = mt.ranking(state.Scores)
+		trails := make(map[minigame.Country][]flags.Point, len(mt.teams))
+		for team, country := range mt.teams {
+			trails[country] = mt.battle.BestTrail(team)
+		}
+		mt.over = true
+		ended = live.MatchOver{Match: mt.id, Ranking: ranking, FlagTrails: trails}
 	}
-	ranking := mt.ranking(tick.State.Scores)
-	trails := make(map[minigame.Country][]flags.Point, len(mt.teams))
-	for team, country := range mt.teams {
-		trails[country] = mt.battle.BestTrail(team)
+	mt.out.Lock()
+	mt.mu.Unlock()
+	defer mt.out.Unlock()
+	tick := live.FlagTick{Match: mt.id, Time: now, State: state, Watchers: mt.hub.Watchers(mt.id)}
+	told := make([]live.Told, len(mt.pilots))
+	for i, p := range mt.pilots {
+		tick.Ack = acks[i]
+		told[i] = live.Told{Account: p.Account, Event: tick}
 	}
-	mt.end(live.MatchOver{Match: mt.id, Ranking: ranking, FlagTrails: trails})
+	mt.hub.Fan(mt.id, tick, told)
+	if ended != nil {
+		mt.end(ended)
+	}
 	return ranking
 }
 
@@ -144,14 +156,18 @@ func (mt *match) ranking(scores []flags.Score) minigame.Ranking {
 
 func (mt *match) callOff() {
 	mt.mu.Lock()
-	defer mt.mu.Unlock()
-	if !mt.over {
-		mt.end(live.MatchCalledOff{Match: mt.id})
+	if mt.over {
+		mt.mu.Unlock()
+		return
 	}
+	mt.over = true
+	mt.out.Lock()
+	mt.mu.Unlock()
+	defer mt.out.Unlock()
+	mt.end(live.MatchCalledOff{Match: mt.id})
 }
 
 func (mt *match) end(event live.Event) {
-	mt.over = true
 	for _, p := range mt.pilots {
 		mt.hub.Tell(p.Account, event)
 	}

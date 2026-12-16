@@ -39,6 +39,7 @@ type Teller interface {
 	Tell(account minigame.AccountID, event live.Event)
 	Show(match minigame.MatchID, event live.Event)
 	EndWatch(match minigame.MatchID)
+	Fan(match minigame.MatchID, shown live.Event, told []live.Told)
 	Watchers(match minigame.MatchID) int
 }
 

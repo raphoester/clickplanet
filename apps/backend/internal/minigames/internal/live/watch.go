@@ -143,6 +143,10 @@ func (h *Hub) Watchers(match minigame.MatchID) int {
 func (h *Hub) Show(match minigame.MatchID, event Event) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	h.show(match, event)
+}
+
+func (h *Hub) show(match minigame.MatchID, event Event) {
 	if len(h.watchers[match]) == 0 {
 		return
 	}

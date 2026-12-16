@@ -160,9 +160,27 @@ func (h *Hub) Listen(account minigame.AccountID) (<-chan Event, func()) {
 	}
 }
 
+type Told struct {
+	Account minigame.AccountID
+	Event   Event
+}
+
+func (h *Hub) Fan(match minigame.MatchID, shown Event, told []Told) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.show(match, shown)
+	for _, t := range told {
+		h.tell(t.Account, t.Event)
+	}
+}
+
 func (h *Hub) Tell(account minigame.AccountID, event Event) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	h.tell(account, event)
+}
+
+func (h *Hub) tell(account minigame.AccountID, event Event) {
 	for l, events := range h.listeners[account] {
 		select {
 		case events <- event:
