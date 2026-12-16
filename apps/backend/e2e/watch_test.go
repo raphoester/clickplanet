@@ -14,8 +14,8 @@ import (
 )
 
 func (s gameStack) watchClash(t *testing.T) {
-	ada := s.namedPlayer(t, "watch-ada", "WatchAda")
-	bob := s.namedPlayer(t, "watch-bob", "WatchBob")
+	ada := s.namedPlayerOnOwnNetwork(t, "watch-ada", "WatchAda")
+	bob := s.namedPlayerOnOwnNetwork(t, "watch-bob", "WatchBob")
 	_, province, inside := s.provinceOf(t, 4*heldEach)
 	for _, tile := range inside[heldEach : 2*heldEach] {
 		ada.click(tile, "fr")

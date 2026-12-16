@@ -14,8 +14,8 @@ import (
 )
 
 func (s gameStack) flagClash(t *testing.T) {
-	ada := s.namedPlayer(t, "flag-ada", "FlagAda")
-	bob := s.namedPlayer(t, "flag-bob", "FlagBob")
+	ada := s.namedPlayerOnOwnNetwork(t, "flag-ada", "FlagAda")
+	bob := s.namedPlayerOnOwnNetwork(t, "flag-bob", "FlagBob")
 	guest := s.newPlayer(t)
 	_, province, inside := s.provinceOf(t, 6*heldEach)
 	adaTiles, bobTiles := inside[2*heldEach:3*heldEach], inside[3*heldEach:4*heldEach]

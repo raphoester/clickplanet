@@ -28,7 +28,7 @@ func (s gameStack) fourCountryClash(t *testing.T) {
 	first := make([]uint32, len(seats))
 	next := 0
 	for i, seat := range seats {
-		players[i] = s.namedPlayer(t, fmt.Sprintf("four-%d", i), fmt.Sprintf("FourSeat%d", i))
+		players[i] = s.namedPlayerOnOwnNetwork(t, fmt.Sprintf("four-%d", i), fmt.Sprintf("FourSeat%d", i))
 		if seat.bet == 0 {
 			players[i].pledge(seat.country)
 			continue

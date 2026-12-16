@@ -45,9 +45,9 @@ func (s gameStack) planeClash(t *testing.T) {
 	rules := s.clashRules(t)
 	assert.Zero(t, rules.GetOrganiserLevel(), "a page reads the rules in force, with no session")
 	assert.Equal(t, uint32(1000), rules.GetStartDelayMs())
-	ada := s.namedPlayer(t, "clash-ada", "ClashAda")
-	bob := s.namedPlayer(t, "clash-bob", "ClashBob")
-	cleo := s.namedPlayer(t, "clash-cleo", "ClashCleo")
+	ada := s.namedPlayerOnOwnNetwork(t, "clash-ada", "ClashAda")
+	bob := s.namedPlayerOnOwnNetwork(t, "clash-bob", "ClashBob")
+	cleo := s.namedPlayerOnOwnNetwork(t, "clash-cleo", "ClashCleo")
 
 	board, province, inside := s.provinceOf(t, 2*heldEach)
 	for _, tile := range inside[:heldEach] {

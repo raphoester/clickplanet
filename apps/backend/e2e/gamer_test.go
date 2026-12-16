@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -40,6 +41,7 @@ import (
 type gamer struct {
 	t      check
 	stack  gameStack
+	ip     string
 	cookie string
 	token  string
 
@@ -70,30 +72,51 @@ func (p *gamer) on(c *assert.CollectT) *gamer {
 	return &ticked
 }
 
+var networks atomic.Uint32
+
 func (s gameStack) newPlayer(t *testing.T) *gamer {
 	t.Helper()
 
+	return s.newPlayerFrom(t, callerIP)
+}
+
+func (s gameStack) newPlayerFrom(t *testing.T, ip string) *gamer {
+	t.Helper()
+
 	req := connect.NewRequest(&authv1.CreateSessionRequest{AttestationToken: "unused"})
-	req.Header().Set("X-Real-IP", callerIP)
+	req.Header().Set("X-Real-IP", ip)
 	res, err := authv1connect.NewAuthServiceClient(http.DefaultClient, s.baseURL).CreateSession(t.Context(), req)
 	require.NoError(t, err)
 	cookie, err := http.ParseSetCookie(res.Header().Get("Set-Cookie"))
 	require.NoError(t, err)
 
-	return &gamer{t: t, stack: s, cookie: cookie.Name + "=" + cookie.Value, token: res.Msg.GetToken()}
+	return &gamer{t: t, stack: s, ip: ip, cookie: cookie.Name + "=" + cookie.Value, token: res.Msg.GetToken()}
 }
 
 func (s gameStack) namedPlayer(t *testing.T, subject, name string) *gamer {
 	t.Helper()
 
-	named := s.newPlayer(t)
-	named.link(subject)
-	require.NoError(t, named.setName(name))
-	return named
+	return named(s.newPlayer(t), subject, name)
+}
+
+func (s gameStack) namedPlayerOnOwnNetwork(t *testing.T, subject, name string) *gamer {
+	t.Helper()
+
+	network := networks.Add(1)
+	require.Less(t, network, uint32(255))
+	return named(s.newPlayerFrom(t, fmt.Sprintf("198.51.100.%d", network)), subject, name)
+}
+
+func named(player *gamer, subject, name string) *gamer {
+	player.t.Helper()
+
+	player.link(subject)
+	require.NoError(player.t, player.setName(name))
+	return player
 }
 
 func (p *gamer) send(header http.Header) {
-	header.Set("X-Real-IP", callerIP)
+	header.Set("X-Real-IP", p.ip)
 	header.Set(cpconnect.SessionHeader, p.token)
 	header.Set("Cookie", p.cookie)
 }
