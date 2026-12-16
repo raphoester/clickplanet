@@ -53,7 +53,8 @@ module whose sets it plays may depend on the gamemaster, directly or through ano
   gamemaster knows rule sets by name, never their values**: never a point.
 - **The chat knows no game.** A bomb, a podium or a flag's mission is only a line of a kind and a payload to it. The
   announcements module hears the game's facts and asks the chat to show each line; no module hears the announcements.
-  See [The announcements](announcements.md).
+  A clash's room is the same: a room with writers to the chat, which the announcements open, feed and close from the
+  clashes' facts. See [The announcements](announcements.md).
 - **`internal/mcp` is not a bounded context.** It is the operator's connector: it owns no data and no proto package, and
   reaches the modules only as the admin page does, through the admin listener behind the gate. See
   [Claude as a connector](connector.md).

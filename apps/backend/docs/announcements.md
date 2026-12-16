@@ -27,3 +27,10 @@ line, and asks the chat to show it. The chat keeps, shows and prunes the lines (
   `fact` and a subscriber in `clash_room_subscriber`: a new fact needs no new kind. Its line is told in the clash's room
   alone (`InClashRoom`), and its id is the clash, its version, the fact and the account it names, so two players leaving
   in one version are two lines. Each fact has its own group (`chat-announcements-clash-rooms-<fact>`).
+- **The announcements also drive a clash's room** in the chat's words: `ClashOpened` opens it with the organiser as
+  a writer at version 1, `ClashPlayerJoined` allows the player, `ClashPlayerLeft` stops it, `ClashPlayerKicked` stops it
+  for good, `ClashEnded` closes the room. They already heard the clashes and called the chat, so this adds no arrow
+  between modules. The facts may come out of order: the chat keeps each writer's version (see [Chat](chat.md)).
+- **A test clash (`test` on `ClashOpened` and `ClashEnded`) is told in its own room alone**: its room opens, takes
+  its writers and closes as a real one's, but no `clash_opened` or `clash_ended` line reaches the world or a flag's
+  room. The room's end line names the winner, never tiles: a dry run moves none.

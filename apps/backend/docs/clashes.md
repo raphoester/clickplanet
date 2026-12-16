@@ -132,8 +132,9 @@ The module reads the player's tiles again and decides:
 - **The checks that protect real tiles are off**: no organiser level, no region majority, no short bet (a stake is
   what the player holds, never short). The owner may test with any account. The region's size, the games, the team
   sizes, the most bet and the daily limits still hold.
-- **A test clash tells the chat nothing**: the use cases skip the outbox's `ClashOpened` and `ClashEnded` for it, so
-  no world line and no flag room line exists.
+- **A test clash tells every fact, marked `test`**: `ClashOpened` and `ClashEnded` carry `test: true`, so the
+  announcements open, feed and close its chat room as a real clash's, and post no world line and no flag room line.
+  The room's end line names no tiles won. The seated testers write in the room; the others read it.
 - **The reconciler drains the other kind**: at test it cancels every real clash, and on it cancels every test clash;
   off cancels both. A test clash already settling when the switch changes still ends dry.
 
@@ -175,8 +176,9 @@ its schema created on a database that never had a clash.
   is a `ClashEnded` with its `cancel_reason` and no ranking; the world's `clash_ended` line skips it. Each becomes one
   `clash_fact` line in the clash's room alone. A new fact is a case in `clashtx/room_facts.go`, an event, a subscriber in
   the announcements' `clash_room_subscriber` and the page's sentence.
-- **The chat asks who sits** (`InternalService/GetSeat`) before a message or a reaction in a clash's room: seated now,
-  and whether the clash is over. It is not mounted with the switch off; the chat then reads every clash as over.
+- **The chat never asks the clashes who sits.** The announcements tell the chat who writes in the room from these
+  facts (see [Chat](chat.md)); the module serves no internal call. With the switch off, the drain's cancels close
+  every room.
 
 ## The wire
 

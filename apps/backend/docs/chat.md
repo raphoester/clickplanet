@@ -293,14 +293,23 @@ judge, raid mode and seen marks hold there as in the world. No second chat was w
 - **The room's key is `clash:` and the clash's id**, in the `room` column every room uses. No flag id holds a colon, so
   a clash's room is never a flag's. On the wire it is its own field (`clash_room`), never `flag_room`: a call names one
   room, and both is `InvalidArgument`.
-- **Anyone signed in reads it; only the players seated in the clash now write**, the organiser too. Who sits is the
-  clashes module's: the chat asks `clashes.v1.InternalService/GetSeat` on each write, as a flag's room asks planet, and
-  keeps no copy. So a player who leaves or is kicked is refused from its next call (`FailedPrecondition`).
-- **Once the clash ends (finished or cancelled) the room is read-only**, as a closed flag's. Its messages stay as every
-  room's do, for reports. A clash nobody opened, or clashes switched off, seats nobody and is over.
-- **`GetHistory` says whether the caller may write** (`may_write`): the page shows the input from it. A server that
-  knows no clash room leaves it false, so a new page on an old server only reads, and never posts a clash's message in
-  the world.
+- **The chat knows no clash: a clash's room is a room another module opens, with writers.** The chat keeps it in its
+  own tables (`rooms`, `room_writers`), in its own words: `InternalService`'s `OpenRoom`, `AllowWriter`, `StopWriter`
+  and `CloseRoom`, and a `RoomKind` that only says how the room is keyed. The chat calls no other module for it:
+  the clashes speak only to the [announcements](announcements.md), which drive the room from the clashes' facts. A
+  call from the chat to the clashes was refused: the chat speaks no game, and it made a cycle of modules.
+- **Anyone signed in reads it; only its writers write**, and each write reads the chat's own table. A closed room is
+  read-only for good, as a closed flag's. Its messages stay as every room's do, for reports. A room nobody opened has
+  no writer and is not closed.
+- **The writer facts come late, twice and out of order**: each clash fact has its own stream and group. So each change
+  carries the clash's version, and only a newer one changes a writer; a kick is a final stop, never undone, whatever
+  version comes after it; a closed room never opens again; a writer's fact for a room nobody opened opens it.
+- **The trade-off: a writer is stopped only once its fact arrives.** A kicked player may still write for the moment
+  the event takes to reach the chat, usually under a second. The chat no longer waits on the clashes for every
+  message, and a clashes outage no longer stops a room's chat.
+- **`GetHistory` says whether the caller may write and whether the room closed** (`may_write`, `closed`): the page
+  shows the input and the closed line from them. A server that knows no clash room leaves both false, so a new page
+  on an old server only reads, and never posts a clash's message in the world.
 - **The world shows nothing of a clash's room**, not even its lines: `Announcement.In` and `history_query` leave out a
   room whose key is a clash's. A flag's room's lines still show in the world.
 - **The room's own lines are one announcement kind, `clash_fact`**, whose payload's `fact` names what happened: joined,
