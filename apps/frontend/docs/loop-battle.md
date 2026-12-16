@@ -208,11 +208,32 @@ lab's view (`BattleView.startLive`) and decides no rule of it.
   the last server world with the unacknowledged commands replayed. The rules it shares with the lab's sim are one code
   (`turned`, `slideHeading`, `flood` in `sim.ts`). A difference is smoothed out over 0.12 s; one over 0.3 tile counts as
   a correction. Rivals are drawn from interpolated ticks, a p90 lateness plus one tick behind (0.05 to 0.3 s).
+- **The page starts flying before the server's time 0, by the measured round trip** (`heardBack`, `LEAD_MARGIN`).
+  The server steps a pilot with its last heading while its queue is empty, and each such tick moves the page's
+  timeline one tick forward: a 0.35-tile correction. Starting at the server's time 0 gave every tab one such tick for
+  each tick of the round trip, 5 to 12 corrections in the first second. So during the intro the page times empty
+  `SendLoopInputs` calls (the fastest of at least 3, at most 0.5 s: one slow first call, while the page compiles its
+  shaders, would fill the queue past the drain) and starts its own pilot, and its "go", when the
+  server's time it last heard is that round trip plus 2 ticks before 0: its first commands wait in the server's queue
+  at time 0. Not more: a queue over 4 is drained in one tick, a correction backwards. Fewer than 3 answers before
+  time 0 (a page that loads late; a failed call is tried again): it starts at time 0, as before. The server's rule stays: an idle pilot flies.
+- **After a gap the own pilot comes back in one step** (`rebuild`, `STALE`). The server plays one queued command a
+  tick, and past 3 queued all but 3 in one tick. After a 5 s outage the page replayed every unacknowledged command as
+  a tick and rebuilt on each held tick as it came: the pilot ran seconds ahead and back, in jumps of up to 25 tiles and
+  over 100 corrections. So it replays as ticks only the commands a round trip plus the ticks' p90 lateness holds,
+  plus 4 (the server plays the older ones in one tick), and a tick over 0.33 s later than the earliest ones updates
+  the server's world without moving the prediction, unless the ticks have come that late for 1 s.
 - **A head at a wall remembers the way it first turned** (`slide`, the server's rule: the backend's
   [Minigames](../../backend/docs/minigames.md)). That memory is the pilot's state too: a rebuild from the server's state
   without it would turn the other way at the wall and correct, so every tick carries it (`side`).
 - **A tick at or before the world's time is dropped, and a trail tile is never laid twice.** The stream subscribes
   before it sends the snapshot, so a tick from that gap can arrive after `LoopMatch` and repeat tiles already in it.
+- **A stream that comes back keeps the own pilot's prediction** (`resync`). The `LoopMatch` it sends carries no
+  pilot's position, and the server still holds the commands sent during the gap: dropping them, or rebuilding from
+  the last tick before the gap, put the pilot back where it was then (10 tiles after a 1 s gap) and forward again at
+  the next tick. The next tick corrects the prediction as any tick does. The own captures predicted after the
+  snapshot's time stay painted and still match the server's capture to come; those before it were in the gap, their
+  events lost, and are forgotten, or they would hide a later capture the page did not predict.
 - **Captures, cuts and comebacks are drawn from the server's events**, the own captures from the prediction at once
   (the server's then matched, never drawn twice). The server sends no trail line and no wave timings: the trail is
   rebuilt from the trail tiles' centres, and the waves take the lab's numbers (fill 0.45 s at 14 tiles a second or
