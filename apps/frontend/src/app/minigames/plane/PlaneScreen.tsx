@@ -16,6 +16,7 @@ import {BombIcon, LoopIcon} from "./PlaneIcons.tsx"
 import type {Link} from "./play.ts"
 import {leaderOf} from "./standings.ts"
 import {CloseIcon} from "@clickplanet/ui/icons.tsx"
+import PingChip from "../PingChip.tsx"
 import "./plane.css"
 
 export type PlaneScreenProps = {
@@ -60,6 +61,7 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
     const [bannerFlag, setBannerFlag] = useState("")
     const [armed, setArmed] = useState(false)
     const [elsewhere, setElsewhere] = useState<Elsewhere>()
+    const [sender, setSender] = useState<InputSender>()
     const flags = flagsOf({...match, plane: watching ? colourSeat.current : seat})
     const followed = match.teams[match.pilots[seat]?.team ?? 0]
     const first = useRef(match)
@@ -116,6 +118,7 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
                 })
                 game.startNet(match, province, sender)
                 started = {game, province, link: sender, sender, claim}
+                setSender(sender)
             }
             running.current = started
             let told = 0
@@ -246,7 +249,10 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
                 <div className="plane-row">
                     <span className="plane-timer display"/>
                     {!watching && watchers > 0 && <span className="plane-watchers">{t("battleTest.watchers", {count: watchers})}</span>}
-                    <span className="plane-kills">{t("battleTest.killsLabel")} <span className="plane-kills-count">0</span></span>
+                    <span className="plane-row-end">
+                        {sender && (phase === "intro" || phase === "play") && !over && !elsewhere && !cut && <PingChip pinger={sender} idleCalls={false} className="plane-ping"/>}
+                        <span className="plane-kills">{t("battleTest.killsLabel")} <span className="plane-kills-count">0</span></span>
+                    </span>
                     {watching && <span className="plane-watch">
                         <span className="chip plane-watch-label">{t("battleTest.watchingLabel")}</span>
                         <button type="button" className="button button-secondary button-mini plane-watch-close"

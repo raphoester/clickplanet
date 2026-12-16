@@ -238,3 +238,60 @@ describe("InputSender beside another sender of the account", () => {
         expect(refusedSince([a, b], settled)).toBe(0)
     })
 })
+
+describe("InputSender's idle call", () => {
+    beforeEach(() => {
+        vi.useFakeTimers({toFake: ["setTimeout", "clearTimeout", "performance"]})
+    })
+
+    afterEach(() => {
+        vi.useRealTimers()
+    })
+
+    it("sends one empty call after a second without a call, and times it apart from the game's round trip", async () => {
+        const {backend, calls} = backendOf(() => new Promise((resolve) => setTimeout(resolve, 40)))
+        const sender = new InputSender(backend, "m1")
+
+        sender.send(command(1))
+        await vi.advanceTimersByTimeAsync(100)
+        const rtt = sender.rtt()
+        sender.keepAlive()
+        expect(calls.length).toBe(1)
+        await vi.advanceTimersByTimeAsync(1_000)
+        sender.keepAlive()
+        sender.keepAlive()
+        await vi.advanceTimersByTimeAsync(100)
+
+        expect(calls).toEqual([{matchId: "m1", seqs: [1]}, {matchId: "m1", seqs: []}])
+        expect(sender.rtt()).toBe(rtt)
+        expect(sender.meter.read()).toBe(40)
+    })
+
+    it("sends nothing from a held tab nor after the match", async () => {
+        const {backend, calls} = backendOf(() => Promise.resolve())
+        const held = new InputSender(backend, "m1")
+        held.standDown()
+        held.keepAlive()
+        const stopped = new InputSender(backend, "m2")
+        stopped.stop()
+        stopped.keepAlive()
+        await vi.advanceTimersByTimeAsync(2_000)
+        held.keepAlive()
+        stopped.keepAlive()
+
+        expect(calls).toEqual([])
+    })
+
+    it("does not count a refused empty call towards another sender", async () => {
+        const {backend} = backendOf(() => Promise.reject(new InputsRefused()))
+        const elsewhere = vi.fn()
+        const sender = new InputSender(backend, "m1", elsewhere)
+
+        for (let k = 0; k < 5; k++) {
+            sender.keepAlive()
+            await vi.advanceTimersByTimeAsync(1_000)
+        }
+
+        expect(elsewhere).not.toHaveBeenCalled()
+    })
+})

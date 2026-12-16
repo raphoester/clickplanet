@@ -11,6 +11,7 @@ import {t, translator} from "../../../i18n/page.ts"
 import type {LoopCommand, LoopMatch, MatchOver, MinigamesBackend} from "../../../backends/minigames.ts"
 import {useMinigames} from "../minigamesStore.ts"
 import {InputSender} from "../plane/inputs.ts"
+import PingChip from "../PingChip.tsx"
 import {claimMatch, type MatchClaim} from "../plane/oneTab.ts"
 import {BACK_ARM_MS} from "../plane/PlaneScreen.tsx"
 import {tieBreakOf} from "../plane/standings.ts"
@@ -56,6 +57,7 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
     const [loaded, setLoaded] = useState(false)
     const [elsewhere, setElsewhere] = useState<Elsewhere>()
     const [armed, setArmed] = useState(false)
+    const [sender, setSender] = useState<InputSender<LoopCommand>>()
 
     useEffect(() => {
         const match = first.current
@@ -111,7 +113,8 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
                 }
             })
             view.start()
-            if (sender) void measureRoundTrip(backend, match.matchId, battle, controller.signal)
+            if (sender) void measureRoundTrip(backend, match.matchId, battle, sender, controller.signal)
+            setSender(sender)
             setLoaded(true)
             if (probed()) (window as unknown as {__loopLive: Running}).__loopLive = started
         }
@@ -226,6 +229,7 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
                     {codes.map((code, k) => <FollowButton key={k} code={code} accountId={accounts[k] ?? ""} on={k === followed}
                                                           share={shares[codes.indexOf(code)] ?? 0} onClick={() => follow(k)}/>)}
                 </>}
+                {sender && !over && !elsewhere && !cut && <PingChip pinger={sender} idleCalls className="loop-ping"/>}
             </div>}
             {hud?.hint && !watching && !shown && <div className="loop-hint">{t("loopTest.hint")}</div>}
             {elsewhere && !over && !cut && <div className="loop-end">
@@ -277,10 +281,12 @@ function FollowButton({code, accountId, on, share, onClick}: {code: string, acco
     </button>
 }
 
-async function measureRoundTrip(backend: MinigamesBackend, matchId: string, battle: LiveBattle, signal: AbortSignal) {
+async function measureRoundTrip(backend: MinigamesBackend, matchId: string, battle: LiveBattle, sender: InputSender<LoopCommand>, signal: AbortSignal) {
     while (!signal.aborted && !battle.started) {
         const at = performance.now()
+        const id = sender.meter.begin(at)
         const heard = await backend.sendLoopInputs(matchId, []).then(() => true, () => false)
+        sender.meter.end(id, heard ? "heard" : "lost")
         if (heard) battle.heardBack((performance.now() - at) / 1000)
         await new Promise((resolve) => setTimeout(resolve, PING_APART_MS))
     }
