@@ -4,7 +4,7 @@ import {ConnectMinigamesBackend} from "./minigamesBackend.ts"
 import {WatchRefused} from "./minigames.ts"
 import {SessionProvider} from "./session.ts"
 import {MinigameService} from "../gen/grpc/minigames/v1/minigames_connect.ts"
-import {MinigameEvent as MinigameEventPb} from "../gen/grpc/minigames/v1/minigames_pb.ts"
+import {FlagPickupKind, MinigameEvent as MinigameEventPb} from "../gen/grpc/minigames/v1/minigames_pb.ts"
 
 const session = (): SessionProvider => ({token: vi.fn(async () => "token-1"), held: vi.fn(() => "token-1"), identity: vi.fn(async () => "token-1"), heldIdentity: vi.fn(() => "token-1"), invalidate: vi.fn()})
 
@@ -24,6 +24,19 @@ function backendOf(...asks: ("missing" | "word" | "word then missing" | ConnectE
 describe("watching a match", () => {
     beforeEach(() => vi.useFakeTimers())
     afterEach(() => vi.useRealTimers())
+
+    it("encodes one optional activation with each Flag Chase heading", async () => {
+        const sendFlagInputs = vi.fn()
+        const backend = new ConnectMinigamesBackend({sendFlagInputs} as unknown as PromiseClient<typeof MinigameService>, session())
+        await backend.sendFlagInputs("round", [
+            {seq: 2, want: 1}, {seq: 3, want: 2, activate: "gust"},
+            {seq: 4, want: 0, activate: "shield"}, {seq: 5, want: -1, activate: "fire"},
+        ])
+        expect(sendFlagInputs.mock.calls[0][0]).toEqual({matchId: "round", commands: [
+            {seq: 2, want: 1}, {seq: 3, want: 2, activate: FlagPickupKind.GUST},
+            {seq: 4, want: 0, activate: FlagPickupKind.SHIELD}, {seq: 5, want: -1, activate: FlagPickupKind.FIRE},
+        ]})
+    })
 
     it("asks again for a match not found before any word of it, as a clash plays a moment before its match is seated", async () => {
         const {backend, watchMatch} = backendOf("missing", "missing", "word")
@@ -75,6 +88,68 @@ describe("watching a match", () => {
             await vi.advanceTimersByTimeAsync(1_000)
 
             expect(refused.mock.calls).toEqual([[new WatchRefused(reason)]])
+        }
+    })
+})
+
+describe("Flag Chase stream", () => {
+    it("keeps the hook, wall side, pickups, timed effects and winning trail for a late spectator", async () => {
+        const state = {carrier: 0, hook: {x: 5, y: 4}, trailCount: 1}
+        const gust = {x: -3.25, y: 12}
+        const shields = [{x: 0, y: 7.25}, {x: 2, y: -5}]
+        const volley = {x: 2.5, y: -4}
+        const available = {
+            ...state, gust, shields, volley,
+            additional: [{carrier: 1, hook: gust, trailCount: 1, trail: [gust]}],
+            pilots: [{side: -1}, {gustUntil: 90.75, pickupTick: 2670, pickupKind: FlagPickupKind.GUST}],
+        }
+        const active = {
+            ...state, gustUntil: 91.25,
+            pilots: [
+                {side: -1, gustCharges: 2, shieldCharges: 4, fireCharges: 1, gustUntil: 91.25, shieldUntil: 92.5, pickupTick: 2698, pickupKind: FlagPickupKind.SHIELD},
+                {gustUntil: 90.75, fireUntil: 95, pickupTick: 2700, pickupKind: FlagPickupKind.FIRE},
+            ],
+            shots: [{x: 7.5, y: -4, heading: -0.5, owner: 1, until: 91.25}],
+        }
+        const trail = [{x: 2, y: 1}, {x: 2, y: 3}]
+        const watchMatch = async function* (_request: unknown, options: {signal: AbortSignal}) {
+            yield new MinigameEventPb({event: {case: "flagMatch", value: {
+                matchId: "flag-1", watching: true, pilots: [{team: 0}, {team: 1}], teams: [{countryId: "fr"}, {countryId: "jp"}],
+                time: 89.5, state: available, trail: [state.hook], rules: {speed: 10.5, roundSeconds: 120},
+            }}})
+            yield new MinigameEventPb({event: {case: "flagTick", value: {
+                state: active, watchers: 4, time: 90,
+            }}})
+            yield new MinigameEventPb({event: {case: "matchOver", value: {
+                matchId: "flag-1", standings: [{countryId: "fr", kills: 2, tiles: 4, flagTrail: trail}],
+            }}})
+            await new Promise((resolve) => options.signal.addEventListener("abort", resolve))
+        }
+        const backend = new ConnectMinigamesBackend({watchMatch} as unknown as PromiseClient<typeof MinigameService>, session())
+        const receive = vi.fn()
+        const stop = backend.watch("flag-1", receive, vi.fn())
+        try {
+            await vi.waitFor(() => expect(receive).toHaveBeenCalledTimes(3))
+            expect(receive.mock.calls[0][0]).toMatchObject({kind: "match", match: {
+                game: "flag", watching: true, trail: [state.hook],
+                state: {...available, shots: [], pilots: [
+                    {side: -1, shieldUntil: 0, gustUntil: 0, pickupTick: 0, pickupKind: undefined},
+                    {fireUntil: 0, gustUntil: 90.75, pickupTick: 2670, pickupKind: "gust"},
+                ]},
+            }})
+            expect(receive.mock.calls[1][0]).toMatchObject({kind: "tick", tick: {
+                game: "flag", watchers: 4,
+                state: {...state, gust: undefined, shields: [], volley: undefined, shots: active.shots, pilots: [
+                    {...active.pilots[0], pickupKind: "shield"},
+                    {...active.pilots[1], pickupKind: "fire"},
+                ]},
+            }})
+            expect(receive.mock.calls[1][0].tick.state).not.toHaveProperty("gustUntil")
+            expect(receive.mock.calls[2][0]).toMatchObject({kind: "over", over: {
+                standings: [{country: "fr", flagTrail: trail, tiles: 4, kills: 2}],
+            }})
+        } finally {
+            stop()
         }
     })
 })

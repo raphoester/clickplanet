@@ -7,7 +7,7 @@ import {BoxCatcher, BoxOffer, GrantSource, SessionSource} from "./backend.ts"
 import {now as budgetNow} from "./clickBudget.ts"
 import {asBonusError} from "./planetBackend.ts"
 import {NoSession, SESSION_HEADER, SessionProvider} from "./session.ts"
-import {NO_TIMEOUT, openStream} from "@clickplanet/net/transport.ts"
+import {WorldOffers} from "./worldOffers.ts"
 
 // A box's reward is a grant planet tells a moment after the catch; past this, none comes.
 export const BOX_REWARD_WAIT_MS = 2500
@@ -28,9 +28,7 @@ export function boxOf(event: BoxEvent, at = budgetNow(), wallClock = Date.now())
 // planet's stream, which the grants say.
 export class BoxesBackend implements BoxCatcher {
     private readonly boxCallbacks = new Map<string, (offer: BoxOffer) => void>()
-    private stopBoxes: () => void
-    private readonly stopFollowing: () => void
-    private streamToken: string | undefined
+    private readonly offers: WorldOffers<BoxEvent>
 
     constructor(
         private client: PromiseClient<typeof BoxService>,
@@ -38,48 +36,24 @@ export class BoxesBackend implements BoxCatcher {
         sessions: SessionSource,
         private session: SessionProvider = new NoSession(),
     ) {
-        this.stopBoxes = this.openBoxStream()
-        this.stopFollowing = sessions.listenForSessions((token) => this.followSession(token))
-        void this.followIdentity()
-    }
-
-    public close() {
-        this.stopFollowing()
-        this.stopBoxes()
-        this.boxCallbacks.clear()
-    }
-
-    // Opened as the planet's is, and beside it: a box goes only to a caller with it open.
-    private openBoxStream(): () => void {
-        return openStream(
-            (signal) => {
-                const token = this.session.heldIdentity()
-                this.streamToken = token
-
-                const headers = new Headers()
-                if (token) headers.set(SESSION_HEADER, token)
-
-                return this.client.listenForEvents({}, {signal, headers, timeoutMs: NO_TIMEOUT})
-            },
-            (event) => {
-                const box = boxOf(event)
-                if (box) this.boxCallbacks.forEach(callback => callback(box))
+        this.offers = new WorldOffers(
+            session, sessions,
+            options => client.listenForEvents({}, options),
+            event => {
+                const offer = boxOf(event)
+                if (offer) this.boxCallbacks.forEach(callback => callback(offer))
             },
             "box events",
         )
     }
 
-    private async followIdentity(): Promise<void> {
-        this.followSession(await this.session.identity())
+    public sleepWorld(asleep: boolean) {
+        this.offers.sleepWorld(asleep)
     }
 
-    // The stream reads the token only when it opens: a new one, as a guest signs in, opens it again as that account.
-    private followSession(token: string | undefined): void {
-        if (!token || token === this.streamToken) return
-
-        this.streamToken = token
-        this.stopBoxes()
-        this.stopBoxes = this.openBoxStream()
+    public close() {
+        this.offers.close()
+        this.boxCallbacks.clear()
     }
 
     public listenForBoxes(onOffered: (offer: BoxOffer) => void): () => void {
@@ -124,7 +98,7 @@ export class BoxesBackend implements BoxCatcher {
 
         // No `retrying`: the first request that lands spends the token.
         await this.client.claimBox({token}, {headers})
-        this.followSession(sessionToken)
+        this.offers.followSession(sessionToken)
     }
 }
 

@@ -113,6 +113,11 @@ export enum Guide {
    * @generated from enum value: GUIDE_LOOP_CLASH = 19;
    */
   LOOP_CLASH = 19,
+
+  /**
+   * @generated from enum value: GUIDE_FLAG_CLASH = 20;
+   */
+  FLAG_CLASH = 20,
 }
 // Retrieve enum metadata with: proto3.getEnumType(Guide)
 proto3.util.setEnumType(Guide, "guides.v1.Guide", [
@@ -136,6 +141,7 @@ proto3.util.setEnumType(Guide, "guides.v1.Guide", [
   { no: 17, name: "GUIDE_FLAG_ROW" },
   { no: 18, name: "GUIDE_CLASH" },
   { no: 19, name: "GUIDE_LOOP_CLASH" },
+  { no: 20, name: "GUIDE_FLAG_CLASH" },
 ]);
 
 /**

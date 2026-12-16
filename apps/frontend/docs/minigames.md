@@ -1,22 +1,18 @@
 # Minigames (`src/app/minigames/`)
 
-**A minigame opens inside `/play`, over the globe, and the page decides no rule of it.** The server plays the match;
-the page sends what the player pressed and draws what it hears. The backend's side: the backend's
-[Minigames](../../backend/docs/minigames.md).
+A minigame opens inside `/play`, over the globe. Online the server runs the simulation. The page sends
+steering and draws the match. The [backend guide](../../backend/docs/minigames.md) covers the streams,
+ranking and booking. The Loop and Flag Chase test switches also offer local matches against bots.
 
 ## Testers only, and out of the main bundle
 
-- **The entry is behind `?planeTest=1`**, as `?xsollaDemo=1` is, and the loop's online room behind `?loopTest=1`.
-  Without one of them the page builds no minigames backend and opens no stream: a normal player holds the same streams
-  as before.
-- **Each game has its own practice room, and each entry shows only its own** (`rooms` in the store, keyed by
-  `Practice.game`; unset is the plane's). The stream tells both rooms' states: an entry that read the other room's
-  showed a player waiting in the wrong game.
+- **Practice switches** are `?planeTest=1`, `?loopTest=1` and `?flagTest=1`. Each game has its own room.
+  `rooms` in the store uses `Practice.game` as its key. A pilot can hold a seat in one room at a time.
 - **The clashes use the same layer** ([Clashes](clashes.md)): with `?clashes=1` the layer mounts only while
   the player sits in a clash, and `practice={false}` hides the practice room's entry.
 - **Everything of it loads lazily**: `main.tsx` imports the backend with `import()`, and `PlayScreen` loads
   `MinigameLayer` with `lazy()` (as the backoffice loads its pages). The layer loads the loop's match (`LoopLive`)
-  with `lazy()` too, only when a loop match starts: a plane tester never downloads it. The main bundle carries only that stub, the
+  and Flag Chase (`FlagScreen`) on demand. The main bundle carries only that stub, the
   `minigames` field of `Backends`, and the globe's `sleep` and `flyToPoint`.
 - **One cost is not lazy: Three.js is one module**, so the bundler keeps it in one chunk, the one `/play` loads first.
   A Three.js class that only the match uses lands there too, so `plane/shapes.ts` builds the match's cylinders,
@@ -31,8 +27,13 @@ the page sends what the player pressed and draws what it hears. The backend's si
   The main UI fades out and `#root` turns inert at the same time, so no tap reaches it.
 - **When the flight lands the globe sleeps** (`sleep(true)`: the frame loop stops, the controls turn off; see
   [Render on demand](render-on-demand.md)). The match fades in as a portal on `body`, above `#root`.
-- **Nothing of the main page unmounts**: its streams stay open and its stores keep listening, so the map, the chat and
-  the counts are current when the match ends.
+- **The hidden world goes quiet.** `useWorldSleep` stops map audio (including an anthem in transition),
+  planet updates and reads, quizzes, boxes, both chat rooms, the roster, standings, turn and mission feeds.
+  Solo practice also stops the simulated world timers. The match transport, Clash result and account session
+  remain live. A new stream opening on return reconciles missed map updates without replaying old effects.
+- **The result takes over the screen.** All three games use `MatchFinish` with a winged country medal for victory,
+  a red broken shield and rank for defeat, and a neutral finish for spectators and cancellations. The score
+  order comes from the game. Reduced motion keeps the final layout without the entrance sequence.
 - **At the end the match fades out and the globe wakes where it slept**, on the province; the main UI comes back.
 
 ## The page predicts only its own plane
@@ -55,9 +56,9 @@ the page sends what the player pressed and draws what it hears. The backend's si
   before sent 6 calls a second at 150 ms, and the server's input buffer starved; now 15 go at any lag, under the
   server's limit of 20. The commands' numbers keep the order: the server drops one it has passed. The calls' round trip
   is the latency the prediction corrects with.
-- **The ping chip shows the round trip of these input calls** (`ping.ts`, `PingChip`), in both games, only for the
-  tab that flies a server match. In the loop, a flying tab on screen with no call for 1 s sends one empty call, so the number
-  stays fresh while the player waits; the loop's server ignores it. The plane never sends one: its server stamps the
+- **The ping chip shows the round trip of these input calls** (`ping.ts`, `PingChip`) in the tab that controls a
+  server match. In Loop battle and Flag Chase, a visible pilot with no call for 1 s sends one empty call to keep
+  the reading fresh. Both games ignore empty input on the server. Dogfight skips these calls because its server stamps the
   seat's `heardAt` on any call, empty or not, and the hold rule reads it. The plane sends a command every tick of
   play, so its number is fresh anyway, and the chip shows from the first answer. A call that waits longer than the
   number, or a call lost to the network until the next answer, is shown as it grows, so a frozen or dead link reads
@@ -162,6 +163,9 @@ the page sends what the player pressed and draws what it hears. The backend's si
 
 ## Colours and sound
 
+- **All finish bars share one scale.** The widest score sets the last column for the entire table.
+  Otherwise the champion's larger lettering shrinks its track and can make a lower score look longer.
+
 - **The match's canvas and 3D files are outside the design system**, as the globe is (`DESIGN.md`); the test that
   hunts hex colours skips `app/minigames/plane/*.ts`. The HUD over them is DOM and uses the tokens.
 - **Enemy fire is red whoever shoots** (`LOSS` in `stage.ts`), never the shooter's colour: red is the threat cue, and
@@ -191,3 +195,100 @@ the page sends what the player pressed and draws what it hears. The backend's si
   on the next visit. Rounds in one visit share one renderer, as in the lab.
 - **The tuning panel stays as in the lab, in English**: the owner's tool, behind the slider icon. Its knobs and the
   round count are kept in `localStorage` under the lab's keys.
+
+## Flag Chase
+
+### Try it
+
+In `apps/frontend`, run `VITE_FAKE_BACKEND=1 npm run dev` and open `/play?flagTest=1`. Choose **Flag Chase**,
+a province, two to four countries and one to five players per country. The default is two against two.
+The local round needs no second browser, stake or account. It uses the earth-2 board, the current flag
+and seeded bots. Choose Easy, Normal (default) or Hard. This changes every bot's reaction time,
+steering accuracy and anticipation. All pilots use the same flight physics. Close the setup panel
+to wake the globe.
+
+The default is one flag for every six pilots, rounding up. A 12-pilot round has two races and a
+16-pilot round has three. In local practice, set **Players per flag** from 4 to 8. The flag counter
+shows the resulting number of races. Online the server assigns the races and reports each ring
+in the initial snapshot. Pilots from each country start spread across the sites.
+
+With a real backend, the same switch also offers online practice. For a wager use the regular Clash
+picker behind `?clashes=1` and the existing server gates. The Clash player needs no test switch.
+A spectator follows the carrier by default. Select a country to follow its pilots in turn, or return to
+the carrier with the follow button.
+
+### Fly and defend
+
+Drag anywhere on the field to steer, or use the arrow keys or WASD. Releasing the stick hides it
+and keeps the current course. A new primary touch takes over if a native gesture interrupted a drag.
+Fly through the gold ring to take the flag. Everyone has the same base speed. During the first 1.5 s
+after pickup, the holder is protected. A rival can then take the ring just behind the plane.
+The carrier turns 25% faster and can knock out an opponent with the hull. Aim for the open ring
+behind it. A clean hook grab wins over touching the hull. Other aircraft fly 35% faster on the cloth.
+
+Rivals can collide anywhere from the start. Teammates pass through each other. A hit spins a pilot
+for 0.6 s, followed by 1.2 s of translucent recovery. If opponents still overlap when both become
+solid, they collide again immediately. Two carriers can pass through each other. A crew member
+who knocks out a rival earns a defensive interception. A neutral pickup resolves before contact,
+an escort's block before a steal.
+
+### Stock and use bonuses
+
+Fly through a pickup to store a charge. Tap its inventory button with a second thumb or use the
+number row or keypad. The three counters show the stock and capacity. A bar below each active
+button shows how long it has left.
+
+* **1 · Turquoise lightning** holds two charges. Each flag spawns lightning ahead of its carrier.
+  A burst makes you 55% faster for 1.2 s and supersedes the ribbon speed bonus.
+* **2 · Violet shields** hold five charges. They absorb one collision or shot within six seconds. On the carrier, a shield denies
+  one otherwise valid steal and protects the ring for another 0.6 s.
+* **3 · Orange auto-fire** holds three charges. Each one lasts five seconds. Point the plane at a rival to fire automatically. A hit
+  causes the same knockout as a collision. Allies, the carrier and recovering pilots are immune.
+  The carrier can also fire, including in a duel. A defensive knockout earns one interception.
+
+The shared side pickups appear in waves near successive carriers. Every other wave offers
+auto-fire in place of one shield. Anyone flying can collect any bonus, including a carrier.
+A full slot leaves the pickup for someone else. A pilot in a spin cannot collect or activate
+a bonus. Different effects can run together. Another charge of the same kind becomes available
+once its effect expires or breaks. Charges survive knockouts and steals.
+
+### Find a race
+
+The minimap shows every hook, the direction of each carrier and all the ribbons. The arrow
+guides the pilot towards a nearby flag or an available lightning pickup when carrying.
+Only one flag can be attached to a pilot at a time. Each country can hold several. The scoreboard
+highlights every team in possession and shows a multiplier for simultaneous carriers.
+
+Bots spread across objectives, with a bias towards staying on their current route. In each pack
+one pursuer follows the wake while others try to cut across an upcoming turn. Carriers compare
+curved escapes over 1.6 seconds, favour open areas and steer clear of other packs. Bots save
+shields for threats, bursts for an escape or a catch, and shots for a clear approach.
+
+Each held flag earns a second per second for its team. The highest total wins the two-minute round. A tie goes to the longest
+continuous hold, then the most defensive interceptions, then the match draw. A longer flag makes the
+chase easier to catch and gives wingmates more space to defend. Only the local carrier hears the
+rising notes. Each capture starts low. Pitch follows that uninterrupted hold and climbs more slowly
+on long runs, so it never loops. Losing the flag ends the climb with a single tear. Spectators hear
+a handoff only on the flag they follow. Sound follows the player's setting. The final ten seconds switch to a segmented
+clock with a rising audio cue and a border pulse. The last three seconds get a double beat.
+
+### Keep the record
+
+The camera follows the local pilot. The minimap, edge arrow and colour of the ring show where to go.
+The aircraft, scores and minimap use distinct colours from the teams' flags. Running
+`npm run flagFit` after changing the atlas regenerates the dominant colours and stripe axes.
+Horizontal bands follow the cloth and vertical bands rotate by a quarter turn. Other flags
+repeat at their natural proportions between the two hems, including on the share card.
+
+The HUD, final result and shared image show the current cloth length in kilometres. The game projects
+every point of the visible trail back onto the globe using the province's grid spacing, sums the arcs
+between consecutive points, and uses an Earth radius of 6,371 km. This includes bends and speed bursts.
+The cloth keeps growing throughout a possession. On the result screen, select a country with a possession
+to save its longest flight as a 1080 × 1350 PNG. The image uses the actual ribbon path, the province and
+the country's flag. Its heading uses the same translated name as the game picker.
+Compatible phones offer the share sheet. A computer downloads the image.
+
+Online the server supplies the winning paths once, with the final standings. In solo play `round.ts`
+saves a record for each ribbon at a handover or the final tick. `flight.ts` rebuilds the
+live path from a snapshot and successive hooks. It predicts only the local plane and replays at most
+nine unacknowledged steering commands. `motion.ts` mirrors the Go turn rate, wall direction and substeps.

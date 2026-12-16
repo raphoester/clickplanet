@@ -22,7 +22,7 @@ func TestTheSeededRulesAreTheOwners(t *testing.T) {
 	assert.Equal(t, clash.RulesSnapshot{
 		OrganiserLevel: 12, RegionSharePercent: 50, LeastRegionTiles: 200, MostBet: 1000, MostTeamSize: 5,
 		MostCountries: 4, FreeOrganised: 3, FreeJoined: 10, StartDelay: 5 * time.Second,
-		Games: []clash.Game{clash.GamePlane, clash.GameLoop},
+		Games: []clash.Game{clash.GamePlane, clash.GameLoop, clash.GameFlag},
 	}, kept.Snapshot())
 }
 
@@ -31,7 +31,7 @@ func TestSavedRulesReadBack(t *testing.T) {
 	saved, err := clash.RulesOf(clash.RulesSnapshot{
 		OrganiserLevel: 3, RegionSharePercent: 30, LeastRegionTiles: 20, MostBet: 50, MostTeamSize: 2,
 		MostCountries: 2, FreeOrganised: 1, FreeJoined: 2, StartDelay: 2 * time.Second,
-		Games: []clash.Game{clash.GamePlane, clash.GameLoop},
+		Games: []clash.Game{clash.GameFlag},
 	})
 	require.NoError(t, err)
 

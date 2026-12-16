@@ -36,6 +36,7 @@ export type SeenAtLoad = {
 }
 
 export type UseRoomLogOptions = {
+    asleep?: boolean
     backend?: ChatBackend
     accountId?: string
     onLeft?: () => void
@@ -43,7 +44,7 @@ export type UseRoomLogOptions = {
 
 const NOTHING_SENT: ReadonlySet<string> = new Set()
 
-export function useRoomLog({backend, accountId, onLeft}: UseRoomLogOptions) {
+export function useRoomLog({backend, accountId, onLeft, asleep}: UseRoomLogOptions) {
     const [messages, setMessages] = useState<ChatMessage[]>([])
     const [announcements, setAnnouncements] = useState<ChatAnnouncement[]>([])
     const [status, setStatus] = useState<ChatStatus>(backend ? 'loading' : 'unavailable')
@@ -84,6 +85,7 @@ export function useRoomLog({backend, accountId, onLeft}: UseRoomLogOptions) {
         }), [])
 
     useEffect(() => {
+        if (asleep) return
         if (!backend) {
             setStatus('unavailable')
             return
@@ -148,7 +150,7 @@ export function useRoomLog({backend, accountId, onLeft}: UseRoomLogOptions) {
             abort.abort()
             stopListening()
         }
-    }, [backend, receive, leave])
+    }, [backend, receive, leave, asleep])
 
     const send = useCallback(async (message: OutgoingMessage): Promise<ChatSendFailure | undefined> => {
         if (!backend) return 'failed'

@@ -163,6 +163,22 @@ const unreadCount = () => useChat.getState().unread
 
 const online = (entries: RosterEntry[]) => useRoster.setState({state: {kind: "ready", entries}})
 
+it("pauses both rooms under a match and catches up on return", async () => {
+    const {backend} = stubBackend()
+    const flag = stubBackend().backend
+    const stop = vi.fn()
+    vi.mocked(backend.listenForMessages).mockReturnValue(stop)
+    vi.mocked(flag.listenForMessages).mockReturnValue(stop)
+    const chat = (asleep: boolean) => <ChatPanel backend={backend} flagRoom={{backend: flag, country: france}}
+                                                reporter={SUPPORT} country={france} asleep={asleep}/>
+    const view = render(chat(false))
+    await act(async () => view.rerender(chat(true)))
+    expect(stop).toHaveBeenCalledTimes(2)
+    await act(async () => view.rerender(chat(false)))
+    expect(backend.getHistory).toHaveBeenCalledTimes(2)
+    expect(flag.getHistory).toHaveBeenCalledTimes(2)
+})
+
 describe("ChatPanel sound", () => {
     const withSound = (backend: ChatBackend, username?: string, accountId?: string) => {
         const playSound = vi.fn()

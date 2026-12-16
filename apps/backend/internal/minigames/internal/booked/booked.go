@@ -97,21 +97,36 @@ func (b *Booked) Book(ctx context.Context, kind records.Kind, setup minigame.Set
 		return nil
 	}
 	b.mu.Lock()
-	defer b.mu.Unlock()
 	_, running := b.running[setup.Match]
 	_, ended := b.ended[setup.Match]
 	if running || ended {
+		b.mu.Unlock()
 		return nil
 	}
 	if slices.ContainsFunc(playersOf(setup), b.booked) {
+		b.mu.Unlock()
 		return fmt.Errorf("%w: match %s", ErrBusy, setup.Match)
 	}
-	b.practice.Withdraw(playersOf(setup)...)
 	setup.Seed = rand.Uint64() //nolint:gosec // a match's dice, not a secret.
 	booked := &run{game: b.games[k], setup: setup}
 	b.running[setup.Match] = booked
-	b.pending = append(b.pending, booked)
+	b.mu.Unlock()
+
+	// Reserve the players before touching the rooms. A join checks the
+	// reservation while holding the room locks, including during setup.
+	b.practice.Withdraw(playersOf(setup)...)
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if !booked.stopped {
+		b.pending = append(b.pending, booked)
+	}
 	return nil
+}
+
+func (b *Booked) Playing(account minigame.AccountID) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.booked(account)
 }
 
 func (b *Booked) Stop(match minigame.MatchID) {

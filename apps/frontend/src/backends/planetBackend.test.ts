@@ -1633,6 +1633,81 @@ describe("PlanetBackend event stream session", () => {
     const tokensOpenedWith = (listenForEvents: ReturnType<typeof openForever>) =>
         listenForEvents.mock.calls.map(call => call[1].headers.get(SESSION_HEADER))
 
+    it("pauses through a token change and reconciles each opening without losing the map listeners", async () => {
+        vi.useFakeTimers()
+        const session = renewingSession("guest")
+        const reads = bonusReads()
+        // A newly pledged flag would also refresh its own mines and traps.
+        reads.getAllegiance.mockResolvedValue(new GetAllegianceResponse())
+        const getBudget = noBudget()
+        const getGrantRules = vi.fn().mockResolvedValue(new GetGrantRulesResponse())
+        let seq = 0
+        const listenForEvents = openForever().mockImplementation(async function* () {
+            yield heartbeatAt(++seq)
+            yield tileUpdateEvent({tileId: seq, countryId: "fr", version: versionAt(++seq)})
+            await new Promise(() => {})
+        })
+        const backend = new PlanetBackend(clientWith({...reads, getBudget, listenForEvents}), 100, session, bonusesWith({getGrantRules}))
+        const seen: string[] = []
+        backend.listenForOpenings(v => seen.push("opened " + v.seq))
+        backend.listenForUpdatesBatch(batch => seen.push("tiles " + batch.map(u => u.tile).join()))
+        try {
+            await vi.advanceTimersByTimeAsync(10)
+            expect(seen).toEqual(["opened 1"])
+            backend.sleepWorld(true)
+            backend.sleepWorld(true)
+            expect(seen).toEqual(["opened 1", "tiles 1"])
+            expect(listenForEvents.mock.calls[0][1].signal.aborted).toBe(true)
+            expect(vi.getTimerCount()).toBe(0)
+            session.renew("signed-in")
+            await vi.advanceTimersByTimeAsync(90_000)
+            expect(tokensOpenedWith(listenForEvents)).toEqual(["guest"])
+            expect(reads.getCharges).toHaveBeenCalledOnce()
+
+            backend.sleepWorld(false)
+            backend.sleepWorld(false)
+            await vi.advanceTimersByTimeAsync(100)
+            expect(tokensOpenedWith(listenForEvents)).toEqual(["guest", "signed-in"])
+            expect(seen).toEqual(["opened 1", "tiles 1", "opened 3", "tiles 3"])
+            expect(getBudget).toHaveBeenCalledTimes(2)
+            expect(reads.getChargeRules).toHaveBeenCalledTimes(2)
+            expect(getGrantRules).toHaveBeenCalledTimes(2)
+            expect(reads.getAllegiance).toHaveBeenCalledTimes(2)
+            expect(reads.getCharges).toHaveBeenCalledTimes(2)
+            expect(reads.getMines).toHaveBeenCalledTimes(2)
+            expect(reads.getTraps).toHaveBeenCalledTimes(2)
+            expect(reads.getRallies).toHaveBeenCalledTimes(2)
+            expect(reads.getCharges.mock.calls[1][1].headers.get(SESSION_HEADER)).toBe("signed-in")
+            backend.close()
+            backend.sleepWorld(false)
+            expect(vi.getTimerCount()).toBe(0)
+        } finally {
+            backend.close()
+            vi.useRealTimers()
+        }
+    })
+
+    it("cancels the old world's reads and ignores replies already in transit", async () => {
+        let finish: (reply: unknown) => void = () => {}
+        const getBudget = vi.fn()
+            .mockImplementationOnce(() => new Promise(resolve => finish = resolve))
+            .mockResolvedValue({budget: new ClickBudgetMessage({tokens: 8, capacity: 10})})
+        const reads = bonusReads()
+        const backend = new PlanetBackend(clientWith({...reads, getBudget, listenForEvents: openForever()}), 100)
+        const tokens: number[] = []
+        backend.watchClickBudget(budget => tokens.push(budget.tokens))
+        await vi.waitFor(() => expect(getBudget).toHaveBeenCalledOnce())
+        backend.sleepWorld(true)
+        expect(getBudget.mock.calls[0][1].signal.aborted).toBe(true)
+        expect(reads.getChargeRules.mock.calls[0][1].signal.aborted).toBe(true)
+        backend.sleepWorld(false)
+        await vi.waitFor(() => expect(tokens).toEqual([8]))
+        finish({budget: new ClickBudgetMessage({tokens: 2, capacity: 10})})
+        await Promise.resolve()
+        expect(tokens).toEqual([8])
+        backend.close()
+    })
+
     it("opens the stream with the token in hand, so the server knows whose account it serves", async () => {
         const listenForEvents = openForever()
         const backend = new PlanetBackend(clientWith({listenForEvents}), 1_000, fixedSession("session-1"))

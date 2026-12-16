@@ -88,6 +88,22 @@ describe("createAnthemPlayer", () => {
         expect(audios).toHaveLength(1)
     })
 
+    it("interrupts both recordings mid-fade and resumes only the latest leader", () => {
+        const {player, audios} = fakes()
+        player.setAudible(true)
+        player.unlock()
+        player.setTrack("/fr.m4a")
+        player.setTrack("/de.m4a")
+        player.setAudible(false)
+        player.setAudible(false, true)
+        expect(audios.map((a) => a.paused)).toEqual([true, true])
+        player.setTrack("/jp.m4a")
+        player.unlock()
+        expect(audios).toHaveLength(2)
+        player.setAudible(true)
+        expect(audios.filter((a) => !a.paused).map((a) => a.url)).toEqual(["/jp.m4a"])
+    })
+
     it("pauses when it goes quiet and resumes when it is heard again", () => {
         const {player, audios} = fakes()
         player.setAudible(true)

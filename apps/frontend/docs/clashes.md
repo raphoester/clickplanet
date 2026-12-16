@@ -1,13 +1,12 @@
 # Clashes (`src/app/clashes/`)
 
-**A clash is a fight players organise over a region, betting their own tiles; the page shows the server's facts and
-decides no rule.** The plane match is the [minigame](minigames.md)'s. The backend's side: the backend's
-[Clashes](../../backend/docs/clashes.md).
+**A clash is a fight players organise over a region, betting their own tiles.** The page shows the rules and stakes
+from the [backend](../../backend/docs/clashes.md). The [minigames](minigames.md) module plays the match.
 
 **Players see "Clash", and the code, the wire and the chat's kinds (`clash_opened`, `clash_ended`) say it too;
 "Battle" is the world battles' word.** The owner's choice: a world battle (the Final Battle, a scheduled battle) and a
 clash two players open are different things, and one word for both mixed them up. Every line a player reads says
-clash, in each language's own word (the glossary's `clash`). The plane game inside a clash is a match.
+clash, in each language's own word (the glossary's `clash`). The game inside a clash is a match.
 
 ## Testers only, and out of the main bundle
 
@@ -295,47 +294,47 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 
 ## The game is picked on its pictures
 
-- **The open form shows each game the rules offer as a big card playing its own clip** (`ClashGameCards`, the
-  region cards' radio group with the shared `panel-box-picked` look). A player picks a game by what it looks like:
-  two words ("Dogfight", "Loop battle") tell a new player nothing. With one game offered there is nothing to pick and
-  no cards.
+- **The open form shows the games in the order the server offers them.** Each card plays its own clip
+  (`ClashGameCards`, a radio group with the shared `panel-box-picked` look). The cards share one row, with room for
+  names to wrap so all three games are in sight on a phone. A single offered game is picked without showing cards.
+  The offer only governs opening. Joiners still see the game an organiser picked before the offer changed.
 - **Every place that names a clash names its game** (`ClashGameTag`: the list's poster, the pin card, the room, the
   splash), so a joiner sees the fight before betting. A game this page does not know shows as the plane's, the game
   of every clash opened before the pick.
 - **The tag's picture is an icon in the bonus bar's recipe, not a frame of the clip** (`icons/game-plane.svg`,
-  `icons/game-loop.svg`, one file for every size): at 28x20 px a frame of the loop clip read as a plain green pill.
+  `icons/game-loop.svg`, `icons/game-flag.svg`, one file for every size): at 28x20 px a frame of the loop clip read as a plain green pill.
   The dogfight is a plane firing gold tracers; the loop is a gold trail closing on green land round hatched ground,
-  a plane at its tip, the io games' sign. Both carry the blue plane, so the pair reads as one set. Their viewBox has
+  a plane at its tip. Flag Chase trails a red banner edged in gold. All three share the blue plane. Their viewBox has
   the tag's 1.4 ratio, not the bonus icons' square, and leaves room past the outline at every edge: an `<img>` cuts
   what is outside it, and a box drawn tight to the art cut a tracer and a wing tip.
 
 ## The mode card
 
-- **There is one card per game, each shown once** (the `clash` guide for the plane, `loopClash` for the loop): a
-  player who knows the dogfight still has never seen the loop. The game is the clash's, so the card stands in front
-  of the player's first "Join" of a clash of that game (the place's or a pin card's) and the organiser's first "Open
-  the clash" of that game, not "Open a clash": the game is picked inside the form, so before it the card would
-  not know which game to explain. A seated player meets it at "Ready" after the organiser changed the game: a change
-  clears every ready mark, so each player taps Ready again before the match. Its "Got it" carries on with that tap: a card that dropped the tap made them ask
-  again. Closed any other way (its close button, a tap outside, Escape), it carries on with nothing.
+- **There is one card per game, each shown once per account** (`clash` for Dogfight, `loopClash` for Loop battle,
+  `flagClash` for Flag Chase, see [Guides](guides.md)). Knowing one game's controls says nothing about the others.
+  The card appears on the first attempt to join that game from the list or a pin, or when an organiser first
+  submits the open form for that game. The organiser picks the game inside the form, so the card has to wait for
+  that choice. A seated player meets it at "Ready" after the organiser changed the game: a change clears every ready
+  mark, so each player taps Ready again before the match. "Got it" resumes the action. Closing any other way (the
+  close button, a tap outside, Escape) cancels the action and still marks the card as seen.
 - **One gate for every door** (`clashDoor`'s `first`): a pin's Join is the door a new player finds first, and a second
   gate would let one door skip the card. The card shows where it was asked (`ClashModeGate`), since the place may be
   shut when a pin asks.
-- **The card shows the mode**: its name, the plane match playing, three steps, what opening one takes (the
-  organiser's level and share of a region, read from the rules the page has, so the card holds no number of the
-  server's; with no rules yet, the line is not shown), the controls: drag to steer, the guns that fire on their own, the bomb and the loop on the match's own buttons
-  (`plane.css`'s `.plane-bomb` and `.plane-loop.ready`), so the legend is what the match shows. Later the place's "?"
-  opens it. It is marked once per account (the `clash` guide, see [Guides](guides.md)), so a second browser does not
-  show it again.
-- **The loop's card has its own clip, second step and controls** (loops take land; back home closes one; a plane
-  that flies into a trail loses its land): the plane's guns and bomb do not exist there. The place's "?" explains the
-  rules' first game.
-- **The clip is the real plane match, recorded wide**: a watched match at 960 × 540 and pixel ratio 2, without its HUD,
-  so any crop cuts no button. The frame takes the card's width and crops the clip (`object-fit: cover`), so it is never
-  an upright strip. H.264 so an iPhone plays it, muted, looping, under 600 KB. Vite gives it a hashed name under `/assets/`, cached for a year. The card and its clip load only when the card
-  shows.
-- **It fits every screen with no scroll**: on any short screen held sideways, a phone's too, the clip and the steps are
-  two columns and the controls one row under them; the steps set the clip's height.
+- **The card shows the game's clip, objective and controls** alongside the shared bet and award rules. The level and
+  region share needed to open one come from the rules and stay hidden until those arrive. The place's "?" opens
+  on the first game and lets the player switch between all offered games. A guide shown before joining stays on
+  that particular game. All three games use drag to steer. Dogfight explains its guns, bomb and loop buttons.
+  Loop battle explains closing loops and cutting trails.
+- **Flag Chase adds up the time a team holds each flag.** Its guide shows where to steal a flag and how to use
+  stored pickups. When all three games are offered, the switch has its own line on a phone. In the creation form,
+  the game names sit below the clips so translated names can wrap without covering the pictures.
+- **Record clips from a watched match** at 960 × 540 and pixel ratio 2, without its HUD. The frame fills the
+  card's width and crops the clip (`object-fit: cover`), so a button in the recording could get cut off. Use
+  H.264 for iPhone playback and keep each muted loop under 600 KB. Vite gives it a hashed name under `/assets/`,
+  cached for a year.
+- **On short screens held sideways the clip and the steps share a row.** The steps set the clip's height, with
+  controls underneath. On the smallest landscape screens, Flag Chase trades the badges for dividers to keep
+  all four tips visible.
 
 ## Refusals are plain
 
@@ -353,7 +352,7 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 
 - **The lock, a closed room and a result the player did not see open the place wherever it looks**
   (`useClashDoor.show`).
-- **One card ends a clash: the plane match's.** It shows who took the tiles (`Takings`, given to the minigame
+- **The match's end card also ends the clash.** It shows who took the tiles (`Takings`, given to the minigame
   through `clashDoor.matchEnd`): one group per country under its flag, the 1st first with the trophy and
   each of its players' share (+N), then the others in the server's ranking with each player's loss (−N); or "Moving
   the tiles…" until the server tells them. The player's own row is bold. No rank is shown past the 1st: there is no
@@ -385,7 +384,7 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
   tiles are the losers' stakes.
 - **The payoff holds the announcements queue until its last stop's tiles have turned** (`playPayoff` answers how long;
   `announcements.hold`), as a moment does: a nudge or a moment drawn over the payoff hid the tiles it shows.
-- **The end card never shows two countries alike unless they are**: shares get decimals until two different lands
+- **Dogfight's end card distinguishes close finishes.** Shares get decimals until two different lands
   read apart, and add up to 100 % (`shownShares`). The match's top bar uses the same rule, so the bar, the card and the
   payoff never name different leaders. When two hold the same land a line says what put one first, in the server's
   order: more kills, then fewer planes lost, then a draw by lot (`tieBreakOf`, `planes/rank.go`).

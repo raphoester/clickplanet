@@ -5,7 +5,7 @@ const QUIET_MS = 1000
 
 export type AnthemPlayer = {
     setTrack: (url: string | undefined) => void
-    setAudible: (audible: boolean) => void
+    setAudible: (audible: boolean, immediate?: boolean) => void
     setVolume: (volume: number) => void
     unlock: () => void
     position: () => {current: number, duration: number} | undefined
@@ -30,6 +30,7 @@ export function createAnthemPlayer(options: AnthemPlayerOptions = {}): AnthemPla
     let ctx: AudioContext | undefined
     let master: GainNode | undefined
     let current: Track | undefined
+    const fading = new Set<HTMLAudioElement>()
     let wantedUrl: string | undefined
     let audible = false
     let volume = 0
@@ -37,12 +38,19 @@ export function createAnthemPlayer(options: AnthemPlayerOptions = {}): AnthemPla
 
     const level = () => (audible ? volume : 0)
 
+    const pauseAll = () => {
+        current?.audio.pause()
+        for (const audio of fading) audio.pause()
+    }
+
     const retire = (track: Track, context: AudioContext) => {
+        fading.add(track.audio)
         const end = context.currentTime + FADE_S
         track.gain.gain.cancelScheduledValues(context.currentTime)
         track.gain.gain.setValueAtTime(track.gain.gain.value, context.currentTime)
         track.gain.gain.linearRampToValueAtTime(0, end)
         setTimeout(() => {
+            fading.delete(track.audio)
             track.audio.pause()
             track.source.disconnect()
             track.gain.disconnect()
@@ -114,7 +122,9 @@ export function createAnthemPlayer(options: AnthemPlayerOptions = {}): AnthemPla
             wantedUrl = url
             sync()
         },
-        setAudible: (value) => {
+        setAudible: (value, immediate = false) => {
+            // A match can begin during a crossfade or an existing fade to silence.
+            if (!value && immediate) pauseAll()
             if (value === audible) return
             audible = value
             open()
@@ -136,7 +146,7 @@ export function createAnthemPlayer(options: AnthemPlayerOptions = {}): AnthemPla
             return {current: audio.currentTime, duration: audio.duration}
         },
         dispose: () => {
-            current?.audio.pause()
+            pauseAll()
             current = undefined
             master = undefined
             ctx?.close().catch(() => {

@@ -14,13 +14,14 @@ type Practice interface {
 	Leave(account minigame.AccountID)
 }
 
-func New(planes Practice, loops Practice) LeavePracticeHandler {
-	return LeavePracticeHandler{planes: planes, loops: loops}
+func New(planes, loops, flags Practice) LeavePracticeHandler {
+	return LeavePracticeHandler{planes: planes, loops: loops, flags: flags}
 }
 
 type LeavePracticeHandler struct {
 	planes Practice
 	loops  Practice
+	flags  Practice
 }
 
 func (h LeavePracticeHandler) LeavePractice(
@@ -31,9 +32,12 @@ func (h LeavePracticeHandler) LeavePractice(
 	if err != nil {
 		return nil, err //nolint:wrapcheck // already the connect error the caller reads.
 	}
-	if req.Msg.GetGame() == minigamesv1.Game_GAME_LOOP {
+	switch req.Msg.GetGame() {
+	case minigamesv1.Game_GAME_LOOP:
 		h.loops.Leave(pilot)
-	} else {
+	case minigamesv1.Game_GAME_FLAG:
+		h.flags.Leave(pilot)
+	default:
 		h.planes.Leave(pilot)
 	}
 	return connect.NewResponse(&minigamesv1.LeavePracticeResponse{}), nil

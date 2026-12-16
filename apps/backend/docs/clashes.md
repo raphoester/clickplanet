@@ -3,7 +3,7 @@
 **A clash is a fight players organise over a region, each betting its own tiles; a [minigame](minigames.md) plays it
 and the first country takes every bet.** The clashes module holds the whole feature: who may organise, the seats, the
 bets, the locks, the split and the switch. Planet only freezes and moves tiles ([Tile locks](tile-locks.md)); the
-minigame only plays a match. The page's side comes with the next PR.
+minigame only plays a match. The [frontend](../../frontend/docs/clashes.md) shows the offer and the stakes.
 
 ## The owner's rules
 
@@ -17,8 +17,10 @@ minigame only plays a match. The page's side comes with the next PR.
   lists what an organiser may pick, and a pick outside it is refused (`GAME_NOT_OFFERED`), so the owner can take a
   game out of new clashes and changes without touching the clashes already open; the team size is 1 to the rules'
   most. A team size smaller than the seats a country already holds is refused (`SEATS_TAKEN`): the organiser kicks
-  first, since the module never picks who leaves. The game is a `clash_game` enum column; clashes opened before the
-  pick are the plane's.
+  first, since the module never picks who leaves. The game is a `clash_game` enum column.
+- **The seed offers Dogfight, Loop battle and Flag Chase, in that order.** The migration adds Flag Chase only to the
+  original two-game list, so it keeps any game the owner took out or any order the owner changed. Clashes opened
+  before the pick play Dogfight.
 - **The region never changes**: the organiser's bet epicentre is the region's centre, and every joiner's bet was
   placed against that region. To move, the organiser cancels (which gives everything back) and opens again.
 - **Each country seats the same number of players**, set by the organiser; two to four countries, since the page

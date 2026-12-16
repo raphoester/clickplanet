@@ -26,6 +26,7 @@ import {
     type HeldTiles,
     type ClashesBackend,
     type Clash,
+    CLASH_GAMES,
     type LeaveReason,
     type ClashFact,
     type ClashPhase,
@@ -364,15 +365,15 @@ function rulesOf(r: RulesPb | undefined): ClashRules {
         freeOrganised: r?.freeOrganised ?? 0,
         freeJoined: r?.freeJoined ?? 0,
         startDelayMs: r?.startDelayMs ?? 0,
-        games: (r?.games ?? []).flatMap((game) => GAMES[game] ?? []),
+        games: (r?.games ?? []).flatMap((game) => GAMES.get(game) ?? []),
     }
 }
 
-const GAME_PB: Record<ClashGame, GamePb> = {plane: GamePb.PLANE, loop: GamePb.LOOP}
+const GAME_PB: Record<ClashGame, GamePb> = {plane: GamePb.PLANE, loop: GamePb.LOOP, flag: GamePb.FLAG}
 
-const GAMES: Partial<Record<GamePb, ClashGame>> = {[GamePb.PLANE]: "plane", [GamePb.LOOP]: "loop"}
+const GAMES = new Map(CLASH_GAMES.map((game) => [GAME_PB[game], game]))
 
 // A clash of a game this page does not know plays as the plane's, the game every clash played before the pick.
 function gameOf(game: GamePb): ClashGame {
-    return GAMES[game] ?? "plane"
+    return GAMES.get(game) ?? "plane"
 }

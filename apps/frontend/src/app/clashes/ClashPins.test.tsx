@@ -54,6 +54,31 @@ const tapJoin = () => {
 }
 
 describe("the pin card's Join", () => {
+    it("explains Flag Chase once even when both earlier games are known and the rules no longer offer it", async () => {
+        const join = vi.fn(() => Promise.resolve())
+        fresh()
+        useClashes.setState({clashes: {[open.id]: {...open, game: "flag"}}})
+        useGuides.getState().mark("clash", "mode")
+        useGuides.getState().mark("loopClash", "mode")
+        showPins(join)
+
+        fireEvent.click(screen.getByRole("button", {name: /waiting/i}))
+        expect(screen.getByText("Flag Chase")).toBeTruthy()
+        fireEvent.click(screen.getByText("Join"))
+        expect(join).not.toHaveBeenCalled()
+        expect(await screen.findByText(/gold ring behind/)).toBeTruthy()
+        expect(screen.getByText(/head-on hit knocks you out/)).toBeTruthy()
+        expect(screen.getByText(/Everyone can stack bonuses.*1\.2s of turbo/)).toBeTruthy()
+        expect(screen.getByText(/violet shield blocks one hit.*carry the flag, one steal/)).toBeTruthy()
+        expect(screen.getByText(/Tap the orange icon to auto-fire ahead for 5s.*Carriers can shoot and are immune/)).toBeTruthy()
+        expect(screen.queryByText("Guns fire on their own")).toBeNull()
+        fireEvent.click(screen.getByRole("button", {name: "Close"}))
+        expect(marked(useGuides.getState().marks, "flagClash", "mode")).toBe(true)
+
+        tapJoin()
+        expect(join).toHaveBeenCalledWith(open.id)
+    })
+
     it("stands the mode card in front of a first Join, which joins and opens the room after Got it", async () => {
         const join = vi.fn(() => Promise.resolve())
         fresh()

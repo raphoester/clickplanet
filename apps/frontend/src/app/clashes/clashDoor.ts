@@ -123,7 +123,7 @@ export const useClashDoor = create<ClashDoor>()((set, get) => ({
     },
 }))
 
-const MODE_GUIDE: Record<ClashGame, Guide> = {plane: "clash", loop: "loopClash"}
+const MODE_GUIDE: Record<ClashGame, Guide> = {plane: "clash", loop: "loopClash", flag: "flagClash"}
 
 function modeUnseen(game: ClashGame): boolean {
     const guides = useGuides.getState()
