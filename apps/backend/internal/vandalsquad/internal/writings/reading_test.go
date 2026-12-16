@@ -1,8 +1,8 @@
 package writings_test
 
 import (
+	_ "embed"
 	"encoding/json"
-	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -25,15 +25,16 @@ type sample struct {
 	Neighbours [][]uint32   `json:"neighbours"`
 }
 
+//go:embed testdata/writings.json
+var writingsJSON []byte
+
 func samples(t *testing.T) (words, others []sample) {
 	t.Helper()
-	raw, err := os.ReadFile("testdata/writings.json")
-	require.NoError(t, err)
 	var file struct {
 		Words  []sample `json:"words"`
 		Others []sample `json:"others"`
 	}
-	require.NoError(t, json.Unmarshal(raw, &file))
+	require.NoError(t, json.Unmarshal(writingsJSON, &file))
 	require.NotEmpty(t, file.Words)
 	require.NotEmpty(t, file.Others)
 	return file.Words, file.Others

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -35,10 +34,8 @@ func (p province) world() []planes.WorldTile {
 
 func provinces(t testing.TB) []province {
 	t.Helper()
-	data, err := os.ReadFile("../planes/testdata/earth-2-provinces.json")
-	require.NoError(t, err)
 	var file struct{ Provinces []province }
-	require.NoError(t, json.Unmarshal(data, &file))
+	require.NoError(t, json.Unmarshal(planes.TestProvinces, &file))
 	require.NotEmpty(t, file.Provinces)
 	return file.Provinces
 }

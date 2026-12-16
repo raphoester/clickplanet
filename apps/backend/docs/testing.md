@@ -32,6 +32,9 @@ config, clock or stack belongs lower down.
 `TestGiantEnclosuresOnTheWholeStack` is a measure, not a smoke test: it is skipped unless `CP_GIANT_SCENARIOS` names
 its rings.
 
+**In-memory matches use `testing/synctest`** so a round, a disconnect or a slow reader can exercise the real timers
+in virtual time. Keep real network calls and the smoke stack on the wall clock.
+
 ## Containers
 
 **A postgres store's tests need Docker**, and so do the tests of `cps3`, `s3_attachment_bucket`, `cpoutbox` and
@@ -53,6 +56,9 @@ its rings.
   `template_<schema>_<hash of the migrations>` under an advisory lock, and every later database is a
   `CREATE DATABASE … TEMPLATE` of it (~20 ms against a second or more). The template is built under another name and
   renamed once migrated, so a process that dies half way leaves nothing to copy.
+- **For many isolated databases in one package, start a `cppgtest.Server` once with `server.Run(m)` in `TestMain`.**
+  Each `server.OpenNewSchema` still gets a fresh database. Calling `StartServer` in each scenario also discovers
+  the container and creates an extra database every time.
 - **A suite empties its schema with `Purge`; a test that needs the seeded rows opens a new database**
   (`server.OpenNewSchema`), since `Purge` deletes them too. A planet suite seeds `earth-1` and the world's era again
   after `Purge` (`eras.Reseed`): every row names a board.
@@ -75,6 +81,11 @@ fixture (scaled): see [Sized from the board](boards-and-eras.md#sized-from-the-b
   every antibot watchdog off: a burst of clicks would get its player banned, sooner or later depending on the machine.
 - **Its world plays `earth-2`, as production does**: a world era on it is written before planet boots. `earth-1` has
   no provinces, and a clash needs one.
+- **`TestClashesAndPractice` sets up each match in turn, then plays the rounds in parallel.** Claim each province
+  and player before `t.Parallel()`. Use the subtest's `*testing.T` and filter shared broadcasts to its own game.
+  The surrounding testify suite still runs one method at a time.
+- **`TestAccountsAndTakes` overlaps the waits for outbox events and ledger flushes.** Its cases have distinct
+  accounts and tiles. A test that reads the next global update or changes a rule stays outside this group.
 - **`cpbootstrap.RunOn` serves on listeners the test already holds**, bound to `127.0.0.1:0`. A port picked free and
   closed again can be taken by another process before the server binds it.
 - **A helper that a test polls opens no pool.** The stack opens the pools it reads once, at boot. A helper that opened
@@ -93,9 +104,18 @@ fixture (scaled): see [Sized from the board](boards-and-eras.md#sized-from-the-b
   caller is a test is reported dead. The second keeps only findings inside tagged files, so an unused helper is
   reported too.
 
-## CI
+## Reusing test results
 
-- **CI runs the tests on six runners** (`make test SHARD=i/6`, every sixth package). Linking the 1,260 test binaries on
-  one runner took more time than their tests. Each job keeps its Go build cache (never a test result:
-  `GOFLAGS=-count=1`), saved from main, since setup-go's own cache is keyed on `go.sum` alone.
+- **Use `make test` or `make test PKGS="./internal/planet/..."`** for the same flags in every worktree.
+  `-trimpath` removes checkout paths from compiled objects. `GOFLAGS=-count=1 make test` forces fresh results
+  while keeping the build cache.
+- **Embed static test inputs** in test files or helpers behind the testing tag. The cache then sees the file's
+  contents even when a fresh checkout changes every modification time. Go does not track reads outside the module.
+  Run `make test-api` after editing `deploy/` or `make test-routes` for `proto/`, as the
+  [push hook](../../../docs/git-hooks.md) does.
+- **CI distributes packages across six runners** (`make test SHARD=i/6`). [The hash](../tools/shard.awk) keeps a
+  package on the same runner when a different package is added. Shard 1 always runs `cmd/api` uncached.
+- **Main and manual runs execute the full suite.** The shared cache contains dependencies and compiled objects from
+  build and vet. Once that cache is warm, each main test runner saves only its additions. Pull requests restore
+  these on top of the shared cache so Go can reuse successful results after checking the binary and recorded inputs.
 - **`make test` builds with `-vet=off`.** CI's `go vet -tags testing ./...` and golangci-lint's `govet` run all of vet.

@@ -1,9 +1,12 @@
 # Commands
 
-Run from `apps/countryclicker-backend`. The `Makefile`'s targets are copies of ClickPlanet's.
+Run from `apps/countryclicker-backend`.
 
 - **`make test` needs Docker**: the postgres tests share one container, with a database cloned from a migrated
   template for each test.
+- **`make test PKGS="./internal/chat/..."`** runs a subset with the full suite's flags. `make check-compile`
+  compiles the commands, their tests and their imports. After a change to `deploy/` or `countryclicker/proto/`,
+  run `make test-api` to bypass Go's cached result for these inputs outside the module.
 - **`make lint` runs the version in `.golangci-lint-version`**, on the Go of `go.mod`, as CI and the git hooks do
   ([ClickPlanet's linting](../../backend/docs/linting.md)).
 - **Three sources are copies, never edited by hand**: `make proto` (from `countryclicker/proto`), `make map` (from

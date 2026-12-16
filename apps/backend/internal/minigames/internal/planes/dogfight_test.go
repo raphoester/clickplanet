@@ -4,6 +4,7 @@ import (
 	"math"
 	"math/rand/v2"
 	"slices"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -26,10 +27,16 @@ func squareProvince() ([]WorldTile, float64) {
 	return world, gap * math.Pi / 180
 }
 
+// The thousand seeded duels share the same ground. Each gets its own
+// split, pilots and mutable state in NewDogfight.
+var duelGround = sync.OnceValues(func() (*Ground, error) {
+	world, spacing := squareProvince()
+	return NewGround(world, spacing, 2, DefaultRules().TilesPerPlayer)
+})
+
 func testGround(t *testing.T) *Ground {
 	t.Helper()
-	world, spacing := squareProvince()
-	ground, err := NewGround(world, spacing, 2, DefaultRules().TilesPerPlayer)
+	ground, err := duelGround()
 	require.NoError(t, err)
 	return ground
 }

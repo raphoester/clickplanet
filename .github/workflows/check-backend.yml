@@ -22,6 +22,15 @@ on:
       - '.github/workflows/check-backend.yml'
   workflow_dispatch:
 
+# Superseding a pull request must not queue another six runners behind its old commit.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Compile the same objects as make test, including when vet and the linter load packages.
+env:
+  GOFLAGS: -trimpath
+
 defaults:
   run:
     working-directory: apps/backend
@@ -34,34 +43,29 @@ jobs:
         with:
           fetch-depth: 2
 
-      - uses: actions/setup-go@v6
+      - &setup-go
+        uses: actions/setup-go@v6
         with:
           go-version-file: apps/backend/go.mod
           cache: false
 
-      # setup-go keys its cache on go.sum alone and never saves it again: every run compiled from nothing.
-      - uses: actions/cache/restore@v4
+      # Only the full build and vet seed this cache. With setup-go a small job like the
+      # deployment's migration check could populate it first, leaving everything else cold.
+      - &restore-build
+        uses: actions/cache/restore@v6
+        id: build
         with:
-          path: |
+          path: &build-paths |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: backend-go-${{ runner.os }}-check-${{ hashFiles('apps/backend/go.sum') }}-${{ github.sha }}
-          restore-keys: backend-go-${{ runner.os }}-check-${{ hashFiles('apps/backend/go.sum') }}-
+          key: backend-build-${{ runner.os }}-${{ hashFiles('apps/backend/go.mod', 'apps/backend/go.sum') }}
+          restore-keys: backend-build-${{ runner.os }}-
 
       - run: go build ./...
 
       - run: go vet -tags testing ./...
 
       - run: make deadcode
-
-      # Saved from main alone: a pull request restores main's, and the repository keeps 10 GB of caches in all.
-      - uses: actions/cache/save@v4
-        if: github.ref == 'refs/heads/main'
-        with:
-          path: |
-            ~/.cache/go-build
-            ~/go/pkg/mod
-          key: backend-go-${{ runner.os }}-check-${{ hashFiles('apps/backend/go.sum') }}-${{ github.sha }}
 
       - run: make check-quiz
 
@@ -72,24 +76,53 @@ jobs:
       # A pull request's HEAD is its merge commit: HEAD^1 is main as it is now. On main, the deploy checks instead.
       - run: make check-migrations BASE=${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
 
+      # Compile the smoke stack's test dependencies once, including testcontainers.
+      # This seeds the shared archive without linking a test binary or caching a result.
+      - run: make check-compile
+        if: &seed-build github.ref == 'refs/heads/main' && steps.build.outputs.cache-hit != 'true'
+
+      - uses: actions/cache/save@v6
+        if: *seed-build
+        with:
+          path: *build-paths
+          key: ${{ steps.build.outputs.cache-primary-key }}
+
   lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v6
+      - *setup-go
+      - *restore-build
+
+      # The action normally keeps the first analysis for a week. Refresh the
+      # package facts from each green main instead, still linting the whole tree.
+      - uses: actions/cache/restore@v6
+        id: analysis
         with:
-          go-version-file: apps/backend/go.mod
-          cache-dependency-path: apps/backend/go.sum
+          path: ~/.cache/golangci-lint
+          key: backend-lint-${{ runner.os }}-${{ github.sha }}
+          restore-keys: backend-lint-${{ runner.os }}-
 
       # The hooks' make targets read the same .golangci-lint-version and go.mod's Go.
       - uses: golangci/golangci-lint-action@v9
         with:
+          skip-cache: true
           version-file: .golangci-lint-version
           working-directory: apps/backend
 
-      - run: make check-format
-        working-directory: apps/backend
+      - name: Check formatting with the linter the action just installed
+        run: |
+          lint=$(command -v golangci-lint)
+          make check-format GOLANGCI_LINT_BIN="$lint"
+
+      - run: make check-conventions
+
+      - uses: actions/cache/save@v6
+        if: github.ref == 'refs/heads/main' && steps.analysis.outputs.cache-hit != 'true'
+        with:
+          path: ~/.cache/golangci-lint
+          key: ${{ steps.analysis.outputs.cache-primary-key }}
 
   # One runner spent most of its time linking the test binaries: each of these links and runs a share of the packages.
   test:
@@ -101,28 +134,39 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: apps/backend/go.mod
-          cache: false
+      - *setup-go
+      - *restore-build
 
-      - uses: actions/cache/restore@v4
+      # Only PRs reuse test results. Main and manual runs start with a build cache
+      # that has never run a test. Go rechecks each test's inputs on every cache hit.
+      - uses: actions/cache/restore@v6
+        if: github.event_name == 'pull_request'
         with:
-          path: |
-            ~/.cache/go-build
-            ~/go/pkg/mod
-          key: backend-go-${{ runner.os }}-test-${{ matrix.shard }}-${{ hashFiles('apps/backend/go.sum') }}-${{ github.sha }}
-          restore-keys: backend-go-${{ runner.os }}-test-${{ matrix.shard }}-${{ hashFiles('apps/backend/go.sum') }}-
+          path: ~/.cache/go-build
+          key: &shard-key backend-test-${{ runner.os }}-${{ matrix.shard }}-${{ github.sha }}
+          restore-keys: backend-test-${{ runner.os }}-${{ matrix.shard }}-
 
-      # The cache keeps the compiled packages, never a test's result: every test runs.
+      # Hard links let us keep just what this shard adds, without six more copies
+      # of the shared cache. Both archives restore directly into Go's cache.
+      # Wait for the shared archive to exist before saving any shard. On the first
+      # run a missing baseline would make every shard upload the entire build.
+      - name: Remember the shared objects
+        if: &save-shard github.ref == 'refs/heads/main' && steps.build.outputs.cache-hit == 'true'
+        run: |
+          mkdir -p ~/.cache/go-build
+          cp -al ~/.cache/go-build ~/.cache/go-before
+
       - run: make test SHARD=${{ matrix.shard }}/${{ strategy.job-total }}
-        env:
-          GOFLAGS: -count=1
 
-      - uses: actions/cache/save@v4
-        if: github.ref == 'refs/heads/main'
+      - name: Keep only new objects and results
+        if: *save-shard
+        run: |
+          cd ~/.cache
+          mv go-build go-after
+          rsync -a --compare-dest="$PWD/go-before" go-after/ go-build/
+
+      - uses: actions/cache/save@v6
+        if: *save-shard
         with:
-          path: |
-            ~/.cache/go-build
-            ~/go/pkg/mod
-          key: backend-go-${{ runner.os }}-test-${{ matrix.shard }}-${{ hashFiles('apps/backend/go.sum') }}-${{ github.sha }}
+          path: ~/.cache/go-build
+          key: *shard-key

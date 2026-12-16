@@ -41,12 +41,16 @@ import (
 )
 
 var (
+	server cppgtest.Server
+
 	ada  = clash.AccountID{15: 1}
 	bob  = clash.AccountID{15: 2}
 	cleo = clash.AccountID{15: 3}
 	dan  = clash.AccountID{15: 4}
 	eve  = clash.AccountID{15: 5}
 )
+
+func TestMain(m *testing.M) { server.Run(m) }
 
 type game struct {
 	t       *testing.T
@@ -80,7 +84,7 @@ type game struct {
 
 func newGame(t *testing.T) *game {
 	t.Helper()
-	db := cppgtest.StartServer(t).OpenNewSchema(t, "clashes", migrations.FS)
+	db := server.OpenNewSchema(t, "clashes", migrations.FS)
 	g := &game{
 		t: t, db: db, store: postgres_clash_store.New(db), rules: postgres_rules_store.New(db), planet: newPlanet(),
 		matches: newMatches(), clock: cptime.NewFixedClock(time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)),
@@ -377,6 +381,7 @@ func TestAFullClashGivesTheLosersBetsToTheWinners(t *testing.T) {
 }
 
 func TestAFourCountryClashWhoseCallsHangLocksAndSettles(t *testing.T) {
+	t.Parallel()
 	g := newGame(t)
 	seats := []struct {
 		country clash.Country
@@ -1051,6 +1056,7 @@ func TestARestartWhileLockingLocksOnFromWhereItWas(t *testing.T) {
 }
 
 func TestALockThatHangsIsCutAndTheClashLocksOnTheNextTry(t *testing.T) {
+	t.Parallel()
 	g := newGame(t)
 	id := g.open(ada, 1, 3)
 	g.seat(id, bob, clash.Bet{Epicentre: 2000, Count: 2})
@@ -1072,6 +1078,7 @@ func TestALockThatHangsIsCutAndTheClashLocksOnTheNextTry(t *testing.T) {
 }
 
 func TestATransferThatHangsIsCutAndTheClashSettlesOnTheNextTry(t *testing.T) {
+	t.Parallel()
 	g := newGame(t)
 	id := g.duel()
 	g.matches.end(id, "de", "fr")
@@ -1118,6 +1125,7 @@ func TestAClashWhoseStepKeepsFailingIsTriedLessOften(t *testing.T) {
 }
 
 func TestAClashWhoseStepHangsHoldsNoOtherBack(t *testing.T) {
+	t.Parallel()
 	g := newGame(t)
 	settling := g.duel()
 	g.matches.end(settling, "de", "fr")

@@ -1,4 +1,4 @@
-.PHONY: context-map proto map quiz flags moderation letters test lint lint-ci tidy check-format check-quiz check-flags check-moderation check-migrations setup-tools deadcode dBuild vpn-lists disposable-domains historic-scripts fish zernio zernio-spec metrics
+.PHONY: context-map proto map quiz flags moderation letters test test-api test-routes check-compile lint lint-ci check-conventions tidy check-format check-go-format check-quiz check-flags check-moderation check-migrations setup-tools deadcode dBuild vpn-lists disposable-domains historic-scripts fish zernio zernio-spec metrics
 
 TEST_TAG := testing
 
@@ -81,18 +81,39 @@ check-migrations:
 dBuild:
 	@docker build -t clickplanet-back:local .
 
-# SHARD=i/n: the i-th of every n packages, as CI's jobs split them.
-SHARD ?= 1/1
-SHARD_PACKAGES = $(shell go list -tags $(TEST_TAG) ./... | awk -v shard=$(SHARD) 'BEGIN { split(shard, s, "/") } NR % s[2] == s[1] % s[2]')
+# Use the same flags for a focused run and the full suite so Go can reuse results across worktrees.
+TEST := TESTCONTAINERS_RYUK_RECONNECTION_TIMEOUT=1m go test -v -trimpath -vet=off -tags $(TEST_TAG)
+PKGS := ./...
 
 # bash -o pipefail, not .SHELLFLAGS: macOS ships GNU Make 3.81.
 test:
-	@bash -o pipefail -c "TESTCONTAINERS_RYUK_RECONNECTION_TIMEOUT=1m go test -v -trimpath -vet=off -tags $(TEST_TAG) $(SHARD_PACKAGES) | grep -v 'no test files'"
+ifdef SHARD
+	@bash -eo pipefail -c 'packages=$$(go list -find -buildvcs=false -tags $(TEST_TAG) ./... | awk -v shard=$(SHARD) -f tools/shard.awk); \
+		if [ -n "$$packages" ]; then $(TEST) -parallel=8 $$packages | sed "/no test files/d"; fi'
+ifeq ($(firstword $(subst /, ,$(SHARD))),1)
+	@$(TEST) -count=1 ./cmd/api
+endif
+else
+	@bash -o pipefail -c '$(TEST) $(PKGS) | sed "/no test files/d"'
+endif
+
+# These tests read deploy/ and proto/ outside the module, invisible to Go's test cache.
+test-api:
+	@$(TEST) -count=1 ./cmd/api
+
+# This is the only test that reads proto/. Run it without linking every module into the API.
+test-routes:
+	@cd cmd/api && $(TEST) -count=1 caddy_test.go
+
+# Compile the entry points, their tests and everything they import without linking or booting the stack.
+COMPILE_PKGS := ./cmd/... ./e2e
+check-compile:
+	@go list -trimpath -buildvcs=false -export -test -tags $(TEST_TAG) $(COMPILE_PKGS) >/dev/null
 
 DEADCODE := go run golang.org/x/tools/cmd/deadcode@v0.50.0
 
 deadcode:
-	@tagged=$$(grep -rl --include='*.go' '^//go:build .*$(TEST_TAG)' . | sed 's|^\./||'); \
+	@set -e; tagged=$$(grep -rl --include='*.go' '^//go:build .*$(TEST_TAG)' . | sed 's|^\./||'); \
 	found=$$($(DEADCODE) ./...); \
 	if [ -n "$$tagged" ]; then \
 		with_tests=$$($(DEADCODE) -test -tags $(TEST_TAG) ./...); \
@@ -112,36 +133,53 @@ deadcode:
 # The linter reads what that Go compiled, so another Go can make it fail or find other things.
 GOLANGCI_LINT_VERSION := $(shell cat .golangci-lint-version)
 GOLANGCI_LINT_BIN := bin/golangci-lint-$(GOLANGCI_LINT_VERSION)
-GOLANGCI_LINT := GOTOOLCHAIN=go$(shell sed -n 's/^go //p' go.mod) $(GOLANGCI_LINT_BIN)
+GO_TOOLCHAIN := go$(shell sed -n 's/^go //p' go.mod)
+GOLANGCI_LINT := GOTOOLCHAIN=$(GO_TOOLCHAIN) $(GOLANGCI_LINT_BIN)
 
-# Installs into a temporary directory first, because pre-push runs two targets that need it at once.
+# Reuse the pinned release across worktrees. Publish both the executable and the link
+# by rename so concurrent format and lint checks only see complete installs.
 $(GOLANGCI_LINT_BIN):
-	@mkdir -p bin
-	@tmp=$$(mktemp -d bin/.install.XXXXXX) && \
-	curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/$(GOLANGCI_LINT_VERSION)/install.sh \
-		| sh -s -- -b $$tmp $(GOLANGCI_LINT_VERSION) && \
-	mv $$tmp/golangci-lint $@ && rm -rf $$tmp
+	@set -e; \
+	cache="$${XDG_CACHE_HOME:-$$HOME/.cache}/clickplanet/$$(uname -s)-$$(uname -m)"; \
+	mkdir -p bin "$$cache"; \
+	tmp=$$(mktemp -d "$$cache/.install.XXXXXX"); trap 'rm -rf "$$tmp"' EXIT; \
+	if [ ! -x "$$cache/$(@F)" ]; then \
+		curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/$(GOLANGCI_LINT_VERSION)/install.sh \
+			-o "$$tmp/install.sh"; \
+		sh "$$tmp/install.sh" -b "$$tmp" $(GOLANGCI_LINT_VERSION); \
+		mv -f "$$tmp/golangci-lint" "$$cache/$(@F)"; \
+	fi; \
+	ln -s "$$cache/$(@F)" "$$tmp/link"; \
+	mv -f "$$tmp/link" "$@"
 
 setup-tools: $(GOLANGCI_LINT_BIN)
 
-lint: $(GOLANGCI_LINT_BIN)
+# Loading the custom rules through gocritic ran go env once per package.
+check-conventions:
+	@GOTOOLCHAIN=$(GO_TOOLCHAIN) GOFLAGS="$(GOFLAGS) -tags=$(TEST_TAG)" go run ./tools/conventions ./...
+
+lint: $(GOLANGCI_LINT_BIN) check-conventions
 	@$(GOLANGCI_LINT) run --timeout=10m
 
-lint-ci: $(GOLANGCI_LINT_BIN)
+lint-ci: $(GOLANGCI_LINT_BIN) check-conventions
 	@$(GOLANGCI_LINT) run --timeout=10m --allow-parallel-runners
 
 tidy: $(GOLANGCI_LINT_BIN)
 	@go mod tidy
 	@$(GOLANGCI_LINT) fmt
 
+FILES :=
+
 # golangci-lint fmt --diff exits 0 either way, so test its output.
-check-format: $(GOLANGCI_LINT_BIN)
-	@out=$$($(GOLANGCI_LINT) fmt --diff 2>&1); \
+check-go-format: $(GOLANGCI_LINT_BIN)
+	@out=$$($(GOLANGCI_LINT) fmt --diff $(FILES) 2>&1) || { printf '%s\n' "$$out"; exit 1; }; \
 	if [ -n "$$out" ]; then \
 		echo "These files are not formatted. Run 'make tidy':"; \
 		printf '%s\n' "$$out" | grep '^diff ' | awk '{print "  " $$3}'; \
 		exit 1; \
 	fi
+
+check-format: check-go-format
 	@go mod tidy -diff || { \
 		echo "go.mod or go.sum is not tidy. Run 'make tidy' and commit the result."; \
 		exit 1; }

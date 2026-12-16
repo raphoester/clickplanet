@@ -5,6 +5,10 @@ The targets are in the [`Makefile`](../Makefile). What it does not say:
 - **`make test` needs Docker running**: the store tests start postgres, Redis and an S3 gateway in containers (see
   [Testing](testing.md)). A bare `go test` needs `-tags testing`:
   `go test -tags testing ./internal/planet/... -run TestName`, or `go test -tags testing ./... -race`.
+- **`make test PKGS="./internal/planet/... ./internal/shared/cpipscope"`** runs just those packages with the
+  same flags as the full suite. `make check-compile` compiles the commands, smoke tests and their dependencies
+  without booting the stack. Run `make test-api` after changing `deploy/`. For a `proto/` change,
+  `make test-routes` runs the Caddy routing test on its own.
 - **`make proto` needs the `buf` CLI.**
 - **A target that copies or vendors data writes files to commit**: `quiz`, `flags`, `moderation`, `map`, `vpn-lists`,
   `disposable-domains`, `historic-scripts`, `fish`, `zernio-spec` then `zernio`, `letters` and `context-map`. Each

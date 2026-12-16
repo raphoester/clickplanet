@@ -5,6 +5,7 @@ import (
 	"math"
 	"net/http"
 	"sync/atomic"
+	"testing"
 	"time"
 
 	"connectrpc.com/connect"
@@ -20,10 +21,11 @@ const practiceProvince = 173
 // The plane's test leaves for 15 s and flies again before the round ends.
 const matchRound = 25 * time.Second
 
-func (s *testSuite) TestTwoPilotsFlyAPracticeMatchToAStrictRanking() {
-	t := s.T()
-	ada := s.game.namedPlayer(t, "pilot-ada", "PilotAda")
-	bob := s.game.namedPlayer(t, "pilot-bob", "PilotBob")
+func (s gameStack) planePractice(t *testing.T) {
+	ada := s.namedPlayer(t, "pilot-ada", "PilotAda")
+	bob := s.namedPlayer(t, "pilot-bob", "PilotBob")
+
+	t.Parallel()
 	away, leave := context.WithCancel(t.Context())
 	adaHears, bobHears := ada.matchOn(away), bob.planeMatch()
 

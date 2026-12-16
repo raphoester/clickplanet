@@ -4,6 +4,7 @@ import (
 	"context"
 	"math"
 	"sync/atomic"
+	"testing"
 	"time"
 
 	"connectrpc.com/connect"
@@ -13,10 +14,11 @@ import (
 	minigamesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
 )
 
-func (s *testSuite) TestTwoPilotsPlayAPracticeLoopMatchToAStrictRanking() {
-	t := s.T()
-	ada := s.game.namedPlayer(t, "loop-ada", "LoopAda")
-	bob := s.game.namedPlayer(t, "loop-bob", "LoopBob")
+func (s gameStack) loopPractice(t *testing.T) {
+	ada := s.namedPlayer(t, "loop-ada", "LoopAda")
+	bob := s.namedPlayer(t, "loop-bob", "LoopBob")
+
+	t.Parallel()
 	adaHears, bobHears := ada.loopMatch(), bob.loopMatch()
 
 	ada.joinLoopPractice("fr")

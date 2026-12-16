@@ -38,7 +38,7 @@ The platform's packages. Every module may import them, and none holds a module's
   binds to the same unit. **Blocking does not use it**: the VPN and datacenter lists are exact prefixes, and widening a
   hit to its /64 would refuse neighbours.
 - **`cpcolls.Set` is the only set: never a `map[T]struct{}` or a `map[T]bool`.** `make lint` refuses both outside
-  `cpcolls` (the ruleguard rule `handRolledSet`, `tools/ruleguard/rules.go`). A nil `*Set` reads as empty.
+  `cpcolls` through [the conventions check](../tools/conventions). A nil `*Set` reads as empty.
 - **`cpzernio` is generated: nothing in it is written by hand but its two config files.** `make zernio-spec` refreshes
   the OpenAPI document, and `make zernio` writes `client.gen.go`. The linters and `make deadcode` skip it by its
   generated header. It knows nothing of this game: the publishing module holds what is ours.

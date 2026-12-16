@@ -20,6 +20,14 @@ on:
       - '.github/workflows/check-countryclicker-backend.yml'
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Let make test reuse what build and vet just compiled.
+env:
+  GOFLAGS: -trimpath
+
 defaults:
   run:
     working-directory: apps/countryclicker-backend
@@ -35,13 +43,24 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: apps/countryclicker-backend/go.mod
-          cache-dependency-path: apps/countryclicker-backend/go.sum
+          # Keep the full build's cache separate from lint and deploy's migration tool.
+          cache-dependency-path: |
+            apps/countryclicker-backend/go.mod
+            apps/countryclicker-backend/go.sum
 
       - run: go build ./...
 
       - run: go vet -tags testing ./...
 
+      # On this fresh runner, expire only restored test results for main and manual runs.
+      - run: go clean -testcache
+        if: github.event_name != 'pull_request'
+
       - run: make test
+
+      # Go cannot see reads outside the module, including deploy/ and countryclicker/proto/.
+      - run: make test-api
+        if: github.event_name == 'pull_request'
 
       - run: make deadcode
 
@@ -68,5 +87,7 @@ jobs:
           version-file: .golangci-lint-version
           working-directory: apps/countryclicker-backend
 
-      - run: make check-format
-        working-directory: apps/countryclicker-backend
+      - name: Check formatting with the linter the action just installed
+        run: |
+          lint=$(command -v golangci-lint)
+          make check-format GOLANGCI_LINT_BIN="$lint"

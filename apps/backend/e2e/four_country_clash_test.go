@@ -2,6 +2,7 @@ package e2e_test
 
 import (
 	"fmt"
+	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -11,9 +12,7 @@ import (
 	minigamesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
 )
 
-func (s *testSuite) TestAFourCountryClashWithASeatThatNeverConnectsSettles() {
-	t := s.T()
-	s.game.openClashesToAnyone(t)
+func (s gameStack) fourCountryClash(t *testing.T) {
 	seats := []struct {
 		country string
 		bet     uint32
@@ -23,13 +22,13 @@ func (s *testSuite) TestAFourCountryClashWithASeatThatNeverConnectsSettles() {
 	for _, seat := range seats {
 		total += int(seat.bet)
 	}
-	_, province, inside := s.game.provinceOf(t, total)
+	_, province, inside := s.provinceOf(t, total)
 
 	players := make([]*gamer, len(seats))
 	first := make([]uint32, len(seats))
 	next := 0
 	for i, seat := range seats {
-		players[i] = s.game.namedPlayer(t, fmt.Sprintf("four-%d", i), fmt.Sprintf("FourSeat%d", i))
+		players[i] = s.namedPlayer(t, fmt.Sprintf("four-%d", i), fmt.Sprintf("FourSeat%d", i))
 		if seat.bet == 0 {
 			players[i].pledge(seat.country)
 			continue
@@ -41,6 +40,7 @@ func (s *testSuite) TestAFourCountryClashWithASeatThatNeverConnectsSettles() {
 		next += int(seat.bet)
 	}
 
+	t.Parallel()
 	hears := make([]matchHeard, len(seats))
 	for i, player := range players {
 		if i != silent {
@@ -79,7 +79,7 @@ func (s *testSuite) TestAFourCountryClashWithASeatThatNeverConnectsSettles() {
 
 	won, kept := 0, uint32(0)
 	for i, seat := range seats {
-		held := len(s.game.heldTilesOf(t, players[i].account(), inside[0]).GetTileIds())
+		held := len(s.heldTilesOf(t, players[i].account(), inside[0]).GetTileIds())
 		if seat.country == winner {
 			won += held
 			kept += seat.bet

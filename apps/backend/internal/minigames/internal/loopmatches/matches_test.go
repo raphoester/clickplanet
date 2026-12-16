@@ -5,6 +5,7 @@ import (
 	"math"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -96,40 +97,42 @@ func steer(ctx context.Context, m *Matches, setup minigame.Setup, account miniga
 }
 
 func TestATeamMatchPlaysToAStrictRankingAndTellsEachTick(t *testing.T) {
-	hub := &heard{events: map[minigame.AccountID][]live.Event{}}
-	m := New(square{}, hub, shortRules(), cptime.SystemClock{})
-	setup := setupOf()
-	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-	go steer(ctx, m, setup, ada)
-	go steer(ctx, m, setup, bob)
+	synctest.Test(t, func(t *testing.T) {
+		hub := &heard{events: map[minigame.AccountID][]live.Event{}}
+		m := New(square{}, hub, shortRules(), cptime.SystemClock{})
+		setup := setupOf()
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		go steer(ctx, m, setup, ada)
+		go steer(ctx, m, setup, bob)
 
-	ranking, err := m.Play(t.Context(), setup)
+		ranking, err := m.Play(t.Context(), setup)
 
-	require.NoError(t, err)
-	require.Len(t, ranking, 2)
-	assert.ElementsMatch(t, []minigame.Country{"fr", "de"}, []minigame.Country{ranking[0].Country, ranking[1].Country})
-	events := hub.of(cy)
-	started, ok := events[0].(live.LoopStarted)
-	require.True(t, ok)
-	assert.Equal(t, 1, started.Pilot)
-	assert.Len(t, started.Homes, 2)
-	assert.InDelta(t, -IntroSeconds, started.Time, 1e-9)
-	over, ok := events[len(events)-1].(live.MatchOver)
-	require.True(t, ok)
-	assert.Equal(t, ranking, over.Ranking)
-	var acked uint32
-	ticks := 0
-	for _, event := range hub.of(ada) {
-		if tick, ok := event.(live.LoopTick); ok {
-			acked = max(acked, tick.Ack)
-			ticks++
-			assert.Len(t, tick.Pilots, 3)
+		require.NoError(t, err)
+		require.Len(t, ranking, 2)
+		assert.ElementsMatch(t, []minigame.Country{"fr", "de"}, []minigame.Country{ranking[0].Country, ranking[1].Country})
+		events := hub.of(cy)
+		started, ok := events[0].(live.LoopStarted)
+		require.True(t, ok)
+		assert.Equal(t, 1, started.Pilot)
+		assert.Len(t, started.Homes, 2)
+		assert.InDelta(t, -IntroSeconds, started.Time, 1e-9)
+		over, ok := events[len(events)-1].(live.MatchOver)
+		require.True(t, ok)
+		assert.Equal(t, ranking, over.Ranking)
+		var acked uint32
+		ticks := 0
+		for _, event := range hub.of(ada) {
+			if tick, ok := event.(live.LoopTick); ok {
+				acked = max(acked, tick.Ack)
+				ticks++
+				assert.Len(t, tick.Pilots, 3)
+			}
 		}
-	}
-	assert.Positive(t, acked)
-	assert.Greater(t, ticks, 60)
-	assert.False(t, m.Playing(ada))
+		assert.Positive(t, acked)
+		assert.Greater(t, ticks, 60)
+		assert.False(t, m.Playing(ada))
+	})
 }
 
 func TestACommandThatTurnsToNoNumberIsRefused(t *testing.T) {

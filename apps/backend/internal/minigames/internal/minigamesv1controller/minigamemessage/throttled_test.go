@@ -3,6 +3,7 @@ package minigamemessage
 import (
 	"context"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -46,27 +47,29 @@ func maxTime(a, b time.Time) time.Time {
 }
 
 func TestAPhoneOnASlowLinkKeepsItsStreamThroughA5v5(t *testing.T) {
-	rules := planes.DefaultRules()
-	rules.RoundSeconds = 8
-	hub := live.NewHub()
-	m := planematches.New(ohioSized{}, hub, rules, cptime.SystemClock{})
-	setup := fourByFive()
-	pilots := pilotsOf(setup)
-	slow, stopSlow := hub.Listen(pilots[0])
-	defer stopSlow()
-	starved, stopStarved := hub.Listen(pilots[1])
-	defer stopStarved()
-	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-	for k, account := range pilots {
-		go steer(ctx, m, setup.Match, account, k)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		rules := planes.DefaultRules()
+		rules.RoundSeconds = 8
+		hub := live.NewHub()
+		m := planematches.New(ohioSized{}, hub, rules, cptime.SystemClock{})
+		setup := fourByFive()
+		pilots := pilotsOf(setup)
+		slow, stopSlow := hub.Listen(pilots[0])
+		defer stopSlow()
+		starved, stopStarved := hub.Listen(pilots[1])
+		defer stopStarved()
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		for k, account := range pilots {
+			go steer(ctx, m, setup.Match, account, k)
+		}
 
-	onWeak4G := link(slow, 125e3, 5*time.Second, 1500*time.Millisecond)
-	onHalfTheRate := link(starved, 35e3, time.Hour, 0)
-	_, err := m.Play(t.Context(), setup)
+		onWeak4G := link(slow, 125e3, 5*time.Second, 1500*time.Millisecond)
+		onHalfTheRate := link(starved, 35e3, time.Hour, 0)
+		_, err := m.Play(t.Context(), setup)
 
-	require.NoError(t, err)
-	assert.True(t, <-onWeak4G, "a phone on a weak 4G link hears the match to its end")
-	assert.False(t, <-onHalfTheRate, "a link slower than the match is closed, and the page reconnects to the match as it is")
+		require.NoError(t, err)
+		assert.True(t, <-onWeak4G, "a phone on a weak 4G link hears the match to its end")
+		assert.False(t, <-onHalfTheRate, "a link slower than the match is closed, and the page reconnects to the match as it is")
+	})
 }

@@ -1,6 +1,7 @@
 package e2e_test
 
 import (
+	"testing"
 	"time"
 
 	"connectrpc.com/connect"
@@ -11,13 +12,11 @@ import (
 	minigamesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
 )
 
-func (s *testSuite) TestALoopClashIsPlayedToTheEndAndTheWinnerTakesTheBets() {
-	t := s.T()
-	s.game.openClashesToAnyone(t)
-	ada := s.game.namedPlayer(t, "loopclash-ada", "LoopClashAda")
-	bob := s.game.namedPlayer(t, "loopclash-bob", "LoopClashBob")
+func (s gameStack) loopClash(t *testing.T) {
+	ada := s.namedPlayer(t, "loopclash-ada", "LoopClashAda")
+	bob := s.namedPlayer(t, "loopclash-bob", "LoopClashBob")
 
-	_, province, inside := s.game.provinceOf(t, 2*heldEach)
+	_, province, inside := s.provinceOf(t, 2*heldEach)
 	for _, tile := range inside[:heldEach] {
 		ada.click(tile, "fr")
 	}
@@ -26,6 +25,7 @@ func (s *testSuite) TestALoopClashIsPlayedToTheEndAndTheWinnerTakesTheBets() {
 		bob.click(tile, "de")
 	}
 
+	t.Parallel()
 	adaHears, bobHears := ada.loopMatch(), bob.loopMatch()
 	clash := ada.createClash(minigamesv1.Game_GAME_LOOP, province, 1, bet)
 	assert.Equal(t, minigamesv1.Game_GAME_LOOP, bob.openClash(clash).GetGame(), "a joiner sees the game before it bets")
@@ -55,8 +55,8 @@ func (s *testSuite) TestALoopClashIsPlayedToTheEndAndTheWinnerTakesTheBets() {
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		assert.Nil(c, ada.myClash(c), "a finished clash waits for no one")
 	}, 10*time.Second, 100*time.Millisecond, "the reconciler reads the loop match's ranking and moves the bets")
-	assert.Len(t, s.game.heldTilesOf(t, won.account(), inside[0]).GetTileIds(), heldEach+bet)
-	assert.Len(t, s.game.heldTilesOf(t, lost.account(), inside[0]).GetTileIds(), heldEach-bet)
+	assert.Len(t, s.heldTilesOf(t, won.account(), inside[0]).GetTileIds(), heldEach+bet)
+	assert.Len(t, s.heldTilesOf(t, lost.account(), inside[0]).GetTileIds(), heldEach-bet)
 	ended := bob.myEndedClashes()
 	require.Len(t, ended, 1)
 	assert.Equal(t, minigamesv1.Game_GAME_LOOP, ended[0].GetClash().GetGame())
