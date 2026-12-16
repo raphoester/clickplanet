@@ -2,7 +2,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {Code, ConnectError, PromiseClient} from "@connectrpc/connect"
 import {ConnectMinigamesBackend} from "./minigamesBackend.ts"
 import {WatchRefused} from "./minigames.ts"
-import {SessionProvider} from "./session.ts"
+import {SESSION_HEADER, SessionProvider} from "./session.ts"
 import {MinigameService} from "../gen/grpc/minigames/v1/minigames_connect.ts"
 import {FlagPickupKind, MinigameEvent as MinigameEventPb} from "../gen/grpc/minigames/v1/minigames_pb.ts"
 
@@ -53,6 +53,27 @@ describe("the pilot stream", () => {
             stop()
             vi.useRealTimers()
         }
+    })
+})
+
+describe("reporting a match", () => {
+    it("uses only the held session and makes a single attempt through the quiet client", async () => {
+        const held = session()
+        const reportMatchStats = vi.fn().mockRejectedValue(new Error("offline"))
+        const client = {} as PromiseClient<typeof MinigameService>
+        const backend = new ConnectMinigamesBackend(client, held, {reportMatchStats})
+        const stats = {
+            matchId: "round", touch: true, playedSeconds: 30, hiddenSeconds: 1.5,
+            rttP50Ms: 42, rttP95Ms: 99, tickGapP50Ms: 33, tickGapP95Ms: 50, tickGapMaxMs: 341,
+            tickGapsOver100Ms: 2, tickGapsOver250Ms: 1, fpsP50: 60, fpsP5: 30, framesOver50Ms: 12,
+            corrections: 3, correctionP95Tiles: 0.1, correctionMaxTiles: 0.2, extrapolatedShare: 0.1, frozenShare: 0.05,
+        }
+        await expect(backend.reportMatchStats(stats)).rejects.toThrow("offline")
+        expect(reportMatchStats).toHaveBeenCalledWith(stats, {headers: {[SESSION_HEADER]: "token-1"}})
+        vi.mocked(held.heldIdentity).mockReturnValue(undefined)
+        await backend.reportMatchStats(stats)
+        expect(reportMatchStats).toHaveBeenCalledTimes(1)
+        expect(held.token).not.toHaveBeenCalled()
     })
 })
 

@@ -30,6 +30,7 @@ import {
     LoopPilotState,
     LoopTick,
     MatchOver,
+    MatchStats,
     MinigameEvent,
     MinigamesBackend,
     PlaneCommand,
@@ -44,13 +45,15 @@ import {
 import {SESSION_HEADER, SessionProvider} from "./session.ts"
 
 export function minigamesBackendOf(config: Config, session: SessionProvider): MinigamesBackend {
-    return new ConnectMinigamesBackend(createPromiseClient(MinigameService, clientTransport(config)), session)
+    const reports = createPromiseClient(MinigameService, clientTransport({baseUrl: config.baseUrl}))
+    return new ConnectMinigamesBackend(createPromiseClient(MinigameService, clientTransport(config)), session, reports)
 }
 
 export class ConnectMinigamesBackend implements MinigamesBackend {
     constructor(
         private readonly client: PromiseClient<typeof MinigameService>,
         private readonly session: SessionProvider,
+        private readonly reports: Pick<PromiseClient<typeof MinigameService>, "reportMatchStats"> = client,
     ) {
     }
 
@@ -93,6 +96,11 @@ export class ConnectMinigamesBackend implements MinigamesBackend {
 
     public async leavePractice(game: Game): Promise<void> {
         await this.client.leavePractice({game: gameOf(game)}, {headers: await this.headers()})
+    }
+
+    public async reportMatchStats(stats: MatchStats): Promise<void> {
+        const token = this.session.heldIdentity()
+        if (token) await this.reports.reportMatchStats(stats, {headers: {[SESSION_HEADER]: token}})
     }
 
     public async sendLoopInputs(matchId: string, commands: LoopCommand[]): Promise<void> {

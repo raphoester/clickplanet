@@ -4785,6 +4785,230 @@ func (x *FlagShot) GetUntil() float64 {
 	return 0
 }
 
+type ReportMatchStatsRequest struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	MatchId            string                 `protobuf:"bytes,1,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
+	RttP50Ms           uint32                 `protobuf:"varint,2,opt,name=rtt_p50_ms,json=rttP50Ms,proto3" json:"rtt_p50_ms,omitempty"`
+	RttP95Ms           uint32                 `protobuf:"varint,3,opt,name=rtt_p95_ms,json=rttP95Ms,proto3" json:"rtt_p95_ms,omitempty"`
+	TickGapP50Ms       uint32                 `protobuf:"varint,4,opt,name=tick_gap_p50_ms,json=tickGapP50Ms,proto3" json:"tick_gap_p50_ms,omitempty"`
+	TickGapP95Ms       uint32                 `protobuf:"varint,5,opt,name=tick_gap_p95_ms,json=tickGapP95Ms,proto3" json:"tick_gap_p95_ms,omitempty"`
+	TickGapMaxMs       uint32                 `protobuf:"varint,6,opt,name=tick_gap_max_ms,json=tickGapMaxMs,proto3" json:"tick_gap_max_ms,omitempty"`
+	TickGapsOver_100Ms uint32                 `protobuf:"varint,7,opt,name=tick_gaps_over_100_ms,json=tickGapsOver100Ms,proto3" json:"tick_gaps_over_100_ms,omitempty"`
+	TickGapsOver_250Ms uint32                 `protobuf:"varint,8,opt,name=tick_gaps_over_250_ms,json=tickGapsOver250Ms,proto3" json:"tick_gaps_over_250_ms,omitempty"`
+	Corrections        uint32                 `protobuf:"varint,9,opt,name=corrections,proto3" json:"corrections,omitempty"`
+	CorrectionP95Tiles float64                `protobuf:"fixed64,10,opt,name=correction_p95_tiles,json=correctionP95Tiles,proto3" json:"correction_p95_tiles,omitempty"`
+	CorrectionMaxTiles float64                `protobuf:"fixed64,11,opt,name=correction_max_tiles,json=correctionMaxTiles,proto3" json:"correction_max_tiles,omitempty"`
+	ExtrapolatedShare  float64                `protobuf:"fixed64,12,opt,name=extrapolated_share,json=extrapolatedShare,proto3" json:"extrapolated_share,omitempty"`
+	FrozenShare        float64                `protobuf:"fixed64,13,opt,name=frozen_share,json=frozenShare,proto3" json:"frozen_share,omitempty"`
+	FpsP50             uint32                 `protobuf:"varint,14,opt,name=fps_p50,json=fpsP50,proto3" json:"fps_p50,omitempty"`
+	FpsP5              uint32                 `protobuf:"varint,15,opt,name=fps_p5,json=fpsP5,proto3" json:"fps_p5,omitempty"`
+	FramesOver_50Ms    uint32                 `protobuf:"varint,16,opt,name=frames_over_50_ms,json=framesOver50Ms,proto3" json:"frames_over_50_ms,omitempty"`
+	PlayedSeconds      float64                `protobuf:"fixed64,17,opt,name=played_seconds,json=playedSeconds,proto3" json:"played_seconds,omitempty"`
+	HiddenSeconds      float64                `protobuf:"fixed64,18,opt,name=hidden_seconds,json=hiddenSeconds,proto3" json:"hidden_seconds,omitempty"`
+	Touch              bool                   `protobuf:"varint,19,opt,name=touch,proto3" json:"touch,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *ReportMatchStatsRequest) Reset() {
+	*x = ReportMatchStatsRequest{}
+	mi := &file_minigames_v1_minigames_proto_msgTypes[56]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportMatchStatsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportMatchStatsRequest) ProtoMessage() {}
+
+func (x *ReportMatchStatsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_minigames_v1_minigames_proto_msgTypes[56]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportMatchStatsRequest.ProtoReflect.Descriptor instead.
+func (*ReportMatchStatsRequest) Descriptor() ([]byte, []int) {
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{56}
+}
+
+func (x *ReportMatchStatsRequest) GetMatchId() string {
+	if x != nil {
+		return x.MatchId
+	}
+	return ""
+}
+
+func (x *ReportMatchStatsRequest) GetRttP50Ms() uint32 {
+	if x != nil {
+		return x.RttP50Ms
+	}
+	return 0
+}
+
+func (x *ReportMatchStatsRequest) GetRttP95Ms() uint32 {
+	if x != nil {
+		return x.RttP95Ms
+	}
+	return 0
+}
+
+func (x *ReportMatchStatsRequest) GetTickGapP50Ms() uint32 {
+	if x != nil {
+		return x.TickGapP50Ms
+	}
+	return 0
+}
+
+func (x *ReportMatchStatsRequest) GetTickGapP95Ms() uint32 {
+	if x != nil {
+		return x.TickGapP95Ms
+	}
+	return 0
+}
+
+func (x *ReportMatchStatsRequest) GetTickGapMaxMs() uint32 {
+	if x != nil {
+		return x.TickGapMaxMs
+	}
+	return 0
+}
+
+func (x *ReportMatchStatsRequest) GetTickGapsOver_100Ms() uint32 {
+	if x != nil {
+		return x.TickGapsOver_100Ms
+	}
+	return 0
+}
+
+func (x *ReportMatchStatsRequest) GetTickGapsOver_250Ms() uint32 {
+	if x != nil {
+		return x.TickGapsOver_250Ms
+	}
+	return 0
+}
+
+func (x *ReportMatchStatsRequest) GetCorrections() uint32 {
+	if x != nil {
+		return x.Corrections
+	}
+	return 0
+}
+
+func (x *ReportMatchStatsRequest) GetCorrectionP95Tiles() float64 {
+	if x != nil {
+		return x.CorrectionP95Tiles
+	}
+	return 0
+}
+
+func (x *ReportMatchStatsRequest) GetCorrectionMaxTiles() float64 {
+	if x != nil {
+		return x.CorrectionMaxTiles
+	}
+	return 0
+}
+
+func (x *ReportMatchStatsRequest) GetExtrapolatedShare() float64 {
+	if x != nil {
+		return x.ExtrapolatedShare
+	}
+	return 0
+}
+
+func (x *ReportMatchStatsRequest) GetFrozenShare() float64 {
+	if x != nil {
+		return x.FrozenShare
+	}
+	return 0
+}
+
+func (x *ReportMatchStatsRequest) GetFpsP50() uint32 {
+	if x != nil {
+		return x.FpsP50
+	}
+	return 0
+}
+
+func (x *ReportMatchStatsRequest) GetFpsP5() uint32 {
+	if x != nil {
+		return x.FpsP5
+	}
+	return 0
+}
+
+func (x *ReportMatchStatsRequest) GetFramesOver_50Ms() uint32 {
+	if x != nil {
+		return x.FramesOver_50Ms
+	}
+	return 0
+}
+
+func (x *ReportMatchStatsRequest) GetPlayedSeconds() float64 {
+	if x != nil {
+		return x.PlayedSeconds
+	}
+	return 0
+}
+
+func (x *ReportMatchStatsRequest) GetHiddenSeconds() float64 {
+	if x != nil {
+		return x.HiddenSeconds
+	}
+	return 0
+}
+
+func (x *ReportMatchStatsRequest) GetTouch() bool {
+	if x != nil {
+		return x.Touch
+	}
+	return false
+}
+
+type ReportMatchStatsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportMatchStatsResponse) Reset() {
+	*x = ReportMatchStatsResponse{}
+	mi := &file_minigames_v1_minigames_proto_msgTypes[57]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportMatchStatsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportMatchStatsResponse) ProtoMessage() {}
+
+func (x *ReportMatchStatsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_minigames_v1_minigames_proto_msgTypes[57]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportMatchStatsResponse.ProtoReflect.Descriptor instead.
+func (*ReportMatchStatsResponse) Descriptor() ([]byte, []int) {
+	return file_minigames_v1_minigames_proto_rawDescGZIP(), []int{57}
+}
+
 var File_minigames_v1_minigames_proto protoreflect.FileDescriptor
 
 const file_minigames_v1_minigames_proto_rawDesc = "" +
@@ -5207,7 +5431,31 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"\x01y\x18\x02 \x01(\x01R\x01y\x12\x18\n" +
 	"\aheading\x18\x03 \x01(\x01R\aheading\x12\x14\n" +
 	"\x05owner\x18\x04 \x01(\rR\x05owner\x12\x14\n" +
-	"\x05until\x18\x05 \x01(\x01R\x05until*J\n" +
+	"\x05until\x18\x05 \x01(\x01R\x05until\"\xe0\x05\n" +
+	"\x17ReportMatchStatsRequest\x12\x19\n" +
+	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x12\x1c\n" +
+	"\n" +
+	"rtt_p50_ms\x18\x02 \x01(\rR\brttP50Ms\x12\x1c\n" +
+	"\n" +
+	"rtt_p95_ms\x18\x03 \x01(\rR\brttP95Ms\x12%\n" +
+	"\x0ftick_gap_p50_ms\x18\x04 \x01(\rR\ftickGapP50Ms\x12%\n" +
+	"\x0ftick_gap_p95_ms\x18\x05 \x01(\rR\ftickGapP95Ms\x12%\n" +
+	"\x0ftick_gap_max_ms\x18\x06 \x01(\rR\ftickGapMaxMs\x120\n" +
+	"\x15tick_gaps_over_100_ms\x18\a \x01(\rR\x11tickGapsOver100Ms\x120\n" +
+	"\x15tick_gaps_over_250_ms\x18\b \x01(\rR\x11tickGapsOver250Ms\x12 \n" +
+	"\vcorrections\x18\t \x01(\rR\vcorrections\x120\n" +
+	"\x14correction_p95_tiles\x18\n" +
+	" \x01(\x01R\x12correctionP95Tiles\x120\n" +
+	"\x14correction_max_tiles\x18\v \x01(\x01R\x12correctionMaxTiles\x12-\n" +
+	"\x12extrapolated_share\x18\f \x01(\x01R\x11extrapolatedShare\x12!\n" +
+	"\ffrozen_share\x18\r \x01(\x01R\vfrozenShare\x12\x17\n" +
+	"\afps_p50\x18\x0e \x01(\rR\x06fpsP50\x12\x15\n" +
+	"\x06fps_p5\x18\x0f \x01(\rR\x05fpsP5\x12)\n" +
+	"\x11frames_over_50_ms\x18\x10 \x01(\rR\x0eframesOver50Ms\x12%\n" +
+	"\x0eplayed_seconds\x18\x11 \x01(\x01R\rplayedSeconds\x12%\n" +
+	"\x0ehidden_seconds\x18\x12 \x01(\x01R\rhiddenSeconds\x12\x14\n" +
+	"\x05touch\x18\x13 \x01(\bR\x05touch\"\x1a\n" +
+	"\x18ReportMatchStatsResponse*J\n" +
 	"\x04Game\x12\x14\n" +
 	"\x10GAME_UNSPECIFIED\x10\x00\x12\x0e\n" +
 	"\n" +
@@ -5218,7 +5466,7 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"\x1cFLAG_PICKUP_KIND_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15FLAG_PICKUP_KIND_GUST\x10\x01\x12\x1b\n" +
 	"\x17FLAG_PICKUP_KIND_SHIELD\x10\x02\x12\x19\n" +
-	"\x15FLAG_PICKUP_KIND_FIRE\x10\x032\xf3\x04\n" +
+	"\x15FLAG_PICKUP_KIND_FIRE\x10\x032\xd6\x05\n" +
 	"\x0fMinigameService\x12U\n" +
 	"\fJoinPractice\x12!.minigames.v1.JoinPracticeRequest\x1a\".minigames.v1.JoinPracticeResponse\x12X\n" +
 	"\rLeavePractice\x12\".minigames.v1.LeavePracticeRequest\x1a#.minigames.v1.LeavePracticeResponse\x12O\n" +
@@ -5228,7 +5476,8 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"\x0eSendFlagInputs\x12#.minigames.v1.SendFlagInputsRequest\x1a$.minigames.v1.SendFlagInputsResponse\x12V\n" +
 	"\x0fListenForEvents\x12$.minigames.v1.ListenForEventsRequest\x1a\x1b.minigames.v1.MinigameEvent0\x01\x12L\n" +
 	"\n" +
-	"WatchMatch\x12\x1f.minigames.v1.WatchMatchRequest\x1a\x1b.minigames.v1.MinigameEvent0\x01B\xcb\x01\n" +
+	"WatchMatch\x12\x1f.minigames.v1.WatchMatchRequest\x1a\x1b.minigames.v1.MinigameEvent0\x01\x12a\n" +
+	"\x10ReportMatchStats\x12%.minigames.v1.ReportMatchStatsRequest\x1a&.minigames.v1.ReportMatchStatsResponseB\xcb\x01\n" +
 	"\x10com.minigames.v1B\x0eMinigamesProtoP\x01ZVgithub.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1;minigamesv1\xa2\x02\x03MXX\xaa\x02\fMinigames.V1\xca\x02\fMinigames\\V1\xe2\x02\x18Minigames\\V1\\GPBMetadata\xea\x02\rMinigames::V1b\x06proto3"
 
 var (
@@ -5244,66 +5493,68 @@ func file_minigames_v1_minigames_proto_rawDescGZIP() []byte {
 }
 
 var file_minigames_v1_minigames_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_minigames_v1_minigames_proto_msgTypes = make([]protoimpl.MessageInfo, 56)
+var file_minigames_v1_minigames_proto_msgTypes = make([]protoimpl.MessageInfo, 58)
 var file_minigames_v1_minigames_proto_goTypes = []any{
-	(Game)(0),                      // 0: minigames.v1.Game
-	(FlagPickupKind)(0),            // 1: minigames.v1.FlagPickupKind
-	(*WatchMatchRequest)(nil),      // 2: minigames.v1.WatchMatchRequest
-	(*JoinPracticeRequest)(nil),    // 3: minigames.v1.JoinPracticeRequest
-	(*JoinPracticeResponse)(nil),   // 4: minigames.v1.JoinPracticeResponse
-	(*LeavePracticeRequest)(nil),   // 5: minigames.v1.LeavePracticeRequest
-	(*LeavePracticeResponse)(nil),  // 6: minigames.v1.LeavePracticeResponse
-	(*SendInputsRequest)(nil),      // 7: minigames.v1.SendInputsRequest
-	(*SendInputsResponse)(nil),     // 8: minigames.v1.SendInputsResponse
-	(*SendLoopInputsRequest)(nil),  // 9: minigames.v1.SendLoopInputsRequest
-	(*SendLoopInputsResponse)(nil), // 10: minigames.v1.SendLoopInputsResponse
-	(*SendFlagInputsRequest)(nil),  // 11: minigames.v1.SendFlagInputsRequest
-	(*SendFlagInputsResponse)(nil), // 12: minigames.v1.SendFlagInputsResponse
-	(*LoopCommand)(nil),            // 13: minigames.v1.LoopCommand
-	(*PlaneCommand)(nil),           // 14: minigames.v1.PlaneCommand
-	(*ListenForEventsRequest)(nil), // 15: minigames.v1.ListenForEventsRequest
-	(*MinigameEvent)(nil),          // 16: minigames.v1.MinigameEvent
-	(*Heartbeat)(nil),              // 17: minigames.v1.Heartbeat
-	(*Practice)(nil),               // 18: minigames.v1.Practice
-	(*PracticeSeat)(nil),           // 19: minigames.v1.PracticeSeat
-	(*PlaneMatch)(nil),             // 20: minigames.v1.PlaneMatch
-	(*PlaneGround)(nil),            // 21: minigames.v1.PlaneGround
-	(*PlaneTeam)(nil),              // 22: minigames.v1.PlaneTeam
-	(*PlanePilot)(nil),             // 23: minigames.v1.PlanePilot
-	(*PlaneRules)(nil),             // 24: minigames.v1.PlaneRules
-	(*PlaneFort)(nil),              // 25: minigames.v1.PlaneFort
-	(*PlanePad)(nil),               // 26: minigames.v1.PlanePad
-	(*PlaneTick)(nil),              // 27: minigames.v1.PlaneTick
-	(*PlaneState)(nil),             // 28: minigames.v1.PlaneState
-	(*PlaneEvent)(nil),             // 29: minigames.v1.PlaneEvent
-	(*PlaneShot)(nil),              // 30: minigames.v1.PlaneShot
-	(*PlaneHit)(nil),               // 31: minigames.v1.PlaneHit
-	(*PlaneKill)(nil),              // 32: minigames.v1.PlaneKill
-	(*PlaneDrop)(nil),              // 33: minigames.v1.PlaneDrop
-	(*PlaneLanding)(nil),           // 34: minigames.v1.PlaneLanding
-	(*PlaneShell)(nil),             // 35: minigames.v1.PlaneShell
-	(*LoopMatch)(nil),              // 36: minigames.v1.LoopMatch
-	(*LoopRules)(nil),              // 37: minigames.v1.LoopRules
-	(*LoopHome)(nil),               // 38: minigames.v1.LoopHome
-	(*LoopTrail)(nil),              // 39: minigames.v1.LoopTrail
-	(*LoopTick)(nil),               // 40: minigames.v1.LoopTick
-	(*LoopPilotState)(nil),         // 41: minigames.v1.LoopPilotState
-	(*LoopEvent)(nil),              // 42: minigames.v1.LoopEvent
-	(*LoopCapture)(nil),            // 43: minigames.v1.LoopCapture
-	(*LoopCut)(nil),                // 44: minigames.v1.LoopCut
-	(*LoopRespawn)(nil),            // 45: minigames.v1.LoopRespawn
-	(*MatchOver)(nil),              // 46: minigames.v1.MatchOver
-	(*MatchCalledOff)(nil),         // 47: minigames.v1.MatchCalledOff
-	(*Standing)(nil),               // 48: minigames.v1.Standing
-	(*FlagMatch)(nil),              // 49: minigames.v1.FlagMatch
-	(*FlagRules)(nil),              // 50: minigames.v1.FlagRules
-	(*FlagPoint)(nil),              // 51: minigames.v1.FlagPoint
-	(*FlagPilot)(nil),              // 52: minigames.v1.FlagPilot
-	(*FlagScore)(nil),              // 53: minigames.v1.FlagScore
-	(*FlagState)(nil),              // 54: minigames.v1.FlagState
-	(*FlagObjective)(nil),          // 55: minigames.v1.FlagObjective
-	(*FlagTick)(nil),               // 56: minigames.v1.FlagTick
-	(*FlagShot)(nil),               // 57: minigames.v1.FlagShot
+	(Game)(0),                        // 0: minigames.v1.Game
+	(FlagPickupKind)(0),              // 1: minigames.v1.FlagPickupKind
+	(*WatchMatchRequest)(nil),        // 2: minigames.v1.WatchMatchRequest
+	(*JoinPracticeRequest)(nil),      // 3: minigames.v1.JoinPracticeRequest
+	(*JoinPracticeResponse)(nil),     // 4: minigames.v1.JoinPracticeResponse
+	(*LeavePracticeRequest)(nil),     // 5: minigames.v1.LeavePracticeRequest
+	(*LeavePracticeResponse)(nil),    // 6: minigames.v1.LeavePracticeResponse
+	(*SendInputsRequest)(nil),        // 7: minigames.v1.SendInputsRequest
+	(*SendInputsResponse)(nil),       // 8: minigames.v1.SendInputsResponse
+	(*SendLoopInputsRequest)(nil),    // 9: minigames.v1.SendLoopInputsRequest
+	(*SendLoopInputsResponse)(nil),   // 10: minigames.v1.SendLoopInputsResponse
+	(*SendFlagInputsRequest)(nil),    // 11: minigames.v1.SendFlagInputsRequest
+	(*SendFlagInputsResponse)(nil),   // 12: minigames.v1.SendFlagInputsResponse
+	(*LoopCommand)(nil),              // 13: minigames.v1.LoopCommand
+	(*PlaneCommand)(nil),             // 14: minigames.v1.PlaneCommand
+	(*ListenForEventsRequest)(nil),   // 15: minigames.v1.ListenForEventsRequest
+	(*MinigameEvent)(nil),            // 16: minigames.v1.MinigameEvent
+	(*Heartbeat)(nil),                // 17: minigames.v1.Heartbeat
+	(*Practice)(nil),                 // 18: minigames.v1.Practice
+	(*PracticeSeat)(nil),             // 19: minigames.v1.PracticeSeat
+	(*PlaneMatch)(nil),               // 20: minigames.v1.PlaneMatch
+	(*PlaneGround)(nil),              // 21: minigames.v1.PlaneGround
+	(*PlaneTeam)(nil),                // 22: minigames.v1.PlaneTeam
+	(*PlanePilot)(nil),               // 23: minigames.v1.PlanePilot
+	(*PlaneRules)(nil),               // 24: minigames.v1.PlaneRules
+	(*PlaneFort)(nil),                // 25: minigames.v1.PlaneFort
+	(*PlanePad)(nil),                 // 26: minigames.v1.PlanePad
+	(*PlaneTick)(nil),                // 27: minigames.v1.PlaneTick
+	(*PlaneState)(nil),               // 28: minigames.v1.PlaneState
+	(*PlaneEvent)(nil),               // 29: minigames.v1.PlaneEvent
+	(*PlaneShot)(nil),                // 30: minigames.v1.PlaneShot
+	(*PlaneHit)(nil),                 // 31: minigames.v1.PlaneHit
+	(*PlaneKill)(nil),                // 32: minigames.v1.PlaneKill
+	(*PlaneDrop)(nil),                // 33: minigames.v1.PlaneDrop
+	(*PlaneLanding)(nil),             // 34: minigames.v1.PlaneLanding
+	(*PlaneShell)(nil),               // 35: minigames.v1.PlaneShell
+	(*LoopMatch)(nil),                // 36: minigames.v1.LoopMatch
+	(*LoopRules)(nil),                // 37: minigames.v1.LoopRules
+	(*LoopHome)(nil),                 // 38: minigames.v1.LoopHome
+	(*LoopTrail)(nil),                // 39: minigames.v1.LoopTrail
+	(*LoopTick)(nil),                 // 40: minigames.v1.LoopTick
+	(*LoopPilotState)(nil),           // 41: minigames.v1.LoopPilotState
+	(*LoopEvent)(nil),                // 42: minigames.v1.LoopEvent
+	(*LoopCapture)(nil),              // 43: minigames.v1.LoopCapture
+	(*LoopCut)(nil),                  // 44: minigames.v1.LoopCut
+	(*LoopRespawn)(nil),              // 45: minigames.v1.LoopRespawn
+	(*MatchOver)(nil),                // 46: minigames.v1.MatchOver
+	(*MatchCalledOff)(nil),           // 47: minigames.v1.MatchCalledOff
+	(*Standing)(nil),                 // 48: minigames.v1.Standing
+	(*FlagMatch)(nil),                // 49: minigames.v1.FlagMatch
+	(*FlagRules)(nil),                // 50: minigames.v1.FlagRules
+	(*FlagPoint)(nil),                // 51: minigames.v1.FlagPoint
+	(*FlagPilot)(nil),                // 52: minigames.v1.FlagPilot
+	(*FlagScore)(nil),                // 53: minigames.v1.FlagScore
+	(*FlagState)(nil),                // 54: minigames.v1.FlagState
+	(*FlagObjective)(nil),            // 55: minigames.v1.FlagObjective
+	(*FlagTick)(nil),                 // 56: minigames.v1.FlagTick
+	(*FlagShot)(nil),                 // 57: minigames.v1.FlagShot
+	(*ReportMatchStatsRequest)(nil),  // 58: minigames.v1.ReportMatchStatsRequest
+	(*ReportMatchStatsResponse)(nil), // 59: minigames.v1.ReportMatchStatsResponse
 }
 var file_minigames_v1_minigames_proto_depIdxs = []int32{
 	0,  // 0: minigames.v1.JoinPracticeRequest.game:type_name -> minigames.v1.Game
@@ -5377,15 +5628,17 @@ var file_minigames_v1_minigames_proto_depIdxs = []int32{
 	11, // 68: minigames.v1.MinigameService.SendFlagInputs:input_type -> minigames.v1.SendFlagInputsRequest
 	15, // 69: minigames.v1.MinigameService.ListenForEvents:input_type -> minigames.v1.ListenForEventsRequest
 	2,  // 70: minigames.v1.MinigameService.WatchMatch:input_type -> minigames.v1.WatchMatchRequest
-	4,  // 71: minigames.v1.MinigameService.JoinPractice:output_type -> minigames.v1.JoinPracticeResponse
-	6,  // 72: minigames.v1.MinigameService.LeavePractice:output_type -> minigames.v1.LeavePracticeResponse
-	8,  // 73: minigames.v1.MinigameService.SendInputs:output_type -> minigames.v1.SendInputsResponse
-	10, // 74: minigames.v1.MinigameService.SendLoopInputs:output_type -> minigames.v1.SendLoopInputsResponse
-	12, // 75: minigames.v1.MinigameService.SendFlagInputs:output_type -> minigames.v1.SendFlagInputsResponse
-	16, // 76: minigames.v1.MinigameService.ListenForEvents:output_type -> minigames.v1.MinigameEvent
-	16, // 77: minigames.v1.MinigameService.WatchMatch:output_type -> minigames.v1.MinigameEvent
-	71, // [71:78] is the sub-list for method output_type
-	64, // [64:71] is the sub-list for method input_type
+	58, // 71: minigames.v1.MinigameService.ReportMatchStats:input_type -> minigames.v1.ReportMatchStatsRequest
+	4,  // 72: minigames.v1.MinigameService.JoinPractice:output_type -> minigames.v1.JoinPracticeResponse
+	6,  // 73: minigames.v1.MinigameService.LeavePractice:output_type -> minigames.v1.LeavePracticeResponse
+	8,  // 74: minigames.v1.MinigameService.SendInputs:output_type -> minigames.v1.SendInputsResponse
+	10, // 75: minigames.v1.MinigameService.SendLoopInputs:output_type -> minigames.v1.SendLoopInputsResponse
+	12, // 76: minigames.v1.MinigameService.SendFlagInputs:output_type -> minigames.v1.SendFlagInputsResponse
+	16, // 77: minigames.v1.MinigameService.ListenForEvents:output_type -> minigames.v1.MinigameEvent
+	16, // 78: minigames.v1.MinigameService.WatchMatch:output_type -> minigames.v1.MinigameEvent
+	59, // 79: minigames.v1.MinigameService.ReportMatchStats:output_type -> minigames.v1.ReportMatchStatsResponse
+	72, // [72:80] is the sub-list for method output_type
+	64, // [64:72] is the sub-list for method input_type
 	64, // [64:64] is the sub-list for extension type_name
 	64, // [64:64] is the sub-list for extension extendee
 	0,  // [0:64] is the sub-list for field type_name
@@ -5430,7 +5683,7 @@ func file_minigames_v1_minigames_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_minigames_v1_minigames_proto_rawDesc), len(file_minigames_v1_minigames_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   56,
+			NumMessages:   58,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

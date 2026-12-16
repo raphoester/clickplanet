@@ -31,6 +31,7 @@ func (l *Logged) Play(ctx context.Context, setup minigame.Setup) (minigame.Ranki
 		slog.Int("province", int(setup.Province.ID)), slog.Any("countries", countries), slog.Int("players", players),
 	}
 	l.logger.Info("a minigame started", attrs...)
+	setup.Ticks = &minigame.TickLateness{}
 	ranking, err := l.inner.Play(ctx, setup)
 	if err != nil {
 		l.logger.Warn("a minigame did not end", append(attrs, slog.Any("error", err))...)
@@ -46,6 +47,8 @@ func (l *Logged) Play(ctx context.Context, setup minigame.Setup) (minigame.Ranki
 			})
 		}
 	}
-	l.logger.Info("a minigame ended", append(attrs, slog.Any("ranking", order), slog.Any("lag", lag))...)
+	l.logger.Info("a minigame ended", append(attrs, slog.Any("ranking", order), slog.Any("lag", lag),
+		slog.Float64("tick_late_max_ms", float64(setup.Ticks.Max.Microseconds())/1000),
+		slog.Int("ticks_late_over_10_ms", setup.Ticks.Over10))...)
 	return ranking, nil
 }

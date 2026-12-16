@@ -106,7 +106,7 @@ export class Flight {
             const previous = shifted ? pending : pending.filter(cmd => cmd.seq <= last.seq)
             const corrected = project(this.province, rules, current, pilot, previous, last.phase, last.rivalsAt)
             this.corrections.reconcile(last.view, corrected)
-            if (netStats.on) {
+            if (netStats.measuring) {
                 const p = corrected.pilots[pilot]
                 const distance = Math.hypot(last.own.x - p.x, last.own.y - p.y)
                 if (distance > 0.002) netStats.corrected(distance)

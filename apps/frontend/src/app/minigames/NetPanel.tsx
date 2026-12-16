@@ -12,17 +12,8 @@ export default function NetPanel({game}: {game: string}) {
 
     useEffect(() => {
         netStats.reset()
-        let frame = 0
-        const onFrame = (now: number) => {
-            netStats.frame(now)
-            frame = requestAnimationFrame(onFrame)
-        }
-        frame = requestAnimationFrame(onFrame)
         const timer = window.setInterval(() => setReport(netStats.report()), REFRESH_MS)
-        return () => {
-            cancelAnimationFrame(frame)
-            window.clearInterval(timer)
-        }
+        return () => window.clearInterval(timer)
     }, [])
 
     const copy = () => {

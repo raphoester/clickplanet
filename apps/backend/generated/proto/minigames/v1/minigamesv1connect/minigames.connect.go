@@ -54,6 +54,9 @@ const (
 	// MinigameServiceWatchMatchProcedure is the fully-qualified name of the MinigameService's
 	// WatchMatch RPC.
 	MinigameServiceWatchMatchProcedure = "/minigames.v1.MinigameService/WatchMatch"
+	// MinigameServiceReportMatchStatsProcedure is the fully-qualified name of the MinigameService's
+	// ReportMatchStats RPC.
+	MinigameServiceReportMatchStatsProcedure = "/minigames.v1.MinigameService/ReportMatchStats"
 )
 
 // MinigameServiceClient is a client for the minigames.v1.MinigameService service.
@@ -72,6 +75,7 @@ type MinigameServiceClient interface {
 	// The caller's room and match: a heartbeat at once, then the room, then each tick of a match it plays.
 	ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest]) (*connect.ServerStreamForClient[v1.MinigameEvent], error)
 	WatchMatch(context.Context, *connect.Request[v1.WatchMatchRequest]) (*connect.ServerStreamForClient[v1.MinigameEvent], error)
+	ReportMatchStats(context.Context, *connect.Request[v1.ReportMatchStatsRequest]) (*connect.Response[v1.ReportMatchStatsResponse], error)
 }
 
 // NewMinigameServiceClient constructs a client for the minigames.v1.MinigameService service. By
@@ -127,18 +131,25 @@ func NewMinigameServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(minigameServiceMethods.ByName("WatchMatch")),
 			connect.WithClientOptions(opts...),
 		),
+		reportMatchStats: connect.NewClient[v1.ReportMatchStatsRequest, v1.ReportMatchStatsResponse](
+			httpClient,
+			baseURL+MinigameServiceReportMatchStatsProcedure,
+			connect.WithSchema(minigameServiceMethods.ByName("ReportMatchStats")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // minigameServiceClient implements MinigameServiceClient.
 type minigameServiceClient struct {
-	joinPractice    *connect.Client[v1.JoinPracticeRequest, v1.JoinPracticeResponse]
-	leavePractice   *connect.Client[v1.LeavePracticeRequest, v1.LeavePracticeResponse]
-	sendInputs      *connect.Client[v1.SendInputsRequest, v1.SendInputsResponse]
-	sendLoopInputs  *connect.Client[v1.SendLoopInputsRequest, v1.SendLoopInputsResponse]
-	sendFlagInputs  *connect.Client[v1.SendFlagInputsRequest, v1.SendFlagInputsResponse]
-	listenForEvents *connect.Client[v1.ListenForEventsRequest, v1.MinigameEvent]
-	watchMatch      *connect.Client[v1.WatchMatchRequest, v1.MinigameEvent]
+	joinPractice     *connect.Client[v1.JoinPracticeRequest, v1.JoinPracticeResponse]
+	leavePractice    *connect.Client[v1.LeavePracticeRequest, v1.LeavePracticeResponse]
+	sendInputs       *connect.Client[v1.SendInputsRequest, v1.SendInputsResponse]
+	sendLoopInputs   *connect.Client[v1.SendLoopInputsRequest, v1.SendLoopInputsResponse]
+	sendFlagInputs   *connect.Client[v1.SendFlagInputsRequest, v1.SendFlagInputsResponse]
+	listenForEvents  *connect.Client[v1.ListenForEventsRequest, v1.MinigameEvent]
+	watchMatch       *connect.Client[v1.WatchMatchRequest, v1.MinigameEvent]
+	reportMatchStats *connect.Client[v1.ReportMatchStatsRequest, v1.ReportMatchStatsResponse]
 }
 
 // JoinPractice calls minigames.v1.MinigameService.JoinPractice.
@@ -176,6 +187,11 @@ func (c *minigameServiceClient) WatchMatch(ctx context.Context, req *connect.Req
 	return c.watchMatch.CallServerStream(ctx, req)
 }
 
+// ReportMatchStats calls minigames.v1.MinigameService.ReportMatchStats.
+func (c *minigameServiceClient) ReportMatchStats(ctx context.Context, req *connect.Request[v1.ReportMatchStatsRequest]) (*connect.Response[v1.ReportMatchStatsResponse], error) {
+	return c.reportMatchStats.CallUnary(ctx, req)
+}
+
 // MinigameServiceHandler is an implementation of the minigames.v1.MinigameService service.
 type MinigameServiceHandler interface {
 	// Seats the signed-in caller in the testers' room, for the flag it plays. FailedPrecondition while the practice is
@@ -192,6 +208,7 @@ type MinigameServiceHandler interface {
 	// The caller's room and match: a heartbeat at once, then the room, then each tick of a match it plays.
 	ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest], *connect.ServerStream[v1.MinigameEvent]) error
 	WatchMatch(context.Context, *connect.Request[v1.WatchMatchRequest], *connect.ServerStream[v1.MinigameEvent]) error
+	ReportMatchStats(context.Context, *connect.Request[v1.ReportMatchStatsRequest]) (*connect.Response[v1.ReportMatchStatsResponse], error)
 }
 
 // NewMinigameServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -243,6 +260,12 @@ func NewMinigameServiceHandler(svc MinigameServiceHandler, opts ...connect.Handl
 		connect.WithSchema(minigameServiceMethods.ByName("WatchMatch")),
 		connect.WithHandlerOptions(opts...),
 	)
+	minigameServiceReportMatchStatsHandler := connect.NewUnaryHandler(
+		MinigameServiceReportMatchStatsProcedure,
+		svc.ReportMatchStats,
+		connect.WithSchema(minigameServiceMethods.ByName("ReportMatchStats")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/minigames.v1.MinigameService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case MinigameServiceJoinPracticeProcedure:
@@ -259,6 +282,8 @@ func NewMinigameServiceHandler(svc MinigameServiceHandler, opts ...connect.Handl
 			minigameServiceListenForEventsHandler.ServeHTTP(w, r)
 		case MinigameServiceWatchMatchProcedure:
 			minigameServiceWatchMatchHandler.ServeHTTP(w, r)
+		case MinigameServiceReportMatchStatsProcedure:
+			minigameServiceReportMatchStatsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -294,4 +319,8 @@ func (UnimplementedMinigameServiceHandler) ListenForEvents(context.Context, *con
 
 func (UnimplementedMinigameServiceHandler) WatchMatch(context.Context, *connect.Request[v1.WatchMatchRequest], *connect.ServerStream[v1.MinigameEvent]) error {
 	return connect.NewError(connect.CodeUnimplemented, errors.New("minigames.v1.MinigameService.WatchMatch is not implemented"))
+}
+
+func (UnimplementedMinigameServiceHandler) ReportMatchStats(context.Context, *connect.Request[v1.ReportMatchStatsRequest]) (*connect.Response[v1.ReportMatchStatsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("minigames.v1.MinigameService.ReportMatchStats is not implemented"))
 }

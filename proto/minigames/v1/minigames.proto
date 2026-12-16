@@ -23,6 +23,8 @@ service MinigameService {
   rpc ListenForEvents(ListenForEventsRequest) returns (stream MinigameEvent);
 
   rpc WatchMatch(WatchMatchRequest) returns (stream MinigameEvent);
+
+  rpc ReportMatchStats(ReportMatchStatsRequest) returns (ReportMatchStatsResponse);
 }
 
 message WatchMatchRequest {
@@ -566,3 +568,27 @@ message FlagShot {
   // Expiry in match seconds.
   double until = 5;
 }
+
+message ReportMatchStatsRequest {
+  string match_id = 1;
+  uint32 rtt_p50_ms = 2;
+  uint32 rtt_p95_ms = 3;
+  uint32 tick_gap_p50_ms = 4;
+  uint32 tick_gap_p95_ms = 5;
+  uint32 tick_gap_max_ms = 6;
+  uint32 tick_gaps_over_100_ms = 7;
+  uint32 tick_gaps_over_250_ms = 8;
+  uint32 corrections = 9;
+  double correction_p95_tiles = 10;
+  double correction_max_tiles = 11;
+  double extrapolated_share = 12;
+  double frozen_share = 13;
+  uint32 fps_p50 = 14;
+  uint32 fps_p5 = 15;
+  uint32 frames_over_50_ms = 16;
+  double played_seconds = 17;
+  double hidden_seconds = 18;
+  bool touch = 19;
+}
+
+message ReportMatchStatsResponse {}

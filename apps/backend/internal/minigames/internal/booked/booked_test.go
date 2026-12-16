@@ -119,6 +119,7 @@ func (p *pilots) withdrawals() []minigame.AccountID {
 
 type fixture struct {
 	booked  *booked.Booked
+	clock   *cptime.FixedClock
 	pilots  *pilots
 	shelf   *book
 	release chan struct{}
@@ -139,7 +140,7 @@ func newFixtureOf(t *testing.T, played game, shelf *book, flying ...minigame.Acc
 	f := fixture{
 		booked: booked.New([]booked.Game{{Kind: records.Planes, Minigame: played, Matches: practising}}, shelf,
 			practising, clock),
-		pilots: practising, shelf: shelf, release: release, failed: make(chan error, 16),
+		pilots: practising, shelf: shelf, release: release, failed: make(chan error, 16), clock: clock,
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan struct{})

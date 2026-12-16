@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"math/rand/v2"
 	"slices"
 	"sync"
@@ -57,13 +58,15 @@ type Booked struct {
 	pending []*run
 	running map[minigame.MatchID]*run
 	ended   map[minigame.MatchID]minigame.Ranking
+	recent  map[minigame.MatchID]recentMatch
 }
 
 type run struct {
-	game    Game
-	setup   minigame.Setup
-	stop    context.CancelFunc
-	stopped bool
+	game       Game
+	setup      minigame.Setup
+	stop       context.CancelFunc
+	stopped    bool
+	unreported map[minigame.AccountID]Seat
 }
 
 type flight struct {
@@ -75,6 +78,7 @@ func New(games []Game, records Records, practice Practice, clock cptime.Clock) *
 	return &Booked{
 		games: games, records: records, practice: practice, clock: clock,
 		running: map[minigame.MatchID]*run{}, ended: map[minigame.MatchID]minigame.Ranking{},
+		recent: map[minigame.MatchID]recentMatch{},
 	}
 }
 
@@ -182,6 +186,8 @@ func (b *Booked) known(match minigame.MatchID) (minigame.Ranking, bool) {
 func (b *Booked) due(ctx context.Context) []flight {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	now := b.clock.Now()
+	maps.DeleteFunc(b.recent, func(_ minigame.MatchID, m recentMatch) bool { return !now.Before(m.until) })
 	due := make([]flight, 0, len(b.pending))
 	for _, r := range b.pending {
 		flying, stop := context.WithCancel(ctx)
@@ -203,6 +209,9 @@ func (b *Booked) end(r *run, ranking minigame.Ranking) {
 	defer b.mu.Unlock()
 	if b.running[r.setup.Match] == r {
 		delete(b.running, r.setup.Match)
+		if len(r.unreported) > 0 {
+			b.recent[r.setup.Match] = recentMatch{until: b.clock.Now().Add(time.Minute), unreported: r.unreported}
+		}
 	}
 	b.ended[r.setup.Match] = ranking
 }
@@ -263,6 +272,7 @@ func (b *Booked) play(ctx context.Context, f flight, failed func(err error)) (er
 		return err
 	}
 	startedAt := b.clock.Now()
+	b.openReports(f.run)
 	ranking, err := f.run.game.Minigame.Play(f.ctx, setup)
 	if err != nil && b.wasStopped(f.run) {
 		return nil

@@ -372,14 +372,34 @@ Spectators have no steering to predict. `playback.ts` interpolates the whole mat
 handoffs, behind the server. It allows one tick plus the 90th percentile of recent arrival jitter,
 bounded to 50–300 ms. The clock eases toward that delay so a late batch cannot skip the chase.
 
+## Match lag
+
+Dogfight, Loop battle and Flag Chase measure each clash the player flies. Spectators,
+practice and solo games send nothing. A reconnect keeps the same totals. At the end or
+on leaving, the controlling page sends `ReportMatchStats` once with its held session.
+There is no wait or retry. A closed tab can lose the report.
+
+`netStats.ts` feeds four fixed histograms and counters, independent of the debug panel.
+Each histogram counts single units up to 512, then uses 64 bins per doubling. Units are
+milliseconds, thousandths of a tile or frames per second. Maxima are tracked separately.
+The report covers input RTT p50/p95, tick arrival gaps p50/p95/max and counts over
+100/250 ms, correction count and p95/max tiles, FPS p50/p5 and frames over 50 ms.
+Each rival frame counts once per mode present, extrapolated or frozen. Shares run from
+0 to 1. It also reports touch or mouse and elapsed seconds including hidden seconds.
+Hidden samples, gaps across a hidden interval and input calls spanning it are skipped.
+
+Compare these lines by match ID with the server's own tick lateness to tell a slow link
+from a slow server or low frame rate.
+
+```sh
+journalctl CONTAINER_TAG=cp-backend -o cat | grep -E 'a minigame (pilot reported|ended)'
+```
+
 ## `?net=1`: the net stats panel
 
-- **Why it exists**: players far from Frankfurt called every game laggy, and nothing on the page said which part lags:
-  the link, the server's ticks, the prediction, the drawing of the others or the frames. `?net=1` on the page's
-  address shows a small panel top-left over a live match, in all three games, refreshed each second over the last
-  10 s. Its "Copy" button copies the numbers as plain text, for the owner to paste to us. It is a debug tool: English
-  only, no strings for players, and it takes no tap but its button. Without the parameter it neither shows nor
-  records anything (`netStats.on`).
+- `?net=1` shows a debug panel over a live match in all three games. It updates once a
+  second over the last 10 s. "Copy" copies the numbers as plain text. Without the parameter
+  the panel and its rolling window stay off (`netStats.on`).
 - **What it shows** (`netStats.ts`, `NetPanel.tsx`): the input calls' round trip (p50, p90, max) and the time between
   them as sent (p50, p95, max), from `InputSender`; the gaps between server ticks as they arrive (p50, p95, max, and
   how many are over 100 ms and 250 ms: a stall and the burst after it), from the store; the own pilot's corrections

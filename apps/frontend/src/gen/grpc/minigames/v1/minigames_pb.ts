@@ -3749,3 +3749,179 @@ export class FlagShot extends Message<FlagShot> {
   }
 }
 
+/**
+ * @generated from message minigames.v1.ReportMatchStatsRequest
+ */
+export class ReportMatchStatsRequest extends Message<ReportMatchStatsRequest> {
+  /**
+   * @generated from field: string match_id = 1;
+   */
+  matchId = "";
+
+  /**
+   * @generated from field: uint32 rtt_p50_ms = 2;
+   */
+  rttP50Ms = 0;
+
+  /**
+   * @generated from field: uint32 rtt_p95_ms = 3;
+   */
+  rttP95Ms = 0;
+
+  /**
+   * @generated from field: uint32 tick_gap_p50_ms = 4;
+   */
+  tickGapP50Ms = 0;
+
+  /**
+   * @generated from field: uint32 tick_gap_p95_ms = 5;
+   */
+  tickGapP95Ms = 0;
+
+  /**
+   * @generated from field: uint32 tick_gap_max_ms = 6;
+   */
+  tickGapMaxMs = 0;
+
+  /**
+   * @generated from field: uint32 tick_gaps_over_100_ms = 7;
+   */
+  tickGapsOver100Ms = 0;
+
+  /**
+   * @generated from field: uint32 tick_gaps_over_250_ms = 8;
+   */
+  tickGapsOver250Ms = 0;
+
+  /**
+   * @generated from field: uint32 corrections = 9;
+   */
+  corrections = 0;
+
+  /**
+   * @generated from field: double correction_p95_tiles = 10;
+   */
+  correctionP95Tiles = 0;
+
+  /**
+   * @generated from field: double correction_max_tiles = 11;
+   */
+  correctionMaxTiles = 0;
+
+  /**
+   * @generated from field: double extrapolated_share = 12;
+   */
+  extrapolatedShare = 0;
+
+  /**
+   * @generated from field: double frozen_share = 13;
+   */
+  frozenShare = 0;
+
+  /**
+   * @generated from field: uint32 fps_p50 = 14;
+   */
+  fpsP50 = 0;
+
+  /**
+   * @generated from field: uint32 fps_p5 = 15;
+   */
+  fpsP5 = 0;
+
+  /**
+   * @generated from field: uint32 frames_over_50_ms = 16;
+   */
+  framesOver50Ms = 0;
+
+  /**
+   * @generated from field: double played_seconds = 17;
+   */
+  playedSeconds = 0;
+
+  /**
+   * @generated from field: double hidden_seconds = 18;
+   */
+  hiddenSeconds = 0;
+
+  /**
+   * @generated from field: bool touch = 19;
+   */
+  touch = false;
+
+  constructor(data?: PartialMessage<ReportMatchStatsRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.ReportMatchStatsRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "match_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "rtt_p50_ms", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "rtt_p95_ms", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "tick_gap_p50_ms", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "tick_gap_p95_ms", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 6, name: "tick_gap_max_ms", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "tick_gaps_over_100_ms", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 8, name: "tick_gaps_over_250_ms", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 9, name: "corrections", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 10, name: "correction_p95_tiles", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 11, name: "correction_max_tiles", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 12, name: "extrapolated_share", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 13, name: "frozen_share", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 14, name: "fps_p50", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 15, name: "fps_p5", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 16, name: "frames_over_50_ms", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 17, name: "played_seconds", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 18, name: "hidden_seconds", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 19, name: "touch", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReportMatchStatsRequest {
+    return new ReportMatchStatsRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReportMatchStatsRequest {
+    return new ReportMatchStatsRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReportMatchStatsRequest {
+    return new ReportMatchStatsRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ReportMatchStatsRequest | PlainMessage<ReportMatchStatsRequest> | undefined, b: ReportMatchStatsRequest | PlainMessage<ReportMatchStatsRequest> | undefined): boolean {
+    return proto3.util.equals(ReportMatchStatsRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message minigames.v1.ReportMatchStatsResponse
+ */
+export class ReportMatchStatsResponse extends Message<ReportMatchStatsResponse> {
+  constructor(data?: PartialMessage<ReportMatchStatsResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.ReportMatchStatsResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReportMatchStatsResponse {
+    return new ReportMatchStatsResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReportMatchStatsResponse {
+    return new ReportMatchStatsResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReportMatchStatsResponse {
+    return new ReportMatchStatsResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ReportMatchStatsResponse | PlainMessage<ReportMatchStatsResponse> | undefined, b: ReportMatchStatsResponse | PlainMessage<ReportMatchStatsResponse> | undefined): boolean {
+    return proto3.util.equals(ReportMatchStatsResponse, a, b);
+  }
+}
+

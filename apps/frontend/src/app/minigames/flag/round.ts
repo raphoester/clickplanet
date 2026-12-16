@@ -149,6 +149,7 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
 
     function animate(now: number) {
         if (halted) return
+        if (net) netStats.frame(now)
         const dt = Math.min(0.15, Math.max(0, (now - last) / 1000))
         last = now
         lag += dt * FLAG_HZ
@@ -159,7 +160,7 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
         }
         const frame = net ? net.draw(lag, dt, now / 1000) : between(province, previous, current, lag)
         if (watching) accept(frame)
-        if (net && netStats.on && !Number.isNaN(heardAt)) {
+        if (net && netStats.measuring && !Number.isNaN(heardAt)) {
             const ahead = (net.rivalsAt ?? frame.time) - net.current.time
             const frozen = net.flies ? ahead >= RIVAL_LIMIT - 0.001 : ahead >= 0
             netStats.drawn(Math.max(0, now - heardAt - 1000 * ahead), frozen ? "frozen" : ahead > 0 ? "extrapolated" : "interpolated")

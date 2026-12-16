@@ -36,6 +36,7 @@ const send = vi.fn<MinigamesBackend["sendFlagInputs"]>(() => new Promise(resolve
 const backend: MinigamesBackend = {
     follow: vi.fn(), watch: vi.fn(), joinPractice: vi.fn(), leavePractice: vi.fn(),
     sendInputs: vi.fn(), sendLoopInputs: vi.fn(), sendFlagInputs: send,
+    reportMatchStats: vi.fn(),
 }
 const props = {match, board, backend, onDone: vi.fn()}
 const commands = () => send.mock.calls.flatMap(([, batch]) => batch)
