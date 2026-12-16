@@ -2,7 +2,7 @@ import {type ReactNode, useEffect, useId, useMemo, useRef, useState} from "react
 import {CloseIcon, CrownIcon} from "@clickplanet/ui/icons.tsx"
 import Choices from "@clickplanet/ui/Choices.tsx"
 import {useShallow} from "zustand/react/shallow"
-import {type Bet, isOpen, type ClashesBackend, type Clash, type ClashGame, ClashRefused, potOf} from "../../backends/clashes.ts"
+import {type Bet, isOpen, type ClashesBackend, type Clash, type ClashGame, type ClashPhase, ClashRefused, potOf} from "../../backends/clashes.ts"
 import {organisableRegions, type Region, regionCentre} from "../../domain/clashBets.ts"
 import {t, translator} from "../../i18n/page.ts"
 import type {Key} from "../../i18n/translator.ts"
@@ -19,8 +19,8 @@ import {regionName, useClashDoor} from "./clashDoor.ts"
 import {teamsOf} from "./clashTeams.ts"
 import {payoffOf} from "./clashStage.ts"
 import {useLoaded} from "./useLoaded.ts"
-import {useNow} from "../season/useNow.ts"
-import {timeLeftTo} from "../../domain/seasonClock.ts"
+import {ClashDay, RegionRule} from "./ClashDay.tsx"
+import {freeLeft, leftToday} from "./dayLeft.ts"
 import ClashModeGate from "./ClashModeGate.tsx"
 import ClashGameCards from "./ClashGameCards.tsx"
 import ClashGameTag from "./ClashGameTag.tsx"
@@ -52,7 +52,7 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
         if (useClashDoor.getState().chatting !== mineId) useClashDoor.getState().chatIn(undefined)
     }, [mineId])
     const [asks, setAsks] = useState(0)
-    useAllowance(backend, props.accountId, asks)
+    useAllowance(backend, props.accountId, asks, mine?.phase)
 
     if (!backend || !rules) return null
     const act = (call: () => Promise<unknown>, limited?: Key) => {
@@ -91,7 +91,7 @@ type Act = (call: () => Promise<unknown>, limited?: Key) => Promise<boolean>
 
 type Shared = Omit<ClashesPlaceProps, "backend"> & {backend: ClashesBackend, act: Act, reread: () => void}
 
-function List({backend, ground, regions, accountId, country, act, reread, onCreate, chat}: Shared & {
+function List({backend, ground, regions, accountId, country, level, act, reread, onCreate, chat}: Shared & {
     ground?: BoardGround, regions?: readonly Region[], onCreate: () => void
 }) {
     const reading = useClashDoor((door) => door.reading)
@@ -107,9 +107,7 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
     const used = !joinsLeft && !opensLeft ? "clashes.refused.dailyLimit"
         : !joinsLeft ? "clashes.joinsUsed"
             : !opensLeft && mayOpen ? "clashes.opensUsed" : undefined
-    const left = allowance === undefined || used ? undefined
-        : rules.freeJoined - allowance.joined <= FEW_LEFT ? t("clashes.joinsLeft", {count: rules.freeJoined - allowance.joined})
-            : mayOpen && rules.freeOrganised - allowance.organised === 1 ? t("clashes.opensLeft", {count: 1}) : undefined
+    const left = allowance && leftToday(rules, allowance)
     const told = useClashes((state) => state.refused === "dailyLimit")
     const shown = useClashDoor((door) => door.shown)
     const ordered = useMemo(() => shown === undefined ? clashes : [
@@ -130,8 +128,9 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
                 </>
                 : <button type="button" className="button button-secondary display clashes-how" onClick={onMode}>{t("clashes.modeHelp")}</button>}
         </div>
-        {used && !told && <p className="clashes-used" role="status">{t(used)} {allowance && <DayEnd at={allowance.dayEndsAt}/>}</p>}
-        {left && <p className="clashes-used" role="status">{left}</p>}
+        {accountId !== undefined && regions !== undefined && !mayOpen && <RegionRule rules={rules} level={level}/>}
+        {accountId !== undefined && allowance && <ClashDay rules={rules} allowance={allowance}/>}
+        {used && !told && <p className="clashes-used" role="status">{t(used)}</p>}
         {ordered.length === 0
             ? <p className="clashes-empty">{t("clashes.empty")}</p>
             : <ul className="clashes-list">
@@ -142,6 +141,7 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
                                                  mostCountries={rules.mostCountries}
                                                  shown={clash.id === shown}
                                                  kicked={accountId !== undefined && clash.kicked.includes(accountId)}
+                                                 cost={left && freeLeft(left.joins, rules.freeJoined)}
                                                  onJoin={accountId === undefined || !joinsLeft ? undefined : () => first(clash.game, () => {
                                                      void act(() => backend.join(clash.id), "clashes.joinsUsed").then((joined) => {
                                                          if (joined) reread()
@@ -155,14 +155,6 @@ function List({backend, ground, regions, accountId, country, act, reread, onCrea
     </>
 }
 
-const FEW_LEFT = 3
-
-// The game day ends at 21:00 UTC, not at the player's midnight.
-function DayEnd({at}: {at: number}) {
-    const now = useNow()
-    return at > now ? <>{t("clashes.moreIn", {time: translator().countdown(timeLeftTo(at, now))})}</> : null
-}
-
 // Anyone signed in reads a clash's room; it writes there once seated.
 function ReaderChat({chat, clashId, accountId, country, over, onBack}: {
     chat: ClashChatRooms, clashId: string, accountId: string, country: string, over: boolean, onBack: () => void
@@ -171,8 +163,8 @@ function ReaderChat({chat, clashId, accountId, country, over, onBack}: {
     return <ClashChat room={room} chat={chat} seated={false} over={over} country={country} accountId={accountId} onBack={onBack}/>
 }
 
-function ListRow({clash, ground, country, mostCountries, shown, kicked, onJoin, onWatch, onChat}: {
-    clash: Clash, ground?: BoardGround, country: string, mostCountries: number, shown: boolean, kicked: boolean, onJoin?: () => void,
+function ListRow({clash, ground, country, mostCountries, shown, kicked, cost, onJoin, onWatch, onChat}: {
+    clash: Clash, ground?: BoardGround, country: string, mostCountries: number, shown: boolean, kicked: boolean, cost?: string, onJoin?: () => void,
     onWatch?: () => void, onChat?: () => void
 }) {
     const teams = teamsOf(clash, country)
@@ -180,6 +172,7 @@ function ListRow({clash, ground, country, mostCountries, shown, kicked, onJoin, 
     const own = teams.find((team) => team.country === country)
     const ownFull = own !== undefined && own.players.length >= clash.teamSize
     const noPlace = own === undefined && teams.length >= mostCountries
+    const joining = isOpen(clash) && !kicked && !ownFull && !noPlace && onJoin !== undefined
 
     return <li className={shown ? "clash-poster panel-box clash-poster--shown" : "clash-poster panel-box"}>
         <div className="clash-poster-top">
@@ -205,13 +198,15 @@ function ListRow({clash, ground, country, mostCountries, shown, kicked, onJoin, 
                 ? <span className="chip clashes-full">{t("clashes.kickedOut")}</span>
                 : ownFull
                 ? <span className="chip clashes-full"><CountryFlag code={country}/><span className="clashes-full-count">{t("clashes.seatsTaken", {taken: own.players.length, seats: clash.teamSize})}</span></span>
-                : !noPlace && onJoin && <button type="button" className="button button-action display clash-poster-join" onClick={onJoin}>{t("clashes.join")}</button>}
+                : joining && <button type="button" className="button button-action display clash-poster-join" onClick={onJoin}>{t("clashes.join")}</button>}
         </div>
+        {joining && cost && <p className="clash-cost">{cost}</p>}
     </li>
 }
 
-function Create({backend, ground, regions, act, reread, onBack}: Shared & {ground: BoardGround, regions?: readonly Region[], onBack: () => void}) {
+function Create({backend, ground, regions, level, act, reread, onBack}: Shared & {ground: BoardGround, regions?: readonly Region[], onBack: () => void}) {
     const rules = useClashes((state) => state.rules)!
+    const allowance = useClashes((state) => state.allowance)
     const draft = useClashDoor((door) => door.draft) ?? {seats: 1, count: 0}
     const draw = (change: Partial<typeof draft>) => useClashDoor.getState().draw({...draft, ...change})
     const seats = draft.seats
@@ -228,6 +223,7 @@ function Create({backend, ground, regions, act, reread, onBack}: Shared & {groun
     if (!regions) return null
     if (!region || centre === undefined) return <>
         <p className="clashes-empty">{t("clashes.refused.mayNotOrganise")}</p>
+        <RegionRule rules={rules} level={level}/>
         <button type="button" className="button button-secondary" onClick={onBack}>{t("common.back")}</button>
     </>
 
@@ -235,6 +231,7 @@ function Create({backend, ground, regions, act, reread, onBack}: Shared & {groun
         {rules.games.length > 1 && <ClashGameCards games={rules.games} picked={game} onPick={(picked) => draw({game: picked})}/>}
         <RegionCards regions={regions} picked={region.province} ground={ground}
                      onPick={(province) => draw({province, count: 0})}/>
+        <RegionRule rules={rules} level={level}/>
         <Choices label={t("clashes.playersPerCountry")}
                  options={Array.from({length: rules.mostTeamSize}, (_, i) => ({value: String(i + 1), label: t("clashes.seatsVs", {count: i + 1})}))}
                  picked={String(seats)}
@@ -247,6 +244,10 @@ function Create({backend, ground, regions, act, reread, onBack}: Shared & {groun
                    fixed
                    bet={{epicentre: centre, count: draft.count}}
                    action={t("clashes.openIt")}
+                   note={<>
+                       <p className="clash-hint">{t("clashes.betRisk")}</p>
+                       {allowance && <p className="clash-cost">{freeLeft(leftToday(rules, allowance).opens, rules.freeOrganised)}</p>}
+                   </>}
                    busy={busy}
                    onChange={(bet) => {
                        if (bet.count !== draft.count) draw({count: bet.count})
@@ -315,6 +316,7 @@ function Seated({clash, backend, ground, accountId, country, mostBet, act, rerea
         fixed={organising}
         bet={me.bet}
         action={t("clashes.placeBet")}
+        note={<p className="clash-hint">{t("clashes.betRisk")}</p>}
         busy={busy}
         onBet={(bet: Bet) => {
             setBusy(true)
@@ -427,7 +429,7 @@ function RegionCards({regions, picked, ground, onPick}: {
     </div>
 }
 
-function useAllowance(backend: ClashesBackend | undefined, accountId: string | undefined, asks: number) {
+function useAllowance(backend: ClashesBackend | undefined, accountId: string | undefined, asks: number, minePhase: ClashPhase | undefined) {
     useEffect(() => {
         if (!backend || accountId === undefined) return
         const stop = new AbortController()
@@ -445,7 +447,7 @@ function useAllowance(backend: ClashesBackend | undefined, accountId: string | u
             stop.abort()
             clearTimeout(dayEnd)
         }
-    }, [backend, accountId, asks])
+    }, [backend, accountId, asks, minePhase])
 }
 
 // setTimeout's longest wait.

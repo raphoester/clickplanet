@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+import type {ReactNode} from "react"
 import {afterEach, beforeAll, describe, expect, it, vi} from "vitest"
-import {cleanup, fireEvent, render, screen} from "@testing-library/react"
+import {act, cleanup, fireEvent, render, screen} from "@testing-library/react"
 import type {ClashesBackend, Clash, ClashPlayer, ClashRules} from "../../backends/clashes.ts"
 import {marked, NO_MARKS} from "../../domain/guides.ts"
 import {useGuides} from "../guides/guidesStore.ts"
@@ -12,8 +13,8 @@ import {useScreen} from "../hud/screenStore.ts"
 import type {BoardGround} from "../viewer/globe.ts"
 
 vi.mock("./BetPicker.tsx", () => ({
-    default: ({action, onBet}: {action: string, onBet: (bet: {epicentre: number, count: number}) => void}) =>
-        <button type="button" onClick={() => onBet({epicentre: 1, count: 3})}>{action}</button>,
+    default: ({action, note, onBet}: {action: string, note?: ReactNode, onBet: (bet: {epicentre: number, count: number}) => void}) =>
+        <>{note}<button type="button" onClick={() => onBet({epicentre: 1, count: 3})}>{action}</button></>,
 }))
 
 const player = (accountId: string, country: string, ready = true, count = 10): ClashPlayer =>
@@ -150,6 +151,34 @@ describe("the mode card", () => {
         expect(create).toHaveBeenCalledWith(7, game, 1, 3)
         expect(marked(useGuides.getState().marks, guide, "mode")).toBe(true)
         expect(marked(useGuides.getState().marks, "clash", "mode")).toBe(false)
+    })
+
+    it("tells the region rule at the region, the risk at the bet, and the cost at Open the clash", async () => {
+        fresh()
+        useClashes.setState({allowance: {organised: 0, joined: 0, dayEndsAt: 0}})
+        render(at({...opener(), allowance: () => Promise.resolve({organised: 0, joined: 0, dayEndsAt: 0})} as ClashesBackend))
+
+        fireEvent.click(await screen.findByRole("button", {name: "Open a clash"}))
+
+        expect(await screen.findByText("Clashes open only in regions of 20+ tiles where you hold over 50%.")).toBeTruthy()
+        expect(screen.getByText("You only risk the tiles you bet.")).toBeTruthy()
+        expect(screen.getByText("Free · 1 of 1 left today")).toBeTruthy()
+        expect(screen.queryByText("You can open clashes from level 12.")).toBeNull()
+    })
+
+    it("tells the rule where the player looks when no region qualifies, with the level when it is too low", async () => {
+        fresh()
+        const none = {...opener(), heldTiles: () => Promise.resolve({board: "earth-2", tiles: [1, 2, 3]})} as unknown as ClashesBackend
+        const {unmount} = render(at(none))
+
+        expect(await screen.findByText("Clashes open only in regions of 20+ tiles where you hold over 50%.")).toBeTruthy()
+        expect(screen.queryByRole("button", {name: "Open a clash"})).toBeNull()
+        expect(screen.queryByText("You can open clashes from level 12.")).toBeNull()
+        unmount()
+
+        render(<ClashesPlace backend={Promise.resolve(opener())} accountId="a-1" country="fr" level={11}/>)
+        expect(await screen.findByText("You can open clashes from level 12.")).toBeTruthy()
+        expect(screen.getByText("Clashes open only in regions of 20+ tiles where you hold over 50%.")).toBeTruthy()
     })
 
     it("opens the only offered game without a picker or a repeat guide", async () => {
@@ -312,20 +341,81 @@ describe("the list", () => {
         expect(screen.queryByRole("button", {name: "Join"})).toBeNull()
     })
 
-    it("says when the day's clashes come back, and what is left before the limit", async () => {
+    it("always shows the day's opens and joins left, when the new day starts, and the cost at each Join", async () => {
         const open = {...clashOf([player("a-4", "de")]), id: "l-4", organiser: "a-4"}
         const dayEndsAt = Date.now() + 2 * 3_600_000 + 60_000
-        const used = {allowance: () => Promise.resolve({organised: 0, joined: 3, dayEndsAt})} as unknown as ClashesBackend
+        const fresh = {allowance: () => Promise.resolve({organised: 0, joined: 0, dayEndsAt})} as unknown as ClashesBackend
         useClashes.setState({rules, clashes: {[open.id]: open}})
-        const {unmount} = render(<ClashesPlace backend={Promise.resolve(used)} accountId="a-1" country="fr"/>)
-        expect(await screen.findByText(/^You joined all of today's clashes\. More in 2h 0[01]m/)).toBeTruthy()
-        unmount()
+        render(<ClashesPlace backend={Promise.resolve(fresh)} accountId="a-1" country="fr"/>)
 
-        const one = {allowance: () => Promise.resolve({organised: 0, joined: 2, dayEndsAt})} as unknown as ClashesBackend
-        useClashes.setState({rules, clashes: {[open.id]: open}, allowance: undefined})
-        render(<ClashesPlace backend={Promise.resolve(one)} accountId="a-1" country="fr"/>)
-        expect(await screen.findByText("1 clash left to join today.")).toBeTruthy()
-        expect(screen.getByRole("button", {name: "Join"})).toBeTruthy()
+        expect(await screen.findByText("Opens 1/1")).toBeTruthy()
+        expect(screen.getByText("Joins 3/3")).toBeTruthy()
+        expect(screen.getByText(/^New day in 2h 0[01]m$/)).toBeTruthy()
+        expect(screen.getByText("Free · 3 of 3 left today")).toBeTruthy()
+    })
+
+    it("at 0 left, hides Join and its cost, says why, and still counts", async () => {
+        const open = {...clashOf([player("a-4", "de")]), id: "l-4", organiser: "a-4"}
+        const used = {allowance: () => Promise.resolve({organised: 1, joined: 3, dayEndsAt: Date.now() + 60_000})} as unknown as ClashesBackend
+        useClashes.setState({rules, clashes: {[open.id]: open}})
+        render(<ClashesPlace backend={Promise.resolve(used)} accountId="a-1" country="fr"/>)
+
+        expect(await screen.findByText("Joins 0/3")).toBeTruthy()
+        expect(screen.getByText("Opens 0/1").className).toContain("clashes-day-count--out")
+        expect(screen.getByText("You played all of today's clashes.")).toBeTruthy()
+        expect(screen.queryByRole("button", {name: "Join"})).toBeNull()
+        expect(screen.queryByText(/^Free/)).toBeNull()
+    })
+
+    it("drops the new day's time once the day has ended", async () => {
+        const ended = {allowance: () => Promise.resolve({organised: 0, joined: 0, dayEndsAt: Date.now() - 1_000})} as unknown as ClashesBackend
+        useClashes.setState({rules, clashes: {}})
+        render(<ClashesPlace backend={Promise.resolve(ended)} accountId="a-1" country="fr"/>)
+
+        expect(await screen.findByText("Joins 3/3")).toBeTruthy()
+        expect(screen.queryByText(/^New day in/)).toBeNull()
+    })
+
+    it("counts as the server counts: a cancelled clash it no longer counts gives the open back", async () => {
+        const open = {...clashOf([player("a-4", "de")]), id: "l-4", organiser: "a-4"}
+        const counts = [{organised: 1, joined: 0, dayEndsAt: 0}, {organised: 0, joined: 0, dayEndsAt: 0}]
+        const backend = {
+            allowance: () => Promise.resolve(counts.shift() ?? {organised: 0, joined: 1, dayEndsAt: 0}),
+            join: () => Promise.resolve(),
+            mine: () => Promise.resolve(undefined),
+        } as unknown as ClashesBackend
+        useClashes.setState({rules, clashes: {[open.id]: open}})
+        render(<ClashesPlace backend={Promise.resolve(backend)} accountId="a-1" country="fr"/>)
+        expect(await screen.findByText("Opens 0/1")).toBeTruthy()
+
+        fireEvent.click(screen.getByRole("button", {name: "Join"}))
+
+        expect(await screen.findByText("Opens 1/1")).toBeTruthy()
+    })
+
+    it("reads the day's counts again when the player's clash locks or ends, though another player moved it", async () => {
+        const mine = {...clashOf([player("a-1", "fr"), player("a-4", "de")]), organiser: "a-1"}
+        const counts = [{organised: 0, joined: 0, dayEndsAt: 0}, {organised: 1, joined: 0, dayEndsAt: 0}]
+        const allowance = vi.fn(() => Promise.resolve(counts.shift() ?? {organised: 1, joined: 0, dayEndsAt: 0}))
+        const backend = {allowance, mine: () => Promise.resolve(undefined)} as unknown as ClashesBackend
+        useClashes.setState({rules, clashes: {[mine.id]: mine}, mine: mine.id})
+        render(<ClashesPlace backend={Promise.resolve(backend)} accountId="a-1" country="fr"/>)
+        await vi.waitFor(() => expect(allowance).toHaveBeenCalledTimes(1))
+
+        act(() => useClashes.setState({clashes: {[mine.id]: {...mine, phase: "locked"}}}))
+        await vi.waitFor(() => expect(allowance).toHaveBeenCalledTimes(2))
+        act(() => useClashes.setState({clashes: {}, mine: undefined}))
+
+        expect(await screen.findByText("Opens 0/1")).toBeTruthy()
+        expect(allowance).toHaveBeenCalledTimes(3)
+    })
+
+    it("shows no counts to a guest", async () => {
+        useClashes.setState({rules, clashes: {}, allowance: {organised: 0, joined: 0, dayEndsAt: 0}})
+        render(<ClashesPlace backend={backend} country="fr"/>)
+
+        expect(await screen.findByRole("button", {name: "How a clash works"})).toBeTruthy()
+        expect(screen.queryByText(/^Joins/)).toBeNull()
     })
 })
 

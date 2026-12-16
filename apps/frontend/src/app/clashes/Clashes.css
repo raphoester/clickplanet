@@ -57,6 +57,47 @@
     font-size: var(--text-s);
 }
 
+.clashes-day {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1) var(--space-2);
+    margin: 0;
+    font-size: var(--text-s);
+}
+
+.clashes-day-count {
+    padding: 2px 8px 1px;
+    border: var(--outline-thin) solid var(--line);
+    background: var(--panel-sunk);
+    border-radius: var(--radius-s);
+    color: var(--text-soft);
+    font-weight: var(--weight-text);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.clashes-day-count--out {
+    color: var(--text-faint);
+}
+
+.clashes-day-reset {
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.clash-cost {
+    margin: 0;
+    text-align: end;
+    font-size: var(--text-s);
+    color: var(--text-muted);
+}
+
+.clash-picker-foot .clash-cost {
+    text-align: center;
+}
+
 .clashes-list {
     display: flex;
     flex-direction: column;
@@ -500,6 +541,24 @@
     gap: var(--space-2);
 }
 
+.clash-create .clash-picker,
+.clash-create .clash-picker-foot {
+    display: contents;
+}
+
+.clash-create .clash-picker-foot {
+    position: static;
+    box-shadow: none;
+}
+
+.clash-create .clash-picker-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: var(--panel);
+    box-shadow: 0 calc(-1 * var(--space-2)) 0 var(--panel), 0 var(--space-4) 0 var(--panel);
+}
+
 .clash-picker-actions .clash-picker-action {
     flex: 1 1 auto;
     white-space: normal;
@@ -550,6 +609,14 @@
         position: static;
         padding-top: 0;
         box-shadow: none;
+    }
+
+    .clash-create .clash-picker {
+        display: grid;
+    }
+
+    .clash-create .clash-picker-foot {
+        display: flex;
     }
 
     .clash-picker-actions {
@@ -877,7 +944,7 @@
         grid-column: 2;
         grid-row: 1 / -1;
         align-self: start;
-        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-columns: minmax(calc(96px + 2 * var(--outline)), 1fr) minmax(0, auto);
     }
 
     .clash-create .clash-game-name {
