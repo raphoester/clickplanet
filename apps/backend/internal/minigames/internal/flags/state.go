@@ -23,8 +23,9 @@ func DefaultRules() Rules {
 type Point struct{ X, Y float64 }
 
 type Command struct {
-	Seq  uint32
-	Want float64
+	Seq      uint32
+	Want     float64
+	Activate PickupKind
 }
 
 type PickupKind int
@@ -43,6 +44,9 @@ type Pilot struct {
 	ShieldUntil               float64
 	FireUntil                 float64
 	GustUntil                 float64
+	GustCharges               uint32
+	ShieldCharges             uint32
+	FireCharges               uint32
 	PickupTick                int
 	PickupKind                PickupKind
 	Interceptions             int
@@ -61,19 +65,26 @@ type Score struct {
 	Interceptions int
 }
 
-// Carrier is a pilot index, or -1 before the first pickup. The hook is the
-// target both on the ground and in flight. All durations except ticks, best,
-// streak and pickup tick are in seconds of match time.
-type State struct {
-	Pilots     []Pilot
+// Carrier is a pilot index, or -1 while the hook is on the ground.
+// Only a join snapshot includes Trail. Ticks carry the hook and new length.
+type Objective struct {
 	Carrier    int
 	Hook       Point
 	SafeUntil  float64
 	Streak     int
-	Scores     []Score
 	HalfWidth  float64
 	TrailCount int
+	Trail      []Point
 	Gust       *Point
+}
+
+// The first flag stays at the top level, followed by Additional in spawn order.
+// Durations except ticks, best, streak and pickup tick are in match seconds.
+type State struct {
+	Objective
+	Additional []Objective
+	Pilots     []Pilot
+	Scores     []Score
 	Shields    []Point
 	Volley     *Point
 	Shots      []Shot

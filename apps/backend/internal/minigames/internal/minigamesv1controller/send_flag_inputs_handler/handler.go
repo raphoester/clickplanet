@@ -42,7 +42,7 @@ func (h SendFlagInputsHandler) SendFlagInputs(
 	}
 	commands := make([]flags.Command, len(req.Msg.GetCommands()))
 	for k, c := range req.Msg.GetCommands() {
-		commands[k] = flags.Command{Seq: c.GetSeq(), Want: c.GetWant()}
+		commands[k] = flags.Command{Seq: c.GetSeq(), Want: c.GetWant(), Activate: flags.PickupKind(c.GetActivate())}
 	}
 
 	err = h.matches.Send(match, pilot, commands)

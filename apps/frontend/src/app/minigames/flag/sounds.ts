@@ -3,7 +3,7 @@ import {createSoundPlayer} from "@clickplanet/globe/soundPlayer.ts"
 import {filteredNoise, shatter, type Synth, tone} from "@clickplanet/globe/synths.ts"
 import {useSoundSettings} from "../../sound/soundSettingsStore.ts"
 import {useMinigames} from "../minigamesStore.ts"
-import {FLAG_HZ, type FlagFrame} from "./types.ts"
+import {FLAG_HZ, FLAG_RULES, type FlagFrame} from "./types.ts"
 
 // A Shepard scale. Each step raises all four voices a semitone. As the highest
 // fades out, a new one comes in below, so even the octave boundary rises.
@@ -59,6 +59,21 @@ const pulse: Synth = (ctx, at, {volume}) => {
     tone(ctx, at, volume, {type: "sine", from: 1520, to: 260, start: 0.015, length: 0.08, gain: 0.055})
 }
 
+// A short, low drum under the higher possession scale. The final three
+// land a softer second stroke, leaving room for the result chord.
+const clockPitch = (left: number) => 2 ** ((10 - left) / 12)
+
+const clock: Synth = (ctx, at, {volume, pitch}) => {
+    tone(ctx, at, volume, {type: "sine", from: 213 * pitch, to: 73, start: 0, length: 0.21, gain: 0.35})
+    tone(ctx, at, volume, {type: "triangle", from: 529 * pitch, to: 230, start: 0, length: 0.08, gain: 0.13})
+    if (pitch >= clockPitch(3)) tone(ctx, at, volume, {type: "sine", from: 182 * pitch, to: 95, start: 0.2, length: 0.15, gain: 0.21})
+}
+
+const collect: Synth = (ctx, at, {volume, pitch}) => {
+    tone(ctx, at, volume, {type: "sine", from: 659 * pitch, start: 0, length: 0.11, gain: 0.15})
+    tone(ctx, at, volume, {type: "sine", from: 988 * pitch, start: 0.05, length: 0.16, gain: 0.12})
+}
+
 const knockout: Synth = (ctx, at, {volume}) => {
     tone(ctx, at, volume, {type: "triangle", from: 275, to: 62, start: 0, length: 0.21, gain: 0.34})
     filteredNoise(ctx, at, ctx.destination, {
@@ -85,40 +100,58 @@ const defeat: Synth = (ctx, at, options) => {
 const STEP_TICKS = FLAG_HZ * 0.4
 
 // Snapshot only the counters we hear. A local round can mutate its pilot in place.
-function snapshot({time, carrier, streak, pilots, shots}: FlagFrame, follow: number) {
+function snapshot({time, carrier, streak, pilots, shots}: FlagFrame, follow: number, index: number) {
     const {boosted, interceptions, spinUntil, pickupTick, pickupKind} = pilots[follow]
-    const shieldUntil = pilots[follow].shieldUntil ?? 0
+    const {shieldUntil = 0, gustUntil = 0, fireUntil = 0} = pilots[follow]
     const shot = shots?.find(s => s.owner === follow)?.until
-    return {time, carrier, follow, boosted, pickupTick, pickupKind, interceptions, spinUntil, shieldUntil, shot, beat: Math.floor(streak / STEP_TICKS)}
+    return {time, carrier, follow, index, boosted, pickupTick, pickupKind, interceptions, spinUntil,
+        shieldUntil, gustUntil, fireUntil, shot, beat: Math.floor(streak / STEP_TICKS)}
 }
 
-export function flagSounds() {
+export function flagSounds(roundSeconds = FLAG_RULES.roundSeconds) {
     const watching = useMinigames.getState().match?.watching
     const enabled = () => useSoundSettings.getState().settings.enabled
     const player = createSoundPlayer({
-        synths: {step, tear, capture, boost, intercept, knockout, shield, pulse, victory, defeat},
-        minGapMs: {step: 120, tear: 150, capture: 150, boost: 240, intercept: 120, knockout: 200, shield: 200, pulse: 100, victory: 0, defeat: 0},
+        synths: {step, tear, capture, boost, intercept, knockout, shield, pulse, collect, clock, victory, defeat},
+        minGapMs: {step: 120, tear: 150, capture: 150, boost: 240, intercept: 120, knockout: 200, shield: 200,
+            pulse: 100, collect: 100, clock: 400, victory: 0, defeat: 0},
         isAudible: enabled,
     })
     const buzz = createClickBuzz({isOn: enabled})
     let previous: ReturnType<typeof snapshot> | undefined
     let disposed = false
     let finished = false
+    let lastSecond = 11
 
-    function update(frame: FlagFrame, follow: number) {
+    function update(frame: FlagFrame, follow: number, index = 0) {
         if (disposed || finished || document.hidden || !enabled() || !frame.pilots[follow]) return
         const last = previous
-        const now = snapshot(frame, follow)
+        const now = snapshot(frame, follow, index)
         previous = now
         // A join or reconnect gives us a baseline, never a burst of old events.
         if (!last || now.time <= last.time || now.time - last.time > 0.3) return
 
+        // Use the match clock, never a second wall timer. A resync or late join
+        // cannot replay missed beats, even when the server clock moves backwards.
+        const left = Math.ceil(roundSeconds - now.time)
+        if (now.time >= 0 && left > 0 && left < lastSecond && left < Math.ceil(roundSeconds - last.time)) {
+            lastSecond = left
+            player.play("clock", {volume: 0.64 + (10 - left) * 0.04, pitch: clockPitch(left)})
+        }
+
         const own = now.carrier === follow
+        const sameFlag = now.index === last.index
         const changed = now.carrier !== last.carrier
+        // A nearer flag can take focus without changing hands. Across flags
+        // only a gain or loss by the same pilot counts.
         if (changed) {
-            if (last.carrier >= 0) player.play("tear", {volume: last.carrier === follow ? 1 : own ? 0.65 : 0.35})
-            if (now.carrier >= 0) player.play("capture", {volume: own ? 1 : 0.4})
-        } else if (now.carrier >= 0 && now.beat > last.beat) {
+            if (last.carrier >= 0 && (sameFlag || (follow === last.follow && last.carrier === follow))) {
+                player.play("tear", {volume: last.carrier === follow ? 1 : own ? 0.65 : 0.35})
+            }
+            if (now.carrier >= 0 && (sameFlag || (follow === last.follow && own))) {
+                player.play("capture", {volume: own ? 1 : 0.4})
+            }
+        } else if (sameFlag && now.carrier >= 0 && now.beat > last.beat) {
             player.play("step", {volume: own ? 1 : 0.34, pitch: 2 ** ((now.beat % 12) / 12)})
         }
 
@@ -126,17 +159,19 @@ export function flagSounds() {
         // but never compare one pilot's counters with another's.
         if (follow !== last.follow) return
         const pickup = now.pickupTick !== last.pickupTick && now.pickupKind
-        const boosted = (now.boosted && !last.boosted) || pickup === "gust"
+        const boosted = (now.boosted && !last.boosted) || (now.gustUntil > last.gustUntil && now.gustUntil > now.time)
+        const shielded = now.shieldUntil > last.shieldUntil && now.shieldUntil > now.time
+        const firing = now.fireUntil > last.fireUntil && now.fireUntil > now.time
         const hit = now.spinUntil > last.spinUntil
         const intercepted = now.interceptions > last.interceptions
-        const collected = pickup === "shield" || pickup === "fire"
         const blocked = !now.shieldUntil && last.shieldUntil > now.time
-        if (collected) player.play("shield", {pitch: pickup === "fire" ? 1.25 : 1})
-        if (now.shot && now.shot !== last.shot) player.play("pulse")
+        if (pickup) player.play("collect", {pitch: pickup === "fire" ? 1.25 : pickup === "gust" ? 0.8 : 1})
+        if (shielded) player.play("shield")
+        if (firing || (now.shot && now.shot !== last.shot)) player.play("pulse")
         if (boosted) player.play("boost")
         if (intercepted) player.play("intercept")
         else if (hit || blocked) player.play("knockout", {volume: blocked ? 0.55 : 1})
-        if (!watching && (hit || collected || blocked || boosted || intercepted || (changed && own))) {
+        if (!watching && (hit || pickup || blocked || boosted || shielded || firing || intercepted || (changed && own))) {
             buzz("tick", typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches)
         }
     }

@@ -12,6 +12,8 @@ export type FlagRules = {
     reach: number
 }
 
+export type FlagBonus = "gust" | "shield" | "fire"
+
 export type FlagPilot = Point & {
     heading: number
     want: number
@@ -22,7 +24,10 @@ export type FlagPilot = Point & {
     fireUntil?: number
     gustUntil?: number
     pickupTick?: number
-    pickupKind?: "gust" | "shield" | "fire"
+    pickupKind?: FlagBonus
+    gustCharges?: number
+    shieldCharges?: number
+    fireCharges?: number
     interceptions: number
     steals: number
 }
@@ -30,16 +35,22 @@ export type FlagPilot = Point & {
 export type FlagScore = {ticks: number, best: number, interceptions: number}
 
 // Pilot and team indices start at zero. Times are in seconds, possession in 30 Hz ticks.
-export type FlagState = {
-    pilots: FlagPilot[]
+export type FlagObjective = {
     carrier: number
     hook: Point
     safeUntil: number
     streak: number
-    scores: FlagScore[]
     halfWidth: number
     trailCount: number
     gust?: Point
+}
+
+export type Ribbon = FlagObjective & {trail: Point[]}
+
+export type FlagState = FlagObjective & {
+    pilots: FlagPilot[]
+    scores: FlagScore[]
+    additional?: Ribbon[]
     shields?: Point[]
     volley?: Point
     shots?: FlagShot[]

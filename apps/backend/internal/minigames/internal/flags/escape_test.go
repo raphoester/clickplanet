@@ -72,6 +72,10 @@ func TestEveryoneCanCollectAReachableLightningDrop(t *testing.T) {
 	b.Step(Tick)
 	require.Nil(t, b.state.Gust)
 	assert.Zero(t, b.state.Pilots[0].GustUntil)
+	assert.Zero(t, b.state.Pilots[1].GustUntil)
+	assert.Equal(t, uint32(1), b.state.Pilots[1].GustCharges)
+	b.Command(1, Command{Activate: GustPickup})
+	assert.Zero(t, b.state.Pilots[1].GustCharges)
 	assert.InDelta(t, b.Time()+gustDuration, b.state.Pilots[1].GustUntil, 1e-12)
 	assert.Equal(t, b.ticks, b.state.Pilots[1].PickupTick)
 	assert.Equal(t, GustPickup, b.state.Pilots[1].PickupKind)
@@ -85,8 +89,9 @@ func TestEveryoneCanCollectAReachableLightningDrop(t *testing.T) {
 	b.state.Pilots[0] = Pilot{X: point.X, Y: point.Y}
 	b.Step(Tick)
 	require.Nil(t, b.state.Gust)
+	assert.Zero(t, b.state.Pilots[0].GustUntil)
+	b.Command(0, Command{Want: math.Pi / 2, Activate: GustPickup})
 	require.InDelta(t, b.Time()+1.2, b.state.Pilots[0].GustUntil, 1e-12)
-	b.Command(0, Command{Want: math.Pi / 2})
 	for tick := range 37 {
 		before := b.state.Pilots[0].point()
 		b.Step(Tick)
@@ -107,11 +112,11 @@ func TestAMissExpiresButBothDropAndSpeedSurviveASteal(t *testing.T) {
 	b := straight(t, 0, 1)
 	b.Step(54 * Tick)
 	b.state.Gust = &Point{Y: 10}
-	b.nextDrop = b.ticks + 1
+	b.nextDrop[0] = b.ticks + 1
 	b.Step(Tick)
 	assert.Nil(t, b.state.Gust)
 	assert.Zero(t, b.state.Pilots[0].GustUntil)
-	assert.Greater(t, b.nextDrop, b.ticks)
+	assert.Greater(t, b.nextDrop[0], b.ticks)
 	for _, burst := range []bool{false, true} {
 		b := straight(t, 0, 1)
 		b.Step(54 * Tick)

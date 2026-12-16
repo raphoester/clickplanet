@@ -78,7 +78,7 @@ func (mt *match) started(pilot int) live.FlagStarted {
 	return live.FlagStarted{
 		Match: mt.id, Province: mt.province, Grid: mt.grid, Cells: mt.cells,
 		Teams: mt.teams, Pilots: mt.pilots, Pilot: pilot, Rules: mt.battle.Rules(),
-		State: mt.battle.State(), Trail: mt.battle.Trail(), Time: mt.matchTime(), Heard: heard, Watching: pilot < 0,
+		State: mt.battle.StartState(), Time: mt.matchTime(), Heard: heard, Watching: pilot < 0,
 	}
 }
 
@@ -94,11 +94,20 @@ func (in *input) receive(commands []flags.Command) {
 		if in.heard && c.Seq <= in.last {
 			continue
 		}
+		if len(in.queue) == maxQueued {
+			// The prefix will play in one catch-up tick. Keep the first use
+			// of each bonus. A second tap cannot refresh it in the same tick.
+			var kept [flags.FirePickup + 1]bool
+			for i, old := range in.queue {
+				if old.Activate == flags.NoPickup || kept[old.Activate] {
+					in.queue = slices.Delete(in.queue, i, i+1)
+					break
+				}
+				kept[old.Activate] = true
+			}
+		}
 		in.queue = append(in.queue, c)
 		in.last, in.heard = c.Seq, true
-	}
-	if len(in.queue) > maxQueued {
-		in.queue = in.queue[len(in.queue)-maxQueued:]
 	}
 }
 

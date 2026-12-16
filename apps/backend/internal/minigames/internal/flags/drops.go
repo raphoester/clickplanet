@@ -9,26 +9,22 @@ const (
 
 // A fresh possession gets a nearby escape route unless a lightning
 // pickup is already in play. Everyone can contest it until expiry.
-func (b *Battle) updateGust() {
-	s := &b.state
+func (b *Battle) updateGust(index int) {
+	s := b.flags[index]
 	switch {
 	case s.Gust != nil:
-		if i := b.collector(*s.Gust); i >= 0 {
-			p := &s.Pilots[i]
-			p.GustUntil = b.Time() + gustDuration
-			p.PickupTick, p.PickupKind = b.ticks, GustPickup
-		} else if b.ticks < b.nextDrop {
+		if !b.collect(*s.Gust, GustPickup) && b.ticks < b.nextDrop[index] {
 			return
 		}
 		s.Gust = nil
-		b.nextDrop = b.ticks + 105 + b.drops.IntN(75)
+		b.nextDrop[index] = b.ticks + 105 + b.drops.IntN(75)
 	case s.Streak == 1:
-		b.nextDrop = b.ticks + 9 + b.drops.IntN(18)
-	case b.ticks >= b.nextDrop:
-		s.Gust = b.placeGust(&s.Pilots[s.Carrier])
-		b.nextDrop = b.ticks + 78
+		b.nextDrop[index] = b.ticks + 9 + b.drops.IntN(18)
+	case b.ticks >= b.nextDrop[index]:
+		s.Gust = b.placeGust(&b.state.Pilots[s.Carrier])
+		b.nextDrop[index] = b.ticks + 78
 		if s.Gust == nil {
-			b.nextDrop = b.ticks + 15
+			b.nextDrop[index] = b.ticks + 15
 		}
 	}
 }
@@ -53,11 +49,20 @@ func (b *Battle) placeGust(p *Pilot) *Point {
 		if b.state.Volley != nil && distance2(drop, *b.state.Volley) < 36 {
 			continue
 		}
-		if d > length+4 && b.land(drop) && clearOf(drop, b.state.Shields, 6) {
+		if d > length+4 && b.land(drop) && clearOf(drop, b.state.Shields, 6) && b.clearOfGusts(drop) {
 			return &drop
 		}
 	}
 	return nil
+}
+
+func (b *Battle) clearOfGusts(at Point) bool {
+	for _, flag := range b.flags {
+		if flag.Gust != nil && distance2(*flag.Gust, at) < 36 {
+			return false
+		}
+	}
+	return true
 }
 
 const (
@@ -76,21 +81,12 @@ func (b *Battle) updateSupplies() {
 	if b.ticks >= b.nextWave {
 		b.placeSupplies()
 	}
-	if s.Volley != nil {
-		if i := b.collector(*s.Volley); i >= 0 {
-			p := &s.Pilots[i]
-			p.PickupTick, p.PickupKind = b.ticks, FirePickup
-			p.FireUntil = b.Time() + fireDuration
-			s.Volley = nil
-		}
+	if s.Volley != nil && b.collect(*s.Volley, FirePickup) {
+		s.Volley = nil
 	}
 	remaining := s.Shields[:0]
 	for _, drop := range s.Shields {
-		if i := b.collector(drop); i >= 0 {
-			p := &s.Pilots[i]
-			p.PickupTick, p.PickupKind = b.ticks, ShieldPickup
-			p.ShieldUntil = b.Time() + shieldDuration
-		} else {
+		if !b.collect(drop, ShieldPickup) {
 			remaining = append(remaining, drop)
 		}
 	}
@@ -99,13 +95,27 @@ func (b *Battle) updateSupplies() {
 
 func (b *Battle) placeSupplies() {
 	s := &b.state
+	// All aircraft share one wave. Rotate through the active pursuits,
+	// including when the first hook is still on the ground.
+	var carrier *Pilot
+	for range b.flags {
+		flag := b.flags[b.waveFlag]
+		b.waveFlag = (b.waveFlag + 1) % len(b.flags)
+		if flag.Carrier >= 0 {
+			carrier = &s.Pilots[flag.Carrier]
+			break
+		}
+	}
+	if carrier == nil {
+		return
+	}
 	s.Shields, s.Volley = s.Shields[:0], nil
 	side := 1.0
 	if b.supply.IntN(2) == 0 {
 		side = -1
 	}
 	for _, sign := range [...]float64{side, -side} {
-		drop, ok := b.flank(sign)
+		drop, ok := b.flank(carrier, sign)
 		if !ok {
 			continue
 		}
@@ -125,12 +135,33 @@ func (b *Battle) placeSupplies() {
 	}
 }
 
-func (b *Battle) collector(drop Point) int {
+type slot struct {
+	charges  *uint32
+	limit    uint32
+	until    *float64
+	duration float64
+}
+
+func (p *Pilot) slot(kind PickupKind) slot {
+	switch kind {
+	case GustPickup:
+		return slot{&p.GustCharges, 2, &p.GustUntil, gustDuration}
+	case ShieldPickup:
+		return slot{&p.ShieldCharges, 5, &p.ShieldUntil, shieldDuration}
+	case FirePickup:
+		return slot{&p.FireCharges, 3, &p.FireUntil, fireDuration}
+	default:
+		return slot{}
+	}
+}
+
+func (b *Battle) collect(drop Point, kind PickupKind) bool {
 	s := &b.state
 	closest, best := -1, math.Inf(1)
 	for _, i := range b.order {
 		p := &s.Pilots[i]
-		if b.before(p.SpinUntil) {
+		slot := p.slot(kind)
+		if b.before(p.SpinUntil) || slot.charges == nil || *slot.charges >= slot.limit {
 			continue
 		}
 		d := distance2(p.point(), drop)
@@ -138,14 +169,19 @@ func (b *Battle) collector(drop Point) int {
 			closest, best = i, d
 		}
 	}
-	return closest
+	if closest < 0 {
+		return false
+	}
+	p := &s.Pilots[closest]
+	*p.slot(kind).charges++
+	p.PickupTick, p.PickupKind = b.ticks, kind
+	return true
 }
 
 // Place pickups beside the chase. Avoid spawning a bonus directly under a
 // plane, on the ribbon, in the sea, or on top of a lightning pickup.
-func (b *Battle) flank(side float64) (Point, bool) {
+func (b *Battle) flank(p *Pilot, side float64) (Point, bool) {
 	s := &b.state
-	p := s.Pilots[s.Carrier]
 	dy, dx := math.Sincos(p.Heading)
 	for k := range 10 {
 		along := b.supply.Float64()
@@ -160,7 +196,7 @@ func (b *Battle) flank(side float64) (Point, bool) {
 		if tile < 0 || !b.field.Piece[tile] || b.field.Depth[tile] < 2 {
 			continue
 		}
-		if s.Gust != nil && distance2(*s.Gust, q) < 36 {
+		if !b.clearOfGusts(q) {
 			continue
 		}
 		free := true
@@ -170,7 +206,13 @@ func (b *Battle) flank(side float64) (Point, bool) {
 				break
 			}
 		}
-		if free && clearOf(q, b.trail, 6) {
+		for _, flag := range b.flags {
+			if distance2(q, flag.Hook) < 36 || !clearOf(q, flag.Trail, 6) {
+				free = false
+				break
+			}
+		}
+		if free {
 			return q, true
 		}
 	}

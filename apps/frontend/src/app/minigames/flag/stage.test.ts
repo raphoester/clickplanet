@@ -44,6 +44,32 @@ describe("the flag in flight", () => {
         expect((1 - uv.y) * ATLAS_SIZE.height).toBeCloseTo(sprite.y + sprite.height - 0.5)
     })
 
+    it("keeps the original aspect on a short and a long ribbon, and rotates only vertical bands", () => {
+        const scene = new THREE.Scene()
+        const teams = ["jp", "br", "bt", "fr", "de"]
+        const f = flight(teams.length)
+        const setup = {teams, teamOf: teams.map((_, i) => i), rules: FLAG_RULES}
+        const atlas = new THREE.Texture()
+        atlas.image = ATLAS_SIZE
+        const rects = teams.map(code => regions.get(code)!)
+        const frames = rects.map(rect => flagFrame(rect, ATLAS_SIZE))
+        const ribbon = new Ribbon(scene, setup, teams.map(() => "red"), frames, atlas)
+        const material = scene.children.map(o => (o as THREE.Mesh).material)
+            .find(m => m instanceof THREE.ShaderMaterial && m.uniforms.span) as THREE.ShaderMaterial
+        for (const [i, code] of teams.entries()) {
+            f.carrier = i
+            for (const length of [0.2, 200]) {
+                f.trail = [{x: 4 - length, y: 0}, f.hook]
+                f.halfWidth = length < 1 ? 0.95 : 1.6
+                ribbon.update(f, 1 / 60)
+                const {stripes, vertical, span, hem} = material.uniforms
+                expect(stripes.value).toBe(code === "de" || code === "fr")
+                expect(vertical.value).toBe(code === "fr")
+                expect(span.value / (2 * (f.halfWidth - hem.value))).toBeCloseTo(rects[i].width / rects[i].height)
+            }
+        }
+    })
+
     it("orients orange streaks along their own headings and keeps them across a steal until timeout", () => {
         const scene = new THREE.Scene(), frame = flight(16)
         const effect = new VolleyEffects(scene, frame.pilots.length)

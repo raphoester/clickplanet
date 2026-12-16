@@ -174,38 +174,54 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
 
 - **The server runs one step every 1/30 s.** The 2.2 s countdown ends with a tick at zero. Only positive ticks
   advance the aircraft, possession and ribbon. The default round lasts 120 s, or 3,600 scoring ticks.
-- **A pilot sends a heading in radians** using `SendFlagInputs` and the same `LoopCommand` as Loop. Each call
-  carries at most 16 finite headings. The server ignores a repeated or older sequence, keeps the newest 60 queued
-  commands and plays one per tick, catching up when more than three would remain. The server decides who carries
-  the flag, which pilots are boosted or spinning, and when the flag can change hands.
-- **A `FlagMatch` supplies the whole ribbon, oldest point first**, at the start, on reconnect and when a watch opens.
-  Each `FlagTick` supplies the current state and hook. On every positive tick with a carrier, append that hook once
-  and keep the newest `trail_count` points. A carrier of `-1` means the flag awaits pickup. Both streams subscribe
-  before reading their snapshot and skip queued ticks already in it, so the first new hook follows the last one
-  in the snapshot. All pilots and watchers share the same immutable state for a given tick.
+- **Each group of up to six pilots adds one flag.** Rounds with up to six pilots keep the central opening.
+  At 7, 13 and 19 pilots a second, third and fourth race opens. The first hook starts in the deepest
+  clearing. Each following site balances distance to the nearest hook against clearance from shore.
+  The server distributes each country's pilots evenly across sites and seats each team in an arc.
+  Pilots can change targets at any time. A pilot can carry only one flag and must wait until the next
+  tick after losing it to claim another. A country can hold several flags at once.
+- **A pilot sends a heading in radians and an optional `activate`** using `SendFlagInputs` and the same
+  `LoopCommand` as Loop. Each call carries at most 16 commands. Non-finite headings and unknown pickup
+  kinds invalidate the batch. The server ignores repeated or older sequence numbers, queues up to 60
+  commands and plays one per tick, catching up when more than three would remain. At capacity it keeps
+  the first activation of each kind in the commands due together. The tick acknowledges the last
+  processed sequence even when a requested bonus was unavailable.
+- **A `FlagMatch` supplies every ribbon, oldest point first**, at the start, on reconnect and when a watch opens.
+  The first flag keeps the original `FlagState` fields and `FlagMatch.trail`. Additional flags keep their
+  order in `FlagState.additional` with their own hook, carrier, grace deadline, streak, width, gust and trail.
+  A `FlagTick` omits all trails. For each flag with a carrier on a positive tick, append its hook once
+  and keep its newest `trail_count` points. A carrier of `-1` means that flag awaits pickup. Both streams
+  subscribe before reading their snapshot and skip queued ticks already in it.
 - **Contact works across the province**, including the neutral opening. Allies pass through each other. A
-  knockout spins a pilot for 0.6 s with another 1.2 s of recovery. The carrier is immune. An open hook
-  takes precedence over the carrier's hull. An escort can still block a steal on that tick.
-- **Every pilot can collect all three pickups.** The server awards each drop to the closest pilot who
-  is not spinning. Each pilot's `pickup_tick` and `pickup_kind` describe the latest collection. Each of
-  `gust_until`, `shield_until` and `fire_until` is an independent deadline in match seconds. Collecting
-  a duplicate refreshes its deadline. Pilot effects and unclaimed pickups persist across steals.
-  The carrier turns at 1.25 times the base rate. Lightning gives any pilot 1.55 times base speed and 1.6
-  times the turn rate for 1.2 s, replacing the ribbon boost. The legacy state-level `gust_until` mirrors the
-  carrier's active burst. A shield absorbs one collision or shot within six seconds. A carrier spends it to
-  block one otherwise successful steal, keeping the ring safe for another 0.6 s. Side pickups resolve before
-  contacts. The orange pickup grants five seconds of auto-fire, including in a duel.
-- **Auto-fire is automatic on the server.** Live shots travel in `FlagState.shots` and include the
+  knockout spins a pilot for 0.6 s with another 1.2 s of recovery. Overlapping rivals collide on the
+  first tick when both are solid again, even if they never moved apart. A shield absorbs the entire
+  uninterrupted contact while both pilots remain solid. Carriers are immune and pass through each other.
+  An open hook takes precedence over its carrier's hull. An escort can still block a steal on that tick.
+  The server resolves contacts once per tick across all flags. Any ribbon boosts a pilot carrying no flag.
+- **Every pilot can stock all three pickups.** Each drop goes to the closest pilot who has room for that
+  kind and is not spinning. Otherwise it stays until collected or replaced. Each pilot can hold two
+  `gust_charges`, five `shield_charges` and three `fire_charges`. Stock survives knockouts and steals.
+  Only collection changes `pickup_tick` and `pickup_kind`. Each flag has its own lightning drops.
+  The shared shield and auto-fire waves rotate among active carriers and resolve before contacts.
+- **One command can spend one charge before movement.** The match must be running, the pilot must
+  have finished spinning and the same effect must be inactive. Effects of different kinds can overlap.
+  Their deadlines `gust_until`, `shield_until` and `fire_until` are exclusive and measured in match seconds.
+  Carriers turn at 1.25 times the base rate. Lightning grants 1.55 times base speed and 1.6 times the turn
+  rate for 1.2 s, replacing the ribbon boost. The legacy state-level `gust_until` mirrors the first flag's
+  carrier. A shield absorbs one collision or shot within six seconds. A carrier spends it to block one
+  otherwise successful steal, keeping that ring safe for another 0.6 s. Auto-fire lasts five seconds.
+- **The server selects auto-fire targets.** Live shots travel in `FlagState.shots` and include the
   owner's pilot index and expiry in match seconds. The server checks immunity on launch and impact.
   Hits resolve before body contact and steals. A successful defensive knockout earns one interception.
   Carriers may fire and keep shots in flight after a steal. They are immune to incoming fire.
-- **Scores follow team order.** Possession (`ticks`), the longest uninterrupted run (`best`) and the current
-  `streak` count 30 Hz ticks. Divide by 30 for seconds. Match time, `safe_until` and `spin_until` are already
-  in seconds. Rank by most possession, then longest run, then most interceptions, then the seed.
+- **Scores follow team order.** Possession (`ticks`) sums one tick per flag held. The longest uninterrupted
+  individual run (`best`) and each flag's current `streak` count 30 Hz ticks. A defensive knockout earns
+  a single interception regardless of how many flags the team holds. Divide durations by 30 for seconds.
+  Match time, `safe_until` and `spin_until` are already in seconds. Rank by most possession, then
+  longest run, then most interceptions, then the seed.
 - **The existing standing fields carry the three ranking values** in `MatchOver`, `GetMatch` and the database.
   For a `flags` record, `tiles` holds possession ticks, `kills` holds best-run ticks and `deaths` holds the
   interception count. All three sort descending. The recorded place preserves the seed's tie-break.
-
 - **The live result includes each best ribbon** in `Standing.flag_trail`. Capture the last scored tick
   before a steal, or the final tick of an unbroken run. A spectator who joined late gets the same paths.
   The historical record keeps only the ranking and scores.

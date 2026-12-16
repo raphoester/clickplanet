@@ -1,4 +1,4 @@
-import type {FlagRules, FlagState, Point} from "./flag.ts"
+import type {FlagBonus, FlagRules, FlagState, Point} from "./flag.ts"
 
 export type Game = "plane" | "loop" | "flag"
 
@@ -144,6 +144,8 @@ export type LoopTick = {game: "loop", time: number, ack: number, pilots: LoopPil
 
 export type LoopCommand = {seq: number, want: number}
 
+export type FlagCommand = LoopCommand & {activate?: FlagBonus}
+
 export type FlagMatch = Pick<LoopMatch, "matchId" | "board" | "provinceId" | "grid" | "teams" | "pilots" | "pilot" | "time" | "heard" | "watching"> & {
     game: "flag"
     rules: FlagRules
@@ -176,7 +178,7 @@ export interface MinigamesBackend {
 
     sendLoopInputs(matchId: string, commands: LoopCommand[]): Promise<void>
 
-    sendFlagInputs(matchId: string, commands: LoopCommand[]): Promise<void>
+    sendFlagInputs(matchId: string, commands: FlagCommand[]): Promise<void>
 
     watch(matchId: string, onEvent: (event: MinigameEvent) => void, onRefused: (refusal: WatchRefused) => void): () => void
 }

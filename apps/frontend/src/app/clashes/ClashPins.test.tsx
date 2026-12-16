@@ -70,7 +70,7 @@ describe("the pin card's Join", () => {
         expect(screen.getByText(/head-on hit knocks you out/)).toBeTruthy()
         expect(screen.getByText(/Everyone can stack bonuses.*1\.2s of turbo/)).toBeTruthy()
         expect(screen.getByText(/violet shield blocks one hit.*carry the flag, one steal/)).toBeTruthy()
-        expect(screen.getByText(/Orange auto-fires ahead for 5s.*carrier can shoot and is immune/)).toBeTruthy()
+        expect(screen.getByText(/Tap the orange icon to auto-fire ahead for 5s.*Carriers can shoot and are immune/)).toBeTruthy()
         expect(screen.queryByText("Guns fire on their own")).toBeNull()
         fireEvent.click(screen.getByRole("button", {name: "Close"}))
         expect(marked(useGuides.getState().marks, "flagClash", "mode")).toBe(true)

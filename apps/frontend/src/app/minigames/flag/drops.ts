@@ -1,10 +1,12 @@
 import type {Province} from "../loop/province.ts"
-import {FIRE_DURATION, FLAG_HZ, GUST_DURATION, GUST_RADIUS, SHIELD_DURATION, SHIELD_RADIUS, type FlagFrame, type Point} from "./types.ts"
+import {hasRoom} from "./charges.ts"
+import {flagsOf} from "./objectives.ts"
+import {GUST_RADIUS, SHIELD_RADIUS, type FlagBonus, type FlagFrame, type Point, type Ribbon} from "./types.ts"
 
 // Offer a choice the carrier can see and reach in about a second. A pickup
 // across water or immediately before a cliff would be a trap.
-function place(province: Province, f: FlagFrame, random: () => number): Point | undefined {
-    const p = f.pilots[f.carrier]
+function place(province: Province, f: FlagFrame, flag: Ribbon, random: () => number): Point | undefined {
+    const p = f.pilots[flag.carrier]
     const side = random() < 0.5 ? -1 : 1
     const bend = 0.22 + random() * 0.55
     const distance = 12 + random() * 4
@@ -17,24 +19,32 @@ function place(province: Province, f: FlagFrame, random: () => number): Point | 
         const q = {x: p.x + distance * dx, y: p.y + distance * dy}
         if (f.volley && Math.hypot(f.volley.x - q.x, f.volley.y - q.y) < 6) continue
         if (f.shields?.some(s => Math.hypot(s.x - q.x, s.y - q.y) < 6)) continue
+        if (flagsOf(f).some(a => a.gust && Math.hypot(a.gust.x - q.x, a.gust.y - q.y) < 6)) continue
         if (d > distance + 4 && province.tileAt(q.x, q.y) >= 0) return q
     }
 }
 
-// Everyone can contest a drop, including a pilot refreshing an effect.
+// Everyone can contest a drop, including a carrier with an active effect.
 // Use the same tie-breaker as the hook. A spin ends on its deadline.
-function collect(f: FlagFrame, order: number[], drop: Point, radius: number) {
+function collect(f: FlagFrame, order: number[], drop: Point, kind: FlagBonus, tick: number) {
+    const radius = kind === "gust" ? GUST_RADIUS : SHIELD_RADIUS
     let closest = -1, best = Infinity
     for (const i of order) {
         const p = f.pilots[i]
-        if (p.spinUntil > f.time) continue
+        if (p.spinUntil > f.time || !hasRoom(p, kind)) continue
         const d = (p.x - drop.x) ** 2 + (p.y - drop.y) ** 2
         if (d <= radius * radius && d < best - 1e-9) {
             closest = i
             best = d
         }
     }
-    return f.pilots[closest]
+    if (closest < 0) return false
+    const pilot = f.pilots[closest]
+    pilot.pickupKind = kind
+    pilot.pickupTick = tick
+    const key = `${kind}Charges` as const
+    pilot[key] = (pilot[key] ?? 0) + 1
+    return true
 }
 
 export class Gusts {
@@ -42,21 +52,16 @@ export class Gusts {
 
     constructor(private readonly province: Province, private readonly random: () => number) {}
 
-    update(f: FlagFrame, tick: number, order: number[]) {
-        if (f.gust) {
-            const p = collect(f, order, f.gust, GUST_RADIUS)
-            if (p) {
-                p.pickupKind = "gust"
-                p.pickupTick = tick
-                p.gustUntil = (tick + GUST_DURATION * FLAG_HZ) / FLAG_HZ
-            } else if (tick < this.next) return
-            f.gust = undefined
+    update(f: FlagFrame, tick: number, order: number[], flag: Ribbon = f) {
+        if (flag.gust) {
+            if (!collect(f, order, flag.gust, "gust", tick) && tick < this.next) return
+            flag.gust = undefined
             this.next = tick + 105 + Math.floor(this.random() * 75)
-        } else if (f.streak === 1) {
+        } else if (flag.streak === 1) {
             this.next = tick + 9 + Math.floor(this.random() * 18)
         } else if (tick >= this.next) {
-            f.gust = place(this.province, f, this.random)
-            this.next = tick + (f.gust ? 78 : 15)
+            flag.gust = place(this.province, f, flag, this.random)
+            this.next = tick + (flag.gust ? 78 : 15)
         }
     }
 }
@@ -66,18 +71,21 @@ export class Gusts {
 export class Supplies {
     private next = 0
     private offerFire = false
+    private wave = 0
 
     constructor(private readonly field: Province, private readonly random: () => number) {}
 
     update(f: FlagFrame, tick: number, order: number[]) {
-        if (f.carrier < 0) return
+        if (f.carrier < 0 && !f.additional?.some(flag => flag.carrier >= 0)) return
         if (!this.next) this.next = tick + 18
         if (tick >= this.next) {
+            const held = flagsOf(f).filter(flag => flag.carrier >= 0)
+            const flag = held[this.wave++ % held.length]
             const side = this.random() < 0.5 ? -1 : 1
             const drops: Point[] = []
             f.volley = undefined
             for (const sign of [side, -side]) {
-                const q = this.flank(f, sign)
+                const q = this.flank(f, flag, sign)
                 if (!q) continue
                 if (this.offerFire && !f.volley) f.volley = q
                 else drops.push(q)
@@ -90,29 +98,12 @@ export class Supplies {
                 this.next = tick + 78 + Math.floor(this.random() * 48)
             }
         }
-        if (f.volley) {
-            const p = collect(f, order, f.volley, SHIELD_RADIUS)
-            if (p) {
-                p.pickupKind = "fire"
-                p.pickupTick = tick
-                p.fireUntil = (tick + FIRE_DURATION * FLAG_HZ) / FLAG_HZ
-                f.volley = undefined
-            }
-        }
-        if (f.shields?.length) {
-            f.shields = f.shields.filter(drop => {
-                const p = collect(f, order, drop, SHIELD_RADIUS)
-                if (!p) return true
-                p.pickupKind = "shield"
-                p.pickupTick = tick
-                p.shieldUntil = (tick + SHIELD_DURATION * FLAG_HZ) / FLAG_HZ
-                return false
-            })
-        }
+        if (f.volley && collect(f, order, f.volley, "fire", tick)) f.volley = undefined
+        if (f.shields?.length) f.shields = f.shields.filter(drop => !collect(f, order, drop, "shield", tick))
     }
 
-    private flank(f: FlagFrame, side: number) {
-        const p = f.pilots[f.carrier]
+    private flank(f: FlagFrame, flag: Ribbon, side: number) {
+        const p = f.pilots[flag.carrier]
         const dx = Math.cos(p.heading), dy = Math.sin(p.heading)
         for (let k = 0; k < 10; k++) {
             const along = k < 5 ? -5 + this.random() * 12 : -this.random() * 12
@@ -120,9 +111,9 @@ export class Supplies {
             const x = p.x + dx * along - dy * across, y = p.y + dy * along + dx * across
             const tile = this.field.tileAt(x, y)
             if (tile < 0 || this.field.depth[tile] < 2) continue
-            if (f.gust && Math.hypot(x - f.gust.x, y - f.gust.y) < 6) continue
+            if (flagsOf(f).some(a => a.gust && Math.hypot(x - a.gust.x, y - a.gust.y) < 6)) continue
             if (f.pilots.some(q => Math.hypot(x - q.x, y - q.y) < 4)) continue
-            if (f.trail.some(q => Math.hypot(x - q.x, y - q.y) < 6)) continue
+            if (flagsOf(f).some(a => a.trail.some(q => Math.hypot(x - q.x, y - q.y) < 6))) continue
             return {x, y}
         }
     }

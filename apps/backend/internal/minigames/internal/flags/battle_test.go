@@ -37,7 +37,7 @@ func TestTheHookWaitsForReachThenTrailsThePilotThroughATurn(t *testing.T) {
 	s := b.State()
 	assert.Equal(t, -1, s.Carrier)
 	assert.Equal(t, Point{}, s.Hook)
-	assert.Empty(t, b.Trail())
+	assert.Empty(t, b.StartState().Trail)
 	assert.InDelta(t, 0.95, s.HalfWidth, 1e-12)
 	assert.Equal(t, []Score{{}, {}}, s.Scores)
 
@@ -50,7 +50,7 @@ func TestTheHookWaitsForReachThenTrailsThePilotThroughATurn(t *testing.T) {
 	assert.InDelta(t, 1.7, s.SafeUntil, 1e-12)
 	assert.InDelta(t, -1.4, s.Pilots[0].X, 1e-12)
 	assert.InDelta(t, -2.95, s.Hook.X, 1e-12)
-	assert.Equal(t, []Point{s.Hook}, b.Trail())
+	assert.Equal(t, []Point{s.Hook}, b.StartState().Trail)
 
 	b.Command(0, Command{Want: math.Pi / 2})
 	b.Step(4 * Tick)
@@ -93,12 +93,12 @@ func TestAnEnemyStealsAtGraceExpiryAndOnlyTheNewCarrierScoresThatTick(t *testing
 	require.True(t, s.Pilots[1].Boosted)
 	assert.InDelta(t, 0.7, s.Hook.X-s.Pilots[1].X, 1e-12)
 	assert.Equal(t, 45, s.Streak)
-	require.Greater(t, len(b.Trail()), 1)
-	first := b.Trail()
+	require.Greater(t, len(b.StartState().Trail), 1)
+	first := b.StartState().Trail
 
 	b.Step(Tick)
 	assert.Equal(t, first, b.BestTrail(0))
-	assert.Equal(t, b.Trail(), b.BestTrail(1))
+	assert.Equal(t, b.StartState().Trail, b.BestTrail(1))
 	assert.InDelta(t, s.SafeUntil, b.Time(), 1e-12)
 	s = b.State()
 	assert.Equal(t, 1, s.Carrier)
@@ -109,7 +109,7 @@ func TestAnEnemyStealsAtGraceExpiryAndOnlyTheNewCarrierScoresThatTick(t *testing
 	assert.Equal(t, []Score{{Ticks: 45, Best: 45}, {Ticks: 1, Best: 1}}, s.Scores)
 	assert.Equal(t, 1, s.Streak)
 	assert.Equal(t, 1, s.TrailCount)
-	assert.Equal(t, []Point{s.Hook}, b.Trail())
+	assert.Equal(t, []Point{s.Hook}, b.StartState().Trail)
 }
 
 func TestAnAllyCannotTakeTheHookAndAnEnemyMustReachTheHookItself(t *testing.T) {
@@ -130,13 +130,13 @@ func TestSnapshotsAndTheRosterAreIndependentCopies(t *testing.T) {
 	b := straight(t, teams...)
 	teams[0] = 1
 	b.Step(12 * Tick)
-	before, trail := b.State(), b.Trail()
+	before, trail := b.State(), b.StartState().Trail
 	edit := b.State()
 	edit.Pilots[0].X = 0
 	edit.Scores[0].Ticks = 0
-	b.Trail()[0] = Point{}
+	b.StartState().Trail[0] = Point{}
 	assert.Equal(t, before, b.State())
-	assert.Equal(t, trail, b.Trail())
+	assert.Equal(t, trail, b.StartState().Trail)
 	b.Step(Tick)
 	assert.Equal(t, Score{Ticks: 7, Best: 7}, before.Scores[0])
 	assert.Equal(t, Score{Ticks: 8, Best: 8}, b.State().Scores[0])
@@ -167,14 +167,14 @@ func TestOneHookPerTickRebuildsTheWholeRoundEvenWhenTheCarrierCrossesItsRibbon(t
 		client = append(client, s.Hook)
 		client = client[len(client)-s.TrailCount:]
 		if tick == 1800 {
-			require.Equal(t, client, b.Trail())
-			client = b.Trail() // rejoin
+			require.Equal(t, client, b.StartState().Trail)
+			client = b.StartState().Trail // rejoin
 		}
 	}
 	assert.InDelta(t, 120, b.Time(), 1e-12)
 	assert.Equal(t, Score{Ticks: 3595, Best: 3595}, b.State().Scores[0])
 	assert.Len(t, client, 1300)
-	assert.Equal(t, client, b.Trail())
+	assert.Equal(t, client, b.StartState().Trail)
 	assert.Equal(t, client, b.BestTrail(0))
 }
 

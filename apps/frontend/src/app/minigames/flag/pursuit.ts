@@ -70,16 +70,16 @@ export class Pursuit {
         this.lanes = setup.teamOf.map(() => 0)
     }
 
-    plan(f: FlagFrame, human: number, tick: number) {
+    plan(f: FlagFrame, human: number, tick: number, jobs?: number[], slot = 0, reassigned = false) {
         if (f.carrier < 0) return
         const changed = this.carrier !== f.carrier
         if (changed || tick % 5 === 0) this.path = forecast(f, this.field, this.setup.rules.speed)
-        if (!changed && tick < this.next) return
+        if (!changed && !reassigned && tick < this.next) return
         this.next = tick + FLAG_HZ
         this.carrier = f.carrier
         const leader = f.pilots[f.carrier]
         for (const group of this.groups) {
-            const members = group.filter(i => i !== f.carrier)
+            const members = group.filter(i => i !== f.carrier && (!jobs || jobs[i] === slot))
             let direct = -1, best = Infinity
             for (const i of members) {
                 const p = f.pilots[i]

@@ -67,7 +67,7 @@ type MinigameServiceClient interface {
 	SendInputs(context.Context, *connect.Request[v1.SendInputsRequest]) (*connect.Response[v1.SendInputsResponse], error)
 	// The caller's commands in a loop match, as SendInputs is the plane's.
 	SendLoopInputs(context.Context, *connect.Request[v1.SendLoopInputsRequest]) (*connect.Response[v1.SendLoopInputsResponse], error)
-	// A heading per tick in Flag Chase, batched as in the loop match.
+	// A heading and an optional bonus per tick in Flag Chase, batched as in Loop.
 	SendFlagInputs(context.Context, *connect.Request[v1.SendFlagInputsRequest]) (*connect.Response[v1.SendFlagInputsResponse], error)
 	// The caller's room and match: a heartbeat at once, then the room, then each tick of a match it plays.
 	ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest]) (*connect.ServerStreamForClient[v1.MinigameEvent], error)
@@ -187,7 +187,7 @@ type MinigameServiceHandler interface {
 	SendInputs(context.Context, *connect.Request[v1.SendInputsRequest]) (*connect.Response[v1.SendInputsResponse], error)
 	// The caller's commands in a loop match, as SendInputs is the plane's.
 	SendLoopInputs(context.Context, *connect.Request[v1.SendLoopInputsRequest]) (*connect.Response[v1.SendLoopInputsResponse], error)
-	// A heading per tick in Flag Chase, batched as in the loop match.
+	// A heading and an optional bonus per tick in Flag Chase, batched as in Loop.
 	SendFlagInputs(context.Context, *connect.Request[v1.SendFlagInputsRequest]) (*connect.Response[v1.SendFlagInputsResponse], error)
 	// The caller's room and match: a heartbeat at once, then the room, then each tick of a match it plays.
 	ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest], *connect.ServerStream[v1.MinigameEvent]) error

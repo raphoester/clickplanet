@@ -1,5 +1,6 @@
 import type {Province} from "../loop/province.ts"
 import {CREAM, GOLD, INK} from "../plane/draw.ts"
+import {flagsOf} from "./objectives.ts"
 import type {FlagFrame, Point} from "./types.ts"
 
 const SIZE = 256
@@ -40,12 +41,14 @@ export function chart(canvas: HTMLCanvasElement, province: Province, teamOf: num
     return (frame: FlagFrame, follow: number) => {
         ctx.clearRect(0, 0, SIZE, SIZE)
         ctx.drawImage(coast, 0, 0)
-        if (frame.trail.length) {
+        const flags = flagsOf(frame)
+        for (const flag of flags) {
+            if (!flag.trail.length) continue
             ctx.beginPath()
-            for (const p of frame.trail) ctx.lineTo(x(p.x), y(p.y))
-            ctx.lineWidth = Math.max(5, frame.halfWidth * 2 * scale)
+            for (const p of flag.trail) ctx.lineTo(x(p.x), y(p.y))
+            ctx.lineWidth = Math.max(5, flag.halfWidth * 2 * scale)
             ctx.lineJoin = "round"
-            ctx.strokeStyle = colours[teamOf[frame.carrier]]
+            ctx.strokeStyle = colours[teamOf[flag.carrier]]
             ctx.stroke()
         }
         frame.pilots.forEach((p, i) => {
@@ -69,13 +72,21 @@ export function chart(canvas: HTMLCanvasElement, province: Province, teamOf: num
         if (frame.volley) {
             const cx = x(frame.volley.x), cy = y(frame.volley.y)
             ctx.beginPath()
-            ctx.moveTo(cx - 12, cy - 9)
-            ctx.lineTo(cx + 13, cy - 9)
-            ctx.lineTo(cx + 13, cy + 1)
-            ctx.lineTo(cx, cy + 1)
-            ctx.lineTo(cx - 4, cy + 11)
-            ctx.lineTo(cx - 13, cy + 11)
-            ctx.lineTo(cx - 10, cy + 1)
+            ctx.moveTo(cx - 13, cy + 6)
+            ctx.lineTo(cx - 13, cy - 1)
+            ctx.lineTo(cx - 10, cy - 1)
+            ctx.lineTo(cx - 10, cy - 11)
+            ctx.lineTo(cx - 4, cy - 11)
+            ctx.lineTo(cx - 4, cy - 1)
+            ctx.lineTo(cx + 4, cy - 1)
+            ctx.lineTo(cx + 4, cy - 11)
+            ctx.lineTo(cx + 10, cy - 11)
+            ctx.lineTo(cx + 10, cy - 1)
+            ctx.lineTo(cx + 13, cy - 1)
+            ctx.lineTo(cx + 13, cy + 6)
+            ctx.lineTo(cx + 4, cy + 6)
+            ctx.lineTo(cx, cy + 12)
+            ctx.lineTo(cx - 4, cy + 6)
             ctx.closePath()
             ctx.fillStyle = "#ff762f"
             ctx.fill()
@@ -83,8 +94,8 @@ export function chart(canvas: HTMLCanvasElement, province: Province, teamOf: num
             ctx.strokeStyle = CREAM
             ctx.stroke()
         }
-        if (frame.gust) dot(frame.gust, "#30f7ea", 9, INK)
-        dot(frame.hook, GOLD, 12, INK, frame.pilots[frame.carrier]?.heading)
+        for (const flag of flags) if (flag.gust) dot(flag.gust, "#30f7ea", 9, INK)
+        for (const flag of flags) dot(flag.hook, GOLD, 12, INK, frame.pilots[flag.carrier]?.heading)
         dot(frame.pilots[follow], colours[teamOf[follow]], 8, CREAM)
     }
 }

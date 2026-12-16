@@ -1,3 +1,4 @@
+import {carriedBy, flagsOf} from "./objectives.ts"
 import {wrap} from "./motion.ts"
 import {FLAG_HZ, RECOVERY, type FlagFrame, type FlagPilot, type FlagSetup, type FlagShot} from "./types.ts"
 
@@ -16,13 +17,13 @@ export class AutoFire {
 
     private rival(f: FlagFrame, owner: number, i: number) {
         const {teamOf} = this.setup
-        return i !== f.carrier && teamOf[owner] !== teamOf[i] && !recovering(f.pilots[i], f.time)
+        return !carriedBy(f, i) && teamOf[owner] !== teamOf[i] && !recovering(f.pilots[i], f.time)
     }
 
     launch(f: FlagFrame, tick: number) {
         for (let i = 0; i < f.pilots.length; i++) {
             const p = f.pilots[i]
-            if ((p.fireUntil ?? 0) <= f.time || p.spinUntil > f.time || tick < this.ready[i]) continue
+            if ((p.fireUntil ?? 0) <= f.time + 1e-9 || p.spinUntil > f.time || tick < this.ready[i]) continue
             let best = 10.7, heading: number | undefined
             f.pilots.forEach((q, j) => {
                 if (!this.rival(f, i, j)) return
@@ -57,7 +58,7 @@ export class AutoFire {
             }
             knock(i, dx, dy)
             const team = teamOf[shot.owner]
-            if (team === teamOf[f.carrier] && f.pilots[i].spinUntil > f.time) {
+            if (f.pilots[i].spinUntil > f.time && flagsOf(f).some(flag => team === teamOf[flag.carrier])) {
                 f.pilots[shot.owner].interceptions++
                 f.scores[team].interceptions++
             }

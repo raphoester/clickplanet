@@ -27,7 +27,7 @@ var (
 	ErrInMatch        = errors.New("a player is in another match")
 	ErrAlreadyPlaying = errors.New("the match is already running")
 	ErrNotInMatch     = errors.New("the caller plays no such match")
-	ErrBadCommand     = errors.New("a heading must be finite")
+	ErrBadCommand     = errors.New("a heading must be finite and any activation must name a known pickup")
 	ErrTooManyInOne   = errors.New("a call carries at most 16 commands")
 	ErrNoSuchMatch    = errors.New("no such match plays here")
 	ErrOwnMatch       = errors.New("a pilot cannot watch its own match")
@@ -175,7 +175,7 @@ func (m *Matches) Send(id minigame.MatchID, account minigame.AccountID, commands
 		return ErrTooManyInOne
 	}
 	for _, c := range commands {
-		if math.IsNaN(c.Want) || math.IsInf(c.Want, 0) {
+		if math.IsNaN(c.Want) || math.IsInf(c.Want, 0) || c.Activate < flags.NoPickup || c.Activate > flags.FirePickup {
 			return ErrBadCommand
 		}
 	}

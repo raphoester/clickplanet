@@ -36,13 +36,23 @@ func TestThePilotsSessionAndHeadingsReachTheFlagMatch(t *testing.T) {
 	handler := send_flag_inputs_handler.New(got)
 
 	_, err := handler.SendFlagInputs(ctx, connect.NewRequest(&minigamesv1.SendFlagInputsRequest{
-		MatchId: id.String(), Commands: []*minigamesv1.LoopCommand{{Seq: 5, Want: -1.25}, {Seq: 6, Want: 0.125}},
+		MatchId: id.String(), Commands: []*minigamesv1.LoopCommand{
+			{Seq: 5, Want: -1.25},
+			{Seq: 6, Want: 0.125, Activate: minigamesv1.FlagPickupKind_FLAG_PICKUP_KIND_GUST},
+			{Seq: 7, Activate: minigamesv1.FlagPickupKind_FLAG_PICKUP_KIND_SHIELD},
+			{Seq: 8, Activate: minigamesv1.FlagPickupKind_FLAG_PICKUP_KIND_FIRE},
+		},
 	}))
 
 	require.NoError(t, err)
 	assert.Equal(t, id, got.match)
 	assert.Equal(t, pilot, got.pilot)
-	assert.Equal(t, []flags.Command{{Seq: 5, Want: -1.25}, {Seq: 6, Want: 0.125}}, got.commands)
+	assert.Equal(t, []flags.Command{
+		{Seq: 5, Want: -1.25},
+		{Seq: 6, Want: 0.125, Activate: flags.GustPickup},
+		{Seq: 7, Activate: flags.ShieldPickup},
+		{Seq: 8, Activate: flags.FirePickup},
+	}, got.commands)
 }
 
 func TestFlagInputsRequireASignedInPilotAndAValidBatch(t *testing.T) {
@@ -61,6 +71,8 @@ func TestFlagInputsRequireASignedInPilotAndAValidBatch(t *testing.T) {
 	assert.Equal(t, connect.CodePermissionDenied, send(guest, id))
 	assert.Equal(t, connect.CodeInvalidArgument, send(pilot, "bad match"))
 	assert.Equal(t, connect.CodeInvalidArgument, send(pilot, id, &minigamesv1.LoopCommand{Want: math.Inf(1)}))
+	assert.Equal(t, connect.CodeInvalidArgument, send(pilot, id, &minigamesv1.LoopCommand{Activate: 4}))
+	assert.Equal(t, connect.CodeInvalidArgument, send(pilot, id, &minigamesv1.LoopCommand{Activate: -1}))
 	assert.Equal(t, connect.CodeInvalidArgument, send(pilot, id, make([]*minigamesv1.LoopCommand, flagmatches.MaxCommands+1)...))
 	assert.Equal(t, connect.CodeNotFound, send(pilot, id, &minigamesv1.LoopCommand{Seq: 1, Want: 2}))
 }

@@ -11,7 +11,8 @@ import {PickupEffects} from "./pickupEffects.ts"
 import {Ribbon} from "./ribbon.ts"
 import {ShieldEffects} from "./shields.ts"
 import {VolleyEffects} from "./volley.ts"
-import type {FlagFrame, FlagSetup, Point} from "./types.ts"
+import {flagsOf, focusOf, withFlag} from "./objectives.ts"
+import {objectiveCount, type FlagFrame, type FlagSetup, type Point} from "./types.ts"
 
 
 export type FlagStage = {
@@ -86,8 +87,9 @@ export async function createFlagStage(host: HTMLElement, province: Province, set
     scene.add(sky, sun)
     const terrainFog = terrain(scene, province)
     const aircraft = new Aircraft(scene, setup, colours, frames, atlas)
-    const ribbon = new Ribbon(scene, setup, colours, frames, atlas)
-    const gust = new Gust(scene)
+    const objectives = Array.from({length: objectiveCount(setup)}, () => ({
+        ribbon: new Ribbon(scene, setup, colours, frames, atlas), gust: new Gust(scene),
+    }))
     const shields = new ShieldEffects(scene, setup.teamOf.length)
     const volley = new VolleyEffects(scene, setup.teamOf.length)
     const pickups = new PickupEffects(scene, setup.teamOf.length)
@@ -116,13 +118,16 @@ export async function createFlagStage(host: HTMLElement, province: Province, set
     return {
         draw(frame, follow, dt) {
             if (resolution.adjust(dt)) renderer.setDrawingBufferSize(width, height, resolution.ratio)
-            view.move(frame, follow, dt)
+            view.move(focusOf(frame, follow, setup.teamOf), follow, dt)
             fog.near = view.distance * 1.15
             fog.far = view.distance * 2.1
             terrainFog.set(fog.near, fog.far)
             aircraft.update(frame, follow, dt)
-            ribbon.update(frame, dt)
-            gust.update(frame)
+            flagsOf(frame).forEach((flag, i) => {
+                const view = withFlag(frame, flag)
+                objectives[i].ribbon.update(view, dt)
+                objectives[i].gust.update(view)
+            })
             shields.update(frame)
             volley.update(frame)
             pickups.update(frame, follow, dt)

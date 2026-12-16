@@ -475,13 +475,13 @@ func (w openingFlagWatch) Watch(id minigame.MatchID, _ minigame.AccountID) (live
 	// The match advances between subscribing to the hub and reading the start.
 	for i := 1; i <= 3; i++ {
 		w.hub.Show(id, live.FlagTick{Match: id, Time: float64(i) * flags.Tick, State: flags.State{
-			Hook: flags.Point{X: float64(i)}, TrailCount: i,
+			Objective: flags.Objective{Hook: flags.Point{X: float64(i)}, TrailCount: i},
 		}})
 	}
 	w.hub.EndWatch(id)
 	return live.FlagStarted{
 		Match: id, Watching: true, Time: 2 * flags.Tick,
-		State: flags.State{Hook: flags.Point{X: 2}, TrailCount: 2}, Trail: []flags.Point{{X: 1}, {X: 2}},
+		State: flags.State{Objective: flags.Objective{Hook: flags.Point{X: 2}, TrailCount: 2, Trail: []flags.Point{{X: 1}, {X: 2}}}},
 	}, nil
 }
 

@@ -57,7 +57,7 @@ export const MinigameService = {
       kind: MethodKind.Unary,
     },
     /**
-     * A heading per tick in Flag Chase, batched as in the loop match.
+     * A heading and an optional bonus per tick in Flag Chase, batched as in Loop.
      *
      * @generated from rpc minigames.v1.MinigameService.SendFlagInputs
      */

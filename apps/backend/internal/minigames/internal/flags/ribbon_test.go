@@ -31,9 +31,9 @@ func TestTheRibbonBoostsAllyAndEnemyAndHasRoundEnds(t *testing.T) {
 
 	s := b.State()
 	// Just inside the edge between samples, outside both sample disks.
-	inside := b.ribbon(Point{s.Hook.X - 0.175, s.HalfWidth - 0.001})
+	inside := b.state.ribbon(Point{s.Hook.X - 0.175, s.HalfWidth - 0.001})
 	assert.True(t, inside)
-	inside = b.ribbon(Point{s.Hook.X + 0.9, s.HalfWidth - 0.1})
+	inside = b.state.ribbon(Point{s.Hook.X + 0.9, s.HalfWidth - 0.1})
 	assert.False(t, inside)
 }
 
@@ -101,7 +101,7 @@ func TestRivalsCollideOnAndOffTheRibbonButAlliesPassThrough(t *testing.T) {
 	}
 }
 
-func TestContinuousContactAgainstAWallCannotRestartASpin(t *testing.T) {
+func TestAPlanePinnedAgainstAWallCollidesAgainWhenRecoveryEnds(t *testing.T) {
 	rules := DefaultRules()
 	rules.Speed, rules.Grace = 0, 120
 	b := NewBattle(arena(t, 1), []int{0, 1}, rules, 7)
@@ -109,11 +109,44 @@ func TestContinuousContactAgainstAWallCannotRestartASpin(t *testing.T) {
 	require.Equal(t, 1, b.field.Count())
 	b.state.Carrier = 0
 	b.state.SafeUntil = 120
-	b.Step(4)
+	b.Step(54 * Tick)
+	require.InDelta(t, Tick+rules.Spin, b.state.Pilots[1].SpinUntil, 1e-12)
+	b.Step(Tick)
+	require.InDelta(t, Tick+rules.Spin+recovery, b.Time(), 1e-12)
 	s := b.State()
 	assert.Zero(t, s.Pilots[0].SpinUntil)
-	assert.InDelta(t, Tick+rules.Spin, s.Pilots[1].SpinUntil, 1e-12)
+	assert.InDelta(t, b.Time()+rules.Spin, s.Pilots[1].SpinUntil, 1e-12)
 	for _, p := range s.Pilots {
 		assert.True(t, b.land(Point{p.X, p.Y}))
+	}
+}
+
+func TestOverlappingGhostsCollideOnTheFirstTickBothAreSolid(t *testing.T) {
+	for _, test := range []struct {
+		name  string
+		delay int
+	}{
+		{"simultaneous", 0},
+		{"staggered", 9},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			b := straight(t, 0, 1)
+			b.rules.Speed = 0
+			p := b.state.Pilots
+			p[0] = Pilot{X: -5, SpinUntil: b.rules.Spin}
+			p[1] = Pilot{X: -5, SpinUntil: b.rules.Spin + float64(test.delay)*Tick}
+			until := p[1].SpinUntil + recovery
+			for range 53 + test.delay {
+				b.Step(Tick)
+			}
+			require.InDelta(t, until-Tick, b.Time(), 1e-12)
+			require.InDelta(t, b.rules.Spin, p[0].SpinUntil, 1e-12)
+			require.InDelta(t, until-recovery, p[1].SpinUntil, 1e-12)
+			b.Step(Tick)
+			for _, pilot := range p {
+				assert.InDelta(t, until+b.rules.Spin, pilot.SpinUntil, 1e-12)
+			}
+			assert.Greater(t, distance2(p[0].point(), p[1].point()), collision*collision)
+		})
 	}
 }

@@ -16,19 +16,20 @@ func (b *Battle) collide() {
 			}
 			first, second := &s.Pilots[i], &s.Pilots[j]
 			pair := min(i, j)*len(b.teams) + max(i, j)
-			if distance2(first.point(), second.point()) > collision*collision {
+			// A ghost breaks contact even when a wall keeps the planes together.
+			if distance2(first.point(), second.point()) > collision*collision || b.recovering(first) || b.recovering(second) {
 				b.collided[pair] = false
 				continue
 			}
-			// A continuous contact cannot produce a second KO, even if a
-			// pilot is pinned to the shore as recovery ends.
+			if b.carried(i) != nil && b.carried(j) != nil {
+				b.collided[pair] = false
+				continue
+			}
+			// A shield absorbs the whole uninterrupted solid contact.
 			if b.collided[pair] {
 				continue
 			}
 			b.collided[pair] = true
-			if b.recovering(first) || b.recovering(second) {
-				continue
-			}
 			b.impact(i, j)
 		}
 	}
@@ -41,15 +42,14 @@ func (b *Battle) recovering(p *Pilot) bool {
 func (b *Battle) impact(i, j int) {
 	s := &b.state
 	a, z := &s.Pilots[i], &s.Pilots[j]
-	hull := i == s.Carrier || j == s.Carrier
-	if hull && !b.before(s.SafeUntil) {
+	hull, thief := b.carried(i), z
+	if hull == nil {
+		hull, thief = b.carried(j), a
+	}
+	if hull != nil && !b.before(hull.SafeUntil) {
 		// At the back of the plane the ring and hull overlap. A clean
 		// steal takes priority over bouncing off the carrier.
-		thief := a
-		if i == s.Carrier {
-			thief = z
-		}
-		if distance2(thief.point(), s.Hook) <= b.rules.Reach*b.rules.Reach+1e-9 {
+		if distance2(thief.point(), hull.Hook) <= b.rules.Reach*b.rules.Reach+1e-9 {
 			return
 		}
 	}
@@ -58,23 +58,23 @@ func (b *Battle) impact(i, j int) {
 		angle = a.Heading + math.Pi/2
 	}
 	dy, dx := math.Sincos(angle)
-	if i != s.Carrier {
+	if hull == nil || hull.Carrier != i {
 		b.knock(i, dx, dy)
 	}
-	if j != s.Carrier {
+	if hull == nil || hull.Carrier != j {
 		b.knock(j, -dx, -dy)
 	}
-	if hull || s.Carrier < 0 {
-		return
+	if hull == nil {
+		b.credit(i, j)
+		b.credit(j, i)
 	}
-	team := b.teams[s.Carrier]
-	if b.teams[i] == team && b.before(z.SpinUntil) {
-		a.Interceptions++
-		s.Scores[team].Interceptions++
-	}
-	if b.teams[j] == team && b.before(a.SpinUntil) {
-		z.Interceptions++
-		s.Scores[team].Interceptions++
+}
+
+func (b *Battle) credit(pilot, rival int) {
+	team := b.teams[pilot]
+	if b.before(b.state.Pilots[rival].SpinUntil) && b.defending(team) {
+		b.state.Pilots[pilot].Interceptions++
+		b.state.Scores[team].Interceptions++
 	}
 }
 
@@ -86,7 +86,11 @@ func (b *Battle) knock(i int, dx, dy float64) {
 	}
 	p.Boosted = false
 	p.SpinUntil = b.Time() + b.rules.Spin
-	for range int(math.Ceil((b.state.HalfWidth + 1) / substep)) {
+	width := b.state.HalfWidth
+	for _, flag := range b.state.Additional {
+		width = max(width, flag.HalfWidth)
+	}
+	for range int(math.Ceil((width + 1) / substep)) {
 		x, y := p.X+dx*substep, p.Y+dy*substep
 		if !b.land(Point{x, y}) {
 			break

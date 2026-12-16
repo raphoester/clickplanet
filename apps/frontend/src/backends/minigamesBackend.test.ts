@@ -25,6 +25,19 @@ describe("watching a match", () => {
     beforeEach(() => vi.useFakeTimers())
     afterEach(() => vi.useRealTimers())
 
+    it("encodes one optional activation with each Flag Chase heading", async () => {
+        const sendFlagInputs = vi.fn()
+        const backend = new ConnectMinigamesBackend({sendFlagInputs} as unknown as PromiseClient<typeof MinigameService>, session())
+        await backend.sendFlagInputs("round", [
+            {seq: 2, want: 1}, {seq: 3, want: 2, activate: "gust"},
+            {seq: 4, want: 0, activate: "shield"}, {seq: 5, want: -1, activate: "fire"},
+        ])
+        expect(sendFlagInputs.mock.calls[0][0]).toEqual({matchId: "round", commands: [
+            {seq: 2, want: 1}, {seq: 3, want: 2, activate: FlagPickupKind.GUST},
+            {seq: 4, want: 0, activate: FlagPickupKind.SHIELD}, {seq: 5, want: -1, activate: FlagPickupKind.FIRE},
+        ]})
+    })
+
     it("asks again for a match not found before any word of it, as a clash plays a moment before its match is seated", async () => {
         const {backend, watchMatch} = backendOf("missing", "missing", "word")
         const refused = vi.fn()
@@ -87,12 +100,13 @@ describe("Flag Chase stream", () => {
         const volley = {x: 2.5, y: -4}
         const available = {
             ...state, gust, shields, volley,
+            additional: [{carrier: 1, hook: gust, trailCount: 1, trail: [gust]}],
             pilots: [{side: -1}, {gustUntil: 90.75, pickupTick: 2670, pickupKind: FlagPickupKind.GUST}],
         }
         const active = {
             ...state, gustUntil: 91.25,
             pilots: [
-                {side: -1, gustUntil: 91.25, shieldUntil: 92.5, pickupTick: 2698, pickupKind: FlagPickupKind.SHIELD},
+                {side: -1, gustCharges: 2, shieldCharges: 4, fireCharges: 1, gustUntil: 91.25, shieldUntil: 92.5, pickupTick: 2698, pickupKind: FlagPickupKind.SHIELD},
                 {gustUntil: 90.75, fireUntil: 95, pickupTick: 2700, pickupKind: FlagPickupKind.FIRE},
             ],
             shots: [{x: 7.5, y: -4, heading: -0.5, owner: 1, until: 91.25}],

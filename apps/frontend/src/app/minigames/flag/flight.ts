@@ -1,26 +1,32 @@
-import type {FlagMatch, FlagTick, LoopCommand} from "../../../backends/minigames.ts"
+import type {FlagMatch, FlagTick, FlagCommand} from "../../../backends/minigames.ts"
 import type {Province} from "../loop/province.ts"
 import {commandPilot, flightRules, movePilot} from "./motion.ts"
-import {FLAG_HZ, type FlagFrame, type FlagPilot, type Point} from "./types.ts"
+import {carriedBy} from "./objectives.ts"
+import {spend} from "./charges.ts"
+import {FLAG_HZ, type FlagBonus, type FlagObjective, type Ribbon, type FlagFrame, type FlagPilot, type Point} from "./types.ts"
 
 // The stream is ordered. The full cloth is sent only on join. The new hook
 // and the number of points to keep describe the entire change for a tick.
 export function nextFrame(last: FlagFrame, tick: FlagTick): FlagFrame {
     const {state, time} = tick
-    const trail = state.trailCount && last.carrier === state.carrier
-        ? last.trail.slice(Math.max(0, last.trail.length + 1 - state.trailCount))
-        : []
-    if (state.trailCount) trail.push(state.hook)
-    return {...state, time, trail}
+    function advance(previous: Ribbon | undefined, flag: FlagObjective) {
+        const trail = flag.trailCount && previous?.carrier === flag.carrier
+            ? previous.trail.slice(Math.max(0, previous.trail.length + 1 - flag.trailCount))
+            : []
+        if (flag.trailCount) trail.push(flag.hook)
+        return trail
+    }
+    const additional = state.additional?.map((flag, i) => ({...flag, trail: advance(last.additional?.[i], flag)}))
+    return {...state, time, additional, trail: advance(last, state)}
 }
 
 export class Flight {
     current: FlagFrame
-    private pending: LoopCommand[] = []
+    private pending: FlagCommand[] = []
     private seq: number
     private predicted?: FlagPilot
 
-    constructor(private province: Province, private match: FlagMatch, private send: (command: LoopCommand) => void) {
+    constructor(private province: Province, private match: FlagMatch, private send: (command: FlagCommand) => void) {
         this.seq = match.heard
         this.current = {...match.state, time: match.time, trail: match.trail}
     }
@@ -45,9 +51,9 @@ export class Flight {
         return true
     }
 
-    step(want?: number) {
+    step(want?: number, activate?: FlagBonus) {
         if (this.match.watching || this.current.time < 0 || this.current.time >= this.match.rules.roundSeconds) return
-        const command = {seq: ++this.seq, want: want ?? this.current.pilots[this.match.pilot].want}
+        const command = {seq: ++this.seq, activate, want: want ?? this.current.pilots[this.match.pilot].want}
         this.send(command)
         // Do not fly away from the authoritative position on a stalled connection.
         if (this.pending.length === 9) this.pending.shift()
@@ -55,11 +61,12 @@ export class Flight {
         this.pending.push(command)
     }
 
-    private predict({want}: LoopCommand, offset: number) {
+    private predict({want, activate}: FlagCommand, offset: number) {
         if (!this.predicted || this.predicted.spinUntil > this.current.time + 1e-9) return
+        if (activate) spend(this.predicted, activate, this.current.time + offset / FLAG_HZ)
         commandPilot(this.predicted, want, this.match.rules)
         const burst = (this.predicted.gustUntil ?? 0) > this.current.time + offset / FLAG_HZ + 1e-9
-        const rules = flightRules(this.match.rules, this.current.carrier === this.match.pilot, burst)
+        const rules = flightRules(this.match.rules, !!carriedBy(this.current, this.match.pilot), burst)
         movePilot(this.province, this.predicted, rules, 1 / FLAG_HZ)
     }
 
@@ -79,6 +86,10 @@ export function between(a: FlagFrame, b: FlagFrame, alpha: number): FlagFrame {
     })
     return {
         ...b, time: a.time + (b.time - a.time) * alpha, hook: blend(a.hook, b.hook),
+        additional: b.additional?.map((flag, i) => {
+            const previous = a.additional?.[i]
+            return previous?.carrier === flag.carrier ? {...flag, hook: blend(previous.hook, flag.hook)} : flag
+        }),
         shots: b.shots?.map(shot => {
             const previous = a.shots?.find(s => s.owner === shot.owner && s.until === shot.until)
             return previous ? {...shot, ...blend(previous, shot)} : shot

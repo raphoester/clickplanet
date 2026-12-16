@@ -1,4 +1,4 @@
-import type {FlagMatch, LoopCommand, MinigamesBackend, Standing} from "../../../backends/minigames.ts"
+import type {FlagMatch, FlagCommand, MinigamesBackend, Standing} from "../../../backends/minigames.ts"
 import type {Province} from "../loop/province.ts"
 import {useMinigames} from "../minigamesStore.ts"
 import {InputSender} from "../plane/inputs.ts"
@@ -9,7 +9,9 @@ import {between, Flight} from "./flight.ts"
 import {FlagBattle} from "./sim.ts"
 import {flagSounds} from "./sounds.ts"
 import type {FlagStage} from "./stage.ts"
-import {FLAG_HZ, type FlagFrame, type FlagSetup} from "./types.ts"
+import {canActivate, hasRoom} from "./charges.ts"
+import {flagsOf, focusOf} from "./objectives.ts"
+import {FLAG_HZ, type FlagBonus, type FlagFrame, type FlagSetup, type Ribbon} from "./types.ts"
 
 export type Arena = {
     setup: FlagSetup
@@ -26,6 +28,7 @@ type Elements = {
 }
 
 export type Hud = {
+    board: FlagFrame
     frame: FlagFrame
     follow: number
     watchers: number
@@ -47,14 +50,16 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
     const {surface, stick, minimap, arrow} = elements
     const {teamOf, teams, rules} = setup
     const map = chart(minimap, province, teamOf, colours)
-    const audio = flagSounds()
+    const audio = flagSounds(rules.roundSeconds)
     const watching = match?.watching ?? false
+    const queued: FlagBonus[] = []
     let inControl = !watching
     function elsewhere(place: Elsewhere) {
+        queued.length = 0
         inControl = false
         tell.elsewhere(place)
     }
-    const sender = match && backend && !watching ? new InputSender<LoopCommand>(backend, match.matchId,
+    const sender = match && backend && !watching ? new InputSender<FlagCommand>(backend, match.matchId,
         () => elsewhere("device"), (id, commands) => backend.sendFlagInputs(id, commands)) : undefined
     const claim = match && sender && claimMatch(match.matchId, () => {
         sender.standDown()
@@ -64,30 +69,36 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
     const local = !net ? new FlagBattle(province, setup, 0, Math.floor(Math.random() * 0x7fffffff)) : undefined
     let current = net?.current ?? {...local!.frame(), time: -3}
     let previous = current
-    let follow = watching ? Math.max(0, current.carrier) : match?.pilot ?? 0
+    let follow = watching ? (flagsOf(current).find(flag => flag.carrier >= 0)?.carrier ?? 0) : match?.pilot ?? 0
     let autoFollow = watching
     let watchers = 0
     let want: number | undefined
     let frameId = 0
     let halted = false
     const records: Standing["flagTrail"][] = []
-    const unbind = !watching && steerOn(surface, stick, (angle) => { want = angle })
+    function activate(kind: FlagBonus) {
+        if (halted || !inControl || queued.includes(kind) || current.time >= rules.roundSeconds) return
+        if (canActivate(current.pilots[follow], kind, current.time)) queued.push(kind)
+    }
+    const unbind = !watching && steerOn(surface, stick, (angle) => { want = angle }, activate)
 
     // Retain a path only at the end of a run. Replacing it on every tick
     // would copy the longest ribbon at the highest rate in the game.
-    function keep(frame: FlagFrame) {
+    function keep(frame: Ribbon) {
         if (!local || frame.carrier < 0 || !frame.trail.length) return
         const team = teamOf[frame.carrier]
-        if (frame.streak === frame.scores[team].best) records[team] = frame.trail
+        if (frame.streak === current.scores[team].best) records[team] = frame.trail
     }
 
     function accept(next: FlagFrame) {
-        if (current.carrier !== next.carrier) {
-            keep(current)
-            if (autoFollow && next.carrier >= 0) follow = next.carrier
-        }
+        const flags = flagsOf(next)
+        if (local) flagsOf(current).forEach((flag, i) => {
+            if (flag.carrier !== flags[i].carrier) keep(flag)
+        })
+        if (autoFollow) follow = flags.find(flag => flag.carrier >= 0)?.carrier ?? 0
         current = next
-        audio.update(current, follow)
+        const focus = focusOf(current, follow, teamOf)
+        audio.update(focus, follow, flags.findIndex(flag => flag.hook === focus.hook))
     }
 
     const off = net && useMinigames.getState().listenForTicks((tick) => {
@@ -105,14 +116,14 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
     function tick() {
         previous = draw
         if (net) {
-            if (inControl) net.step(want)
+            if (inControl) net.step(want, queued.shift())
             draw = net.frame()
         } else if (local) {
             if (intro > 0) {
                 intro--
                 current = {...current, time: -intro / FLAG_HZ}
             } else {
-                local.step(want)
+                local.step(want, queued.shift())
                 accept(local.frame())
             }
             draw = current
@@ -131,14 +142,16 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
         }
         const frame = between(previous, draw, lag)
         stage.draw(frame, follow, dt)
-        const gust = follow === frame.carrier && frame.gust
-        const target = gust || frame.hook
+        const focus = focusOf(frame, follow, teamOf)
+        const gust = follow === focus.carrier && hasRoom(frame.pilots[follow], "gust") && focus.gust
+        const target = gust || focus.hook
         arrow.classList.toggle("fc-turbo", !!gust)
         aim(arrow, stage.project(target.x, target.y), surface.clientWidth, surface.clientHeight)
         if (now - lastHud >= 75) {
             lastHud = now
             map(frame, follow)
-            tell.hud({frame: current, follow, watchers, hint: want === undefined && !watching && current.time < 8})
+            tell.hud({board: current, frame: focusOf(current, follow, teamOf), follow, watchers,
+                hint: want === undefined && !watching && current.time < 8})
         }
         if (local && current.time >= rules.roundSeconds) {
             halt()
@@ -154,7 +167,7 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
     function halt() {
         if (halted) return
         halted = true
-        keep(current)
+        flagsOf(current).forEach(keep)
         cancelAnimationFrame(frameId)
         if (unbind) unbind()
         off?.()
@@ -164,6 +177,7 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
 
     frameId = requestAnimationFrame(animate)
     return {
+        activate,
         halt(won?: boolean) {
             halt()
             if (won === undefined || !inControl) audio.dispose()
@@ -182,14 +196,15 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
         },
         resync(join: FlagMatch) {
             if (!net || halted) return
+            queued.length = 0
             net.resync(join)
             current = draw = previous = net.current
-            if (autoFollow) follow = Math.max(0, current.carrier)
+            if (autoFollow) follow = (flagsOf(current).find(flag => flag.carrier >= 0)?.carrier ?? 0)
         },
         follow(team: number) {
             if (!watching) return
             autoFollow = team < 0
-            if (autoFollow) follow = Math.max(0, current.carrier)
+            if (autoFollow) follow = (flagsOf(current).find(flag => flag.carrier >= 0)?.carrier ?? 0)
             else {
                 const next = teamOf.findIndex((t, i) => t === team && i > follow)
                 follow = next < 0 ? teamOf.indexOf(team) : next

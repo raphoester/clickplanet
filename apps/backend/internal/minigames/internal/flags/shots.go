@@ -3,7 +3,7 @@ package flags
 import "math"
 
 // Match Dogfight's forward auto-fire, spaced out because one hit is a
-// full knockout. Commands remain steering only.
+// full knockout. The pilot activates a charge, the server picks targets.
 func (b *Battle) launchShots() {
 	s := &b.state
 	for i, p := range s.Pilots {
@@ -33,7 +33,7 @@ func (b *Battle) launchShots() {
 
 // Recheck eligibility on impact. The pilot in front may now hold the flag.
 func (b *Battle) rival(owner, i int) bool {
-	return i != b.state.Carrier && b.teams[i] != b.teams[owner] && !b.recovering(&b.state.Pilots[i])
+	return b.teams[i] != b.teams[owner] && b.carried(i) == nil && !b.recovering(&b.state.Pilots[i])
 }
 
 func (b *Battle) advanceShots() {
@@ -58,10 +58,7 @@ func (b *Battle) advanceShots() {
 			continue
 		}
 		b.knock(hit, dx, dy)
-		if team := b.teams[shot.Owner]; team == b.teams[s.Carrier] && b.before(s.Pilots[hit].SpinUntil) {
-			s.Pilots[shot.Owner].Interceptions++
-			s.Scores[team].Interceptions++
-		}
+		b.credit(shot.Owner, hit)
 	}
 	s.Shots = live
 }

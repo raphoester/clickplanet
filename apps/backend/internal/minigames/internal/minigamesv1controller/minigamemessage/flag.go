@@ -7,6 +7,10 @@ import (
 )
 
 func flagStarted(e live.FlagStarted) *minigamesv1.FlagMatch {
+	state := flagState(e.State)
+	for i, flag := range e.State.Additional {
+		state.Additional[i].Trail = flagPoints(flag.Trail)
+	}
 	return &minigamesv1.FlagMatch{
 		MatchId: e.Match.String(), Board: e.Province.Board, ProvinceId: uint32(e.Province.ID),
 		Ground: ground(e.Grid, e.Cells), Teams: teams(e.Teams), Pilots: pilots(e.Pilots),
@@ -15,7 +19,7 @@ func flagStarted(e live.FlagStarted) *minigamesv1.FlagMatch {
 			Speed: e.Rules.Speed, TurnRate: e.Rules.TurnRate, RoundSeconds: e.Rules.RoundSeconds,
 			Boost: e.Rules.Boost, Grace: e.Rules.Grace, Spin: e.Rules.Spin, Reach: e.Rules.Reach,
 		},
-		State: flagState(e.State), Trail: flagPoints(e.Trail),
+		State: state, Trail: flagPoints(e.State.Trail),
 	}
 }
 
@@ -60,6 +64,16 @@ func flagState(state flags.State) *minigamesv1.FlagState {
 	if state.Gust != nil {
 		out.Gust = flagPoint(*state.Gust)
 	}
+	for _, flag := range state.Additional {
+		objective := &minigamesv1.FlagObjective{
+			Carrier: int32(flag.Carrier), Hook: flagPoint(flag.Hook), SafeUntil: flag.SafeUntil,
+			Streak: uint32(flag.Streak), HalfWidth: flag.HalfWidth, TrailCount: uint32(flag.TrailCount),
+		}
+		if flag.Gust != nil {
+			objective.Gust = flagPoint(*flag.Gust)
+		}
+		out.Additional = append(out.Additional, objective)
+	}
 	if state.Volley != nil {
 		out.Volley = flagPoint(*state.Volley)
 	}
@@ -73,6 +87,7 @@ func flagState(state flags.State) *minigamesv1.FlagState {
 			X: p.X, Y: p.Y, Heading: p.Heading, Want: p.Want, Boosted: p.Boosted, SpinUntil: p.SpinUntil,
 			Interceptions: uint32(p.Interceptions), Steals: uint32(p.Steals), Side: int32(p.Side),
 			ShieldUntil: p.ShieldUntil, FireUntil: p.FireUntil, GustUntil: p.GustUntil,
+			GustCharges: p.GustCharges, ShieldCharges: p.ShieldCharges, FireCharges: p.FireCharges,
 			PickupTick: uint32(p.PickupTick), PickupKind: flagPickup(p.PickupKind),
 		}
 		if i == state.Carrier {

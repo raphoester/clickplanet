@@ -6,28 +6,41 @@ func ribbonWidth(streak int) float64 {
 	return 0.95 + 0.65*(1-math.Exp(-float64(streak)/450))
 }
 
-func (b *Battle) extend() {
-	s := &b.state
-	s.Streak++
-	s.Hook = b.hook(s.Carrier)
-	s.HalfWidth = ribbonWidth(s.Streak)
-	s.TrailCount = min(s.Streak, 6+s.Streak*36/100)
-	b.trail = append(b.trail, s.Hook)
-	b.trail = b.trail[len(b.trail)-s.TrailCount:]
-	for i := range s.Pilots {
-		p := &s.Pilots[i]
+// Contacts need this tick's hook and width. Commit the trail only after
+// steals, so a change of carrier can still save the previous scored trail.
+func (o *Objective) move(hook Point) {
+	o.Hook = hook
+	o.HalfWidth = ribbonWidth(o.Streak + 1)
+}
+
+func (o *Objective) extend() {
+	o.Streak++
+	o.TrailCount = min(o.Streak, 6+o.Streak*36/100)
+	o.Trail = append(o.Trail, o.Hook)
+	o.Trail = o.Trail[len(o.Trail)-o.TrailCount:]
+}
+
+func (b *Battle) boost() {
+	for i := range b.state.Pilots {
+		p := &b.state.Pilots[i]
 		p.Boosted = false
-		if i != s.Carrier && !b.before(p.SpinUntil) {
-			p.Boosted = b.ribbon(p.point())
+		if b.carried(i) != nil || b.before(p.SpinUntil) {
+			continue
+		}
+		for _, flag := range b.flags {
+			if flag.Carrier >= 0 && flag.ribbon(p.point()) {
+				p.Boosted = true
+				break
+			}
 		}
 	}
 }
 
 // Use the whole segment between ticks so the ribbon has smooth edges.
-func (b *Battle) ribbon(at Point) bool {
-	w := b.state.HalfWidth
-	for k := len(b.trail) - 1; k > 0; k-- {
-		a, z := b.trail[k-1], b.trail[k]
+func (o *Objective) ribbon(at Point) bool {
+	w := o.HalfWidth
+	for k := len(o.Trail) - 1; k > 0; k-- {
+		a, z := o.Trail[k-1], o.Trail[k]
 		if at.X < min(a.X, z.X)-w || at.X > max(a.X, z.X)+w || at.Y < min(a.Y, z.Y)-w || at.Y > max(a.Y, z.Y)+w {
 			continue
 		}
@@ -41,5 +54,5 @@ func (b *Battle) ribbon(at Point) bool {
 			return true
 		}
 	}
-	return distance2(at, b.state.Hook) <= w*w
+	return distance2(at, o.Hook) <= w*w
 }

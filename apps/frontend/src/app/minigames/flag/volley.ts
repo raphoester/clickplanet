@@ -1,6 +1,6 @@
 import * as THREE from "three"
 import {INK} from "../plane/draw.ts"
-import {polygon, ring} from "../plane/shapes.ts"
+import {merge, polygon, ring} from "../plane/shapes.ts"
 import {ALTITUDE, painted} from "./aircraft.ts"
 import {SHIELD_RADIUS, type FlagFrame} from "./types.ts"
 
@@ -9,27 +9,36 @@ const HOT = 0xffeda1
 
 function badge() {
     const hex = (r: number) => new THREE.CircleGeometry(r, 6, Math.PI / 2)
-    // A toy ray blaster with a bubble on the side. The star spills out over the rim.
-    const flash = (size: number, z: number) => polygon([
-        [0, 1], [0.24, 0.34], [0.93, 0.56], [0.45, 0], [1, -0.54], [0.2, -0.37],
-        [-0.04, -1], [-0.24, -0.29], [-0.82, 0], [-0.24, 0.25], [-0.63, 0.76], [-0.14, 0.5],
-    ]).scale(size, size, 1).translate(1.17, 0.46, z)
-    return painted([
+    // The wing flashes extend past the rim so they stay distinct on a phone.
+    const jet = (side: [number, number][]) => polygon([
+        ...side, ...side.slice().reverse().map(([x, y]): [number, number] => [-x, y]),
+    ])
+    const pod = (x: number) => {
+        const flash = (size: number, z: number) => polygon([
+            [0, 1.15], [0.26, 0.41], [0.96, 0.62], [0.55, 0], [1, -0.5], [0.3, -0.38],
+            [0, -0.86], [-0.3, -0.38], [-1, -0.5], [-0.55, 0], [-0.96, 0.62], [-0.26, 0.41],
+        ]).scale(size, size, 1).translate(x, 1.02, z)
+        return painted([
+            [new THREE.PlaneGeometry(0.53, 1.13).translate(x, 0.28, 0.1), INK],
+            [new THREE.PlaneGeometry(0.27, 0.91).translate(x, 0.29, 0.12), HOT],
+            [flash(0.61, 0.14), INK],
+            [flash(0.4, 0.16), 0xffffe0],
+        ])
+    }
+    const plate = painted([
         [hex(1.63), INK],
         [hex(1.49).translate(0, 0, 0.02), 0xc53512],
         [hex(1.4).translate(0, 0.09, 0.04), ORANGE],
-        [polygon([[-1.12, 0.34], [-0.87, 0.69], [-0.52, 0.69], [-0.41, 0.9], [0, 0.9], [0.09, 0.72],
-            [0.41, 0.72], [0.45, 0.83], [0.82, 0.83], [0.82, 0.05], [0.46, 0.05], [0.42, 0.15],
-            [0.12, 0.15], [-0.14, -0.13], [-0.38, -1.04], [-1, -0.95], [-0.76, -0.16], [-1.12, -0.05],
+        [jet([[0.12, 0.73], [0.32, 0.39], [0.37, 0.03], [1.32, -0.16], [1.32, -0.65],
+            [0.29, -0.52], [0.23, -0.79], [0.62, -1.02], [0.62, -1.35], [0.1, -1.26],
         ]).translate(0, 0, 0.06), INK],
-        [polygon([[-0.98, 0.29], [-0.8, 0.56], [0.36, 0.56], [0.36, 0.29], [0.06, 0.29],
-            [-0.22, 0], [-0.69, -0.02], [-0.98, 0.06]]).translate(0, 0, 0.08), 0xffffff],
-        [polygon([[-0.61, -0.17], [-0.29, -0.17], [-0.47, -0.88], [-0.82, -0.82]]).translate(0, 0, 0.08), HOT],
-        [polygon([[0.55, 0.7], [0.7, 0.7], [0.7, 0.19], [0.55, 0.19]]).translate(0, 0, 0.08), HOT],
-        [new THREE.CircleGeometry(0.21, 12).translate(-0.49, 0.26, 0.1), INK],
-        [new THREE.CircleGeometry(0.12, 12).translate(-0.49, 0.26, 0.12), ORANGE],
-        [flash(0.74, 0.14), INK], [flash(0.51, 0.16), 0xffffe0],
+        [jet([[0.035, 0.57], [0.2, 0.31], [0.24, -0.08], [1.17, -0.28], [1.17, -0.49],
+            [0.17, -0.37], [0.1, -0.87], [0.46, -1.09], [0.46, -1.18], [0.06, -1.1],
+        ]).translate(0, 0, 0.08), 0xffffff],
+        [new THREE.CircleGeometry(0.145, 12).scale(1, 1.7, 1).translate(0, 0.03, 0.1), INK],
+        [new THREE.CircleGeometry(0.09, 12).scale(1, 1.6, 1).translate(0, 0.075, 0.12), 0x47f2ff],
     ])
+    return merge([plate, pod(-0.82), pod(0.82)])
 }
 
 // Draw a tapered comet behind the authoritative point, with a bright core at its head.

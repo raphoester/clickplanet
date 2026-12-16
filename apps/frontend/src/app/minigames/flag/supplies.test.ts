@@ -1,10 +1,11 @@
 import {describe, expect, it, vi} from "vitest"
 import {Province} from "../loop/province.ts"
+import {spend} from "./charges.ts"
 import {AutoFire} from "./autoFire.ts"
 import {Gusts, Supplies} from "./drops.ts"
 import {between} from "./flight.ts"
 import {FlagBattle} from "./sim.ts"
-import {FLAG_HZ, FLAG_RULES, type FlagFrame, type FlagPilot} from "./types.ts"
+import {BONUS_CAPACITY, FLAG_HZ, FLAG_RULES, type FlagFrame, type FlagPilot} from "./types.ts"
 
 const province = new Province({
     angle: 0, originX: 0, originY: 0, aMin: -45, aMax: 45, bMin: -45, bMax: 45, largestOnly: true,
@@ -42,28 +43,64 @@ describe("Flag Chase side pickups", () => {
         Object.assign(f.pilots[2], bonus)
         f.time = 158 / FLAG_HZ
         drops.update(f, 158, order)
-        expect(f.pilots[2].fireUntil).toBeCloseTo(f.time + 5)
-        expect(f.pilots[2]).toMatchObject({pickupTick: 158, pickupKind: "fire"})
+        expect(f.pilots[2].fireUntil).toBeUndefined()
+        expect(f.pilots[2]).toMatchObject({pickupTick: 158, pickupKind: "fire", fireCharges: 1})
         expect(f.volley).toBeUndefined()
         Object.assign(f.pilots[2], f.shields![0])
         drops.update(f, 159, order)
-        expect(f.pilots[2]).toMatchObject({pickupTick: 159, pickupKind: "shield", shieldUntil: 159 / FLAG_HZ + 6})
-        expect(f.pilots[2].fireUntil).toBeCloseTo(f.time + 5)
+        expect(f.pilots[2]).toMatchObject({pickupTick: 159, pickupKind: "shield", shieldCharges: 1, fireCharges: 1})
+        expect(f.pilots[2].fireUntil).toBeUndefined()
         expect(f.shields).toHaveLength(0)
     })
 
-    it("lets a chaser carrying other effects steal lightning and refresh a bonus", () => {
+    it("lets a chaser store lightning and another shot without changing active effects", () => {
         const f = eastbound(), p = f.pilots[1]
         p.shieldUntil = p.fireUntil = 5
         f.gust = {x: 0, y: 0}
         new Gusts(province, () => 0).update(f, 30, order)
         expect(f.gust).toBeUndefined()
-        expect(p).toMatchObject({pickupTick: 30, pickupKind: "gust", gustUntil: 2.2})
+        expect(p).toMatchObject({pickupTick: 30, pickupKind: "gust", gustCharges: 1})
         f.volley = {x: 0, y: 0}
         new Supplies(province, () => 0).update(f, 31, order)
-        expect(p.fireUntil).toBeCloseTo(31 / FLAG_HZ + 5)
+        expect(p.fireUntil).toBe(5)
+        expect(p.fireCharges).toBe(1)
         expect(p.shieldUntil).toBe(5)
         expect(f.volley).toBeUndefined()
+    })
+
+    it.each(["gust", "shield", "fire"] as const)("stores %s even for a carrier and skips full inventories", kind => {
+        const f = eastbound(), p = f.pilots[0]
+        const drops = new Supplies(province, () => 0)
+        const gusts = new Gusts(province, () => 0)
+        const collect = (tick: number) => {
+            const point = {x: p.x, y: p.y}
+            if (kind === "gust") {
+                f.gust = point
+                gusts.update(f, tick, order)
+            } else {
+                if (kind === "fire") f.volley = point
+                else f.shields = [point]
+                drops.update(f, tick, order)
+            }
+        }
+        const cap = BONUS_CAPACITY[kind]
+        for (let n = 0; n < cap; n++) collect(30 + n)
+        expect(p[`${kind}Charges`]).toBe(cap)
+        expect(p[`${kind}Until`]).toBeUndefined()
+        f.pilots[1].x = p.x + 0.1
+        collect(38)
+        expect(p.pickupTick).toBe(29 + cap)
+        expect(f.pilots[1][`${kind}Charges`]).toBe(1)
+        p.spinUntil = 2
+        spend(p, kind, 1)
+        expect(p[`${kind}Charges`]).toBe(cap)
+        spend(p, kind, 2)
+        const until = p[`${kind}Until`]!
+        expect(until).toBeCloseTo(2 + {gust: 1.2, shield: 6, fire: 5}[kind])
+        spend(p, kind, until - 1 / FLAG_HZ)
+        expect(p[`${kind}Charges`]).toBe(cap - 1)
+        spend(p, kind, until)
+        expect(p[`${kind}Charges`]).toBe(cap - 2)
     })
 
     it("lets the carrier fire but never target its own team", () => {

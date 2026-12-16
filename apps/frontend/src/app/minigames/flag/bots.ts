@@ -1,7 +1,20 @@
+import {hasRoom} from "./charges.ts"
+import {flagsOf, withFlag} from "./objectives.ts"
+import {dispatch, useCharge} from "./tactics.ts"
 import {Pursuit} from "./pursuit.ts"
 import {commandPilot, wrap} from "./motion.ts"
 import type {Province} from "../loop/province.ts"
-import {RECOVERY, type FlagFrame, type FlagPilot, type FlagSetup, type Point} from "./types.ts"
+import {objectiveCount, FLAG_HZ, RECOVERY, type FlagFrame, type FlagPilot, type FlagSetup, type Point, type Ribbon} from "./types.ts"
+
+// The same level applies to allies and rivals. At lower levels they
+// commit longer to a turn and anticipate less.
+// Timing is in simulation ticks. Aircraft physics are the same in all modes.
+const SKILL = {
+    easy:   {reaction: 16, delay: 5, carryDelay: 12, drift: 1.45, prediction: 0.15, evasion: 0.4, greed: 0.35},
+    normal: {reaction: 10, delay: 2, carryDelay: 5, drift: 1.15, prediction: 0.65, evasion: 0.75, greed: 0.7},
+    hard:   {reaction: 6, delay: 0, carryDelay: 0, drift: 1, prediction: 1, evasion: 1, greed: 1},
+}
+type Skill = typeof SKILL.hard
 
 type Brain = {
     next: number
@@ -50,14 +63,17 @@ function routesToOpenGround({count, depth, first, neighbours}: Province) {
 export class FlagBots {
     private readonly inland: Int32Array
     private readonly brains: Brain[]
-    private readonly pursuit?: Pursuit
+    private readonly pursuits: Pursuit[]
+    private jobs: number[] = []
+    private owners: number[] = []
     private offers: Point[] = []
     private spotted = 0
 
     constructor(private readonly province: Province, private readonly setup: FlagSetup, private readonly random: () => number) {
         this.inland = routesToOpenGround(province)
         // Keep the direct pursuit of duels and two-on-two practice.
-        if (setup.teamOf.length >= 6) this.pursuit = new Pursuit(province, setup)
+        this.pursuits = setup.teamOf.length >= 6
+            ? Array.from({length: objectiveCount(setup)}, () => new Pursuit(province, setup)) : []
         this.brains = setup.teamOf.map((team, i) => ({
             next: 0,
             // One direct run per country. Wingmates sweep wide for the first turn.
@@ -68,34 +84,50 @@ export class FlagBots {
         }))
     }
 
-    steer(f: FlagFrame, human: number, tick: number) {
+    steer(world: FlagFrame, human: number, tick: number) {
         const {teamOf} = this.setup
         // Pilots need time to notice a new supply wave. Use point identity
         // because taking one token leaves the other where it was.
-        const token = f.volley ?? f.shields?.[0]
+        const token = world.volley ?? world.shields?.[0]
         if (token && !this.offers.includes(token)) {
-            this.spotted = f.time + 0.6
-            this.offers = f.volley ? [f.volley, ...f.shields ?? []] : f.shields ?? []
+            this.spotted = world.time + 0.6
+            this.offers = world.volley ? [world.volley, ...world.shields ?? []] : world.shields ?? []
         }
-        this.pursuit?.plan(f, human, tick)
+        const flags = flagsOf(world)
+        const views = flags.map(flag => withFlag(world, flag))
+        const multiple = flags.length > 1
+        const assign = multiple && (tick % FLAG_HZ === 0 || flags.some((flag, i) => flag.carrier !== this.owners[i]))
+        if (assign) {
+            this.jobs = dispatch(world, teamOf, human, this.jobs)
+            this.owners = flags.map(flag => flag.carrier)
+        }
+        this.pursuits.forEach((plan, slot) => plan.plan(views[slot], human, tick, multiple ? this.jobs : undefined, slot, assign))
+        const skill = SKILL[this.setup.level ?? "hard"]
         this.brains.forEach((brain, i) => {
+            const slot = this.jobs[i] ?? 0
+            const f = views[slot]
+            const pursuit = this.pursuits[slot]
             const p = f.pilots[i]
-            if (i === human || tick < brain.next || p.spinUntil > f.time) return
+            if (i === human || p.spinUntil > f.time) return
+            if ((tick + i) % skill.reaction === 0) useCharge(world, flags[slot], this.setup, i)
+            if (tick < brain.next) return
             // Chasers in a pack commit to a line for five more ticks. That
             // leaves an escort time to intercept before every rival re-aims.
             const chasing = f.carrier >= 0 && teamOf[i] !== teamOf[f.carrier]
             const pack = teamOf.length > this.setup.teams.length
+            const delay = i === f.carrier ? skill.carryDelay : skill.delay
             brain.next = tick + (chasing && pack ? 12 : 7) + Math.floor(this.random() * 9)
+            if (f.carrier >= 0) brain.next += delay
             if (f.carrier < 0) {
-                commandPilot(p, toward(p, f.hook) + Math.atan2(brain.opening, distance(p, f.hook)), this.setup.rules)
+                commandPilot(p, toward(p, f.hook) + Math.atan2(multiple ? 0 : brain.opening, distance(p, f.hook)), this.setup.rules)
             } else if (i === f.carrier) {
-                commandPilot(p, this.escape(f, p, brain), this.setup.rules)
+                commandPilot(p, this.escape(f, p, brain, skill, flags), this.setup.rules)
             } else {
-                const target = this.detour(f, i) ?? this.pursuit?.target(f, i, brain.lead)
-                    ?? (teamOf[i] === teamOf[f.carrier] ? this.defend(f, brain) : this.chase(f, p, brain))
+                const target = this.detour(f, i) ?? pursuit?.target(f, i, brain.lead)
+                    ?? (teamOf[i] === teamOf[f.carrier] ? this.defend(f, brain, skill) : this.chase(f, p, brain))
                 const drift = 0.2 * Math.sin(brain.phase + f.time * 2) + (this.random() - 0.5) * 0.36
-                const want = toward(p, target) + drift
-                commandPilot(p, chasing && this.pursuit ? this.dodge(f, i, want) : want, this.setup.rules)
+                const want = toward(p, target) + drift * skill.drift
+                commandPilot(p, chasing && pursuit ? this.dodge(f, i, want) : want, this.setup.rules)
             }
         })
     }
@@ -106,15 +138,16 @@ export class FlagBots {
         const p = f.pilots[i]
         if ((!f.shields?.length && !f.volley) || f.time < this.spotted || distance(p, f.hook) < 5) return
         const {teamOf} = this.setup
-        let target: Point | undefined, best = this.pursuit ? 20 : 12
+        let target: Point | undefined, best = this.pursuits.length ? 20 : 12
         for (const drop of this.offers) {
             if (drop !== f.volley && !f.shields?.includes(drop)) continue
-            if (((drop === f.volley ? p.fireUntil : p.shieldUntil) ?? 0) > f.time + 1) continue
+            const kind = drop === f.volley ? "fire" : "shield"
+            if (!hasRoom(p, kind)) continue
             const cost = (q: FlagPilot) => distance(q, drop) + Math.abs(wrap(toward(q, drop) - q.heading)) * 3
             const d = cost(p)
             if (d >= best) continue
             if (f.pilots.some((q, j) => j !== i && j !== f.carrier && q.spinUntil <= f.time
-                && ((drop === f.volley ? q.fireUntil : q.shieldUntil) ?? 0) <= f.time + 1
+                && hasRoom(q, kind)
                 && cost(q) < d - (teamOf[j] === teamOf[i] ? 0 : 3))) continue
             target = drop
             best = d
@@ -173,7 +206,7 @@ export class FlagBots {
         return entry < 0 ? target : trail[Math.min(trail.length - 1, entry + 7)]
     }
 
-    private defend(f: FlagFrame, brain: Brain): Point {
+    private defend(f: FlagFrame, brain: Brain, skill: Skill): Point {
         const {teamOf} = this.setup
         const {trail, pilots, carrier} = f
         const guard = trail[Math.max(0, trail.length - brain.guard)]
@@ -183,7 +216,7 @@ export class FlagBots {
         for (let i = 0; i < pilots.length; i++) {
             const q = pilots[i]
             if (teamOf[i] === teamOf[carrier] || q.spinUntil > f.time) continue
-            const intercept = ahead(q, q.boosted ? 4 : 2)
+            const intercept = ahead(q, (q.boosted ? 4 : 2) * skill.prediction)
             const d = distance(intercept, guard) - (q.boosted ? 3 : 0)
             if (d < best) {
                 best = d
@@ -195,19 +228,26 @@ export class FlagBots {
         return {x: 0.65 * guard.x + 0.35 * target.x, y: 0.65 * guard.y + 0.35 * target.y}
     }
 
-    private escape(f: FlagFrame, p: FlagPilot, brain: Brain) {
+    private escape(f: FlagFrame, p: FlagPilot, brain: Brain, skill: Skill, flags: Ribbon[]) {
+        // Other carriers bring a pack with them. Avoid pulling two races
+        // together even if both routes have plenty of coastline clearance.
+        const packs = flags.filter(g => g.carrier >= 0 && g.carrier !== f.carrier && distance(g.hook, p) < 45)
+            .map(g => ahead(f.pilots[g.carrier], 6))
         const {teamOf} = this.setup
         const enemies: Point[] = []
         f.pilots.forEach((q, i) => {
             if (teamOf[i] !== teamOf[f.carrier] && q.spinUntil <= f.time && distance(p, q) < 18) {
-                enemies.push(ahead(q, 3))
+                enemies.push(ahead(q, 3 * skill.prediction))
             }
         })
         const drift = Math.sin(f.time * 2.4 + brain.phase) * 0.45
         let best = -Infinity, want = p.heading
         const field = this.province
         const start = this.inland[field.tileAt(p.x, p.y)]
-        const drops = [f.gust, f.volley, ...f.shields ?? []]
+        const drops = [
+            hasRoom(p, "gust") ? f.gust : undefined, hasRoom(p, "fire") ? f.volley : undefined,
+            ...hasRoom(p, "shield") ? f.shields ?? [] : [],
+        ]
         const turns = Array.from({length: 13}, (_, k) => (k - 6) * 0.46)
         for (const drop of drops) {
             if (drop) turns.push(wrap(toward(p, drop) - p.heading))
@@ -237,6 +277,9 @@ export class FlagBots {
                 if (step === 4 || step === 8) {
                     for (const q of enemies) gap = Math.min(gap, Math.hypot(x - q.x, y - q.y))
                 }
+                if (step % 4 === 0) {
+                    for (const q of packs) score -= Math.max(0, 20 - Math.hypot(x - q.x, y - q.y)) * 0.28
+                }
                 if (step % 2 === 0 && depth >= 3) {
                     for (const drop of drops) {
                         if (drop && (drop.x - x) ** 2 + (drop.y - y) ** 2 < 4) {
@@ -245,7 +288,7 @@ export class FlagBots {
                     }
                 }
             }
-            score += gap * 1.45 + reward
+            score += gap * 1.45 * skill.evasion + reward * skill.greed
             if (score > best) {
                 best = score
                 want = p.heading + turn

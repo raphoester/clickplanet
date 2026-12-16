@@ -92,13 +92,13 @@ func TestAFlagMatchCountsOnlyPositiveTicksAndAcknowledgesEachPilotSeparately(t *
 		require.True(t, ok)
 		assert.Equal(t, uint32(6), rejoined.Heard)
 		assert.Equal(t, first.State, rejoined.State)
-		assert.Len(t, rejoined.Trail, first.State.TrailCount)
+		assert.Len(t, rejoined.State.Trail, first.State.TrailCount)
 		watching, err := m.Watch(setup.Match, eve)
 		require.NoError(t, err)
 		assert.True(t, watching.Watching)
 		assert.Zero(t, watching.Heard)
 		assert.Equal(t, rejoined.State, watching.State)
-		assert.Equal(t, rejoined.Trail, watching.Trail)
+		assert.Equal(t, rejoined.State.Trail, watching.State.Trail)
 
 		for i := 2; i <= 3; i++ {
 			tick, ok := (<-events).(live.FlagTick)
@@ -154,6 +154,9 @@ func TestFlagInputsAreFiniteAndBounded(t *testing.T) {
 	for _, want := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
 		require.ErrorIs(t, m.Send(id, ada, []flags.Command{{Seq: 1, Want: want}}), ErrBadCommand)
 	}
+	for _, invalid := range []flags.PickupKind{-1, flags.FirePickup + 1} {
+		require.ErrorIs(t, m.Send(id, ada, []flags.Command{{Seq: 1}, {Seq: 2, Activate: invalid}}), ErrBadCommand)
+	}
 	require.ErrorIs(t, m.Send(id, ada, make([]flags.Command, MaxCommands+1)), ErrTooManyInOne)
 	var in input
 	for seq := range uint32(maxQueued + 5) {
@@ -161,6 +164,20 @@ func TestFlagInputsAreFiniteAndBounded(t *testing.T) {
 	}
 	require.Len(t, in.queue, maxQueued)
 	assert.Equal(t, uint32(5), in.queue[0].Seq)
+}
+
+func TestCatchUpKeepsEachActivationAmidRetriesAndExcessSteering(t *testing.T) {
+	var in input
+	taps := []flags.Command{{Seq: 1, Activate: flags.ShieldPickup}, {Seq: 2, Activate: flags.FirePickup}, {Seq: 3, Activate: flags.GustPickup}}
+	in.receive(taps)
+	in.receive(taps)
+	for seq := uint32(4); seq <= 120; seq++ {
+		in.receive([]flags.Command{{Seq: seq, Want: float64(seq)}})
+	}
+	require.Len(t, in.queue, maxQueued)
+	assert.Equal(t, taps, in.queue[:3])
+	assert.Equal(t, uint32(64), in.queue[3].Seq)
+	assert.Equal(t, uint32(120), in.last)
 }
 
 func TestFlagStandingsKeepTicksBestAndInterceptionsInRankOrder(t *testing.T) {
@@ -177,4 +194,95 @@ func TestFlagStandingsKeepTicksBestAndInterceptionsInRankOrder(t *testing.T) {
 		{Country: "it", Tiles: 45, Kills: 15, Deaths: 3},
 		{Country: "fr", Tiles: 45, Kills: 15, Deaths: 2},
 	}, mt.ranking(scores))
+}
+
+func TestAQueuedTapAppliesBeforeFlightAndItsRetryCannotSpendAnotherCharge(t *testing.T) {
+	setup := setupOf()
+	hub := live.NewHub()
+	rules := flags.DefaultRules()
+	rules.Grace = rules.RoundSeconds
+	world, spacing, err := (island{}).Ground(t.Context(), setup.Province)
+	require.NoError(t, err)
+	mt, err := newMatch(setup, world, spacing, rules, hub)
+	require.NoError(t, err)
+	mt.ticks = 0
+	// Fly the carrier through a real drop. No queue or synthetic inventory
+	// is needed to prepare the match.
+	for range 250 {
+		s := mt.battle.State()
+		if s.Carrier >= 0 {
+			p := s.Pilots[s.Carrier]
+			if p.GustCharges > 0 {
+				break
+			}
+			if s.Gust != nil {
+				mt.battle.Command(s.Carrier, flags.Command{Want: math.Atan2(s.Gust.Y-p.Y, s.Gust.X-p.X)})
+			}
+		}
+		mt.tick()
+	}
+	before := mt.battle.State()
+	i := before.Carrier
+	require.NotEqual(t, -1, i)
+	p := before.Pilots[i]
+	require.Positive(t, p.GustCharges)
+	at := mt.battle.Time()
+	events, stop := hub.Listen(mt.pilots[i].Account)
+	defer stop()
+	tap := flags.Command{Seq: 1, Want: p.Heading, Activate: flags.GustPickup}
+	in := &mt.inputs[i]
+	in.receive([]flags.Command{tap})
+	for seq := uint32(2); seq <= 64; seq++ {
+		in.receive([]flags.Command{{Seq: seq, Want: p.Heading}})
+	}
+	mt.tick()
+	tick, ok := (<-events).(live.FlagTick)
+	require.True(t, ok)
+	assert.Equal(t, uint32(64-maxBehind), tick.Ack)
+	now := tick.State.Pilots[i]
+	assert.InDelta(t, at+1.2, now.GustUntil, 1e-9)
+	assert.InDelta(t, rules.Speed*flags.Tick*1.55, math.Hypot(p.X-now.X, p.Y-now.Y), 1e-9)
+	assert.Equal(t, p.GustCharges-1, now.GustCharges)
+	assert.Equal(t, p.PickupTick, now.PickupTick)
+	in.receive([]flags.Command{tap})
+	require.Len(t, in.queue, maxBehind)
+	for _, cmd := range in.queue {
+		assert.Equal(t, flags.NoPickup, cmd.Activate)
+	}
+}
+
+func TestAllFlagTrailsReachARejoinAndAWatcherButStayOutOfTicks(t *testing.T) {
+	setup := setupOf()
+	setup.Teams[0].Players = append(setup.Teams[0].Players, minigame.AccountID{15: 5}, minigame.AccountID{15: 6})
+	setup.Teams[1].Players = append(setup.Teams[1].Players, minigame.AccountID{15: 7}, minigame.AccountID{15: 8})
+	hub := live.NewHub()
+	m := New(island{}, hub, flags.DefaultRules(), cptime.SystemClock{})
+	world, spacing, err := m.grounds.Ground(t.Context(), setup.Province)
+	require.NoError(t, err)
+	mt, err := newMatch(setup, world, spacing, m.rules, hub)
+	require.NoError(t, err)
+	require.NoError(t, m.seat(mt))
+	defer m.unseat(mt)
+	mt.ticks = 0
+	for range 90 {
+		mt.tick()
+	}
+	start, ok := m.Current(ada)
+	require.True(t, ok)
+	watch, err := m.Watch(setup.Match, eve)
+	require.NoError(t, err)
+	assert.Equal(t, start.State, watch.State)
+	require.Len(t, start.State.Additional, 1)
+	for _, flag := range []flags.Objective{start.State.Objective, start.State.Additional[0]} {
+		require.NotEmpty(t, flag.Trail)
+		require.Len(t, flag.Trail, flag.TrailCount)
+		assert.Equal(t, flag.Hook, flag.Trail[len(flag.Trail)-1])
+	}
+	events, stop := hub.Listen(ada)
+	defer stop()
+	mt.tick()
+	tick, ok := (<-events).(live.FlagTick)
+	require.True(t, ok)
+	assert.Nil(t, tick.State.Trail)
+	assert.Nil(t, tick.State.Additional[0].Trail)
 }

@@ -1,6 +1,7 @@
 import {describe, expect, it, vi} from "vitest"
 import type {FlagMatch, FlagTick} from "../../../backends/minigames.ts"
 import {Province} from "../loop/province.ts"
+import {focusOf} from "./objectives.ts"
 import {between, Flight} from "./flight.ts"
 import {commandPilot, flightRules, movePilot} from "./motion.ts"
 import {FlagBattle} from "./sim.ts"
@@ -89,6 +90,30 @@ describe("online Flag Chase", () => {
         expect(between(before, flight.frame(), 0.2)).toBe(flight.frame())
         flight.step(1.2)
         expect(send).not.toHaveBeenCalled()
+    })
+
+    it("preserves a second flag across rejoin, prediction and a steal on the other flag", () => {
+        const match = join(), send = vi.fn()
+        const origin = {x: 3, y: 0}, hook = {x: 4, y: 1}, next = {x: 4.5, y: 1}
+        const extra = {carrier: 0, hook, trail: [origin, hook], trailCount: 2, streak: 2, safeUntil: 0, halfWidth: 1}
+        match.state.additional = [extra]
+        match.state.pilots[0].gustCharges = 2
+        const flight = new Flight(province, match, send)
+        const moved = tick(match, 1)
+        moved.state = {...match.state, carrier: 1, trailCount: 1, additional: [
+            {...extra, trail: [], hook: next, streak: 3, trailCount: 3},
+        ]}
+        expect(flight.receive(moved)).toBe(true)
+        expect(flight.current.trail).toEqual([moved.state.hook])
+        expect(flight.current.additional![0].trail).toEqual([origin, hook, next])
+        expect(focusOf(flight.current, 0, [0, 1]).hook).toEqual(next)
+        flight.step(0, "gust")
+        expect(send).toHaveBeenCalledWith({seq: 8, want: 0, activate: "gust"})
+        expect(flight.frame().pilots[0].gustCharges).toBe(1)
+        expect(match.state.pilots[0].gustCharges).toBe(2)
+        flight.resync(match)
+        expect(flight.frame().additional![0].trail).toEqual([origin, hook])
+        expect(flight.frame().pilots[0].gustCharges).toBe(2)
     })
 
     it("does not send steering during the countdown or after the final tick", () => {

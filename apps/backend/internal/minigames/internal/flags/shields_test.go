@@ -15,7 +15,7 @@ func TestShieldsOnBothFlanksRemainOnTheGroundAcrossASteal(t *testing.T) {
 	assert.Negative(t, s.Shields[0].Y*s.Shields[1].Y)
 	for _, drop := range s.Shields {
 		require.True(t, b.land(drop))
-		require.True(t, clearOf(drop, b.trail, 6))
+		require.True(t, clearOf(drop, b.state.Trail, 6))
 		if s.Gust != nil {
 			assert.GreaterOrEqual(t, distance2(drop, *s.Gust), 36.0)
 		}
@@ -36,7 +36,7 @@ func TestShieldsOnBothFlanksRemainOnTheGroundAcrossASteal(t *testing.T) {
 	assert.Len(t, small.state.Shields, 1)
 }
 
-func TestTheNearestEligiblePilotCanRefreshAShieldIncludingTheCarrier(t *testing.T) {
+func TestTheNearestEligiblePilotCanStockShieldsIncludingTheCarrier(t *testing.T) {
 	b := straight(t, 0, 1, 1, 1)
 	b.Step(12 * Tick)
 	s := &b.state
@@ -46,17 +46,22 @@ func TestTheNearestEligiblePilotCanRefreshAShieldIncludingTheCarrier(t *testing.
 	s.Pilots[3] = Pilot{X: 4, Y: 7, SpinUntil: 1.5}
 	b.updateSupplies()
 	require.Empty(t, s.Shields)
-	assert.InDelta(t, b.Time()+shieldDuration, s.Pilots[0].ShieldUntil, 1e-12)
+	assert.Zero(t, s.Pilots[0].ShieldUntil)
+	assert.Equal(t, uint32(1), s.Pilots[0].ShieldCharges)
 	assert.Equal(t, ShieldPickup, s.Pilots[0].PickupKind)
-	assert.Zero(t, s.Pilots[1].ShieldUntil)
-	assert.InDelta(t, b.Time()+6, s.Pilots[2].ShieldUntil, 1e-12)
-	assert.Zero(t, s.Pilots[3].ShieldUntil)
+	assert.Zero(t, s.Pilots[1].ShieldCharges)
+	assert.Equal(t, uint32(1), s.Pilots[2].ShieldCharges)
+	assert.Zero(t, s.Pilots[3].ShieldCharges)
+	b.Command(2, Command{Activate: ShieldPickup})
+	expiry := b.Time() + 6
+	assert.InDelta(t, expiry, s.Pilots[2].ShieldUntil, 1e-12)
 	b.ticks++
 	s.Shields = []Point{{X: 4, Y: 7}}
 	b.updateSupplies()
 	assert.Empty(t, s.Shields)
-	assert.InDelta(t, b.Time()+6, s.Pilots[2].ShieldUntil, 1e-12)
-	assert.Zero(t, s.Pilots[1].ShieldUntil)
+	assert.InDelta(t, expiry, s.Pilots[2].ShieldUntil, 1e-12)
+	assert.Equal(t, uint32(1), s.Pilots[2].ShieldCharges)
+	assert.Zero(t, s.Pilots[1].ShieldCharges)
 }
 
 func TestAShieldAbsorbsOneCollisionAndOnlySuccessfulBlocksScore(t *testing.T) {
@@ -107,6 +112,8 @@ func TestCarrierShieldDeniesOneStealThenReopensTheRing(t *testing.T) {
 	b.Step(55 * Tick)
 	s := &b.state
 	s.Shields = []Point{s.Pilots[0].point()}
+	b.updateSupplies()
+	b.Command(0, Command{Activate: ShieldPickup})
 	s.Pilots[1] = Pilot{X: s.Hook.X}
 	oldStreak := s.Streak
 	b.Step(Tick)

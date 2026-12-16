@@ -96,7 +96,6 @@ type FlagStarted struct {
 	Pilot    int
 	Rules    flags.Rules
 	State    flags.State
-	Trail    []flags.Point
 	Time     float64
 	Heard    uint32
 	Watching bool

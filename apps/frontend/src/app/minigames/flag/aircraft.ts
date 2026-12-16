@@ -2,7 +2,8 @@ import * as THREE from "three"
 import {mergeVertices} from "three/addons/utils/BufferGeometryUtils.js"
 import {CREAM, GOLD, INK} from "../plane/draw.ts"
 import {box, cone, cylinder, dome, merge, polygon, ring} from "../plane/shapes.ts"
-import {RECOVERY, type FlagFrame, type FlagSetup} from "./types.ts"
+import {carriedBy} from "./objectives.ts"
+import {objectiveCount, RECOVERY, type FlagFrame, type FlagSetup} from "./types.ts"
 
 
 export const ALTITUDE = 1.85
@@ -113,7 +114,7 @@ export class Aircraft {
     private readonly shadow: THREE.InstancedMesh
     private readonly stars: THREE.InstancedMesh
     private readonly marker = playerMarker()
-    private readonly shield = shield()
+    private readonly hulls: THREE.Mesh[]
     private readonly boost: Boost
     private readonly attitude: {heading?: number, bank: number, prop: number}[]
     private readonly rotation = new THREE.Euler()
@@ -156,7 +157,9 @@ export class Aircraft {
         this.stars = batch(painted([[star(), INK], [star().scale(0.74, 0.74, 1).translate(0, 0, 0.02), GOLD]]),
             new THREE.MeshBasicMaterial({vertexColors: true}), count * 3)
         this.boost = new Boost(scene, count)
-        scene.add(this.marker, this.shield)
+        const armour = shield()
+        this.hulls = Array.from({length: objectiveCount(setup)}, () => armour.clone())
+        scene.add(this.marker, ...this.hulls)
     }
 
     update(frame: FlagFrame, follow: number, dt: number) {
@@ -164,7 +167,8 @@ export class Aircraft {
         const {matrix, local, scale} = this
         let solid = 0
         this.stars.count = this.ghosts.count = 0
-        this.shield.visible = frame.carrier >= 0
+        let held = 0
+        this.hulls.forEach(mesh => { mesh.visible = false })
         frame.pilots.forEach((p, i) => {
             const look = this.attitude[i]
             const spin = p.spinUntil > Math.max(0, time)
@@ -196,9 +200,11 @@ export class Aircraft {
                 solid++
             }
             this.boost.track(i, matrix, time, boosted, gust)
-            if (i === frame.carrier) {
-                this.shield.position.set(p.x, p.y, z - 0.1)
-                this.shield.rotation.z = h
+            if (carriedBy(frame, i)) {
+                const hull = this.hulls[held++]
+                hull.visible = true
+                hull.position.set(p.x, p.y, z - 0.1)
+                hull.rotation.z = h
             }
             if (i === follow) {
                 this.marker.position.set(p.x, p.y, z - 0.16)

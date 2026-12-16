@@ -9,7 +9,10 @@ import {t, translator} from "../../../i18n/page.ts"
 import {provinceNamesOf} from "../../../i18n/load.ts"
 import {useSoundSettings} from "../../sound/soundSettingsStore.ts"
 import {provinceOfGrid, type Province} from "../loop/province.ts"
-import {IDENTITY} from "../plane/draw.ts"
+import {flightColours} from "./colours.ts"
+import Countdown from "./Countdown.tsx"
+import Inventory from "./Inventory.tsx"
+import {flagsOf} from "./objectives.ts"
 import {createFlagStage} from "./stage.ts"
 import {runRound, type Arena, type Elsewhere, type Hud, type Running} from "./round.ts"
 import {FIRE_DURATION, FLAG_HZ, GUST_DURATION, SHIELD_DURATION, type FlagSetup} from "./types.ts"
@@ -34,20 +37,18 @@ type Props = {
 }
 
 async function fromMatch(match: FlagMatch, board: BoardAsset, signal: AbortSignal): Promise<Arena> {
-    const [kinds, labels] = await Promise.all([
+    const [kinds, labels, colours] = await Promise.all([
         loadTerrain(board.urls.terrain, board.lattice.cols, signal),
         provinceNamesOf(board, translator().language, signal).catch(() => undefined),
+        flightColours(match.teams),
     ])
     const faces = latticeFaces(board.lattice)
     const province = provinceOfGrid(match.grid, (x, y, z) => kinds[cellOf(faces, board.lattice, x, y, z)])
     const teamOf = match.pilots.map((p) => p.team)
-    const own = match.watching ? 0 : teamOf[match.pilot]
-    const colours = IDENTITY.slice()
-    ;[colours[0], colours[own]] = [colours[own], colours[0]]
     return {
         province, colours,
         name: labels?.own[match.provinceId] ?? labels?.english[match.provinceId] ?? "",
-        setup: {teams: match.teams, teamOf, rules: match.rules},
+        setup: {teams: match.teams, teamOf, rules: match.rules, objectives: 1 + (match.state.additional?.length ?? 0)},
     }
 }
 
@@ -71,7 +72,7 @@ export default function FlagScreen({match, board, backend, over, cut, solo, titl
     useEffect(() => {
         const ctrl = new AbortController()
         const open = async () => {
-            const field = solo ? {setup: solo.setup, province: await solo.load(), colours: IDENTITY, name: solo.name}
+            const field = solo ? {setup: solo.setup, province: await solo.load(), colours: await flightColours(solo.setup.teams), name: solo.name}
                 : await fromMatch(latest.current!, await board!, ctrl.signal)
             if (ctrl.signal.aborted) return
             const surface = host.current!
@@ -130,6 +131,8 @@ export default function FlagScreen({match, board, backend, over, cut, solo, titl
         {!failed && !cut && !standings && <>
             {!hud && <div className="fc-loading display">{t("common.loading")}</div>}
             {arena && hud && <Dashboard arena={arena} hud={hud} watching={watching} follow={(team) => running.current?.follow(team)}/>}
+            {hud && !watching && !elsewhere && <Inventory pilot={hud.frame.pilots[hud.follow]} time={hud.frame.time}
+                activate={kind => running.current?.activate(kind)}/>}
             <div className="fc-tools">
                 <Sound/>
                 {(watching || solo) && <button className="icon-button" type="button" onClick={onDone} aria-label={t("common.close")}><CloseIcon/></button>}
@@ -161,6 +164,7 @@ function Dashboard({arena, hud, watching, follow}: {arena: Arena, hud: Hud, watc
     const {frame, follow: pilot, watchers} = hud
     const {time, carrier, scores, streak, pilots} = frame
     const owner = teamOf[carrier]
+    const holders = flagsOf(hud.board).map(flag => teamOf[flag.carrier])
     const mine = teamOf[pilot]
     const left = Math.max(0, Math.ceil(rules.roundSeconds - Math.max(time, 0)))
     const tr = translator()
@@ -181,12 +185,18 @@ function Dashboard({arena, hud, watching, follow}: {arena: Arena, hud: Hud, watc
         : undefined
     return <>
         <div className="fc-hud">
-            <div className={left < 10 ? "fc-clock display fc-late" : "fc-clock display"} dir="ltr">{clock}</div>
+            <Countdown left={left} clock={clock}/>
             <div className="fc-scores">
                 {teams.map((code, i) => {
-                    const content = <><CountryFlag code={code}/><bdi>{seconds(scores[i].ticks, 1)}</bdi></>
+                    const held = holders.filter(team => team === i).length
+                    const content = <>
+                        <span className="fc-colours">
+                            <CountryFlag code={code}/>{held > 1 && <b>×{tr.number(held)}</b>}
+                        </span>
+                        <bdi>{seconds(scores[i].ticks, 1)}</bdi>
+                    </>
                     const style = {borderColor: colours[i]}
-                    const name = i === owner ? "fc-team fc-owner" : "fc-team"
+                    const name = held ? "fc-team fc-owner" : "fc-team"
                     return watching
                         ? <button className={name} style={style} key={code} type="button" aria-pressed={i === mine}
                                   aria-label={t("battleTest.follow", {country: tr.country(code)})} onClick={() => follow(i)}>{content}</button>
@@ -198,7 +208,7 @@ function Dashboard({arena, hud, watching, follow}: {arena: Arena, hud: Hud, watc
         {time < 0 && <div className="fc-countdown display">{tr.number(Math.ceil(-time))}</div>}
         <div className="fc-info">
             {status && <span className="fc-callout display">{t(status)}</span>}
-            {effects.length > 0 && <div className="fc-effects">
+            {watching && effects.length > 0 && <div className="fc-effects">
                 {effects.map(({kind, label, left}) =>
                     <span className="fc-effect display" data-kind={kind}
                           key={kind + (kind === "shield" ? shieldUntil : kind === "gust" ? gustUntil : fireUntil)}>

@@ -3,7 +3,10 @@ import {advance, commandPilot, flightRules, movePilot, SUBSTEP, wrap} from "./mo
 import {FlagBots} from "./bots.ts"
 import {Gusts, Supplies} from "./drops.ts"
 import {AutoFire, recovering} from "./autoFire.ts"
-import {FLAG_HZ, type FlagFrame, type FlagPilot, type FlagSetup, type Point} from "./types.ts"
+import {carriedBy, flagsOf} from "./objectives.ts"
+import {start} from "./opening.ts"
+import {spend} from "./charges.ts"
+import {FLAG_HZ, type FlagBonus, type FlagFrame, type FlagPilot, type FlagSetup, type Point, type Ribbon} from "./types.ts"
 
 const HOOK_GAP = 1.55
 const CONTACT = 1.65
@@ -14,36 +17,6 @@ function randomFrom(seed: number) {
         let n = Math.imul(seed ^ seed >>> 15, 1 | seed)
         n ^= n + Math.imul(n ^ n >>> 7, 61 | n)
         return ((n ^ n >>> 14) >>> 0) / 4294967296
-    }
-}
-
-function start(province: Province, setup: FlagSetup, random: () => number): FlagFrame {
-    const {count, xs, ys, depth} = province
-    const x = xs.reduce((sum, v) => sum + v, 0) / count
-    const y = ys.reduce((sum, v) => sum + v, 0) / count
-    // The centroid can fall in a bay. Prefer nearby land with room for an unobstructed opening race.
-    const radius = Math.min(21, Math.sqrt(count) * 0.29)
-    let centre = 0, cost = Infinity
-    for (let i = 0; i < count; i++) {
-        const d = province.distance(i, x, y) + 2.5 * Math.max(0, radius - depth[i])
-        if (d < cost) {
-            cost = d
-            centre = i
-        }
-    }
-    const hook = {x: xs[centre], y: ys[centre]}
-    // At depth d the nearest missing hex centre is at least (d + 1) × √3/2 away.
-    const distance = Math.min(radius, depth[centre] * 0.8 + 0.25)
-    const rotation = random() * 2 * Math.PI
-    const pilots = setup.teamOf.map((_, i) => {
-        const angle = rotation + i * 2 * Math.PI / setup.teamOf.length
-        const x = hook.x + distance * Math.cos(angle), y = hook.y + distance * Math.sin(angle)
-        const heading = Math.atan2(hook.y - y, hook.x - x)
-        return {x, y, heading, want: heading, boosted: false, spinUntil: 0, interceptions: 0, steals: 0, side: 0}
-    })
-    return {
-        time: 0, pilots, carrier: -1, hook, safeUntil: 0, streak: 0, halfWidth: 0.95, trail: [], trailCount: 0,
-        scores: setup.teams.map(() => ({ticks: 0, best: 0, interceptions: 0})),
     }
 }
 
@@ -63,7 +36,7 @@ function follow(province: Province, path: Point[], pilot: FlagPilot): Point {
 }
 
 // Include the round end caps.
-function onRibbon(p: Point, frame: FlagFrame): boolean {
+function onRibbon(p: Point, frame: Ribbon): boolean {
     const {trail, halfWidth} = frame
     for (let i = trail.length - 1; i >= 0; i--) {
         const a = trail[i], b = trail[i - 1] ?? a
@@ -78,13 +51,15 @@ function onRibbon(p: Point, frame: FlagFrame): boolean {
 export class FlagBattle {
     private readonly state: FlagFrame
     private readonly bots: FlagBots
-    private readonly gusts: Gusts
+    private readonly flags: Ribbon[]
+    private readonly gusts: Gusts[]
     private readonly supplies: Supplies
     private readonly fire: AutoFire
     private readonly paths: Point[][]
     private readonly lottery: number[]
     private readonly order: number[]
     private readonly collided = new Set<number>()
+    private readonly reserved = new Set<number>()
     private tick = 0
 
     constructor(private readonly province: Province, private readonly setup: FlagSetup, private readonly human: number, seed: number) {
@@ -94,7 +69,8 @@ export class FlagBattle {
         this.lottery = setup.teams.map(random)
         const priority = setup.teamOf.map(random)
         this.order = setup.teamOf.map((_, i) => i).sort((a, b) => priority[a] - priority[b])
-        this.gusts = new Gusts(province, randomFrom(seed ^ 0x7f4a7c15))
+        this.flags = flagsOf(this.state)
+        this.gusts = this.flags.map((_, i) => new Gusts(province, randomFrom(seed ^ 0x7f4a7c15 ^ i)))
         this.fire = new AutoFire(setup)
         this.supplies = new Supplies(province, randomFrom(seed ^ 0x1b873593))
         this.bots = new FlagBots(province, setup, random)
@@ -103,7 +79,10 @@ export class FlagBattle {
     frame(): FlagFrame {
         const f = this.state
         // Points are immutable once recorded. Only the list, pilots and scores change in place.
-        return {...f, pilots: f.pilots.map(p => ({...p})), scores: f.scores.map(s => ({...s})), trail: f.trail.slice()}
+        return {
+            ...f, pilots: f.pilots.map(p => ({...p})), scores: f.scores.map(s => ({...s})), trail: f.trail.slice(),
+            additional: f.additional?.map(flag => ({...flag, trail: flag.trail.slice()})),
+        }
     }
 
     rank(): number[] {
@@ -113,65 +92,77 @@ export class FlagBattle {
             scores[b].interceptions - scores[a].interceptions || this.lottery[a] - this.lottery[b])
     }
 
-    step(want?: number): void {
+    step(want?: number, activate?: FlagBonus): void {
         const f = this.state
         const {rules, teamOf} = this.setup
         if (f.time >= rules.roundSeconds) return
         this.bots.steer(f, this.human, this.tick)
         if (this.human >= 0 && want !== undefined && Number.isFinite(want)) commandPilot(f.pilots[this.human], want, rules)
 
+        if (this.human >= 0 && activate) spend(f.pilots[this.human], activate, f.time)
         const hooks = f.pilots.map((p, i) => {
             if (p.spinUntil > f.time) {
                 p.heading = wrap(p.heading + 2 * Math.PI / (FLAG_HZ * rules.spin))
             } else {
-                const flight = flightRules(rules, i === f.carrier, (p.gustUntil ?? 0) > f.time)
+                const flight = flightRules(rules, !!carriedBy(f, i), (p.gustUntil ?? 0) > f.time + 1e-9)
                 movePilot(this.province, p, flight, 1 / FLAG_HZ, this.paths[i])
             }
             return follow(this.province, this.paths[i], p)
         })
         f.time = Math.min(++this.tick / FLAG_HZ, rules.roundSeconds)
-        // The first pilot to the neutral ring gets it even in a photo finish.
-        // In flight, an escort can stop a thief on the very tick of the steal.
-        const opening = f.carrier < 0
-        if (!opening) {
-            this.extend(hooks[f.carrier])
-            this.boosts()
+        // A neutral photo finish precedes collisions. An escort can still
+        // block a steal on that same tick. Resolve world effects only once.
+        this.reserved.clear()
+        for (const flag of this.flags) if (flag.carrier >= 0) this.reserved.add(flag.carrier)
+        const flying = this.reserved.size > 0
+        for (const flag of this.flags) {
+            if (flag.carrier >= 0) this.extend(flag, hooks[flag.carrier])
+            else this.claim(flag, hooks)
+        }
+        if (flying) {
             this.supplies.update(f, this.tick, this.order)
             this.fire.advance(f, this.tick, (i, dx, dy) => this.knock(i, dx, dy))
-            this.contacts()
         }
-        if (f.time >= f.safeUntil) {
-            const next = this.pickup()
-            const holder = f.pilots[f.carrier]
-            if (next >= 0 && (holder?.shieldUntil ?? 0) > f.time) {
-                holder.shieldUntil = 0
-                f.safeUntil = (this.tick + 0.6 * FLAG_HZ) / FLAG_HZ
-            } else if (next >= 0) {
-                if (f.carrier >= 0) f.pilots[next].steals++
-                f.carrier = next
-                f.safeUntil = (this.tick + rules.grace * FLAG_HZ) / FLAG_HZ
-                f.trail.length = f.streak = 0
-                this.extend(hooks[next])
-                this.boosts()
-            }
+        this.contacts()
+        for (const flag of this.flags) {
+            if (flag.carrier >= 0 && f.time + 1e-9 >= flag.safeUntil) this.claim(flag, hooks)
         }
-        if (opening) this.contacts()
-        if (f.carrier >= 0) {
-            this.gusts.update(f, this.tick, this.order)
-            this.fire.launch(f, this.tick)
-            const score = f.scores[teamOf[f.carrier]]
+        this.flags.forEach((flag, i) => {
+            if (flag.carrier < 0) return
+            this.gusts[i].update(f, this.tick, this.order, flag)
+            const score = f.scores[teamOf[flag.carrier]]
             score.ticks++
-            score.best = Math.max(score.best, f.streak)
-        }
+            score.best = Math.max(score.best, flag.streak)
+        })
+        this.fire.launch(f, this.tick)
+        this.boosts()
     }
 
-    private pickup(): number {
-        const {pilots, hook, time, carrier} = this.state
+    private claim(flag: Ribbon, hooks: Point[]) {
+        const next = this.pickup(flag)
+        if (next < 0) return
+        const {pilots, time} = this.state
+        const holder = pilots[flag.carrier]
+        if ((holder?.shieldUntil ?? 0) > time + 1e-9) {
+            holder.shieldUntil = 0
+            flag.safeUntil = (this.tick + 0.6 * FLAG_HZ) / FLAG_HZ
+            return
+        }
+        if (holder) pilots[next].steals++
+        this.reserved.add(next)
+        flag.carrier = next
+        flag.safeUntil = (this.tick + this.setup.rules.grace * FLAG_HZ) / FLAG_HZ
+        flag.trail.length = flag.streak = 0
+        this.extend(flag, hooks[next])
+    }
+
+    private pickup({hook, carrier}: Ribbon): number {
+        const {pilots, time} = this.state
         const {teamOf, rules} = this.setup
         let best = -1, distance = Infinity
         for (const i of this.order) {
             const p = pilots[i]
-            if (p.spinUntil > time || (carrier >= 0 && teamOf[i] === teamOf[carrier])) continue
+            if (p.spinUntil > time || this.reserved.has(i) || (carrier >= 0 && teamOf[i] === teamOf[carrier])) continue
             const d = Math.hypot(p.x - hook.x, p.y - hook.y)
             if (d <= rules.reach && d < distance - 1e-9) {
                 best = i
@@ -181,8 +172,7 @@ export class FlagBattle {
         return best
     }
 
-    private extend(hook: Point) {
-        const f = this.state
+    private extend(f: Ribbon, hook: Point) {
         f.hook = hook
         f.streak++
         f.halfWidth = 0.95 + 0.65 * (1 - Math.exp(-f.streak / 450))
@@ -194,14 +184,13 @@ export class FlagBattle {
     private boosts() {
         const f = this.state
         f.pilots.forEach((p, i) => {
-            p.boosted = i !== f.carrier && p.spinUntil <= f.time && onRibbon(p, f)
+            p.boosted = !carriedBy(f, i) && p.spinUntil <= f.time && this.flags.some(flag => onRibbon(p, flag))
         })
     }
 
     private contacts() {
         const f = this.state
         const {teamOf, rules} = this.setup
-        const holding = teamOf[f.carrier]
         for (let u = 0; u < this.order.length; u++) {
             const i = this.order[u], a = f.pilots[i]
             for (let v = u + 1; v < this.order.length; v++) {
@@ -209,44 +198,57 @@ export class FlagBattle {
                 if (teamOf[i] === teamOf[j]) continue
                 const pair = u * this.order.length + v
                 const dx = a.x - b.x, dy = a.y - b.y
-                if (dx * dx + dy * dy > CONTACT ** 2) {
+                // Ghosts do not share a solid contact. If both are still
+                // touching on the first solid tick, that is a fresh impact.
+                if (dx * dx + dy * dy > CONTACT ** 2 || recovering(a, f.time) || recovering(b, f.time)) {
+                    this.collided.delete(pair)
+                    continue
+                }
+                const first = carriedBy(f, i), second = carriedBy(f, j)
+                if (first && second) {
                     this.collided.delete(pair)
                     continue
                 }
                 if (this.collided.has(pair)) continue
                 this.collided.add(pair)
-                if (recovering(a, f.time) || recovering(b, f.time)) continue
                 // The hull is armoured. A pilot touching the unlocked hook
                 // must still be able to steal even if the two planes overlap.
-                const hull = i === f.carrier || j === f.carrier
-                if (hull && f.time >= f.safeUntil) {
-                    const thief = i === f.carrier ? b : a
-                    if (Math.hypot(thief.x - f.hook.x, thief.y - f.hook.y) <= rules.reach) continue
+                const hull = first ?? second
+                if (hull && f.time + 1e-9 >= hull.safeUntil) {
+                    const thief = first ? b : a
+                    if (Math.hypot(thief.x - hull.hook.x, thief.y - hull.hook.y) <= rules.reach) continue
                 }
                 const angle = dx || dy ? Math.atan2(dy, dx) : a.heading + Math.PI / 2
                 const nx = Math.cos(angle), ny = Math.sin(angle)
-                if (i !== f.carrier) this.knock(i, nx, ny)
-                if (j !== f.carrier) this.knock(j, -nx, -ny)
-                if (hull || (teamOf[i] !== holding && teamOf[j] !== holding)) continue
-                const [defender, rival] = teamOf[i] === holding ? [a, b] : [b, a]
-                if (rival.spinUntil > f.time) {
-                    defender.interceptions++
-                    f.scores[holding].interceptions++
-                }
+                if (!first) this.knock(i, nx, ny)
+                if (!second) this.knock(j, -nx, -ny)
+                if (hull) continue
+                if (b.spinUntil > f.time) this.defended(i)
+                if (a.spinUntil > f.time) this.defended(j)
             }
         }
     }
 
+    private defended(i: number) {
+        const {teamOf} = this.setup
+        const team = teamOf[i]
+        if (!this.flags.some(flag => teamOf[flag.carrier] === team)) return
+        this.state.pilots[i].interceptions++
+        this.state.scores[team].interceptions++
+    }
+
     private knock(i: number, dx: number, dy: number) {
         const p = this.state.pilots[i]
-        if ((p.shieldUntil ?? 0) > this.state.time) {
+        if ((p.shieldUntil ?? 0) > this.state.time + 1e-9) {
             p.shieldUntil = 0
             return
         }
         p.spinUntil = (this.tick + this.setup.rules.spin * FLAG_HZ) / FLAG_HZ
         p.boosted = false
         p.side = 0
-        for (let k = 0; k < Math.ceil((this.state.halfWidth + 1) / SUBSTEP); k++) {
+        let width = this.state.halfWidth
+        for (const flag of this.flags) width = Math.max(width, flag.halfWidth)
+        for (let k = 0; k < Math.ceil((width + 1) / SUBSTEP); k++) {
             if (this.province.tileAt(p.x + dx * SUBSTEP, p.y + dy * SUBSTEP) < 0) break
             advance(p, dx * SUBSTEP, dy * SUBSTEP, this.paths[i])
         }

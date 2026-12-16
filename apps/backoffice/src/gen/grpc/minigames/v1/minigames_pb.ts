@@ -474,7 +474,7 @@ export class SendFlagInputsResponse extends Message<SendFlagInputsResponse> {
 }
 
 /**
- * One tick of a thumb in a loop match.
+ * One tick of steering in Loop or Flag Chase.
  *
  * @generated from message minigames.v1.LoopCommand
  */
@@ -491,6 +491,13 @@ export class LoopCommand extends Message<LoopCommand> {
    */
   want = 0;
 
+  /**
+   * Flag Chase only. Spend one stored charge before movement on this tick.
+   *
+   * @generated from field: minigames.v1.FlagPickupKind activate = 3;
+   */
+  activate = FlagPickupKind.UNSPECIFIED;
+
   constructor(data?: PartialMessage<LoopCommand>) {
     super();
     proto3.util.initPartial(data, this);
@@ -501,6 +508,7 @@ export class LoopCommand extends Message<LoopCommand> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "seq", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 2, name: "want", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 3, name: "activate", kind: "enum", T: proto3.getEnumType(FlagPickupKind) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LoopCommand {
@@ -3299,6 +3307,23 @@ export class FlagPilot extends Message<FlagPilot> {
    */
   pickupKind = FlagPickupKind.UNSPECIFIED;
 
+  /**
+   * Unused charges persist across knockouts and possession changes.
+   *
+   * @generated from field: uint32 gust_charges = 15;
+   */
+  gustCharges = 0;
+
+  /**
+   * @generated from field: uint32 shield_charges = 16;
+   */
+  shieldCharges = 0;
+
+  /**
+   * @generated from field: uint32 fire_charges = 17;
+   */
+  fireCharges = 0;
+
   constructor(data?: PartialMessage<FlagPilot>) {
     super();
     proto3.util.initPartial(data, this);
@@ -3321,6 +3346,9 @@ export class FlagPilot extends Message<FlagPilot> {
     { no: 12, name: "gust_until", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
     { no: 13, name: "pickup_tick", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 14, name: "pickup_kind", kind: "enum", T: proto3.getEnumType(FlagPickupKind) },
+    { no: 15, name: "gust_charges", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 16, name: "shield_charges", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 17, name: "fire_charges", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagPilot {
@@ -3472,6 +3500,13 @@ export class FlagState extends Message<FlagState> {
    */
   shots: FlagShot[] = [];
 
+  /**
+   * The fields above describe the first flag. Other flags keep a stable order.
+   *
+   * @generated from field: repeated minigames.v1.FlagObjective additional = 14;
+   */
+  additional: FlagObjective[] = [];
+
   constructor(data?: PartialMessage<FlagState>) {
     super();
     proto3.util.initPartial(data, this);
@@ -3493,6 +3528,7 @@ export class FlagState extends Message<FlagState> {
     { no: 11, name: "shields", kind: "message", T: FlagPoint, repeated: true },
     { no: 12, name: "volley", kind: "message", T: FlagPoint },
     { no: 13, name: "shots", kind: "message", T: FlagShot, repeated: true },
+    { no: 14, name: "additional", kind: "message", T: FlagObjective, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagState {
@@ -3509,6 +3545,87 @@ export class FlagState extends Message<FlagState> {
 
   static equals(a: FlagState | PlainMessage<FlagState> | undefined, b: FlagState | PlainMessage<FlagState> | undefined): boolean {
     return proto3.util.equals(FlagState, a, b);
+  }
+}
+
+/**
+ * @generated from message minigames.v1.FlagObjective
+ */
+export class FlagObjective extends Message<FlagObjective> {
+  /**
+   * @generated from field: sint32 carrier = 1;
+   */
+  carrier = 0;
+
+  /**
+   * @generated from field: minigames.v1.FlagPoint hook = 2;
+   */
+  hook?: FlagPoint;
+
+  /**
+   * @generated from field: double safe_until = 3;
+   */
+  safeUntil = 0;
+
+  /**
+   * @generated from field: uint32 streak = 4;
+   */
+  streak = 0;
+
+  /**
+   * @generated from field: double half_width = 5;
+   */
+  halfWidth = 0;
+
+  /**
+   * @generated from field: uint32 trail_count = 6;
+   */
+  trailCount = 0;
+
+  /**
+   * @generated from field: minigames.v1.FlagPoint gust = 7;
+   */
+  gust?: FlagPoint;
+
+  /**
+   * Only on join or resync. On a tick append the hook and keep trail_count.
+   *
+   * @generated from field: repeated minigames.v1.FlagPoint trail = 8;
+   */
+  trail: FlagPoint[] = [];
+
+  constructor(data?: PartialMessage<FlagObjective>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "minigames.v1.FlagObjective";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "carrier", kind: "scalar", T: 17 /* ScalarType.SINT32 */ },
+    { no: 2, name: "hook", kind: "message", T: FlagPoint },
+    { no: 3, name: "safe_until", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 4, name: "streak", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "half_width", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 6, name: "trail_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "gust", kind: "message", T: FlagPoint },
+    { no: 8, name: "trail", kind: "message", T: FlagPoint, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagObjective {
+    return new FlagObjective().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FlagObjective {
+    return new FlagObjective().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FlagObjective {
+    return new FlagObjective().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FlagObjective | PlainMessage<FlagObjective> | undefined, b: FlagObjective | PlainMessage<FlagObjective> | undefined): boolean {
+    return proto3.util.equals(FlagObjective, a, b);
   }
 }
 

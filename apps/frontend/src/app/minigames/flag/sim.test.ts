@@ -1,7 +1,9 @@
 import {describe, expect, it} from "vitest"
+import {FlagBots} from "./bots.ts"
+import {flagsOf} from "./objectives.ts"
 import {movePilot} from "./motion.ts"
 import {FlagBattle} from "./sim.ts"
-import {FLAG_HZ, FLAG_RULES, GUST_DURATION, GUST_RADIUS, RECOVERY, type FlagPilot, type FlagSetup, type Point} from "./types.ts"
+import {flagCount, FLAG_HZ, FLAG_RULES, GUST_DURATION, GUST_RADIUS, RECOVERY, type FlagPilot, type FlagSetup, type Point} from "./types.ts"
 
 const {Province} = await import("../loop/province.ts")
 const province = new Province({
@@ -55,17 +57,23 @@ describe("Flag Chase flight", () => {
 })
 
 describe("Flag Chase possession", () => {
-    it("starts all twenty seats level with a single free hook and draws seeded ties once", () => {
+    it("starts all seats level around their own free hook and draws seeded ties once", () => {
         const teams = ["fr", "us", "gb", "es"]
         const teamOf = Array.from({length: 20}, (_, i) => i % 4)
         const setup = {teams, teamOf, rules: FLAG_RULES}
         const battle = new FlagBattle(province, setup, -1, 42)
         const f = battle.frame()
         expect(f).toMatchObject({time: 0, carrier: -1, streak: 0, trailCount: 0, trail: []})
-        expect(distance(f.hook, {x: 0, y: 0})).toBeLessThan(5)
-        for (const p of f.pilots) {
-            expect(distance(p, f.hook)).toBeCloseTo(distance(f.pilots[0], f.hook))
-            expect(province.depth[province.tileAt(p.x, p.y)]).toBeGreaterThan(0)
+        const flags = flagsOf(f)
+        expect(flags).toHaveLength(4)
+        for (const flag of flags) {
+            const seats = f.pilots.filter(p => flags.every(q => distance(p, q.hook) >= distance(p, flag.hook)))
+            expect(seats).toHaveLength(5)
+            expect(new Set(seats.map(p => teamOf[f.pilots.indexOf(p)])).size).toBe(4)
+            for (const p of seats) {
+                expect(distance(p, flag.hook)).toBeCloseTo(distance(seats[0], flag.hook))
+                expect(province.depth[province.tileAt(p.x, p.y)]).toBeGreaterThan(0)
+            }
         }
         const rank = battle.rank()
         expect(rank).toEqual(battle.rank())
@@ -113,6 +121,58 @@ describe("Flag Chase possession", () => {
         expect(battle.frame()).toEqual(end)
     })
 
+    it("rearms a collision on the very first solid tick even when trapped against a wall", () => {
+        const tiny = new Province({
+            angle: 0, originX: 0, originY: 0, aMin: -2, aMax: 2, bMin: -2, bMax: 2, largestOnly: true,
+            sample: (a, b) => ({kind: 0, inside: !a && !b}),
+        })
+        const rules = {...FLAG_RULES, speed: 0, reach: 0}
+        const b = new FlagBattle(tiny, {...duel, rules}, 0, 3)
+        b.step()
+        const first = b.frame().pilots[0].spinUntil
+        expect(first).toBeCloseTo(dt + rules.spin)
+        const wait = Math.round((rules.spin + RECOVERY) * FLAG_HZ)
+        for (let t = 1; t < wait; t++) {
+            b.step()
+            expect(b.frame().pilots.map(p => p.spinUntil)).toEqual([first, first])
+        }
+        b.step()
+        for (const p of b.frame().pilots) expect(p.spinUntil).toBeCloseTo(first + wait * dt)
+    })
+
+    it("splits 16 pilots into three live races and sums concurrent possessions independently", () => {
+        expect([4, 6, 7, 12, 16, 20].map(n => flagCount(n))).toEqual([1, 1, 2, 2, 3, 4])
+        expect(flagCount(16, 4)).toBe(4)
+        expect(flagCount(16, 8)).toBe(2)
+        const teams = ["fr", "it", "es", "br"]
+        const teamOf = teams.flatMap((_, i) => Array<number>(4).fill(i))
+        const b = new FlagBattle(province, {teams, teamOf, rules: FLAG_RULES}, -1, 21)
+        const ticks = teams.map(() => 0), best = teams.map(() => 0)
+        let total = 0, parallel = false
+        for (let tick = 0; tick < 40 * FLAG_HZ; tick++) {
+            b.step()
+            const frame = b.frame(), flags = flagsOf(frame)
+            const owners = new Set<number>(), countries = new Set<number>()
+            for (const flag of flags) {
+                if (flag.carrier < 0) continue
+                const team = teamOf[flag.carrier], p = frame.pilots[flag.carrier]
+                if (owners.has(flag.carrier) || p.spinUntil > frame.time || p.boosted) throw Error("invalid carrier")
+                if (flag.trail.at(-1) !== flag.hook || flag.trail.length !== flag.trailCount) throw Error("broken ribbon")
+                owners.add(flag.carrier)
+                countries.add(team)
+                ticks[team]++
+                best[team] = Math.max(best[team], flag.streak)
+                total++
+            }
+            if (countries.size < owners.size) parallel = true
+        }
+        const {scores} = b.frame()
+        expect(total).toBeGreaterThan(3 * 36 * FLAG_HZ)
+        expect(parallel).toBe(true)
+        expect(scores.map(s => s.ticks)).toEqual(ticks)
+        expect(scores.map(s => s.best)).toEqual(best)
+    })
+
     it("resolves the opening rush at sixteen before any ribbon exists", () => {
         const teams = ["fr", "it", "es", "br"]
         const teamOf = teams.flatMap((_, i) => Array<number>(4).fill(i))
@@ -144,7 +204,7 @@ describe("Flag Chase possession", () => {
         expect(near / carrying).toBeLessThan(0.08)
     })
 
-    it("offers reachable lightning and boosts its collector for exactly 36 ticks", () => {
+    it("offers reachable lightning and lets its collector choose when to start a 36-tick burst", () => {
         const b = new FlagBattle(province, duel, -1, 21)
         let prev = b.frame(), drops = 0, hits = 0, expires = 0
         for (let i = 0; i < 60 * FLAG_HZ; i++) {
@@ -163,13 +223,17 @@ describe("Flag Chase possession", () => {
                     hits++
                     expect(f.gust).toBeUndefined()
                     expect(distance(prev.gust!, p)).toBeLessThanOrEqual(GUST_RADIUS)
-                    expect(p.gustUntil).toBeCloseTo(f.time + GUST_DURATION)
+                    expect(p.gustCharges).toBeGreaterThan(0)
                 }
-                if ((before.gustUntil ?? 0) <= prev.time) return
+                if ((p.gustUntil ?? 0) > (before.gustUntil ?? 0)) {
+                    expect(before.gustCharges).toBeGreaterThan(0)
+                    expect(p.gustUntil).toBeCloseTo(prev.time + GUST_DURATION)
+                }
+                if ((before.gustUntil ?? 0) <= prev.time + 1e-9) return
                 if (p.spinUntil <= prev.time && province.depth[province.tileAt(before.x, before.y)] > 2) {
                     expect(distance(before, p)).toBeCloseTo(FLAG_RULES.speed * 1.55 * dt)
                 }
-                if (f.time === before.gustUntil) expires++
+                if (Math.abs(f.time - before.gustUntil!) < 1e-9) expires++
             })
             prev = f
         }
@@ -245,6 +309,25 @@ describe("Flag Chase possession", () => {
 })
 
 describe("Flag Chase bots", () => {
+    it("gives a pursuer longer to catch an easier carrier before its next evasive turn", () => {
+        function reaction(level: FlagSetup["level"]) {
+            const frame = new FlagBattle(province, duel, 0, 3).frame()
+            const bots = new FlagBots(province, {...duel, level}, () => 0.5)
+            frame.carrier = 1
+            bots.steer(frame, 0, 0)
+            const p = frame.pilots[1]
+            p.want = 10 // Outside the heading range. The next decision will replace it.
+            for (let tick = 1; tick <= FLAG_HZ; tick++) {
+                frame.time = tick * dt
+                bots.steer(frame, 0, tick)
+                if (p.want !== 10) return tick
+            }
+            throw new Error("carrier did not react")
+        }
+        expect(reaction("easy")).toBeGreaterThan(reaction("normal"))
+        expect(reaction("normal")).toBeGreaterThan(reaction("hard"))
+    })
+
     it("replays a seed exactly and gives a simple chase a chance to win", () => {
         function play(seed: number) {
             const rules = {...FLAG_RULES, roundSeconds: 60}

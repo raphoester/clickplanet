@@ -58,7 +58,8 @@ func TestTheOpeningRaceResolvesAtFirstReachOnRealProvinces(t *testing.T) {
 					}
 					ground, err := planes.NewGround(world, p.Spacing, len(teams), rules.TilesPerPlayer)
 					require.NoError(t, err)
-					b := NewBattle(ground, teams, rules, uint64(10*countries+size))
+					// Exercise the classic central opening even on a crowded ground.
+					b := newBattle(ground, teams, rules, uint64(10*countries+size), 1)
 					s := b.State()
 					assert.Equal(t, -1, s.Carrier, match)
 					require.True(t, b.land(s.Hook), match)
@@ -168,13 +169,15 @@ func TestAReplayKeepsTheSameHooksPilotsAndScoresThroughSteals(t *testing.T) {
 	other := NewBattle(a.field.Ground, a.teams, a.Rules(), 18)
 	assert.NotEqual(t, a.State().Pilots, other.State().Pilots)
 	s := a.State()
-	var trail []Point
+	trails := make([][]Point, len(a.flags))
+	held := make([]int, len(a.flags))
 	var scores [4]Score
-	changes, held := 0, 0
+	steals := 0
 	for tick := range 1200 {
 		for i, p := range s.Pilots {
-			want := math.Atan2(s.Hook.Y-p.Y, s.Hook.X-p.X)
-			if i == s.Carrier {
+			flag := a.flags[i%len(a.flags)]
+			want := math.Atan2(flag.Hook.Y-p.Y, flag.Hook.X-p.X)
+			if a.carried(i) != nil {
 				want = math.Sin(float64(tick)/30) * 3
 			}
 			cmd := Command{Seq: uint32(tick), Want: want}
@@ -183,36 +186,46 @@ func TestAReplayKeepsTheSameHooksPilotsAndScoresThroughSteals(t *testing.T) {
 		}
 		a.Step(Tick)
 		b.Step(Tick)
-		previous := s.Carrier
+		previous := s
 		s = a.State()
-		if s.Carrier < 0 {
-			continue
+		for i, flag := range a.flags {
+			old := previous.Carrier
+			if i > 0 {
+				old = previous.Additional[i-1].Carrier
+			}
+			if flag.Carrier < 0 {
+				continue
+			}
+			if old != flag.Carrier {
+				if old >= 0 {
+					steals++
+				}
+				held[i] = 0
+				trails[i] = trails[i][:0]
+			}
+			held[i]++
+			require.Equal(t, held[i], flag.Streak)
+			score := &scores[a.teams[flag.Carrier]]
+			score.Ticks++
+			score.Best = max(score.Best, held[i])
+			trails[i] = append(trails[i], flag.Hook)
+			trails[i] = trails[i][len(trails[i])-flag.TrailCount:]
+			require.True(t, b.land(flag.Hook))
+			if tick%30 == 0 || old != flag.Carrier {
+				require.Equal(t, trails[i], b.flags[i].Trail)
+			}
 		}
-		if previous != s.Carrier {
-			changes++
-			held = 0
-			trail = trail[:0]
-		}
-		held++
-		require.Equal(t, held, s.Streak)
-		score := &scores[a.teams[s.Carrier]]
-		score.Ticks++
-		score.Best = max(score.Best, held)
-		trail = append(trail, s.Hook)
-		trail = trail[len(trail)-s.TrailCount:]
-		require.True(t, b.land(s.Hook))
-		if tick%30 == 0 || previous != s.Carrier {
+		if tick%30 == 0 {
 			require.Equal(t, s, b.State())
-			require.Equal(t, trail, b.Trail())
 		}
 	}
-	assert.Greater(t, changes, 2)
-	steals := 0
+	assert.Greater(t, steals, 1)
+	counted := 0
 	for i, p := range s.Pilots {
-		steals += p.Steals
+		counted += p.Steals
 		scores[a.teams[i]].Interceptions += p.Interceptions
 	}
-	assert.Equal(t, changes-1, steals)
+	assert.Equal(t, steals, counted)
 	assert.Equal(t, scores[:], s.Scores)
 	assert.Equal(t, Rank(a.State().Scores, 17), Rank(b.State().Scores, 17))
 }
@@ -225,12 +238,18 @@ func BenchmarkCrowdedTickWithLongRibbon(b *testing.B) {
 	for b.Loop() {
 		// Keep the cost at the end of a two-minute possession, even across
 		// benchmark runs of many more than 3,600 ticks.
-		match.state.Streak = 3400
+		for _, flag := range match.flags {
+			flag.Streak = 3400
+		}
 		for i := range match.state.Pilots {
 			match.Command(i, Command{Want: float64(i) + math.Sin(match.Time()+float64(i))*2.5})
 		}
 		match.Step(Tick)
 		match.State()
 	}
-	b.ReportMetric(float64(len(match.trail)), "points")
+	points := 0
+	for _, flag := range match.flags {
+		points += len(flag.Trail)
+	}
+	b.ReportMetric(float64(points), "points")
 }

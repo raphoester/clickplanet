@@ -2,6 +2,7 @@ import * as THREE from "three"
 import {CREAM, GOLD, INK} from "../plane/draw.ts"
 import {box, cylinder, octahedron, polygon, ring} from "../plane/shapes.ts"
 import {ALTITUDE, painted, star} from "./aircraft.ts"
+import {bandsOf} from "./weave.ts"
 import type {FlagFrame, FlagSetup, Point} from "./types.ts"
 
 
@@ -102,24 +103,24 @@ const clothVertex = /* glsl */ `
 const clothFragment = /* glsl */ `
     uniform sampler2D atlas;
     uniform vec4 region;
-    uniform float clock, span, run, halfWidth;
+    uniform float clock, span, run, halfWidth, hem;
+    uniform bool stripes, vertical;
     varying vec2 weave;
     varying float fold, billow;
     void main() {
         float s = weave.x;
-        float u = fract(s / span);
-        vec2 uv = vec2(u, weave.y * 0.5 + 0.5);
+        float v = clamp(0.5 + 0.5 * weave.y * halfWidth / (halfWidth - hem), 0., 1.);
+        // The hook is at s = 0. Read from the tail towards the aircraft.
+        vec2 uv = vec2(1. - fract(s / span), 1. - v);
+        if (stripes) uv = vertical ? vec2(v, 0.5) : vec2(0.5, 1. - v);
         vec4 texel = texture2D(atlas, region.xy + uv * region.zw);
         vec3 cloth = mix(vec3(1.), texel.rgb, texel.a);
         float shine = pow(max(0., fold * 0.7 + billow * 0.3), 4.);
         cloth = cloth * (0.88 + 0.19 * fold + 0.12 * billow) + vec3(0.135 * shine);
-        float stitch = min(u, 1. - u) * span;
-        cloth *= 0.77 + 0.23 * smoothstep(0., 0.055, stitch);
 
         // Raised piping: dark outside edge, warm bevel, a tight highlight running to the fly.
         float edge = min((1. - abs(weave.y)) * halfWidth, min(s, run - s));
         float pixel = max(0.002, fwidth(edge));
-        float hem = clamp(0.137 * halfWidth, 0.152, 0.2);
         float flash = pow(max(0., cos(s * 2.75 - clock * 6. + weave.y)), 12.);
         float ridge = smoothstep(hem * 0.4, hem * 0.82, edge);
         vec3 gold = mix(vec3(0.89, 0.3, 0.012), vec3(1., 0.76, 0.094), ridge);
@@ -185,7 +186,8 @@ export class Ribbon {
         this.cloth = new THREE.ShaderMaterial({
             uniforms: {
                 clock: {value: 0}, atlas: {value: atlas}, region: {value: new THREE.Vector4()},
-                halfWidth: {value: 1}, span: {value: 1}, run: {value: 0},
+                halfWidth: {value: 1}, span: {value: 1}, run: {value: 0}, hem: {value: 0},
+                stripes: {value: false}, vertical: {value: false},
             },
             vertexShader: clothVertex,
             fragmentShader: clothFragment,
@@ -246,7 +248,14 @@ export class Ribbon {
         uniforms.region.value = this.frames[team]
         uniforms.clock.value = time
         uniforms.halfWidth.value = halfWidth
-        uniforms.span.value = Math.min(distance, Math.max(4.7, halfWidth * this.aspects[team] * 3.35))
+        // Measure the visible fabric between the two hems. A partial repeat
+        // is clipped at the tip, even on the first few ticks of possession.
+        const hem = THREE.MathUtils.clamp(0.137 * halfWidth, 0.152, 0.2)
+        const bands = bandsOf(this.setup.teams[team])
+        uniforms.hem.value = hem
+        uniforms.span.value = 2 * (halfWidth - hem) * this.aspects[team]
+        uniforms.stripes.value = !!bands
+        uniforms.vertical.value = bands === "vertical"
     }
 }
 

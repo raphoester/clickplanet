@@ -1,4 +1,5 @@
 import type {Province} from "../loop/province.ts"
+import {bandsOf} from "./weave.ts"
 import type {Point} from "./types.ts"
 
 type Context = CanvasRenderingContext2D
@@ -6,7 +7,7 @@ type Token = (name: string) => string
 
 // A short flight over a large province can disappear behind the plane.
 // Zoom into the record while keeping the north-up coastline in the same frame.
-export function drawFlight(ctx: Context, token: Token, province: Province, trail: Point[], flag?: HTMLImageElement) {
+export function drawFlight(ctx: Context, token: Token, province: Province, trail: Point[], code: string, flag?: HTMLImageElement) {
     if (!trail.length) return
     const {minX, maxX, minY, maxY, ground, latticeAngle} = province
     const full = Math.min(912 / (maxX - minX + 1.2), 558 / (maxY - minY + 1.2))
@@ -85,7 +86,8 @@ export function drawFlight(ctx: Context, token: Token, province: Province, trail
 
     const points = trail.map(p => project(p.x, p.y))
     const radius = Math.round(Math.max(12, Math.min(41, 1.42 * scale)))
-    const angle = ribbon(ctx, token, points, radius, flag)
+    const pattern = cloth(ctx, token, radius, code, flag)
+    const angle = ribbon(ctx, token, points, radius, pattern)
     const hook = points[points.length - 1]
     ctx.save()
     ctx.translate(hook.x, hook.y)
@@ -97,14 +99,21 @@ export function drawFlight(ctx: Context, token: Token, province: Province, trail
 }
 
 // A repeating swatch lit along one hem, shaded along the other.
-function cloth(ctx: Context, token: Token, radius: number, flag?: HTMLImageElement) {
+function cloth(ctx: Context, token: Token, radius: number, code: string, flag?: HTMLImageElement) {
     const tile = document.createElement("canvas")
     tile.height = 2 * radius
-    tile.width = Math.round(tile.height * (flag ? flag.naturalWidth / flag.naturalHeight : 1.5))
+    const width = tile.height - 4 // two pixels of piping on each side
+    tile.width = Math.round(width * (flag ? flag.naturalWidth / flag.naturalHeight : 1.5))
     const paint = tile.getContext("2d")!
     paint.fillStyle = token(flag ? "text" : "text-faint")
     paint.fillRect(0, 0, tile.width, tile.height)
-    if (flag) paint.drawImage(flag, 0, 0, tile.width, tile.height)
+    if (flag && bandsOf(code) === "vertical") {
+        paint.save()
+        paint.translate(tile.width, 2)
+        paint.rotate(Math.PI / 2)
+        paint.drawImage(flag, 0, 0, width, tile.width)
+        paint.restore()
+    } else if (flag) paint.drawImage(flag, 0, 2, tile.width, width)
     const fold = paint.createLinearGradient(0, 0, tile.width, 0)
     fold.addColorStop(0, token("ink"))
     fold.addColorStop(0.38, token("text"))
@@ -121,7 +130,7 @@ function cloth(ctx: Context, token: Token, radius: number, flag?: HTMLImageEleme
     return ctx.createPattern(tile, "repeat")!
 }
 
-function ribbon(ctx: Context, token: Token, points: Point[], radius: number, flag?: HTMLImageElement) {
+function ribbon(ctx: Context, token: Token, points: Point[], radius: number, pattern: CanvasPattern) {
     const path = new Path2D()
     const segments = []
     path.moveTo(points[0].x, points[0].y)
@@ -142,7 +151,7 @@ function ribbon(ctx: Context, token: Token, points: Point[], radius: number, fla
     ctx.translate(0, -6)
     ctx.strokeStyle = token("ink")
     ctx.stroke(path)
-    ctx.fillStyle = cloth(ctx, token, radius, flag)
+    ctx.fillStyle = pattern
 
     // Cut across the bisector of each bend so the outside hem doesn't gap.
     // Advance the weave by arc length. The newest cloth crosses over older turns.

@@ -24,6 +24,7 @@
     "paths": {
       "@flag-atlas/atlas.json": ["./static/countries/atlas.json"],
       "@flag-atlas/flagFit.json": ["./static/countries/flagFit.json"],
+      "@flag-atlas/flagPalette.json": ["./static/countries/flagPalette.json"],
       "@flag-atlas/atlasAsset.ts": ["./src/app/viewer/atlasAsset.ts"]
     }
   },

@@ -200,7 +200,14 @@ ranking and booking. The Loop and Flag Chase test switches also offer local matc
 In `apps/frontend`, run `VITE_FAKE_BACKEND=1 npm run dev` and open `/play?flagTest=1`. Choose **Flag Chase**,
 a province, two to four countries and one to five players per country. The default is two against two.
 The local round needs no second browser, stake or account. It uses the earth-2 board, the current flag
-and seeded bots. Close the setup panel to wake the globe.
+and seeded bots. Choose Easy, Normal (default) or Hard. This changes every bot's reaction time,
+steering accuracy and anticipation. All pilots use the same flight physics. Close the setup panel
+to wake the globe.
+
+The default is one flag for every six pilots, rounding up. A 12-pilot round has two races and a
+16-pilot round has three. In local practice, set **Players per flag** from 4 to 8. The flag counter
+shows the resulting number of races. Online the server assigns the races and reports each ring
+in the initial snapshot. Pilots from each country start spread across the sites.
 
 With a real backend, the same switch also offers online practice. For a wager use the regular Clash
 picker behind `?clashes=1` and the existing server gates. The Clash player needs no test switch.
@@ -209,50 +216,65 @@ the carrier with the follow button.
 
 ### Fly and defend
 
-Drag anywhere to steer, or use the arrow keys or WASD. The aircraft keeps flying when released.
+Drag anywhere on the field to steer, or use the arrow keys or WASD. Releasing the stick hides it
+and keeps the current course. A new primary touch takes over if a native gesture interrupted a drag.
 Fly through the gold ring to take the flag. Everyone has the same base speed. During the first 1.5 s
 after pickup, the holder is protected. A rival can then take the ring just behind the plane.
 The carrier turns 25% faster and can knock out an opponent with the hull. Aim for the open ring
 behind it. A clean hook grab wins over touching the hull. Other aircraft fly 35% faster on the cloth.
 
 Rivals can collide anywhere from the start. Teammates pass through each other. A hit spins a pilot
-for 0.6 s, followed by 1.2 s of translucent recovery. A crew member who knocks out a rival earns a
-defensive interception. A neutral pickup resolves before contact, an escort's block before a steal.
+for 0.6 s, followed by 1.2 s of translucent recovery. If opponents still overlap when both become
+solid, they collide again immediately. Two carriers can pass through each other. A crew member
+who knocks out a rival earns a defensive interception. A neutral pickup resolves before contact,
+an escort's block before a steal.
 
-* **Turquoise lightning** appears on a reachable route ahead of the carrier. Fly through it to go 55%
-  faster for 1.2 s. The burst supersedes the ribbon speed bonus.
-* **Violet shields** absorb one collision or shot within six seconds. On the carrier, a shield denies
+### Stock and use bonuses
+
+Fly through a pickup to store a charge. Tap its inventory button with a second thumb or use the
+number row or keypad. The three counters show the stock and capacity. A bar below each active
+button shows how long it has left.
+
+* **1 · Turquoise lightning** holds two charges. Each flag spawns lightning ahead of its carrier.
+  A burst makes you 55% faster for 1.2 s and supersedes the ribbon speed bonus.
+* **2 · Violet shields** hold five charges. They absorb one collision or shot within six seconds. On the carrier, a shield denies
   one otherwise valid steal and protects the ring for another 0.6 s.
-* **Orange auto-fire** lasts five seconds. Point the plane at a rival to fire automatically. A hit
+* **3 · Orange auto-fire** holds three charges. Each one lasts five seconds. Point the plane at a rival to fire automatically. A hit
   causes the same knockout as a collision. Allies, the carrier and recovering pilots are immune.
   The carrier can also fire, including in a duel. A defensive knockout earns one interception.
 
-The side pickups appear in waves, up to two at a time with six or more pilots. Every other wave
-offers auto-fire in place of one shield. Anyone flying can collect any bonus. Different bonuses run
-concurrently and picking up a duplicate refreshes its timer. When possession changes, pilots keep
-their effects, shots keep flying and unclaimed pickups stay where they were until they expire.
-The pickup tick and kind trigger an animated flash and sparks on the collecting plane. Each active
-bonus has its own countdown bar.
+The shared side pickups appear in waves near successive carriers. Every other wave offers
+auto-fire in place of one shield. Anyone flying can collect any bonus, including a carrier.
+A full slot leaves the pickup for someone else. A pilot in a spin cannot collect or activate
+a bonus. Different effects can run together. Another charge of the same kind becomes available
+once its effect expires or breaks. Charges survive knockouts and steals.
 
-The gold marker on the minimap points in the carrier's direction in both practice and online matches.
-Use it to cut across an upcoming bend while a teammate chases the ring.
+### Find a race
 
-With six or more pilots in local practice, each country assigns one pilot to the wake. If you're
-already racing down the ribbon toward the ring, your teammates leave that route to you. The others
-spread out on both sides to cut off the carrier or cover an incoming attack. Bots estimate the next
-two seconds of flight from the visible heading, the curve of the cloth and the coastline. They
-reassign roles once a second and whenever the flag changes hands. They can dodge traffic and detour
-for a bonus, leaving it to a teammate with a better approach. Carriers use a distance field from the
-province's open areas. They compare curved escapes over 1.6 seconds and check clearance beyond a pickup.
+The minimap shows every hook, the direction of each carrier and all the ribbons. The arrow
+guides the pilot towards a nearby flag or an available lightning pickup when carrying.
+Only one flag can be attached to a pilot at a time. Each country can hold several. The scoreboard
+highlights every team in possession and shows a multiplier for simultaneous carriers.
 
-The country with the most time holding the flag wins the two-minute round. A tie goes to the longest
+Bots spread across objectives, with a bias towards staying on their current route. In each pack
+one pursuer follows the wake while others try to cut across an upcoming turn. Carriers compare
+curved escapes over 1.6 seconds, favour open areas and steer clear of other packs. Bots save
+shields for threats, bursts for an escape or a catch, and shots for a clear approach.
+
+Each held flag earns a second per second for its team. The highest total wins the two-minute round. A tie goes to the longest
 continuous hold, then the most defensive interceptions, then the match draw. A longer flag makes the
 chase easier to catch and gives wingmates more space to defend. The sound climbs in a repeating Shepard
-scale and follows the player's sound setting.
+scale and follows the player's sound setting. The final ten seconds switch to a segmented
+clock with a rising audio cue and a border pulse. The last three seconds get a double beat.
 
 ### Keep the record
 
 The camera follows the local pilot. The minimap, edge arrow and colour of the ring show where to go.
+The aircraft, scores and minimap use distinct colours from the teams' flags. Running
+`npm run flagFit` after changing the atlas regenerates the dominant colours and stripe axes.
+Horizontal bands follow the cloth and vertical bands rotate by a quarter turn. Other flags
+repeat at their natural proportions between the two hems, including on the share card.
+
 The HUD, final result and shared image show the current cloth length in kilometres. The game projects
 every point of the visible trail back onto the globe using the province's grid spacing, sums the arcs
 between consecutive points, and uses an Earth radius of 6,371 km. This includes bends and speed bursts.
@@ -261,6 +283,6 @@ to save its longest flight as a 1080 × 1350 PNG. The image uses the actual ribb
 the country's flag. Compatible phones offer the share sheet. A computer downloads the image.
 
 Online the server supplies the winning paths once, with the final standings. In solo play `round.ts`
-keeps the previous ribbon only when possession changes or the match ends. `flight.ts` rebuilds the
+saves a record for each ribbon at a handover or the final tick. `flight.ts` rebuilds the
 live path from a snapshot and successive hooks. It predicts only the local plane and replays at most
 nine unacknowledged steering commands. `motion.ts` mirrors the Go turn rate, wall direction and substeps.

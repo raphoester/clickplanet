@@ -30,8 +30,11 @@ func TestTheOrangeBonusLastsFiveSecondsEvenInADuel(t *testing.T) {
 	s.Pilots[1] = Pilot{X: s.Volley.X, Y: s.Volley.Y}
 	b.updateSupplies()
 	require.Nil(t, s.Volley)
+	assert.Zero(t, s.Pilots[1].FireUntil)
+	assert.Equal(t, uint32(1), s.Pilots[1].FireCharges)
+	b.Command(1, Command{Activate: FirePickup})
 	assert.InDelta(t, b.Time()+5, s.Pilots[1].FireUntil, 1e-12)
-	assert.Equal(t, 1, b.collector(s.Pilots[1].point()))
+	assert.Zero(t, s.Pilots[1].FireCharges)
 	s.Pilots[1] = Pilot{X: -4, FireUntil: s.Pilots[1].FireUntil}
 	s.Pilots[2] = Pilot{X: 4}
 	b.ticks += 149
@@ -122,6 +125,9 @@ func TestCarrierCanCollectFireThroughAShieldAndFireAtAnOpponent(t *testing.T) {
 	assert.Equal(t, b.ticks, s.Pilots[0].PickupTick)
 	assert.True(t, b.before(s.Pilots[0].ShieldUntil))
 	assert.True(t, b.before(s.Pilots[0].GustUntil))
+	b.launchShots()
+	require.Empty(t, s.Shots)
+	b.Command(0, Command{Activate: FirePickup})
 	b.launchShots()
 	require.Len(t, s.Shots, 1)
 	b.advanceShots()

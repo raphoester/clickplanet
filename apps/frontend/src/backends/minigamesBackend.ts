@@ -20,6 +20,7 @@ import {
     Practice as PracticePb,
 } from "../gen/grpc/minigames/v1/minigames_pb.ts"
 import {
+    FlagCommand,
     FlagMatch,
     Game,
     InputsRefused,
@@ -95,9 +96,14 @@ export class ConnectMinigamesBackend implements MinigamesBackend {
         }
     }
 
-    public async sendFlagInputs(matchId: string, commands: LoopCommand[]): Promise<void> {
+    public async sendFlagInputs(matchId: string, commands: FlagCommand[]): Promise<void> {
         try {
-            await this.client.sendFlagInputs({matchId, commands}, {headers: await this.headers()})
+            await this.client.sendFlagInputs({
+                matchId,
+                commands: commands.map(({seq, want, activate}) => ({
+                    seq, want, activate: activate && activation[activate],
+                })),
+            }, {headers: await this.headers()})
         } catch (e) {
             throw e instanceof ConnectError && e.code === Code.ResourceExhausted ? new InputsRefused() : e
         }
@@ -319,6 +325,8 @@ function flagMatchOf(m: FlagMatchPb): FlagMatch {
     }
 }
 
+const activation = {gust: FlagPickupKindPb.GUST, shield: FlagPickupKindPb.SHIELD, fire: FlagPickupKindPb.FIRE}
+
 const flagPickups = {
     [FlagPickupKindPb.UNSPECIFIED]: undefined,
     [FlagPickupKindPb.GUST]: "gust",
@@ -332,12 +340,21 @@ function flagStateOf(s: FlagStatePb | undefined): FlagMatch["state"] {
         ...pick(s, "carrier", "safeUntil", "streak", "halfWidth", "trailCount"),
         hook: pick(s.hook, "x", "y"),
         gust: s.gust && pick(s.gust, "x", "y"),
+        additional: s.additional.map(flag => {
+            if (!flag.hook) throw new Error("Flag Chase needs a hook for every flag")
+            return {
+                ...pick(flag, "carrier", "safeUntil", "streak", "halfWidth", "trailCount"),
+                hook: pick(flag.hook, "x", "y"),
+                gust: flag.gust && pick(flag.gust, "x", "y"),
+                trail: flag.trail.map(p => pick(p, "x", "y")),
+            }
+        }),
         shields: s.shields.map((p) => pick(p, "x", "y")),
         volley: s.volley && pick(s.volley, "x", "y"),
         shots: s.shots.map((shot) => pick(shot, "x", "y", "heading", "owner", "until")),
         pilots: s.pilots.map((p) => ({
             ...pick(p, "x", "y", "heading", "want", "boosted", "spinUntil", "shieldUntil", "fireUntil",
-                "gustUntil", "pickupTick", "interceptions", "steals", "side"),
+                "gustUntil", "gustCharges", "shieldCharges", "fireCharges", "pickupTick", "interceptions", "steals", "side"),
             pickupKind: flagPickups[p.pickupKind],
         })),
         scores: s.scores.map((score) => pick(score, "ticks", "best", "interceptions")),

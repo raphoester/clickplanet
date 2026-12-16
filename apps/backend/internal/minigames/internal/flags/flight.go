@@ -33,7 +33,7 @@ func (b *Battle) fly(i int) {
 	case b.before(p.GustUntil):
 		distance *= 1.55
 		turn *= 1.6
-	case i == b.state.Carrier:
+	case b.carried(i) != nil:
 		turn *= 1.25
 	case p.Boosted:
 		distance *= b.rules.Boost

@@ -43,7 +43,7 @@ func (r reconnect) Listen(minigame.AccountID) (<-chan live.Event, func()) {
 	events <- live.FlagTick{Match: r.start.Match, Time: r.start.Time - flags.Tick}
 	events <- live.FlagTick{Match: r.start.Match, Time: r.start.Time}
 	events <- live.FlagTick{Match: r.start.Match, Time: r.start.Time + flags.Tick, State: flags.State{
-		Hook: flags.Point{X: 3}, TrailCount: 3,
+		Objective: flags.Objective{Hook: flags.Point{X: 3}, TrailCount: 3},
 	}}
 	events <- live.MatchOver{Match: r.start.Match}
 	close(events)
@@ -53,7 +53,7 @@ func (r reconnect) Listen(minigame.AccountID) (<-chan live.Event, func()) {
 func TestRejoiningAFlagMatchSkipsTheHooksAlreadyInTheOpeningTrail(t *testing.T) {
 	r := reconnect{start: live.FlagStarted{
 		Match: minigame.NewMatchID(), Pilot: 1, Time: 5, Heard: 22,
-		Trail: []flags.Point{{X: 1}, {X: 2}}, State: flags.State{Hook: flags.Point{X: 2}, TrailCount: 2},
+		State: flags.State{Objective: flags.Objective{Hook: flags.Point{X: 2}, TrailCount: 2, Trail: []flags.Point{{X: 1}, {X: 2}}}},
 	}}
 	h := listen_for_events_handler.New(r, listen_for_events_handler.Rooms{
 		Planes: room(records.Planes), Loops: room(records.Loops), Flags: room(records.Flags),

@@ -14,23 +14,29 @@ type Battle struct {
 	teams     []int
 	rules     Rules
 	state     State
-	trail     []Point
+	flags     []*Objective
 	best      [][]Point
 	flights   []flight
 	ticks     int
 	pending   float64
 	random    *rand.Rand
 	drops     *rand.Rand
-	nextDrop  int
+	nextDrop  []int
 	supply    *rand.Rand
 	nextWave  int
+	waveFlag  int
 	offerFire bool
 	ready     []int
 	order     []int
+	held      []bool
 	collided  []bool
 }
 
 func NewBattle(ground *planes.Ground, teams []int, rules Rules, seed uint64) *Battle {
+	return newBattle(ground, teams, rules, seed, (len(teams)+5)/6)
+}
+
+func newBattle(ground *planes.Ground, teams []int, rules Rules, seed uint64, count int) *Battle {
 	random := rand.New(rand.NewPCG(seed, seed^0x9e3779b97f4a7c15)) //nolint:gosec // the match's replayable dice.
 	n := len(teams)
 	countries := slices.Max(teams) + 1
@@ -40,11 +46,20 @@ func NewBattle(ground *planes.Ground, teams []int, rules Rules, seed uint64) *Ba
 	b := &Battle{
 		field: loops.NewField(ground), teams: slices.Clone(teams), rules: rules,
 		state: State{
-			Carrier: -1, HalfWidth: ribbonWidth(0),
-			Pilots: make([]Pilot, n), Scores: make([]Score, countries),
+			Additional: make([]Objective, count-1),
+			Pilots:     make([]Pilot, n), Scores: make([]Score, countries),
 		},
+		flags: make([]*Objective, count), nextDrop: make([]int, count),
 		best: make([][]Point, countries), flights: make([]flight, n),
-		random: random, drops: drops, supply: supply, order: random.Perm(n), collided: make([]bool, n*n), ready: make([]int, n),
+		random: random, drops: drops, supply: supply, order: random.Perm(n),
+		held: make([]bool, n), collided: make([]bool, n*n), ready: make([]int, n),
+	}
+	b.flags[0] = &b.state.Objective
+	for i := range b.state.Additional {
+		b.flags[i+1] = &b.state.Additional[i]
+	}
+	for _, flag := range b.flags {
+		flag.Carrier, flag.HalfWidth = -1, ribbonWidth(0)
 	}
 	b.spawn()
 	return b
@@ -67,10 +82,19 @@ func (b *Battle) Time() float64 { return float64(b.ticks) * Tick }
 func (b *Battle) Rules() Rules { return b.rules }
 
 func (b *Battle) State() State {
+	return b.snapshot(false)
+}
+
+func (b *Battle) StartState() State {
+	return b.snapshot(true)
+}
+
+func (b *Battle) snapshot(trails bool) State {
 	s := b.state
-	if s.Gust != nil {
-		point := *s.Gust
-		s.Gust = &point
+	s.Objective = s.snapshot(trails)
+	s.Additional = slices.Clone(s.Additional)
+	for i, flag := range s.Additional {
+		s.Additional[i] = flag.snapshot(trails)
 	}
 	if s.Volley != nil {
 		point := *s.Volley
@@ -83,16 +107,46 @@ func (b *Battle) State() State {
 	return s
 }
 
-func (b *Battle) Trail() []Point { return slices.Clone(b.trail) }
+func (o Objective) snapshot(trail bool) Objective {
+	if o.Gust != nil {
+		point := *o.Gust
+		o.Gust = &point
+	}
+	if trail {
+		o.Trail = slices.Clone(o.Trail)
+	} else {
+		o.Trail = nil
+	}
+	return o
+}
 
 // BestTrail is needed only for the final share card. The winning run
 // may still be flying on the last tick.
 func (b *Battle) BestTrail(team int) []Point {
-	s := &b.state
-	if s.Carrier >= 0 && b.teams[s.Carrier] == team && s.Streak == s.Scores[team].Best {
-		return b.Trail()
+	for _, flag := range b.flags {
+		if flag.Carrier >= 0 && b.teams[flag.Carrier] == team && flag.Streak == b.state.Scores[team].Best {
+			return slices.Clone(flag.Trail)
+		}
 	}
 	return slices.Clone(b.best[team])
+}
+
+func (b *Battle) carried(pilot int) *Objective {
+	for _, flag := range b.flags {
+		if flag.Carrier == pilot {
+			return flag
+		}
+	}
+	return nil
+}
+
+func (b *Battle) defending(team int) bool {
+	for _, flag := range b.flags {
+		if flag.Carrier >= 0 && b.teams[flag.Carrier] == team {
+			return true
+		}
+	}
+	return false
 }
 
 func (b *Battle) Command(pilot int, command Command) {
@@ -102,6 +156,13 @@ func (b *Battle) Command(pilot int, command Command) {
 		p.Side = 0
 	}
 	p.Want = want
+	if command.Activate != NoPickup && !b.before(p.SpinUntil) && b.before(b.rules.RoundSeconds) {
+		slot := p.slot(command.Activate)
+		if slot.charges != nil && *slot.charges > 0 && !b.before(*slot.until) {
+			*slot.charges--
+			*slot.until = b.Time() + slot.duration
+		}
+	}
 }
 
 // Step uses whole ticks for both movement and possession. Deriving time from
@@ -126,63 +187,83 @@ func (b *Battle) step() {
 	// One shuffled order breaks simultaneous claims and pairs up a pile-up
 	// independently of where the countries sat.
 	b.random.Shuffle(len(b.order), func(i, j int) { b.order[i], b.order[j] = b.order[j], b.order[i] })
-	s := &b.state
-	// extend appends one point. If the hook changes hands, only the previous
-	// tick belongs to the old carrier. Copy its cloth before reusing the slice.
-	previous := b.trail
-	// Resolve a neutral photo finish before contacts at the ring.
-	// In flight an escort can still intercept on the tick of a steal.
-	opening := s.Carrier < 0
-	if !opening {
-		b.extend()
-		b.updateSupplies()
-		b.advanceShots()
-		b.collide()
-	}
-	if !b.before(s.SafeUntil) {
-		winner := b.closest()
-		if winner >= 0 && !opening && b.before(s.Pilots[s.Carrier].ShieldUntil) {
-			// Spend one shield per contested ring, even if several thieves
-			// arrive at once. Allow time to separate before the next steal.
-			s.Pilots[s.Carrier].ShieldUntil = 0
-			s.SafeUntil = b.Time() + shieldGrace
-		} else if winner >= 0 {
-			if s.Carrier >= 0 {
-				team := b.teams[s.Carrier]
-				if s.Streak-1 == s.Scores[team].Best {
-					b.best[team] = slices.Clone(previous)
-				}
-				s.Pilots[winner].Steals++
-			}
-			s.Carrier, s.Streak = winner, 0
-			s.SafeUntil = b.Time() + b.rules.Grace
-			b.trail = b.trail[:0]
-			b.extend()
+	// A pilot losing a flag at overlapping rings cannot immediately take
+	// the next one just because it is resolved later in this tick.
+	clear(b.held)
+	for _, flag := range b.flags {
+		if flag.Carrier >= 0 {
+			b.held[flag.Carrier] = true
 		}
 	}
-	if opening {
-		b.collide()
+	// Give each neutral ring its photo finish before contacts. A flag
+	// already in flight can still be defended by an escort on this tick.
+	flying := false
+	for _, flag := range b.flags {
+		if flag.Carrier < 0 {
+			b.claim(flag)
+		} else {
+			flying = true
+			flag.move(b.hook(flag.Carrier))
+		}
 	}
-	// Only the pilot leaving this tick with the hook scores it.
-	if s.Carrier >= 0 {
-		b.updateGust()
-		b.launchShots()
-		score := &s.Scores[b.teams[s.Carrier]]
+	if flying {
+		b.updateSupplies()
+		b.advanceShots()
+	}
+	b.collide()
+	for i, flag := range b.flags {
+		if flag.Carrier < 0 {
+			continue
+		}
+		if flag.Streak > 0 && !b.before(flag.SafeUntil) {
+			b.claim(flag)
+		}
+		// Only the pilot leaving this tick with this hook scores it.
+		flag.extend()
+		b.updateGust(i)
+		score := &b.state.Scores[b.teams[flag.Carrier]]
 		score.Ticks++
-		score.Best = max(score.Best, s.Streak)
+		score.Best = max(score.Best, flag.Streak)
 	}
+	b.launchShots()
+	b.boost()
 }
 
-func (b *Battle) closest() int {
-	s := &b.state
+func (b *Battle) claim(flag *Objective) {
+	winner := b.closest(flag)
+	if winner < 0 {
+		return
+	}
+	if flag.Carrier >= 0 {
+		carrier := &b.state.Pilots[flag.Carrier]
+		if b.before(carrier.ShieldUntil) {
+			// One shield protects the whole ring, even against a pile-up.
+			carrier.ShieldUntil = 0
+			flag.SafeUntil = b.Time() + shieldGrace
+			return
+		}
+		team := b.teams[flag.Carrier]
+		if flag.Streak == b.state.Scores[team].Best {
+			b.best[team] = slices.Clone(flag.Trail)
+		}
+		b.state.Pilots[winner].Steals++
+	}
+	b.held[winner] = true
+	flag.Carrier, flag.Streak = winner, 0
+	flag.SafeUntil = b.Time() + b.rules.Grace
+	flag.Trail = flag.Trail[:0]
+	flag.move(b.hook(winner))
+}
+
+func (b *Battle) closest(flag *Objective) int {
 	winner, best := -1, math.Inf(1)
 	for _, i := range b.order {
-		p := &s.Pilots[i]
-		if b.before(p.SpinUntil) || (s.Carrier >= 0 && b.teams[i] == b.teams[s.Carrier]) {
+		p := &b.state.Pilots[i]
+		if b.before(p.SpinUntil) || b.held[i] || (flag.Carrier >= 0 && b.teams[i] == b.teams[flag.Carrier]) {
 			continue
 		}
 		// Equidistant starts can differ by a few floating-point ulps.
-		d := distance2(p.point(), s.Hook)
+		d := distance2(p.point(), flag.Hook)
 		if d <= b.rules.Reach*b.rules.Reach+1e-9 && d < best-1e-9 {
 			winner, best = i, d
 		}

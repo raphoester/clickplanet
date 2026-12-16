@@ -46,7 +46,7 @@ export async function recordImage(province: Province, setup: FlagSetup, record: 
     ctx.lineJoin = ctx.lineCap = "round"
     ctx.textAlign = "center"
     sky(ctx, token)
-    drawFlight(ctx, token, province, record.trail, flag)
+    drawFlight(ctx, token, province, record.trail, code, flag)
     const display = token("font-display")
     const weight = faces.length ? "" : "800 "
     const text = token("font-text")
