@@ -223,7 +223,8 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
 - **No Join or Open the server will refuse**: a player the organiser kicked (`kicked_account_ids`) sees "Kicked out" in
   its place. The day's clashes the player organised and joined (`GetMyAllowance`) hide Open and every Join once they
   reach the rules' free counts, with one line over the list. The page reads them when the place opens, after each of
-  the player's own clash actions, and when the game day ends.
+  the player's own clash actions, when its own clash changes phase (another player's ready locks it, a leave cancels
+  it), and when the game day ends. "New day in" shows two units ("4h 22m"): a ticking second moved the row.
 - **The day's opens and joins are always in view, and a clash's only cost is said at its button.** A signed-in player
   sees what is left of both (`ClashDay`: "Opens 2/3", "Joins 9/10") and when the new day starts, not only near 0: a
   limit seen only when it bites reads as a refusal. Open the clash and every Join (the list's and the pin card's) say
