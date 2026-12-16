@@ -83,8 +83,8 @@ export default function ClashChat({room, chat, seated, over, country, accountId,
                      onSeen={room.onSeen}
                      watching={visible}
                      flashing={room.flashing}
-                     onReact={onReact}
-                     onReply={onReply}
+                     onReact={writes ? onReact : undefined}
+                     onReply={writes ? onReply : undefined}
                      onReport={setReporting}
                      own={room.own}/>
             {writes
