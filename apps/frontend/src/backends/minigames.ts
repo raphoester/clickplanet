@@ -178,6 +178,8 @@ export type MatchStats = {
     tickGapsOver100Ms: number
     tickGapsOver250Ms: number
     corrections: number
+    knocks: number
+    correctionP50Tiles: number
     correctionP95Tiles: number
     correctionMaxTiles: number
     extrapolatedShare: number

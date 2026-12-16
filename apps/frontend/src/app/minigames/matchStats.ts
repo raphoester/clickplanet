@@ -38,6 +38,7 @@ export class MatchTotals {
     private lastFrame = -1
     private over100 = 0
     private over250 = 0
+    private knocks = 0
     private slow = 0
     private drawnFrames = 0
     private extrapolated = 0
@@ -89,6 +90,10 @@ export class MatchTotals {
         this.lastTick = now
     }
 
+    knocked() {
+        if (this.active) this.knocks++
+    }
+
     corrected(tiles: number) {
         if (this.active) this.corrections.add(tiles * 1000)
     }
@@ -120,7 +125,9 @@ export class MatchTotals {
             rttP50Ms: this.rtt.percentile(50), rttP95Ms: this.rtt.percentile(95),
             tickGapP50Ms: this.gaps.percentile(50), tickGapP95Ms: this.gaps.percentile(95), tickGapMaxMs: Math.round(this.gaps.max),
             tickGapsOver100Ms: this.over100, tickGapsOver250Ms: this.over250,
-            corrections: this.corrections.count, correctionP95Tiles: this.corrections.percentile(95) / 1000,
+            knocks: this.knocks, corrections: this.corrections.count,
+            correctionP50Tiles: this.corrections.percentile(50) / 1000,
+            correctionP95Tiles: this.corrections.percentile(95) / 1000,
             correctionMaxTiles: Math.round(this.corrections.max) / 1000,
             extrapolatedShare: Math.round(10000 * this.extrapolated / frames) / 10000,
             frozenShare: Math.round(10000 * this.frozen / frames) / 10000,

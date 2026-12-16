@@ -589,6 +589,8 @@ message ReportMatchStatsRequest {
   double played_seconds = 17;
   double hidden_seconds = 18;
   bool touch = 19;
+  uint32 knocks = 20;
+  double correction_p50_tiles = 21;
 }
 
 message ReportMatchStatsResponse {}

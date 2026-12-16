@@ -4806,6 +4806,8 @@ type ReportMatchStatsRequest struct {
 	PlayedSeconds      float64                `protobuf:"fixed64,17,opt,name=played_seconds,json=playedSeconds,proto3" json:"played_seconds,omitempty"`
 	HiddenSeconds      float64                `protobuf:"fixed64,18,opt,name=hidden_seconds,json=hiddenSeconds,proto3" json:"hidden_seconds,omitempty"`
 	Touch              bool                   `protobuf:"varint,19,opt,name=touch,proto3" json:"touch,omitempty"`
+	Knocks             uint32                 `protobuf:"varint,20,opt,name=knocks,proto3" json:"knocks,omitempty"`
+	CorrectionP50Tiles float64                `protobuf:"fixed64,21,opt,name=correction_p50_tiles,json=correctionP50Tiles,proto3" json:"correction_p50_tiles,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -4971,6 +4973,20 @@ func (x *ReportMatchStatsRequest) GetTouch() bool {
 		return x.Touch
 	}
 	return false
+}
+
+func (x *ReportMatchStatsRequest) GetKnocks() uint32 {
+	if x != nil {
+		return x.Knocks
+	}
+	return 0
+}
+
+func (x *ReportMatchStatsRequest) GetCorrectionP50Tiles() float64 {
+	if x != nil {
+		return x.CorrectionP50Tiles
+	}
+	return 0
 }
 
 type ReportMatchStatsResponse struct {
@@ -5431,7 +5447,7 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"\x01y\x18\x02 \x01(\x01R\x01y\x12\x18\n" +
 	"\aheading\x18\x03 \x01(\x01R\aheading\x12\x14\n" +
 	"\x05owner\x18\x04 \x01(\rR\x05owner\x12\x14\n" +
-	"\x05until\x18\x05 \x01(\x01R\x05until\"\xe0\x05\n" +
+	"\x05until\x18\x05 \x01(\x01R\x05until\"\xaa\x06\n" +
 	"\x17ReportMatchStatsRequest\x12\x19\n" +
 	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x12\x1c\n" +
 	"\n" +
@@ -5454,7 +5470,9 @@ const file_minigames_v1_minigames_proto_rawDesc = "" +
 	"\x11frames_over_50_ms\x18\x10 \x01(\rR\x0eframesOver50Ms\x12%\n" +
 	"\x0eplayed_seconds\x18\x11 \x01(\x01R\rplayedSeconds\x12%\n" +
 	"\x0ehidden_seconds\x18\x12 \x01(\x01R\rhiddenSeconds\x12\x14\n" +
-	"\x05touch\x18\x13 \x01(\bR\x05touch\"\x1a\n" +
+	"\x05touch\x18\x13 \x01(\bR\x05touch\x12\x16\n" +
+	"\x06knocks\x18\x14 \x01(\rR\x06knocks\x120\n" +
+	"\x14correction_p50_tiles\x18\x15 \x01(\x01R\x12correctionP50Tiles\"\x1a\n" +
 	"\x18ReportMatchStatsResponse*J\n" +
 	"\x04Game\x12\x14\n" +
 	"\x10GAME_UNSPECIFIED\x10\x00\x12\x0e\n" +

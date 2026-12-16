@@ -3848,6 +3848,16 @@ export class ReportMatchStatsRequest extends Message<ReportMatchStatsRequest> {
    */
   touch = false;
 
+  /**
+   * @generated from field: uint32 knocks = 20;
+   */
+  knocks = 0;
+
+  /**
+   * @generated from field: double correction_p50_tiles = 21;
+   */
+  correctionP50Tiles = 0;
+
   constructor(data?: PartialMessage<ReportMatchStatsRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -3875,6 +3885,8 @@ export class ReportMatchStatsRequest extends Message<ReportMatchStatsRequest> {
     { no: 17, name: "played_seconds", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
     { no: 18, name: "hidden_seconds", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
     { no: 19, name: "touch", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 20, name: "knocks", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 21, name: "correction_p50_tiles", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReportMatchStatsRequest {

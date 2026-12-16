@@ -1,5 +1,5 @@
 import type {Province} from "../loop/province.ts"
-import {advance, commandPilot, flightRules, movePilot, SUBSTEP, wrap} from "./motion.ts"
+import {advance, commandPilot, fly, SUBSTEP} from "./motion.ts"
 import {FlagBots} from "./bots.ts"
 import {Gusts, Supplies} from "./drops.ts"
 import {AutoFire, recovering} from "./autoFire.ts"
@@ -37,15 +37,41 @@ export function follow(province: Province, path: Point[], pilot: FlagPilot): Poi
 
 // Include the round end caps.
 export function onRibbon(p: Point, frame: Ribbon): boolean {
-    const {trail, halfWidth} = frame
-    for (let i = trail.length - 1; i >= 0; i--) {
-        const a = trail[i], b = trail[i - 1] ?? a
+    const {trail, hook, halfWidth} = frame
+    for (let i = trail.length - 1; i > 0; i--) {
+        const a = trail[i - 1], b = trail[i]
+        if (p.x < Math.min(a.x, b.x) - halfWidth || p.x > Math.max(a.x, b.x) + halfWidth ||
+            p.y < Math.min(a.y, b.y) - halfWidth || p.y > Math.max(a.y, b.y) + halfWidth) continue
         const dx = b.x - a.x, dy = b.y - a.y
-        const x = p.x - a.x, y = p.y - a.y
-        const t = Math.max(0, Math.min(1, (x * dx + y * dy) / (dx * dx + dy * dy || 1)))
-        if ((x - dx * t) ** 2 + (y - dy * t) ** 2 <= halfWidth ** 2) return true
+        const length = dx * dx + dy * dy
+        if (!length) continue
+        const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / length))
+        if ((p.x - (a.x + dx * t)) ** 2 + (p.y - (a.y + dy * t)) ** 2 <= halfWidth ** 2) return true
     }
-    return false
+    return trail.length > 0 && (p.x - hook.x) ** 2 + (p.y - hook.y) ** 2 <= halfWidth ** 2
+}
+
+export function extend(f: Ribbon, hook: Point) {
+    f.hook = hook
+    f.streak++
+    f.halfWidth = 0.95 + 0.65 * (1 - Math.exp(-f.streak / 450))
+    f.trail.push(hook)
+    if (f.trail.length > 6 + Math.floor(f.streak * 36 / 100)) f.trail.shift()
+    f.trailCount = f.trail.length
+}
+
+export function closest({hook, carrier}: Ribbon, pilots: FlagPilot[], time: number, {teamOf, rules}: Pick<FlagSetup, "teamOf" | "rules">, order: number[], reserved: Set<number>) {
+    let best = -1, distance = Infinity
+    for (const i of order) {
+        const p = pilots[i]
+        if (p.spinUntil > time + 1e-9 || reserved.has(i) || (carrier >= 0 && teamOf[i] === teamOf[carrier])) continue
+        const d = (p.x - hook.x) ** 2 + (p.y - hook.y) ** 2
+        if (d <= rules.reach ** 2 + 1e-9 && d < distance - 1e-9) {
+            best = i
+            distance = d
+        }
+    }
+    return best
 }
 
 export class FlagBattle {
@@ -101,12 +127,7 @@ export class FlagBattle {
 
         if (this.human >= 0 && activate) spend(f.pilots[this.human], activate, f.time)
         const hooks = f.pilots.map((p, i) => {
-            if (p.spinUntil > f.time) {
-                p.heading = wrap(p.heading + 2 * Math.PI / (FLAG_HZ * rules.spin))
-            } else {
-                const flight = flightRules(rules, !!carriedBy(f, i), (p.gustUntil ?? 0) > f.time + 1e-9)
-                movePilot(this.province, p, flight, 1 / FLAG_HZ, this.paths[i])
-            }
+            fly(this.province, rules, p, !!carriedBy(f, i), f.time, 1 / FLAG_HZ, this.paths[i])
             return follow(this.province, this.paths[i], p)
         })
         f.time = Math.min(++this.tick / FLAG_HZ, rules.roundSeconds)
@@ -116,7 +137,7 @@ export class FlagBattle {
         for (const flag of this.flags) if (flag.carrier >= 0) this.reserved.add(flag.carrier)
         const flying = this.reserved.size > 0
         for (const flag of this.flags) {
-            if (flag.carrier >= 0) this.extend(flag, hooks[flag.carrier])
+            if (flag.carrier >= 0) extend(flag, hooks[flag.carrier])
             else this.claim(flag, hooks)
         }
         if (flying) {
@@ -139,7 +160,7 @@ export class FlagBattle {
     }
 
     private claim(flag: Ribbon, hooks: Point[]) {
-        const next = this.pickup(flag)
+        const next = closest(flag, this.state.pilots, this.state.time, this.setup, this.order, this.reserved)
         if (next < 0) return
         const {pilots, time} = this.state
         const holder = pilots[flag.carrier]
@@ -153,32 +174,7 @@ export class FlagBattle {
         flag.carrier = next
         flag.safeUntil = (this.tick + this.setup.rules.grace * FLAG_HZ) / FLAG_HZ
         flag.trail.length = flag.streak = 0
-        this.extend(flag, hooks[next])
-    }
-
-    private pickup({hook, carrier}: Ribbon): number {
-        const {pilots, time} = this.state
-        const {teamOf, rules} = this.setup
-        let best = -1, distance = Infinity
-        for (const i of this.order) {
-            const p = pilots[i]
-            if (p.spinUntil > time || this.reserved.has(i) || (carrier >= 0 && teamOf[i] === teamOf[carrier])) continue
-            const d = Math.hypot(p.x - hook.x, p.y - hook.y)
-            if (d <= rules.reach && d < distance - 1e-9) {
-                best = i
-                distance = d
-            }
-        }
-        return best
-    }
-
-    private extend(f: Ribbon, hook: Point) {
-        f.hook = hook
-        f.streak++
-        f.halfWidth = 0.95 + 0.65 * (1 - Math.exp(-f.streak / 450))
-        f.trail.push(hook)
-        if (f.trail.length > 6 + Math.floor(f.streak * 0.36)) f.trail.shift()
-        f.trailCount = f.trail.length
+        extend(flag, hooks[next])
     }
 
     private boosts() {

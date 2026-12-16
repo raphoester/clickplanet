@@ -66,7 +66,7 @@ describe("reporting a match", () => {
             matchId: "round", touch: true, playedSeconds: 30, hiddenSeconds: 1.5,
             rttP50Ms: 42, rttP95Ms: 99, tickGapP50Ms: 33, tickGapP95Ms: 50, tickGapMaxMs: 341,
             tickGapsOver100Ms: 2, tickGapsOver250Ms: 1, fpsP50: 60, fpsP5: 30, framesOver50Ms: 12,
-            corrections: 3, correctionP95Tiles: 0.1, correctionMaxTiles: 0.2, extrapolatedShare: 0.1, frozenShare: 0.05,
+            knocks: 10, corrections: 3, correctionP50Tiles: 0.05, correctionP95Tiles: 0.1, correctionMaxTiles: 0.2, extrapolatedShare: 0.1, frozenShare: 0.05,
         }
         await expect(backend.reportMatchStats(stats)).rejects.toThrow("offline")
         expect(reportMatchStats).toHaveBeenCalledWith(stats, {headers: {[SESSION_HEADER]: "token-1"}})

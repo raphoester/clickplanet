@@ -2,6 +2,7 @@ import {describe, expect, it, vi} from "vitest"
 import type {FlagMatch, FlagTick} from "../../../backends/minigames.ts"
 import {Province} from "../loop/province.ts"
 import {TAKEOVER_SEQ} from "../plane/oneTab.ts"
+import {netStats} from "../netStats.ts"
 import {focusOf} from "./objectives.ts"
 import {Flight} from "./flight.ts"
 import {between} from "./playback.ts"
@@ -32,6 +33,30 @@ function tick(match: FlagMatch, number: number, ack = match.heard): FlagTick {
 }
 
 describe("online Flag Chase", () => {
+    it("throws once with the spin, then rests at the hit position through a burst", () => {
+        const match = join(), flight = new Flight(province, match, vi.fn())
+        netStats.begin(match.matchId, true)
+        try {
+            flight.draw(0, dt)
+            const hit = tick(match, 1)
+            const pilot = {...hit.state.pilots[0], x: -1.4, spinUntil: dt + FLAG_RULES.spin}
+            hit.state = {...hit.state, pilots: [pilot, hit.state.pilots[1]]}
+            flight.receive(hit)
+            flight.receive(hit)
+            flight.receive({...hit, time: 2 * dt})
+            for (let frame = 1; frame <= 12; frame++) {
+                if (frame % 2 === 0) flight.receive({...hit, time: (2 + frame / 2) * dt})
+                const p = flight.draw(0, dt / 2).pilots[0]
+                expect(p.spinUntil).toBe(pilot.spinUntil)
+                expect(p.x).toBeCloseTo(-3.5 + Math.min(frame, 6) * 0.35, 10)
+            }
+            flight.receive({...hit, time: 9 * dt, state: {...hit.state, pilots: [{...pilot, spinUntil: 1}, hit.state.pilots[1]]}})
+            expect(netStats.finish()).toMatchObject({knocks: 2, corrections: 0})
+        } finally {
+            netStats.finish()
+        }
+    })
+
     it("matches the eastbound pickup and turn in the Go flight fixture", () => {
         const p = join().state.pilots[0]
         for (let t = 0; t < 6; t++) movePilot(province, p, FLAG_RULES, dt)
@@ -54,6 +79,22 @@ describe("online Flag Chase", () => {
         expect(flight.frame().pilots[0].x).toBeCloseTo(x)
         flight.receive(tick(match, 2))
         expect(flight.frame().pilots[0].x).toBeCloseTo(-3.5 + 0.35 * 2)
+    })
+
+    it("uses the same match time for both steps after the server holds a gust", () => {
+        const match = join()
+        match.state.pilots[0].gustUntil = 2 * dt
+        const flight = new Flight(province, match, vi.fn())
+        flight.step(0)
+        flight.step(0)
+        const before = flight.frame().pilots[0]
+        flight.receive(tick(match, 1))
+        expect(flight.frame().pilots[0].x).toBeCloseTo(before.x)
+        const caught = tick(match, 2, 9)
+        caught.state = {...match.state, pilots: [before, match.state.pilots[1]]}
+        flight.receive(caught)
+        flight.step(0)
+        expect(flight.frame().pilots[0].x).toBeCloseTo(before.x + 0.35)
     })
 
     it("replays only unacknowledged steering, bounds prediction and resumes after another tab", () => {
@@ -136,13 +177,50 @@ describe("online Flag Chase", () => {
     it("gains and loses speed as pending commands cross an existing ribbon", () => {
         const match = join()
         match.state.carrier = 1
-        match.state.halfWidth = 0.4
-        match.state.hook = {x: -2.8, y: 1}
-        match.trail = [{x: -2.8, y: -1}, match.state.hook]
+        match.state.halfWidth = 0.95
+        match.state.safeUntil = 1.5
+        match.state.streak = 2
+        match.state.hook = {x: -2.3, y: 0.15}
+        match.trail = [{x: -2.3, y: -0.2}, match.state.hook]
+        Object.assign(match.state.pilots[1], {x: -2.3, y: 1.7, heading: Math.PI / 2, want: Math.PI / 2})
         const flight = new Flight(province, match, vi.fn())
-        for (let k = 0; k < 4; k++) flight.step(0)
-        expect(flight.frame().pilots[0].x).toBeCloseTo(-3.5 + 0.35 * (2 + 2 * FLAG_RULES.boost))
+        for (let k = 0; k < 6; k++) flight.step(0)
+        expect(flight.frame().pilots[0].x).toBeCloseTo(-3.5 + 0.35 * (2 + 4 * FLAG_RULES.boost))
         expect(flight.current.pilots[0].boosted).toBe(false)
+    })
+
+    it("rides the new hook but misses the tail trimmed on the same tick", () => {
+        for (const tail of [false, true]) {
+            const match = join()
+            const streak = tail ? 10 : 1
+            match.trail = Array.from({length: tail ? 9 : 1}, (_, i) => ({x: -3.15, y: tail ? 0.9 + 0.35 * i : -1.15}))
+            const hook = match.trail.at(-1)!
+            Object.assign(match.state, {carrier: 1, safeUntil: 1.5, streak, hook, halfWidth: 0.95, trailCount: match.trail.length})
+            Object.assign(match.state.pilots[1], {x: hook.x, y: hook.y + 1.55, heading: Math.PI / 2, want: Math.PI / 2})
+            const flight = new Flight(province, match, vi.fn())
+            const original = structuredClone(flight.current)
+            flight.step(0)
+            flight.step(0)
+            expect(flight.frame().pilots[0].x).toBeCloseTo(-3.15 + 0.35 * (tail ? 1 : FLAG_RULES.boost))
+            expect(flight.current).toEqual(original)
+        }
+    })
+
+    it("forecasts a tighter turn at a free hook without awarding a steal or ignoring a shield", () => {
+        for (const shieldUntil of [0, 1]) {
+            const match = join()
+            const hook = {x: -3.5, y: 0}
+            match.trail = [hook]
+            Object.assign(match.state, {carrier: 1, streak: 1, safeUntil: 0, hook, halfWidth: 0.95})
+            Object.assign(match.state.pilots[1], {x: -1.95, y: 0, heading: 0, want: 0, shieldUntil})
+            const flight = new Flight(province, match, vi.fn())
+            flight.step(0)
+            flight.step(Math.PI / 2)
+            const frame = flight.frame()
+            expect(frame.pilots[0].heading).toBeCloseTo(FLAG_RULES.turnRate * dt * (shieldUntil ? 1 : 1.25))
+            expect(frame.carrier).toBe(1)
+            expect(frame.pilots[0].steals).toBe(0)
+        }
     })
 
     it("keeps the drawn pilot and hook inside the wall while a correction settles", () => {

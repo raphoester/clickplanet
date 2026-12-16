@@ -75,9 +75,13 @@ the game and flag. `network_country` is the two-letter Cloudflare country, blank
 No account, name or address goes in the report line. The bounded numbers are diagnostic only.
 
 Each pilot reports input RTT p50/p95, tick gaps p50/p95/max and counts over 100/250 ms,
-correction count and p95/max tiles, extrapolated and frozen frame shares, FPS p50/p5,
+correction count and p50/p95/max tiles, knock count, extrapolated and frozen frame shares, FPS p50/p5,
 frames over 50 ms, elapsed and hidden seconds, and touch or mouse. Hidden time is excluded
-from lag measurements. In Flag Chase a knock throws the pilot several tiles, and the page counts it as a correction.
+from lag measurements. In Flag Chase each tick that starts or extends the reporting pilot's
+spin counts once in `knocks`. Its throw is excluded from `corrections` and the size distribution.
+The server bounds each count at 9,000 and checks that the median, p95 and maximum are
+nonnegative and ordered. Older clients omit `knocks` and `correction_p50_tiles`. Both default
+to zero, and their correction distribution can include throws.
 
 ```sh
 journalctl CONTAINER_TAG=cp-backend -o cat | grep -E 'a minigame (pilot reported|ended)'
@@ -232,6 +236,13 @@ journalctl CONTAINER_TAG=cp-backend -o cat | grep -E 'a minigame (pilot reported
   start its pilot early by the round trip (the page's [Loop battle](../../frontend/docs/loop-battle.md)).
 
 ## Flag Chase (`flags`, `flagmatches`)
+
+The [four-pilot replay](../../frontend/docs/minigames.md#replay-a-four-pilot-match) uses the
+match's input buffers and protobuf stream. On a catch-up tick, both steering steps check
+the same match time for spin and bonus deadlines. A held pilot skips movement while the
+match clock advances. The server settles contacts, handoffs and ribbon growth once per
+tick, then sets the boost for the following movement. The page needs the moving hook
+and the trimmed trail to predict that boost.
 
 - **The server runs one step every 1/30 s.** The 2.2 s countdown ends with a tick at zero. Only positive ticks
   advance the aircraft, possession and ribbon. The default round lasts 120 s, or 3,600 scoring ticks.

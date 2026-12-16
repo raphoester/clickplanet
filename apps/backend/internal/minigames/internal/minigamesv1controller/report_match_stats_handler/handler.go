@@ -43,6 +43,7 @@ func (h ReportMatchStatsHandler) ReportMatchStats(
 		RTTP50Ms:       m.GetRttP50Ms(), RTTP95Ms: m.GetRttP95Ms(),
 		TickGapP50Ms: m.GetTickGapP50Ms(), TickGapP95Ms: m.GetTickGapP95Ms(), TickGapMaxMs: m.GetTickGapMaxMs(),
 		TickGapsOver100Ms: m.GetTickGapsOver_100Ms(), TickGapsOver250Ms: m.GetTickGapsOver_250Ms(),
+		Knocks: m.GetKnocks(), CorrectionP50Tiles: m.GetCorrectionP50Tiles(),
 		Corrections: m.GetCorrections(), CorrectionP95Tiles: m.GetCorrectionP95Tiles(), CorrectionMaxTiles: m.GetCorrectionMaxTiles(),
 		ExtrapolatedShare: m.GetExtrapolatedShare(), FrozenShare: m.GetFrozenShare(),
 		FPSP50: m.GetFpsP50(), FPSP5: m.GetFpsP5(), FramesOver50Ms: m.GetFramesOver_50Ms(),
