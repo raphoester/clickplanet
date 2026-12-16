@@ -51,11 +51,10 @@ ranking and booking. The Loop and Flag Chase test switches also offer local matc
   and a match of more throws rather than give two countries one colour.
 - **Down or S presses Loop, once per key press**, as the Loop button does: a steer never loops (see the backend's
   [minigames](../../backend/docs/minigames.md)), so a key held to turn back would only spin the plane.
-- **Inputs go up as clicks do** (`InputSender`): one `SendInputs` call every 66 ms (`CALLS_APART_MS`) with the
-  commands queued since, without waiting for the calls before it, up to 8 in flight. A call that waited for the one
-  before sent 6 calls a second at 150 ms, and the server's input buffer starved; now 15 go at any lag, under the
-  server's limit of 20. The commands' numbers keep the order: the server drops one it has passed. The calls' round trip
-  is the latency the prediction corrects with.
+- **All three games send inputs every 66 ms** through `InputSender`, with up to 8 calls in flight so a long round
+  trip does not starve the server's input buffer. Each call carries the newest 16 unconfirmed commands, oldest
+  first, and a successful reply confirms the commands that call carried. If a call fails or arrives late, the next
+  call can deliver its commands because the server skips sequence numbers it has already received.
 - **The ping chip shows the round trip of these input calls** (`ping.ts`, `PingChip`) in the tab that controls a
   server match. In Loop battle and Flag Chase, a visible pilot with no call for 1 s sends one empty call to keep
   the reading fresh. Both games ignore empty input on the server. Dogfight skips these calls because its server stamps the
@@ -85,10 +84,10 @@ ranking and booking. The Loop and Flag Chase test switches also offer local matc
 - **A pilot who drops keeps the seat until the round ends**: there is no forfeit. When the stream comes back,
   `JoinPractice` hands the page the same match; the page numbers its next command after the match's `heard`, so the
   server does not drop what it sends after a reload.
-- **A short network drop needs no code of its own.** Inputs sent while offline are lost, and the server flies the plane
-  on with its last steer. If the socket survives, or the browser closes it, the page steers again within 0.5 s. A
-  socket that dies silently holds every call until Chrome's HTTP/2 ping fails (about 20 s). Reopening the stream does
-  not help, because the new stream takes the same dead connection.
+- **During a network drop the server keeps flying the plane with its last steer.** A long drop can cost commands
+  that fall outside the 16-command window. If the socket survives, or the browser closes it, the page steers again
+  within 0.5 s. A socket that dies silently holds every call until Chrome's HTTP/2 ping fails (about 20 s).
+  Reopening the stream does not help, because the new stream takes the same dead connection.
 - **The match frees its GPU objects when it ends**: the stage disposes its geometries, materials and textures, and
   the field disposes its renderer and loses its WebGL context, so five matches in a row leave the heap where one did.
 - **No three.js object lives at module level in `plane/`.** A renderer hangs a `dispose` listener on each geometry,
@@ -311,8 +310,10 @@ Compatible phones offer the share sheet. A computer downloads the image.
 
 Online the server supplies the winning paths once, with the final standings. In solo play `round.ts`
 saves a record for each ribbon at a handover or the final tick. `flight.ts` rebuilds the
-live path from a snapshot and successive hooks. It predicts only the local plane and replays at most
-nine unacknowledged steering commands. `motion.ts` mirrors the Go turn rate, wall direction and substeps.
+live path from a snapshot and successive hooks. It predicts only the local plane and replays every unacknowledged
+steering command, up to 60 (the server keeps that many). The server plays each one on its own step, so a cap below the
+commands in flight put a player 250 ms away behind on every tick (a 0.35-tile snap each tick). `motion.ts` mirrors the
+Go turn rate, wall direction and substeps.
 
 ## `?net=1`: the net stats panel
 

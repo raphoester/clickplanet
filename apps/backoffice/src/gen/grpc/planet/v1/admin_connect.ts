@@ -101,6 +101,16 @@ export const AdminService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
+     * @generated from rpc planet.v1.AdminService.StreamReplay
+     */
+    streamReplay: {
+      name: "StreamReplay",
+      I: GetReplayRequest,
+      O: GetReplayResponse,
+      kind: MethodKind.ServerStreaming,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
      * Lifts the account's hour of wait, so its next change of flag goes at once. A lock of the rules in force still holds.
      *
      * @generated from rpc planet.v1.AdminService.ReleaseAllegiance

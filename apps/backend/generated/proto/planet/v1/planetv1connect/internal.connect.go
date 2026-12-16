@@ -84,6 +84,9 @@ const (
 	// InternalServiceGetMapHistoryProcedure is the fully-qualified name of the InternalService's
 	// GetMapHistory RPC.
 	InternalServiceGetMapHistoryProcedure = "/planet.v1.InternalService/GetMapHistory"
+	// InternalServiceStreamMapHistoryProcedure is the fully-qualified name of the InternalService's
+	// StreamMapHistory RPC.
+	InternalServiceStreamMapHistoryProcedure = "/planet.v1.InternalService/StreamMapHistory"
 	// InternalServiceGetTerritoriesProcedure is the fully-qualified name of the InternalService's
 	// GetTerritories RPC.
 	InternalServiceGetTerritoriesProcedure = "/planet.v1.InternalService/GetTerritories"
@@ -183,6 +186,7 @@ type InternalServiceClient interface {
 	// with kept_forgetting, which planet answers kept until a revert forgets more. InvalidArgument unless since is before
 	// until, and the step makes 5,000 frames at most.
 	GetMapHistory(context.Context, *connect.Request[v1.GetMapHistoryRequest]) (*connect.Response[v1.GetMapHistoryResponse], error)
+	StreamMapHistory(context.Context, *connect.Request[v1.GetMapHistoryRequest]) (*connect.ServerStreamForClient[v1.GetMapHistoryResponse], error)
 	GetTerritories(context.Context, *connect.Request[v1.GetTerritoriesRequest]) (*connect.Response[v1.GetTerritoriesResponse], error)
 	GetCountrySizes(context.Context, *connect.Request[v1.GetCountrySizesRequest]) (*connect.Response[v1.GetCountrySizesResponse], error)
 	GetAllegianceOf(context.Context, *connect.Request[v1.GetAllegianceOfRequest]) (*connect.Response[v1.GetAllegianceOfResponse], error)
@@ -349,6 +353,13 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		streamMapHistory: connect.NewClient[v1.GetMapHistoryRequest, v1.GetMapHistoryResponse](
+			httpClient,
+			baseURL+InternalServiceStreamMapHistoryProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("StreamMapHistory")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 		getTerritories: connect.NewClient[v1.GetTerritoriesRequest, v1.GetTerritoriesResponse](
 			httpClient,
 			baseURL+InternalServiceGetTerritoriesProcedure,
@@ -469,6 +480,7 @@ type internalServiceClient struct {
 	getPlayDays         *connect.Client[v1.GetPlayDaysRequest, v1.GetPlayDaysResponse]
 	getLedgerTotals     *connect.Client[v1.GetLedgerTotalsRequest, v1.GetLedgerTotalsResponse]
 	getMapHistory       *connect.Client[v1.GetMapHistoryRequest, v1.GetMapHistoryResponse]
+	streamMapHistory    *connect.Client[v1.GetMapHistoryRequest, v1.GetMapHistoryResponse]
 	getTerritories      *connect.Client[v1.GetTerritoriesRequest, v1.GetTerritoriesResponse]
 	getCountrySizes     *connect.Client[v1.GetCountrySizesRequest, v1.GetCountrySizesResponse]
 	getAllegianceOf     *connect.Client[v1.GetAllegianceOfRequest, v1.GetAllegianceOfResponse]
@@ -568,6 +580,11 @@ func (c *internalServiceClient) GetLedgerTotals(ctx context.Context, req *connec
 // GetMapHistory calls planet.v1.InternalService.GetMapHistory.
 func (c *internalServiceClient) GetMapHistory(ctx context.Context, req *connect.Request[v1.GetMapHistoryRequest]) (*connect.Response[v1.GetMapHistoryResponse], error) {
 	return c.getMapHistory.CallUnary(ctx, req)
+}
+
+// StreamMapHistory calls planet.v1.InternalService.StreamMapHistory.
+func (c *internalServiceClient) StreamMapHistory(ctx context.Context, req *connect.Request[v1.GetMapHistoryRequest]) (*connect.ServerStreamForClient[v1.GetMapHistoryResponse], error) {
+	return c.streamMapHistory.CallServerStream(ctx, req)
 }
 
 // GetTerritories calls planet.v1.InternalService.GetTerritories.
@@ -695,6 +712,7 @@ type InternalServiceHandler interface {
 	// with kept_forgetting, which planet answers kept until a revert forgets more. InvalidArgument unless since is before
 	// until, and the step makes 5,000 frames at most.
 	GetMapHistory(context.Context, *connect.Request[v1.GetMapHistoryRequest]) (*connect.Response[v1.GetMapHistoryResponse], error)
+	StreamMapHistory(context.Context, *connect.Request[v1.GetMapHistoryRequest], *connect.ServerStream[v1.GetMapHistoryResponse]) error
 	GetTerritories(context.Context, *connect.Request[v1.GetTerritoriesRequest]) (*connect.Response[v1.GetTerritoriesResponse], error)
 	GetCountrySizes(context.Context, *connect.Request[v1.GetCountrySizesRequest]) (*connect.Response[v1.GetCountrySizesResponse], error)
 	GetAllegianceOf(context.Context, *connect.Request[v1.GetAllegianceOfRequest]) (*connect.Response[v1.GetAllegianceOfResponse], error)
@@ -857,6 +875,13 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceStreamMapHistoryHandler := connect.NewServerStreamHandler(
+		InternalServiceStreamMapHistoryProcedure,
+		svc.StreamMapHistory,
+		connect.WithSchema(internalServiceMethods.ByName("StreamMapHistory")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	internalServiceGetTerritoriesHandler := connect.NewUnaryHandler(
 		InternalServiceGetTerritoriesProcedure,
 		svc.GetTerritories,
@@ -991,6 +1016,8 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 			internalServiceGetLedgerTotalsHandler.ServeHTTP(w, r)
 		case InternalServiceGetMapHistoryProcedure:
 			internalServiceGetMapHistoryHandler.ServeHTTP(w, r)
+		case InternalServiceStreamMapHistoryProcedure:
+			internalServiceStreamMapHistoryHandler.ServeHTTP(w, r)
 		case InternalServiceGetTerritoriesProcedure:
 			internalServiceGetTerritoriesHandler.ServeHTTP(w, r)
 		case InternalServiceGetCountrySizesProcedure:
@@ -1094,6 +1121,10 @@ func (UnimplementedInternalServiceHandler) GetLedgerTotals(context.Context, *con
 
 func (UnimplementedInternalServiceHandler) GetMapHistory(context.Context, *connect.Request[v1.GetMapHistoryRequest]) (*connect.Response[v1.GetMapHistoryResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.GetMapHistory is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) StreamMapHistory(context.Context, *connect.Request[v1.GetMapHistoryRequest], *connect.ServerStream[v1.GetMapHistoryResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.StreamMapHistory is not implemented"))
 }
 
 func (UnimplementedInternalServiceHandler) GetTerritories(context.Context, *connect.Request[v1.GetTerritoriesRequest]) (*connect.Response[v1.GetTerritoriesResponse], error) {

@@ -5,7 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
-import { Cast } from "./clips_pb.js";
+import { Cast, CastTake } from "./clips_pb.js";
 
 /**
  * @generated from enum clips.v1.VerdictBy
@@ -112,6 +112,55 @@ export class MakeCastResponse extends Message<MakeCastResponse> {
 
   static equals(a: MakeCastResponse | PlainMessage<MakeCastResponse> | undefined, b: MakeCastResponse | PlainMessage<MakeCastResponse> | undefined): boolean {
     return proto3.util.equals(MakeCastResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message clips.v1.StreamCastResponse
+ */
+export class StreamCastResponse extends Message<StreamCastResponse> {
+  /**
+   * @generated from field: repeated clips.v1.CastTake takes = 1;
+   */
+  takes: CastTake[] = [];
+
+  /**
+   * @generated from field: clips.v1.Cast cast = 2;
+   */
+  cast?: Cast;
+
+  /**
+   * @generated from field: repeated uint32 fighter_numbers = 3;
+   */
+  fighterNumbers: number[] = [];
+
+  constructor(data?: PartialMessage<StreamCastResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "clips.v1.StreamCastResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "takes", kind: "message", T: CastTake, repeated: true },
+    { no: 2, name: "cast", kind: "message", T: Cast },
+    { no: 3, name: "fighter_numbers", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): StreamCastResponse {
+    return new StreamCastResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): StreamCastResponse {
+    return new StreamCastResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): StreamCastResponse {
+    return new StreamCastResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: StreamCastResponse | PlainMessage<StreamCastResponse> | undefined, b: StreamCastResponse | PlainMessage<StreamCastResponse> | undefined): boolean {
+    return proto3.util.equals(StreamCastResponse, a, b);
   }
 }
 

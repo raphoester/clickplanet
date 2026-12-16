@@ -275,3 +275,35 @@ func (c carried) Each(visit func(child, parent uint32)) {
 		visit(child, parent)
 	}
 }
+
+func (s *testSuite) TestAStreamMatchesTheHourlyHistoryAndStopsWhenItsReaderLeaves() {
+	ctx := s.T().Context()
+	s.record(
+		ledger.Taking{Tile: 1, Country: "fr", Scope: "203.0.113.7", At: since.Add(-time.Hour)},
+		ledger.Taking{Tile: 1, Country: "de", Previous: "fr", Scope: "203.0.113.7", At: since.Add(time.Hour)},
+		ledger.Taking{Tile: 2, Country: "de", Scope: "203.0.113.7", At: since.Add(80 * time.Minute)},
+	)
+	query := history_query.NewPostgresQuery(world_replay.NewPostgresReplay(s.db, postgres_era_store.New(s.db), s.carries))
+	end := until.Add(time.Minute)
+	single, err := query.History(ctx, since, end, time.Hour)
+	s.Require().NoError(err)
+	var frames []*planetv1.MapFrame
+	totals, err := query.Stream(ctx, since, end, time.Hour, func(frame *planetv1.MapFrame) error {
+		frames = append(frames, frame)
+		return nil
+	})
+	s.Require().NoError(err)
+	s.Empty(totals.GetFrames())
+	s.Require().Len(frames, 4)
+	s.Equal(uint32(1200), frames[2].GetOwners()[1].GetSecondsIntoStep())
+	totals.Frames = frames
+	s.True(proto.Equal(single, totals))
+	stopped := errors.New("reader left")
+	sent := 0
+	_, err = query.Stream(ctx, since, end, time.Hour, func(*planetv1.MapFrame) error {
+		sent++
+		return stopped
+	})
+	s.ErrorIs(err, stopped)
+	s.Equal(1, sent)
+}

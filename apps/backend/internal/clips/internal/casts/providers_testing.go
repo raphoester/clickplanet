@@ -19,9 +19,9 @@ func NewScriptedLedger(takes ...Take) *ScriptedLedger {
 	return &ScriptedLedger{takes: takes}
 }
 
-func (l *ScriptedLedger) Takes(_ context.Context, window Window) ([]Take, error) {
+func (l *ScriptedLedger) Takes(_ context.Context, window Window, visit func([]Take) error) error {
 	l.Asked = append(l.Asked, window)
-	return l.takes, nil
+	return visit(l.takes)
 }
 
 // The players who let the clips show their names, and nobody else.

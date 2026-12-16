@@ -52,6 +52,10 @@ service AdminService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
+  rpc StreamReplay(GetReplayRequest) returns (stream GetReplayResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
   // Lifts the account's hour of wait, so its next change of flag goes at once. A lock of the rules in force still holds.
   rpc ReleaseAllegiance(ReleaseAllegianceRequest) returns (ReleaseAllegianceResponse);
 

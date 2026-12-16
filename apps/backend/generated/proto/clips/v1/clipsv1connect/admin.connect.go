@@ -35,6 +35,8 @@ const (
 const (
 	// AdminServiceMakeCastProcedure is the fully-qualified name of the AdminService's MakeCast RPC.
 	AdminServiceMakeCastProcedure = "/clips.v1.AdminService/MakeCast"
+	// AdminServiceStreamCastProcedure is the fully-qualified name of the AdminService's StreamCast RPC.
+	AdminServiceStreamCastProcedure = "/clips.v1.AdminService/StreamCast"
 	// AdminServiceKeepAppearanceProcedure is the fully-qualified name of the AdminService's
 	// KeepAppearance RPC.
 	AdminServiceKeepAppearanceProcedure = "/clips.v1.AdminService/KeepAppearance"
@@ -61,6 +63,7 @@ type AdminServiceClient interface {
 	// Numbers each player who took tiles from another flag in a window, at most 72 hours, and keeps which account each
 	// number is, for 3 days. The answer holds names and numbers, never an account id.
 	MakeCast(context.Context, *connect.Request[v1.MakeCastRequest]) (*connect.Response[v1.MakeCastResponse], error)
+	StreamCast(context.Context, *connect.Request[v1.MakeCastRequest]) (*connect.ServerStreamForClient[v1.StreamCastResponse], error)
 	// Keeps that a post names these players of a cast, so each is told in the game once the post is out. Kept again,
 	// the same post and player is kept once. NotFound for a cast forgotten or never made; InvalidArgument for a number
 	// it does not have.
@@ -97,6 +100,12 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+AdminServiceMakeCastProcedure,
 			connect.WithSchema(adminServiceMethods.ByName("MakeCast")),
+			connect.WithClientOptions(opts...),
+		),
+		streamCast: connect.NewClient[v1.MakeCastRequest, v1.StreamCastResponse](
+			httpClient,
+			baseURL+AdminServiceStreamCastProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("StreamCast")),
 			connect.WithClientOptions(opts...),
 		),
 		keepAppearance: connect.NewClient[v1.KeepAppearanceRequest, v1.KeepAppearanceResponse](
@@ -149,6 +158,7 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 // adminServiceClient implements AdminServiceClient.
 type adminServiceClient struct {
 	makeCast          *connect.Client[v1.MakeCastRequest, v1.MakeCastResponse]
+	streamCast        *connect.Client[v1.MakeCastRequest, v1.StreamCastResponse]
 	keepAppearance    *connect.Client[v1.KeepAppearanceRequest, v1.KeepAppearanceResponse]
 	createVideoUpload *connect.Client[v1.CreateVideoUploadRequest, v1.CreateVideoUploadResponse]
 	keepVideo         *connect.Client[v1.KeepVideoRequest, v1.KeepVideoResponse]
@@ -161,6 +171,11 @@ type adminServiceClient struct {
 // MakeCast calls clips.v1.AdminService.MakeCast.
 func (c *adminServiceClient) MakeCast(ctx context.Context, req *connect.Request[v1.MakeCastRequest]) (*connect.Response[v1.MakeCastResponse], error) {
 	return c.makeCast.CallUnary(ctx, req)
+}
+
+// StreamCast calls clips.v1.AdminService.StreamCast.
+func (c *adminServiceClient) StreamCast(ctx context.Context, req *connect.Request[v1.MakeCastRequest]) (*connect.ServerStreamForClient[v1.StreamCastResponse], error) {
+	return c.streamCast.CallServerStream(ctx, req)
 }
 
 // KeepAppearance calls clips.v1.AdminService.KeepAppearance.
@@ -203,6 +218,7 @@ type AdminServiceHandler interface {
 	// Numbers each player who took tiles from another flag in a window, at most 72 hours, and keeps which account each
 	// number is, for 3 days. The answer holds names and numbers, never an account id.
 	MakeCast(context.Context, *connect.Request[v1.MakeCastRequest]) (*connect.Response[v1.MakeCastResponse], error)
+	StreamCast(context.Context, *connect.Request[v1.MakeCastRequest], *connect.ServerStream[v1.StreamCastResponse]) error
 	// Keeps that a post names these players of a cast, so each is told in the game once the post is out. Kept again,
 	// the same post and player is kept once. NotFound for a cast forgotten or never made; InvalidArgument for a number
 	// it does not have.
@@ -235,6 +251,12 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		AdminServiceMakeCastProcedure,
 		svc.MakeCast,
 		connect.WithSchema(adminServiceMethods.ByName("MakeCast")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceStreamCastHandler := connect.NewServerStreamHandler(
+		AdminServiceStreamCastProcedure,
+		svc.StreamCast,
+		connect.WithSchema(adminServiceMethods.ByName("StreamCast")),
 		connect.WithHandlerOptions(opts...),
 	)
 	adminServiceKeepAppearanceHandler := connect.NewUnaryHandler(
@@ -285,6 +307,8 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		switch r.URL.Path {
 		case AdminServiceMakeCastProcedure:
 			adminServiceMakeCastHandler.ServeHTTP(w, r)
+		case AdminServiceStreamCastProcedure:
+			adminServiceStreamCastHandler.ServeHTTP(w, r)
 		case AdminServiceKeepAppearanceProcedure:
 			adminServiceKeepAppearanceHandler.ServeHTTP(w, r)
 		case AdminServiceCreateVideoUploadProcedure:
@@ -310,6 +334,10 @@ type UnimplementedAdminServiceHandler struct{}
 
 func (UnimplementedAdminServiceHandler) MakeCast(context.Context, *connect.Request[v1.MakeCastRequest]) (*connect.Response[v1.MakeCastResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("clips.v1.AdminService.MakeCast is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) StreamCast(context.Context, *connect.Request[v1.MakeCastRequest], *connect.ServerStream[v1.StreamCastResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("clips.v1.AdminService.StreamCast is not implemented"))
 }
 
 func (UnimplementedAdminServiceHandler) KeepAppearance(context.Context, *connect.Request[v1.KeepAppearanceRequest]) (*connect.Response[v1.KeepAppearanceResponse], error) {

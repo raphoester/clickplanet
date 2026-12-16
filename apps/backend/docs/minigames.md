@@ -41,6 +41,12 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   The page sends its 30 commands a second as one call every 66 ms, without waiting for the calls before it (as a
   click is sent), so the commands come at the same pace at any lag. The numbers keep the order: the server plays a
   command only above the last it played.
+- **An input call never waits for a tick's fan-out** (Flag Chase). `SendFlagInputs` takes the match's lock, and the
+  hub's lock is shared by every match and every stream. A tick steps and copies its state under the match's lock,
+  lets go of it, then tells the watchers and every pilot under one hold of the hub's lock (`Hub.Fan`); a second lock
+  (`out`) keeps the end after the last tick. When the tick told each pilot under the match's lock, a load test on a
+  busy CPU had input calls wait up to 1.1 s on it. The plane and loop ticks still tell under their match's lock.
+  `MINIGAMES_MEASURE=1 TestMeasureInputStalls` measures input calls and tick lateness under load.
 - **Joining, leaving, sending inputs and opening `ListenForEvents` need a signed-in player** (`caller.PilotOf`).
   A guest with a session can use `WatchMatch`.
 - **A rate limit per account sits after the session check** (`minigamesv1controller.NewLimitInterceptor`, as the
@@ -91,13 +97,48 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   costs 0.06 to 0.09% of a core: 50 watchers add about 3% of a core. The server's limit is its bandwidth, not its
   CPU: 200 watchers send about 18 MB/s (144 Mbit/s) for the 2 minutes of a match. Measure again before raising a cap.
 
+## Inputs: one buffer per pilot (`inputs`)
+
+- **Players come from everywhere: a round trip of 40 to 250 ms, ±30 ms of jitter, lost calls and stalls of a few
+  hundred ms.** The page predicts its own pilot tick for tick from the last server state with its unacknowledged
+  commands replayed. Any tick the server plays without the pilot's command shifts that timeline, and the page snaps
+  back. Playing one command a tick and draining a backlog in one tick did this at every stall and every lost call, and
+  Flag Chase's page, which replayed at most 9 commands, snapped 0.35 tile on every tick at 250 ms. The owner, 30 to 50
+  ms from the server, called Flag Chase "basically unplayable".
+- **Each command is played on its own step of its pilot, in all three games** (`inputs.Buffer`). When a pilot's queue is
+  empty the server holds it (`Freeze`: it does not move that tick) and owes it the tick. When the late commands come,
+  it plays one extra step of that pilot alone a tick (`Advance`) until it owes nothing. So a late command still lands on
+  its own step, and the pilot's path is the one its page predicted. Rivals see the pilot pause, then catch up.
+- **A hold lasts at most 15 ticks in a row (0.5 s), and only while the pilot's page has called within 1 s.** A 300 ms
+  stall plus jitter fits; a page that is gone flies on with its last command, as before (no forfeit). The round's
+  start counts as heard: a pilot waits for its first command rather than flying the round trip without it.
+- **The buffer adapts to each link.** It keeps a depth of 0 to 5 commands: two starved ticks in a window of 60 add one,
+  a window where 2 always waited removes one. It catches up only above that depth, or above depth + 2, so a jittery link
+  stops alternating holds and catch-ups.
+- **A lost call's commands are played with the heading before them** (a gap of at most 3 numbers): the server keeps the
+  pilot's timeline instead of skipping a step. A larger gap is another tab taking over, and is not filled.
+- **A dead pilot does not catch up.** Its comeback is set on the server's clock, and the page replays one command per
+  tick of that clock; a catch-up while dead moved the comeback to another command and corrected by tiles.
+- **The queue keeps the newest 60 commands (2 s).** Past that the oldest are dropped; Flag Chase drops a plain steer
+  before a bonus tap (`kind.Drop`).
+- **Contacts, steals, cuts and knock-outs stay the server's**: the buffer changes only when a pilot's own step is played.
+- **The match's end line (`a minigame ended`) tells how each pilot's link fared** (`lag`, by country, in seat order):
+  `late` (ticks held for a late command), `missed` (ticks played without the pilot's command, past the hold or while
+  silent) and `gap_ms` (the longest wait between two calls with commands). No account or address.
+- **The measure** (`go test -tags testing -run OnALaggy -v ./internal/minigames/...`): each game flies one pilot over a
+  simulated link (40, 150 and 250 ms, ±30 ms, 1% of calls lost, a 300 ms uplink stall every 10 s), the page's
+  prediction played by the same Go sim on a clone of each tick's world. It counts jumps of the predicted pilot over 0.1
+  tile when a tick comes, per minute. Before: Loop 51 to 68, Flag Chase 82 to 84 (every tick at 250 ms), the Plane 28
+  to 35 (its 8-tick hold was spent by the start and never given back). After: Loop 1, Flag Chase 1 to 5, the Plane 0.
+  What remains is the server's own news: a rival's knock-out, or a lost command at a wall turning the other way.
+
 ## The plane match (`planes`, `planematches`)
 
 - **`planes` is the lab's simulation (`apps/battle-lab-plane` on its branch, round 5.1) ported to Go**, step for step,
   with its tests' numbers (forts, loops, bombs, pads, knock-out). A change to the feel changes `planes.DefaultRules`
   and those tests, never the page.
-- **The server keeps an input buffer per pilot and plays each command at the time it was sent for** (lag compensation
-  by the command's `view`), as the lab did. The page predicts only its own plane.
+- **The server plays each command on its own step** ([Inputs](#inputs-one-buffer-per-pilot-inputs)) and judges shots
+  at the time it was sent for (lag compensation by the command's `view`), as the lab did. The page predicts only its own plane.
 - **Only the Loop command loops** (the page's Loop button, or Down or S on a keyboard). A steer, however sharp, turns
   at the turn rate. The lab looped on a steer past 120°, and new players looped without knowing why.
 - **A steer made during a loop is flown when the loop ends**, on the server and on the page (the lab dropped it). The
@@ -166,8 +207,8 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
 - **The grid is the plane's** (`planes.NewGround` over planet's `GetProvinceGround`): north up, not turned to the
   world lattice as the lab's, so the page draws both games' ground with one code.
 - **Inputs are a heading** (`SendLoopInputs`, the same rate limit as `SendInputs`): one command a tick, at most 16 a
-  call; the server plays one a tick and catches up past 3 queued. No lag compensation: no shot to aim. Commands sent
-  in the intro wait in the queue for time 0, and an empty call is accepted: the page times empty calls in the intro to
+  call, each played on its own step ([Inputs](#inputs-one-buffer-per-pilot-inputs)). No shot to aim, so no judging in the
+  past. Commands sent in the intro wait in the queue for time 0, and an empty call is accepted: the page times empty calls in the intro to
   start its pilot early by the round trip (the page's [Loop battle](../../frontend/docs/loop-battle.md)).
 
 ## Flag Chase (`flags`, `flagmatches`)
@@ -182,9 +223,9 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   tick after losing it to claim another. A country can hold several flags at once.
 - **A pilot sends a heading in radians and an optional `activate`** using `SendFlagInputs` and the same
   `LoopCommand` as Loop. Each call carries at most 16 commands. Non-finite headings and unknown pickup
-  kinds invalidate the batch. The server ignores repeated or older sequence numbers, queues up to 60
-  commands and plays one per tick, catching up when more than three would remain. At capacity it keeps
-  the first activation of each kind in the commands due together. The tick acknowledges the last
+  kinds invalidate the batch. The server ignores repeated or older sequence numbers and plays each
+  command on its own step ([Inputs](#inputs-one-buffer-per-pilot-inputs)). At its 60 it drops a plain steer
+  before a bonus tap, so the first activation of each kind survives a long gap. The tick acknowledges the last
   processed sequence even when a requested bonus was unavailable.
 - **A `FlagMatch` supplies every ribbon, oldest point first**, at the start, on reconnect and when a watch opens.
   The first flag keeps the original `FlagState` fields and `FlagMatch.trail`. Additional flags keep their

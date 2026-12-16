@@ -277,8 +277,9 @@ func TestAReplayThroughReadsFromTheHeadThroughTheErasureOfTheEventsBeforeIt(t *t
 	end, err := storage.ReplayThrough(func(head ledger.Position) (*ledger.Erasure, error) {
 		asked = append(asked, head)
 		return erased, nil
-	}, func(_ clicks.Stage, event ledger.Event) {
+	}, func(_ clicks.Stage, event ledger.Event) error {
 		event.Replay(func(taking ledger.Taking) { takings = append(takings, taking) })
+		return nil
 	})
 	require.NoError(t, err)
 
@@ -289,7 +290,7 @@ func TestAReplayThroughReadsFromTheHeadThroughTheErasureOfTheEventsBeforeIt(t *t
 
 	failed := errors.New("postgres is gone")
 	_, err = storage.ReplayThrough(func(ledger.Position) (*ledger.Erasure, error) { return nil, failed },
-		func(clicks.Stage, ledger.Event) { t.Fatal("nothing is replayed without the erasure") })
+		func(clicks.Stage, ledger.Event) error { return errors.New("nothing is replayed without the erasure") })
 	require.ErrorIs(t, err, failed)
 }
 

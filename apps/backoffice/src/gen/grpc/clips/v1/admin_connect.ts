@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CreateVideoUploadRequest, CreateVideoUploadResponse, KeepAppearanceRequest, KeepAppearanceResponse, KeepVideoRequest, KeepVideoResponse, ListNameVerdictsRequest, ListNameVerdictsResponse, ListVideosRequest, ListVideosResponse, MakeCastRequest, MakeCastResponse, RemoveVideoRequest, RemoveVideoResponse, SetNameVerdictRequest, SetNameVerdictResponse } from "./admin_pb.js";
+import { CreateVideoUploadRequest, CreateVideoUploadResponse, KeepAppearanceRequest, KeepAppearanceResponse, KeepVideoRequest, KeepVideoResponse, ListNameVerdictsRequest, ListNameVerdictsResponse, ListVideosRequest, ListVideosResponse, MakeCastRequest, MakeCastResponse, RemoveVideoRequest, RemoveVideoResponse, SetNameVerdictRequest, SetNameVerdictResponse, StreamCastResponse } from "./admin_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -30,6 +30,15 @@ export const AdminService = {
       I: MakeCastRequest,
       O: MakeCastResponse,
       kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc clips.v1.AdminService.StreamCast
+     */
+    streamCast: {
+      name: "StreamCast",
+      I: MakeCastRequest,
+      O: StreamCastResponse,
+      kind: MethodKind.ServerStreaming,
     },
     /**
      * Keeps that a post names these players of a cast, so each is told in the game once the post is out. Kept again,

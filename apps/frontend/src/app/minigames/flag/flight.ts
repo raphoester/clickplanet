@@ -22,6 +22,8 @@ export function nextFrame(last: FlagFrame, tick: FlagTick): FlagFrame {
     return {...state, time, additional, trail: advance(last, state)}
 }
 
+const PENDING_AT_MOST = 60
+
 export class Flight {
     current: FlagFrame
     private pending: FlagCommand[] = []
@@ -80,8 +82,7 @@ export class Flight {
         if (!this.flies || this.current.time < 0 || this.current.time >= this.match.rules.roundSeconds) return
         const command = {seq: ++this.seq, activate, want: want ?? this.current.pilots[this.match.pilot].want}
         this.send(command)
-        // Do not fly away from the authoritative position on a stalled connection.
-        if (this.pending.length === 9) this.pending.shift()
+        if (this.pending.length === PENDING_AT_MOST) this.pending.shift()
         else this.predict(command, this.pending.length)
         this.pending.push(command)
     }

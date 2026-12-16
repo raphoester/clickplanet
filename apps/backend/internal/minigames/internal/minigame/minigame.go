@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
@@ -91,6 +92,13 @@ type Standing struct {
 	Tiles   int
 	Kills   int
 	Deaths  int
+	Lag     []Lag
+}
+
+type Lag struct {
+	Late   int
+	Missed int
+	Gap    time.Duration
 }
 
 type Ranking []Standing

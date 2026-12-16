@@ -16,7 +16,7 @@ const PATH_GAP = 0.25
 const LEAD_MARGIN = 2 * TICK
 const LEAD_SAMPLES = 3
 const LEAD_MOST = 0.5
-const SERVER_BEHIND = 3
+const SERVER_QUEUE = 60
 const STALE = DELAY_MOST + TICK
 const REBUILD_MOST = 1
 
@@ -605,8 +605,8 @@ export class LiveBattle implements Round {
         const me = this.match.pilot
         this.predicted = cloneWorld(this.server)
         if (this.pending.length > 0) this.predicted.time = Math.max(0, this.predicted.time)
-        const replayed = Math.ceil((Math.min(this.roundTrip, LEAD_MOST) + this.delay) / TICK) + SERVER_BEHIND + 1
-        const merged = Math.max(0, this.pending.length - replayed)
+        const inFlight = Math.ceil(Math.min(this.roundTrip, LEAD_MOST) / 2 / TICK) + 1
+        const merged = Math.max(0, this.pending.length - SERVER_QUEUE - inFlight)
         this.pending.forEach((command, k) => {
             this.predicted.pilots[me].want = command.want
             if (k >= merged) this.mirror.step(this.predicted, me, TICK)

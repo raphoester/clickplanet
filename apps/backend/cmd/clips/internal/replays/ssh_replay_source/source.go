@@ -17,7 +17,6 @@ import (
 	clipsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/clips/v1"
 	flagsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1"
 	gamemasterv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/gamemaster/v1"
-	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	scoringv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/scoring/v1"
 )
 
@@ -65,32 +64,6 @@ type Source struct {
 
 var _ replays.Source = (*Source)(nil)
 
-func (s *Source) Replay(ctx context.Context, window replays.Window) (replays.Replay, error) {
-	body, err := windowOf(window)
-	if err != nil {
-		return replays.Replay{}, err
-	}
-
-	answered, err := s.ask(ctx, fmt.Sprintf(operatorTool, body, replayProcedure))
-	if err != nil {
-		return replays.Replay{}, err
-	}
-
-	var replay planetv1.GetReplayResponse
-	if err := decoder.Unmarshal(answered, &replay); err != nil {
-		return replays.Replay{}, fmt.Errorf("the backend answered what is not a planet.v1.GetReplayResponse: %w", err)
-	}
-	if replay.GetSince() == nil || replay.GetUntil() == nil {
-		return replays.Replay{}, errors.New("the backend answered a replay with no window")
-	}
-
-	return replays.Replay{
-		Document: answered,
-		Events:   len(replay.GetEvents()),
-		Window:   replays.Window{Since: replay.GetSince().AsTime(), Until: replay.GetUntil().AsTime()},
-	}, nil
-}
-
 func windowOf(window replays.Window) ([]byte, error) {
 	body, err := json.Marshal(map[string]string{
 		"since": window.Since.UTC().Format(time.RFC3339Nano),
@@ -123,11 +96,15 @@ func (s *Source) Cast(ctx context.Context, window replays.Window) (replays.Cast,
 	if made.GetCast().GetId() == "" {
 		return replays.Cast{}, errors.New("the backend answered a cast with no id")
 	}
-	document, err := protojson.Marshal(made.GetCast())
+	return castOf(made.GetCast())
+}
+
+func castOf(cast *clipsv1.Cast) (replays.Cast, error) {
+	document, err := protojson.Marshal(cast)
 	if err != nil {
 		return replays.Cast{}, fmt.Errorf("failed to write the cast: %w", err)
 	}
-	return replays.Cast{Document: document, Fighters: len(made.GetCast().GetFighters()), Takes: len(made.GetCast().GetTakes())}, nil
+	return replays.Cast{Document: document, Fighters: len(cast.GetFighters()), Takes: len(cast.GetTakes())}, nil
 }
 
 var _ replays.TurnSource = (*Source)(nil)
@@ -234,31 +211,6 @@ var _ replays.HistorySource = (*Source)(nil)
 
 var errNoHistory = errors.New("the backend answered no map history")
 
-func (s *Source) History(ctx context.Context, window replays.Window) (replays.History, error) {
-	body, err := json.Marshal(map[string]string{
-		"since": window.Since.UTC().Format(time.RFC3339Nano),
-		"until": window.Until.UTC().Format(time.RFC3339Nano),
-		"step":  fmt.Sprintf("%ds", int64(replays.HistoryStep/time.Second)),
-	})
-	if err != nil {
-		return replays.History{}, fmt.Errorf("failed to encode the request: %w", err)
-	}
-
-	answered, err := s.ask(ctx, fmt.Sprintf(internalTool, body, historyProcedure))
-	if err != nil {
-		return replays.History{}, err
-	}
-
-	var history planetv1.GetMapHistoryResponse
-	if err := decoder.Unmarshal(answered, &history); err != nil {
-		return replays.History{}, fmt.Errorf("the backend answered what is not a planet.v1.GetMapHistoryResponse: %w", err)
-	}
-	if history.GetHistory() == nil {
-		return replays.History{}, errNoHistory
-	}
-	return replays.History{Document: answered, Frames: len(history.GetHistory().GetFrames()), Window: window}, nil
-}
-
 var _ replays.FlagListSource = (*Source)(nil)
 
 var errNoFlags = errors.New("the backend listed no flag")
@@ -285,10 +237,14 @@ func (s *Source) FlagList(ctx context.Context) (replays.FlagList, error) {
 	return replays.FlagList{Document: answered, Sold: sold}, nil
 }
 
+func (s *Source) command(ctx context.Context, command string) *exec.Cmd {
+	// "--" ends the options: a host that starts with a dash is a host, never an option of ssh.
+	return exec.CommandContext(ctx, s.client, "--", s.host, command) //nolint:gosec // the operator of the job names the host.
+}
+
 func (s *Source) ask(ctx context.Context, command string) ([]byte, error) {
 	var answered, complained bytes.Buffer
-	// "--" ends the options: a host that starts with a dash is a host, never an option of ssh.
-	call := exec.CommandContext(ctx, s.client, "--", s.host, command) //nolint:gosec // the operator of the job names the host.
+	call := s.command(ctx, command)
 	call.Stdout = &answered
 	call.Stderr = &complained
 	if err := call.Run(); err != nil {

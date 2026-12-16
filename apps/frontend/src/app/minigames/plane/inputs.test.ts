@@ -4,7 +4,7 @@ import {InputSender} from "./inputs.ts"
 
 const command = (seq: number): PlaneCommand => ({seq, steers: [seq / 10], loop: false, bombs: 0, view: seq / 30})
 
-function backendOf(answer: () => Promise<void>) {
+function backendOf(answer: (commands: PlaneCommand[]) => Promise<void>) {
     const calls: {matchId: string, seqs: number[]}[] = []
     const backend: MinigamesBackend = {
         follow: () => () => {},
@@ -15,7 +15,7 @@ function backendOf(answer: () => Promise<void>) {
         sendFlagInputs: () => Promise.resolve(),
         sendInputs: (matchId, commands) => {
             calls.push({matchId, seqs: commands.map((c) => c.seq)})
-            return answer()
+            return answer(commands)
         },
     }
     return {backend, calls}
@@ -27,7 +27,52 @@ describe("InputSender", () => {
     })
 
     afterEach(() => {
+        vi.restoreAllMocks()
         vi.useRealTimers()
+    })
+
+    it.each([
+        {rtt: 40, mean: 2.13, max: 5},
+        {rtt: 150, mean: 5.53, max: 8},
+        {rtt: 250, mean: 8.43, max: 11},
+    ])("delivers 30 inputs a second through jitter, failures and stalls at $rtt ms round trip", async ({rtt, mean, max}) => {
+        const failures = vi.spyOn(console, "error").mockImplementation(() => {})
+        let last = 0
+        let played = 0
+        let stallAt = 5_000
+        const {backend, calls} = backendOf((commands) => {
+            const jitter = (calls.length * 37) % 61 - 30
+            const stall = performance.now() >= stallAt ? 300 : 0
+            if (stall) stallAt += 10_000
+            const failed = calls.length % 100 === 50
+            return new Promise<void>((resolve, reject) => {
+                if (!failed) setTimeout(() => {
+                    for (const {seq} of commands) {
+                        if (seq <= last) continue
+                        last = seq
+                        played++
+                    }
+                }, Math.floor((rtt + jitter) / 2) + stall)
+                setTimeout(() => failed ? reject(new Error("lost call")) : resolve(), rtt + jitter + stall)
+            })
+        })
+        const sender = new InputSender(backend, "m1")
+        const callCount = 500
+        const lastCallAt = (callCount - 1) * 66
+        const count = Math.floor(lastCallAt * 30 / 1_000) + 1
+        for (let tick = 0; tick < count; tick++) {
+            await vi.advanceTimersByTimeAsync(Math.round(tick * 1_000 / 30) - performance.now())
+            sender.send(command(tick + 1))
+        }
+        await vi.advanceTimersByTimeAsync(lastCallAt - performance.now())
+        sender.stop()
+        await vi.runAllTimersAsync()
+
+        expect(failures).toHaveBeenCalledTimes(callCount / 100)
+        expect(sender.calls).toBe(callCount)
+        expect(played).toBe(count)
+        expect(sender.commands / sender.calls).toBeCloseTo(mean, 2)
+        expect(Math.max(...calls.map((c) => c.seqs.length))).toBe(max)
     })
 
     it("sends a call every 66 ms without waiting for the calls in flight", async () => {
@@ -42,17 +87,48 @@ describe("InputSender", () => {
         sender.send(command(4))
         await vi.advanceTimersByTimeAsync(100)
 
-        expect(calls).toEqual([{matchId: "m1", seqs: [1]}, {matchId: "m1", seqs: [2, 3]}, {matchId: "m1", seqs: [4]}])
+        expect(calls).toEqual([{matchId: "m1", seqs: [1]}, {matchId: "m1", seqs: [1, 2, 3]}, {matchId: "m1", seqs: [1, 2, 3, 4]}])
     })
 
-    it("holds the commands while eight calls are in flight, then sends them together", async () => {
+    it("retires only the commands of answered calls even when the answers arrive out of order", async () => {
+        const answers: (() => void)[] = []
+        const {backend, calls} = backendOf(() => new Promise((resolve) => answers.push(resolve)))
+        const sender = new InputSender(backend, "m1")
+
+        sender.send(command(1))
+        sender.send(command(2))
+        await vi.advanceTimersByTimeAsync(66)
+        sender.send(command(3))
+        answers[1]()
+        await vi.advanceTimersByTimeAsync(66)
+        sender.send(command(4))
+        answers[0]()
+        await vi.advanceTimersByTimeAsync(66)
+
+        expect(calls.map((c) => c.seqs)).toEqual([[1], [1, 2], [3], [3, 4]])
+    })
+
+    it("retries a failed final command at the same pace until answered", async () => {
+        const {backend, calls} = backendOf(() => calls.length === 1 ? Promise.reject(new InputsRefused()) : Promise.resolve())
+        const sender = new InputSender(backend, "m1")
+
+        sender.send(command(1))
+        await vi.advanceTimersByTimeAsync(65)
+        expect(calls).toHaveLength(1)
+        await vi.advanceTimersByTimeAsync(1)
+        expect(calls.map((c) => c.seqs)).toEqual([[1], [1]])
+        await vi.advanceTimersByTimeAsync(200)
+        expect(calls).toHaveLength(2)
+    })
+
+    it("keeps the newest 16 commands while eight calls are in flight", async () => {
         const answers: (() => void)[] = []
         const {backend, calls} = backendOf(() => new Promise((resolve) => {
             answers.push(resolve)
         }))
         const sender = new InputSender(backend, "m1")
 
-        for (let seq = 1; seq <= 10; seq++) {
+        for (let seq = 1; seq <= 30; seq++) {
             sender.send(command(seq))
             await vi.advanceTimersByTimeAsync(70)
         }
@@ -60,7 +136,7 @@ describe("InputSender", () => {
 
         answers[0]()
         await vi.advanceTimersByTimeAsync(70)
-        expect(calls.at(-1)).toEqual({matchId: "m1", seqs: [9, 10]})
+        expect(calls.at(-1)).toEqual({matchId: "m1", seqs: Array.from({length: 16}, (_, k) => k + 15)})
     })
 
     it("sends at most one call every 66 ms however fast the commands come", async () => {

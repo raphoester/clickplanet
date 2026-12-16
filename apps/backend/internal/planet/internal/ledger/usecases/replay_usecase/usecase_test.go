@@ -90,6 +90,21 @@ type harness struct {
 	useCase *replay_usecase.UseCase
 }
 
+type replay struct {
+	replay_usecase.Out
+	Scenes []ledger.Scene
+}
+
+func (h harness) execute(t *testing.T, in replay_usecase.In) (replay, error) {
+	t.Helper()
+	var scenes []ledger.Scene
+	out, err := h.useCase.Execute(t.Context(), in, func(scene ledger.Scene) error {
+		scenes = append(scenes, scene)
+		return nil
+	})
+	return replay{Out: out, Scenes: scenes}, err
+}
+
 func setup(t *testing.T, owners ...string) harness {
 	t.Helper()
 	h := harness{
@@ -116,7 +131,7 @@ func TestAReplayOverAResetStartsAtItOnTheBlankMap(t *testing.T) {
 	reset(t, h.resets, "season-1", start.Add(time.Minute))
 	h.book.Append(clicks.WorldStage, ledger.Taking{Tile: 1, Scope: "b", Country: "de", Previous: "", At: start.Add(2 * time.Minute)})
 
-	out, err := h.useCase.Execute(t.Context(), replay_usecase.In{Since: start})
+	out, err := h.execute(t, replay_usecase.In{Since: start})
 	require.NoError(t, err)
 
 	assert.Equal(t, start.Add(time.Minute), out.Since)
@@ -129,7 +144,7 @@ func TestAReplayThatEndedBeforeAResetIsRefused(t *testing.T) {
 	h := setup(t, "de")
 	reset(t, h.resets, "season-1", start.Add(30*time.Minute))
 
-	_, err := h.useCase.Execute(t.Context(), replay_usecase.In{Since: start, Until: start.Add(10 * time.Minute)})
+	_, err := h.execute(t, replay_usecase.In{Since: start, Until: start.Add(10 * time.Minute)})
 
 	require.ErrorIs(t, err, replay_usecase.ErrBeforeReset)
 }
@@ -142,7 +157,7 @@ func TestAReplayOverASwitchOfTheWorldsBoardStartsAtItOnTheMapCarriedOver(t *test
 	require.NoError(t, h.eras.Start(t.Context(), earth2, switched))
 	h.book.Append(earth2, ledger.Taking{Tile: 1, Scope: "b", Country: "de", Previous: "pl", At: start.Add(2 * time.Minute)})
 
-	out, err := h.useCase.Execute(t.Context(), replay_usecase.In{Since: start})
+	out, err := h.execute(t, replay_usecase.In{Since: start})
 	require.NoError(t, err)
 
 	assert.Equal(t, switched, out.Since)
@@ -158,7 +173,7 @@ func TestAReplayThatEndedBeforeASwitchOfTheWorldsBoardIsRefused(t *testing.T) {
 	h := setup(t, "de")
 	require.NoError(t, h.eras.Start(t.Context(), clicks.World.On(eras.Earth2.ID), start.Add(30*time.Minute)))
 
-	_, err := h.useCase.Execute(t.Context(), replay_usecase.In{Since: start, Until: start.Add(10 * time.Minute)})
+	_, err := h.execute(t, replay_usecase.In{Since: start, Until: start.Add(10 * time.Minute)})
 
 	require.ErrorIs(t, err, replay_usecase.ErrBeforeSwitch)
 }
@@ -167,7 +182,7 @@ func TestAResetBeforeTheWindowChangesNothing(t *testing.T) {
 	h := setup(t, "de")
 	reset(t, h.resets, "season-1", start.Add(-time.Hour))
 
-	out, err := h.useCase.Execute(t.Context(), replay_usecase.In{Since: start})
+	out, err := h.execute(t, replay_usecase.In{Since: start})
 
 	require.NoError(t, err)
 	assert.Equal(t, start, out.Since)
@@ -178,7 +193,7 @@ func TestAReplayOpensOnTheMapAtSinceAndShowsWhatCameAfter(t *testing.T) {
 	h.book.Append(clicks.WorldStage, ledger.Taking{Tile: 1, Scope: "a", Country: "fr", Previous: "it", At: start})
 	h.book.Append(clicks.WorldStage, ledger.Taking{Tile: 1, Scope: "b", Country: "de", Previous: "fr", At: start.Add(time.Minute)})
 
-	out, err := h.useCase.Execute(t.Context(), replay_usecase.In{Since: start})
+	out, err := h.execute(t, replay_usecase.In{Since: start})
 	require.NoError(t, err)
 
 	assert.Equal(t, start, out.Since)
@@ -199,7 +214,7 @@ func TestAReplayFilmsTheWorldsBoardAlone(t *testing.T) {
 		ledger.Taking{Tile: 1, Scope: "a", Country: "pl", Previous: "it", At: start.Add(time.Minute)})
 	h.book.Append(clicks.WorldStage, ledger.Taking{Tile: 1, Scope: "b", Country: "de", Previous: "fr", At: start.Add(2 * time.Minute)})
 
-	out, err := h.useCase.Execute(t.Context(), replay_usecase.In{Since: start})
+	out, err := h.execute(t, replay_usecase.In{Since: start})
 	require.NoError(t, err)
 
 	assert.Equal(t, []string{"fr"}, ownersOf(out.Opening), "tile 1 of another board is another place")
@@ -212,7 +227,7 @@ func TestAReplayStopsAtUntil(t *testing.T) {
 	h.book.Append(clicks.WorldStage, ledger.Taking{Tile: 1, Scope: "a", Country: "fr", Previous: "it", At: start})
 	h.book.Append(clicks.WorldStage, ledger.Taking{Tile: 1, Scope: "b", Country: "de", Previous: "fr", At: start.Add(time.Minute)})
 
-	out, err := h.useCase.Execute(t.Context(), replay_usecase.In{Since: start, Until: start.Add(time.Second)})
+	out, err := h.execute(t, replay_usecase.In{Since: start, Until: start.Add(time.Second)})
 	require.NoError(t, err)
 
 	require.Len(t, out.Scenes, 1)
@@ -227,7 +242,7 @@ func TestAReplayNeedsASinceBeforeItsUntil(t *testing.T) {
 		{Since: start, Until: start},
 		{Since: start.Add(2 * time.Hour)},
 	} {
-		_, err := h.useCase.Execute(t.Context(), in)
+		_, err := h.execute(t, in)
 		assert.ErrorIs(t, err, replay_usecase.ErrInvalidWindow)
 	}
 }
@@ -258,7 +273,7 @@ func TestAReplayAcrossAnArenaPlaysTheWorldsMapStraightThrough(t *testing.T) {
 	h.book.Append(battle, ledger.Taking{Tile: 1, Scope: "b", Country: "br", Previous: "", At: opened.Add(2 * time.Minute)})
 	h.book.Append(clicks.WorldStage, ledger.Taking{Tile: 2, Scope: "c", Country: "de", Previous: "pl", At: closed.Truncate(time.Second)})
 
-	out, err := h.useCase.Execute(t.Context(), replay_usecase.In{Since: start})
+	out, err := h.execute(t, replay_usecase.In{Since: start})
 	require.NoError(t, err)
 
 	assert.Equal(t, []string{"it", "pl", "pl"}, ownersOf(out.Opening), "every tile opens on the world's flag")
@@ -279,7 +294,7 @@ func TestAReplayWhileAnArenaPlaysRewindsTheWorldsMapKeptAside(t *testing.T) {
 	h.book.Append(h.now.playing,
 		ledger.Taking{Tile: 1, Scope: "b", Country: "br", Previous: "", At: opened.Add(time.Minute)})
 
-	out, err := h.useCase.Execute(t.Context(), replay_usecase.In{Since: start})
+	out, err := h.execute(t, replay_usecase.In{Since: start})
 	require.NoError(t, err)
 
 	assert.Equal(t, []string{"it", "de", "pl"}, ownersOf(out.Opening), "rewound from the world's map, not the arena's")
@@ -297,7 +312,7 @@ func TestAReplayOpensARevertedDrawingPaintedOverOnWhatWasBeneathIt(t *testing.T)
 	h.book.Append(clicks.WorldStage, ledger.Taking{Tile: 2, Scope: "c", Country: "fr", Previous: "cn", At: start.Add(4 * time.Minute)})
 	h.book.Forget(ledger.Caller{Scope: "v"}, ledger.Span{Before: h.book.Replay(func(clicks.Stage, ledger.Event) {})})
 
-	out, err := h.useCase.Execute(t.Context(), replay_usecase.In{Since: start.Add(time.Minute)})
+	out, err := h.execute(t, replay_usecase.In{Since: start.Add(time.Minute)})
 	require.NoError(t, err)
 
 	assert.Equal(t, []string{"ie", "ie"}, ownersOf(out.Opening), "the drawing never shows")
@@ -323,7 +338,7 @@ func TestAReplayOpensADrawingForgottenBeforeTheLedgersHeadAndPaintedOverOnWhatWa
 	h.book.Append(clicks.WorldStage, ledger.Taking{Tile: 2, Scope: "c", Country: "fr", Previous: "cn", At: start.Add(4 * time.Minute)})
 	h.book.ForgetBefore(start.Add(-72 * time.Hour))
 
-	out, err := h.useCase.Execute(t.Context(), replay_usecase.In{Since: start})
+	out, err := h.execute(t, replay_usecase.In{Since: start})
 	require.NoError(t, err)
 
 	assert.Equal(t, []ledger.Position{2}, h.behind.asked, "the erasure before the head, which memory no longer keeps")
@@ -336,7 +351,22 @@ func TestAReplayFailsWhenTheErasureBeforeTheHeadCannotBeRead(t *testing.T) {
 	h := setup(t, "de")
 	h.behind.entries = []ledger.Entry{{Stage: clicks.WorldStage, Kind: "spread", Payload: []byte(`{"taken":"not a list"}`)}}
 
-	_, err := h.useCase.Execute(t.Context(), replay_usecase.In{Since: start})
+	_, err := h.execute(t, replay_usecase.In{Since: start})
 
 	require.Error(t, err)
+}
+
+func TestAFailedReplaySendStopsReading(t *testing.T) {
+	h := setup(t, "de")
+	for range 5 {
+		h.book.Append(clicks.WorldStage, ledger.Taking{Tile: 1, Country: "de", Previous: "it", At: start})
+	}
+	stopped := errors.New("reader left")
+	calls := 0
+	_, err := h.useCase.Execute(t.Context(), replay_usecase.In{Since: start}, func(ledger.Scene) error {
+		calls++
+		return stopped
+	})
+	require.ErrorIs(t, err, stopped)
+	assert.Equal(t, 1, calls)
 }

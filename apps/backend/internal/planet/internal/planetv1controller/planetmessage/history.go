@@ -16,21 +16,29 @@ import (
 )
 
 func MapHistory(frames []ledger.Frame, hits map[ledger.EraTile]uint32, covering []eras.Era) *planetv1.MapHistory {
-	answer := &planetv1.MapHistory{Eras: Eras(covering)}
-	for i, frame := range frames {
-		if frame.Whole {
-			answer.Frames = append(answer.Frames, &planetv1.MapFrame{At: timestamppb.New(frame.At), Whole: Whole(frame.Owners)})
-			continue
-		}
-		shown := &planetv1.MapFrame{At: timestamppb.New(frame.At), Owners: make([]*planetv1.TileOwner, 0, len(frame.Owners))}
-		for _, tile := range slices.Sorted(maps.Keys(frame.Owners)) {
-			owner := frame.Owners[tile]
-			shown.Owners = append(shown.Owners, &planetv1.TileOwner{
-				Tile: tile, CountryId: owner.Country, SecondsIntoStep: secondsInto(frames, i, owner),
-			})
-		}
-		answer.Frames = append(answer.Frames, shown)
+	answer := HistoryTotals(hits, covering)
+	var previous time.Time
+	for _, frame := range frames {
+		answer.Frames = append(answer.Frames, MapFrame(frame, previous))
+		previous = frame.At
 	}
+	return answer
+}
+
+func MapFrame(frame ledger.Frame, previous time.Time) *planetv1.MapFrame {
+	if frame.Whole {
+		return &planetv1.MapFrame{At: timestamppb.New(frame.At), Whole: Whole(frame.Owners)}
+	}
+	shown := &planetv1.MapFrame{At: timestamppb.New(frame.At), Owners: make([]*planetv1.TileOwner, 0, len(frame.Owners))}
+	for _, tile := range slices.Sorted(maps.Keys(frame.Owners)) {
+		owner := frame.Owners[tile]
+		shown.Owners = append(shown.Owners, &planetv1.TileOwner{Tile: tile, CountryId: owner.Country, SecondsIntoStep: secondsInto(previous, owner)})
+	}
+	return shown
+}
+
+func HistoryTotals(hits map[ledger.EraTile]uint32, covering []eras.Era) *planetv1.MapHistory {
+	answer := &planetv1.MapHistory{Eras: Eras(covering)}
 	for tile, hits := range hits {
 		answer.Hits = append(answer.Hits, &planetv1.TileHits{Tile: tile.Tile, Hits: hits, Era: uint32(tile.Era)}) //nolint:gosec // a few eras.
 	}
@@ -76,9 +84,9 @@ func Eras(covering []eras.Era) []*planetv1.BoardEra {
 }
 
 // The first frame has no step before it.
-func secondsInto(frames []ledger.Frame, frame int, owner ledger.Owner) uint32 {
-	if frame == 0 || owner.At.Before(frames[frame-1].At) {
+func secondsInto(previous time.Time, owner ledger.Owner) uint32 {
+	if previous.IsZero() || owner.At.Before(previous) {
 		return 0
 	}
-	return uint32(owner.At.Sub(frames[frame-1].At) / time.Second)
+	return uint32(owner.At.Sub(previous) / time.Second)
 }
