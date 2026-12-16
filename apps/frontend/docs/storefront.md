@@ -13,6 +13,9 @@ switching between a short inventory, a long offer and the flag preview.
 at least 8 px from the coin pill. The fit measures, because CSS knows the column's width but not the word's. **Under
 340 px of panel the two balances take a row of their own under the title**, and the three tabs size to the panel's
 width: the title was hidden there, and the tabs went two and one.
+**The tabs take a row of their own when they would cover the title** (`HEAD_FIT`): they sit end-aligned in a
+column that can be narrower than they are, so they spill over the title without overflowing themselves (Turkish
+"MAĞAZA" read "MAĞA" at 1440 px). The fit compares the two boxes.
 
 ## Testing Shekels
 
