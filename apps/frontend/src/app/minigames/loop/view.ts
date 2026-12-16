@@ -11,6 +11,7 @@ import type {LiveBattle} from "./live.ts"
 import {buzz, sounds} from "./sounds.ts"
 import {PLANE_LENGTH, Stage} from "./stage.ts"
 import type {Knobs} from "./tuning.ts"
+import {acrossShortSide} from "../screenArea.ts"
 
 
 export type Hud = {
@@ -507,7 +508,7 @@ export class BattleView {
         const human = this.battle.human
         const p = this.province
         const playTilt = this.knobs.tilt * Math.PI / 180
-        const closeAcross = this.knobs.zoom
+        const closeAcross = acrossShortSide(this.knobs.zoom, this.width, this.height)
         const cap = Math.max(1, this.knobs.zoomCap)
 
         const goal = human.alive ? human : human.home

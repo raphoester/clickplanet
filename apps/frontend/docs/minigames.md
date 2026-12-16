@@ -161,6 +161,21 @@ ranking and booking. The Loop and Flag Chase test switches also offer local matc
   top row (the timer, "Watching" and the close button) is part of the HUD, which hides while the end card shows, as
   the pilots' timer and controls do.
 
+## Every screen sees the same ground
+
+- **The camera shows every screen the ground area a 390x844 phone held upright shows** (`screenArea.ts`). The three
+  modes were tuned on that phone. The owner's rule: a laptop must not see more of the map than a phone, since seeing a
+  rival or a bend sooner is an advantage; and a laptop must not see much less, since a camera fitted to the screen's
+  width showed a 1440x900 laptop under a third of the phone's ground ("really, really zoomed in ... unplayable").
+- **Area, not width**: a screen of aspect `a` that shows `W` units across shows `W² / a` units of ground, so
+  `W = across × √(a / (390/844))`. The 390x844 phone keeps its tuned value exactly; the shape follows the screen. At
+  1440x900 the Dogfight shows about 33.5 units across instead of 18. `acrossWidth` is for a camera fitted to the
+  width (the Dogfight), `acrossShortSide` for one fitted to the shorter side (the Loop battle, Flag Chase).
+- **Only the camera changes**: speeds, ranges and the rules stay in world units. In the Dogfight the fight camera's
+  widths and when it engages follow the view, so it frames a fight the same on every screen. How loud and close an
+  event feels (`nearness`) stays on the tuned 18 units: it is a distance in the world, the same for every player.
+- **A laptop still shows each unit about twice as large as the phone** (it has more pixels), never more ground.
+
 ## Colours and sound
 
 - **All finish bars share one scale.** The widest score sets the last column for the entire table.

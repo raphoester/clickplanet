@@ -12,6 +12,7 @@ import {type Link, NetPlay} from "./play.ts"
 import type {MatchOver, PlaneMatch, PlaneTick} from "../../../backends/minigames.ts"
 import {shownShares, type TieBreak, tieBreakOf} from "./standings.ts"
 import {ringOnScreen} from "./comeback.ts"
+import {acrossWidth} from "../screenArea.ts"
 import atlasRegions from "@flag-atlas/atlas.json"
 
 export type Phase = "loading" | "intro" | "play" | "over"
@@ -306,6 +307,10 @@ export class Game {
         return {x: (p.minX + p.maxX) / 2, y: (p.minY + p.maxY) / 2, z: 0, ax: 0, ay, width, tilt}
     }
 
+    private viewAcross(): number {
+        return acrossWidth(this.tuning.across, this.overlay.clientWidth, this.overlay.clientHeight)
+    }
+
     private focus(): {x: number, y: number} {
         const dogfight = this.dogfight!
         const p = dogfight.player
@@ -316,7 +321,7 @@ export class Game {
 
     private playView(): Framing {
         const p = this.focus()
-        const close: Framing = {x: p.x, y: p.y, z: this.tuning.height * 0.5, ax: this.leadX, ay: this.leadY + 0.06, width: this.tuning.across, tilt: this.tuning.tilt}
+        const close: Framing = {x: p.x, y: p.y, z: this.tuning.height * 0.5, ax: this.leadX, ay: this.leadY + 0.06, width: this.viewAcross(), tilt: this.tuning.tilt}
         if (this.fight <= 0.001) return close
         const fight: Framing = {x: this.fightX, y: this.fightY, z: this.tuning.height * 0.5, ax: 0, ay: 0.08, width: this.fightWidth, tilt: this.tuning.tilt}
         return blend(close, fight, this.fight)
@@ -334,7 +339,7 @@ export class Game {
                 near = other
             }
         }
-        const across = this.tuning.across
+        const across = this.viewAcross()
         const on = this.tuning.fightCamera && p.alive && near !== undefined
         this.fighting = on && (nearD < across * FIGHT_IN || (this.fighting && nearD < across * FIGHT_OUT))
         this.fight += ((this.fighting ? 1 : 0) - this.fight) * (1 - Math.exp(-dt * (this.fighting ? FIGHT_EASE : FIGHT_EASE * 1.6)))
