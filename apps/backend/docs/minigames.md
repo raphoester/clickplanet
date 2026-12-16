@@ -174,8 +174,8 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
 
 - **The server runs one step every 1/30 s.** The 2.2 s countdown ends with a tick at zero. Only positive ticks
   advance the aircraft, possession and ribbon. The default round lasts 120 s, or 3,600 scoring ticks.
-- **Each group of up to six pilots adds one flag.** Rounds with up to six pilots keep the central opening.
-  At 7, 13 and 19 pilots a second, third and fourth race opens. The first hook starts in the deepest
+- **Each group of up to eight pilots adds one flag.** Rounds with up to eight pilots keep the central opening.
+  At 9 and 17 pilots a second and third race opens. The first hook starts in the deepest
   clearing. Each following site balances distance to the nearest hook against clearance from shore.
   The server distributes each country's pilots evenly across sites and seats each team in an arc.
   Pilots can change targets at any time. A pilot can carry only one flag and must wait until the next

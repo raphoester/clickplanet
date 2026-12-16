@@ -300,6 +300,42 @@
     cursor: crosshair;
 }
 
+.clash-legend {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-1) var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-s);
+    font-weight: var(--weight-body);
+    color: var(--text-muted);
+}
+
+.clash-legend li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.clash-legend-dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    outline: var(--outline-thin) solid var(--ink);
+}
+
+.clash-legend-dot--bet {
+    background: var(--gold);
+}
+
+.clash-legend-dot--own {
+    background: var(--text);
+}
+
 .clash-hint {
     margin: 0;
     text-align: center;
@@ -540,7 +576,7 @@
 
     .clash-create .clash-planet-frame {
         grid-column: 1;
-        grid-row: 2 / span 2;
+        grid-row: 2;
         align-self: start;
         min-height: 0;
         height: 170px;
@@ -549,6 +585,12 @@
     .clash-create .clash-count {
         grid-column: 2;
         grid-row: 3;
+    }
+
+    .clash-create .clash-legend {
+        grid-column: 1;
+        grid-row: 3;
+        align-self: center;
     }
 
     .clash-create .clash-picker-actions {
@@ -570,7 +612,11 @@
     }
 
     .clash-create:has(> .clash-field .clash-games) .clash-planet-frame {
-        grid-row: 3 / span 2;
+        grid-row: 3;
+    }
+
+    .clash-create:has(> .clash-field .clash-games) .clash-legend {
+        grid-row: 4;
     }
 
     .clash-create:has(> .clash-field .clash-games) .clash-count {

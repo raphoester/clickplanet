@@ -33,7 +33,7 @@ type Battle struct {
 }
 
 func NewBattle(ground *planes.Ground, teams []int, rules Rules, seed uint64) *Battle {
-	return newBattle(ground, teams, rules, seed, (len(teams)+5)/6)
+	return newBattle(ground, teams, rules, seed, (len(teams)+7)/8)
 }
 
 func newBattle(ground *planes.Ground, teams []int, rules Rules, seed uint64, count int) *Battle {

@@ -207,8 +207,8 @@ and seeded bots. Choose Easy, Normal (default) or Hard. This changes every bot's
 steering accuracy and anticipation. All pilots use the same flight physics. Close the setup panel
 to wake the globe.
 
-The default is one flag for every six pilots, rounding up. A 12-pilot round has two races and a
-16-pilot round has three. In local practice, set **Players per flag** from 4 to 8. The flag counter
+The default is one flag for every eight pilots, rounding up. A 12-pilot round has two races and a
+20-pilot round has three. In local practice, set **Players per flag** from 4 to 8. The flag counter
 shows the resulting number of races. Online the server assigns the races and reports each ring
 in the initial snapshot. Pilots from each country start spread across the sites.
 

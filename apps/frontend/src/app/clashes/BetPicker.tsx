@@ -138,6 +138,10 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
                     role="img"
                     aria-label={t("clashes.yourBet")}/>
         </div>
+        <ul className="clash-legend">
+            <li><span className="clash-legend-dot clash-legend-dot--bet"/>{t("clashes.legendBet")}</li>
+            <li><span className="clash-legend-dot clash-legend-dot--own"/>{t("clashes.legendOwn")}</li>
+        </ul>
         {!fixed && <p className="clash-hint">{t("clashes.betHint")}</p>}
         <div className="clash-picker-foot" ref={foot}>
         <label className="clash-count">

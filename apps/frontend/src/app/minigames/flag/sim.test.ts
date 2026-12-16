@@ -60,7 +60,7 @@ describe("Flag Chase possession", () => {
     it("starts all seats level around their own free hook and draws seeded ties once", () => {
         const teams = ["fr", "us", "gb", "es"]
         const teamOf = Array.from({length: 20}, (_, i) => i % 4)
-        const setup = {teams, teamOf, rules: FLAG_RULES}
+        const setup = {teams, teamOf, rules: FLAG_RULES, playersPerFlag: 6}
         const battle = new FlagBattle(province, setup, -1, 42)
         const f = battle.frame()
         expect(f).toMatchObject({time: 0, carrier: -1, streak: 0, trailCount: 0, trail: []})
@@ -141,12 +141,12 @@ describe("Flag Chase possession", () => {
     })
 
     it("splits 16 pilots into three live races and sums concurrent possessions independently", () => {
-        expect([4, 6, 7, 12, 16, 20].map(n => flagCount(n))).toEqual([1, 1, 2, 2, 3, 4])
+        expect([4, 8, 9, 16, 17, 20].map(n => flagCount(n))).toEqual([1, 1, 2, 2, 3, 3])
         expect(flagCount(16, 4)).toBe(4)
         expect(flagCount(16, 8)).toBe(2)
         const teams = ["fr", "it", "es", "br"]
         const teamOf = teams.flatMap((_, i) => Array<number>(4).fill(i))
-        const b = new FlagBattle(province, {teams, teamOf, rules: FLAG_RULES}, -1, 21)
+        const b = new FlagBattle(province, {teams, teamOf, rules: FLAG_RULES, playersPerFlag: 6}, -1, 21)
         const ticks = teams.map(() => 0), best = teams.map(() => 0)
         let total = 0, parallel = false
         for (let tick = 0; tick < 40 * FLAG_HZ; tick++) {
@@ -176,7 +176,7 @@ describe("Flag Chase possession", () => {
     it("resolves the opening rush at sixteen before any ribbon exists", () => {
         const teams = ["fr", "it", "es", "br"]
         const teamOf = teams.flatMap((_, i) => Array<number>(4).fill(i))
-        const b = new FlagBattle(province, {teams, teamOf, rules: FLAG_RULES}, -1, 21)
+        const b = new FlagBattle(province, {teams, teamOf, rules: FLAG_RULES, playersPerFlag: 6}, -1, 21)
         let f = b.frame()
         for (let i = 0; i < 90 && f.pilots.every(p => p.spinUntil === 0); i++) {
             b.step()
