@@ -41,6 +41,12 @@ frontend's [Minigames](../../frontend/docs/minigames.md).
   The page sends its 30 commands a second as one call every 66 ms, without waiting for the calls before it (as a
   click is sent), so the commands come at the same pace at any lag. The numbers keep the order: the server plays a
   command only above the last it played.
+- **An input call never waits for a tick's fan-out** (Flag Chase). `SendFlagInputs` takes the match's lock, and the
+  hub's lock is shared by every match and every stream. A tick steps and copies its state under the match's lock,
+  lets go of it, then tells the watchers and every pilot under one hold of the hub's lock (`Hub.Fan`); a second lock
+  (`out`) keeps the end after the last tick. When the tick told each pilot under the match's lock, a load test on a
+  busy CPU had input calls wait up to 1.1 s on it. The plane and loop ticks still tell under their match's lock.
+  `MINIGAMES_MEASURE=1 TestMeasureInputStalls` measures input calls and tick lateness under load.
 - **Joining, leaving, sending inputs and opening `ListenForEvents` need a signed-in player** (`caller.PilotOf`).
   A guest with a session can use `WatchMatch`.
 - **A rate limit per account sits after the session check** (`minigamesv1controller.NewLimitInterceptor`, as the

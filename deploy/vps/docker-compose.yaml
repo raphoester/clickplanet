@@ -89,7 +89,13 @@ services:
       redis:
         condition: service_healthy
     env_file: .env.backend
+    # The game's process never swaps: a GC that marks a swapped heap froze every call for 190-430 ms. Equal limits
+    # mean no swap for this container; the Go limits keep the heap well under them. See README.md, "Traps".
+    mem_limit: 2800m
+    memswap_limit: 2800m
     environment:
+      GOMEMLIMIT: 2200MiB
+      GOGC: "50"
       httpServer.allowedOrigin: ${FRONTEND_ORIGIN:?set FRONTEND_ORIGIN in env.public}
       auth.admin.origin: ${ADMIN_ORIGIN:?set ADMIN_ORIGIN in env.public}
       auth.connector.issuer: https://${API_DOMAIN:?set API_DOMAIN in env.public}

@@ -63,6 +63,14 @@ skipped update, use **Run workflow** on `main` for each affected backend, one at
 - **The backend image is amd64 only.** On an ARM droplet it does not run, and `bootstrap.sh` refuses `aarch64`.
 - **A droplet has no swap.** A spike (apt, Docker unpacking layers) is then an OOM kill, and the killer picks the
   biggest process: the API with the game. `bootstrap.sh` adds 2 GB of swap at `vm.swappiness=10`, as a buffer only.
+- **The backend itself never swaps** (`mem_limit` equal to `memswap_limit`, 2800m). Each GC cycle marks the whole live
+  heap, so a heap partly in swap is read back from disk while every goroutine waits: on Dec 16 a 2.4 GB spike put
+  1.1 GB of the backend in swap and froze every call, a match's inputs included, for 190 to 430 ms. The swap is for the
+  other containers. Inside the limit, `GOMEMLIMIT=2200MiB` makes the GC work harder before the hard limit kills the
+  container, and `GOGC=50` lets the heap grow 1.5 times its live size between cycles, not 2 times. The cost is about
+  twice the GC cycles (measured: 8 to 16 cycles in 30 s, 1,371 to about 1,070 MB from the OS, about 12% more CPU,
+  no slower input calls). The backend normally uses 500 to 1,300 MiB. A live heap that nears 2.8 GB is an OOM kill of
+  the backend alone: find what holds it (a read that loads a whole table) before you raise the limit.
 
 ## Secrets
 
