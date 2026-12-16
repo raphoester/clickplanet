@@ -117,7 +117,7 @@ describe("ban", () => {
         const admin = new FakeAdmin()
 
         expect(await ban(admin.antibot, account, LADDER)).toEqual({until: AT, offence: 2, enforced: true})
-        expect(admin.asked).toEqual([{method: "banPlayer", request: {accountId: "account-reported", duration: undefined}}])
+        expect(admin.asked).toEqual([{method: "banPlayer", request: {accountId: "account-reported", duration: undefined, reason: ""}}])
     })
 
     it("sends a duration picked", async () => {
@@ -132,7 +132,7 @@ describe("ban", () => {
         const admin = new FakeAdmin()
 
         await ban(admin.antibot, scope, LADDER)
-        expect(admin.askedFor("banPlayer")).toEqual([{scope: "203.0.113.7", duration: undefined}])
+        expect(admin.askedFor("banPlayer")).toEqual([{scope: "203.0.113.7", duration: undefined, reason: ""}])
     })
 
     it("says the antibot is off when the server cannot ban", async () => {
@@ -149,7 +149,7 @@ describe("unban", () => {
         const admin = new FakeAdmin()
 
         expect(await unban(admin.antibot, scope)).toEqual({offence: 2, until: AT, pardonedUntil: AT})
-        expect(admin.askedFor("unbanPlayer")).toEqual([{scope: "203.0.113.7"}])
+        expect(admin.askedFor("unbanPlayer")).toEqual([{scope: "203.0.113.7", reason: ""}])
     })
 
     it("says a player with no ban left", async () => {

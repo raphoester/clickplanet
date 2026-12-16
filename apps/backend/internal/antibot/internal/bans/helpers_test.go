@@ -6,7 +6,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	antibotv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/antibot/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/bans"
+)
+
+var (
+	byJury     = &antibotv1.BanCause{By: &antibotv1.BanCause_Jury{Jury: &antibotv1.JuryVerdict{ClickedBy: "bot"}}}
+	byOperator = &antibotv1.BanCause{By: &antibotv1.BanCause_Operator{Operator: &antibotv1.OperatorAct{Reason: "test"}}}
 )
 
 type banner struct {
@@ -16,21 +22,21 @@ type banner struct {
 
 func (b banner) Flag(scope string) (bans.Sentence, bool) {
 	b.t.Helper()
-	sentence, accepted, err := b.inner.Flag(b.t.Context(), scope)
+	sentence, accepted, err := b.inner.Flag(b.t.Context(), scope, byJury)
 	require.NoError(b.t, err)
 	return sentence, accepted
 }
 
 func (b banner) Ban(scope string, duration time.Duration) bans.Sentence {
 	b.t.Helper()
-	sentence, err := b.inner.Ban(b.t.Context(), scope, duration)
+	sentence, err := b.inner.Ban(b.t.Context(), scope, duration, byOperator)
 	require.NoError(b.t, err)
 	return sentence
 }
 
 func (b banner) Unban(scope string) {
 	b.t.Helper()
-	require.NoError(b.t, b.inner.Unban(b.t.Context(), scope))
+	require.NoError(b.t, b.inner.Unban(b.t.Context(), scope, byOperator))
 }
 
 func (b banner) Sentence(scope string) (bans.Sentence, bool) {
@@ -77,21 +83,21 @@ type book struct {
 
 func (b book) Flag(caller bans.Caller) (bans.Sentence, bool) {
 	b.t.Helper()
-	sentence, accepted, err := b.inner.Flag(b.t.Context(), caller)
+	sentence, accepted, err := b.inner.Flag(b.t.Context(), caller, byJury)
 	require.NoError(b.t, err)
 	return sentence, accepted
 }
 
 func (b book) Ban(caller bans.Caller, duration time.Duration) bans.Sentence {
 	b.t.Helper()
-	sentence, err := b.inner.Ban(b.t.Context(), caller, duration)
+	sentence, err := b.inner.Ban(b.t.Context(), caller, duration, byOperator)
 	require.NoError(b.t, err)
 	return sentence
 }
 
 func (b book) Unban(caller bans.Caller) {
 	b.t.Helper()
-	require.NoError(b.t, b.inner.Unban(b.t.Context(), caller))
+	require.NoError(b.t, b.inner.Unban(b.t.Context(), caller, byOperator))
 }
 
 func (b book) Sentence(caller bans.Caller) (bans.Sentence, bool) {

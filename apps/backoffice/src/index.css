@@ -2943,3 +2943,93 @@ a.button {
         padding-inline: 4px;
     }
 }
+
+.ban-panel-running {
+    border-color: var(--bug);
+}
+
+.ban-now {
+    display: grid;
+    gap: 8px;
+}
+
+.ban-now p, .ban-why p {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.ban-until {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+}
+
+.ban-until strong time {
+    color: inherit;
+}
+
+.ban-through, .ban-ring {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.ban-unkept {
+    padding: 6px 10px;
+    border: 1px dashed var(--warn);
+    border-radius: 6px;
+    color: var(--warn);
+}
+
+.ban-why {
+    display: grid;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.ban-readings {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+}
+
+.ban-readings li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+}
+
+.ban-fact {
+    font-variant-numeric: tabular-nums;
+}
+
+.ban-warned {
+    justify-self: start;
+}
+
+.ban-raw summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.ban-raw ul {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.ban-past-head {
+    margin: 12px 0 0;
+    font-size: 15px;
+}
+
+.badge-jury {
+    color: var(--bug);
+}

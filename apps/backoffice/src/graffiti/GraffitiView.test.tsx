@@ -129,7 +129,7 @@ describe("the graffiti page", () => {
         fireEvent.click(tools.getByRole("button", {name: "Yes, ban"}))
 
         expect(await tools.findByText(/Banned until .*, offence 2\./)).toBeTruthy()
-        expect(admin.askedFor("banPlayer")).toEqual([{accountId: ACCOUNT, duration: undefined}])
+        expect(admin.askedFor("banPlayer")).toEqual([{accountId: ACCOUNT, duration: undefined, reason: ""}])
         await waitFor(() => expect(admin.askedFor("inspectPlayer").length).toBeGreaterThan(inspected))
     })
 

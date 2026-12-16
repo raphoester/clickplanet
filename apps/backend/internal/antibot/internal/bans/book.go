@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	antibotv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/antibot/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cprules"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
@@ -24,10 +25,11 @@ func NewBook(
 	scopes, accounts Store,
 	transactioner cpatomic.Transactioner,
 	enforcer Enforcer,
+	history History,
 ) *Book {
 	return &Book{
-		scopes:   New(rules, pardon, clock, Scopes, scopes, transactioner, enforcer),
-		accounts: New(rules, pardon, clock, Accounts, accounts, transactioner, enforcer),
+		scopes:   New(rules, pardon, clock, Scopes, scopes, transactioner, enforcer, history),
+		accounts: New(rules, pardon, clock, Accounts, accounts, transactioner, enforcer, history),
 	}
 }
 
@@ -36,14 +38,14 @@ type Book struct {
 	accounts *Banner
 }
 
-func (b *Book) Flag(ctx context.Context, caller Caller) (Sentence, bool, error) {
+func (b *Book) Flag(ctx context.Context, caller Caller, cause *antibotv1.BanCause) (Sentence, bool, error) {
 	var (
 		sentence Sentence
 		accepted bool
 	)
 
 	for _, target := range b.targets(caller) {
-		s, ok, err := target.banner.Flag(ctx, target.key)
+		s, ok, err := target.banner.Flag(ctx, target.key, cause)
 		if err != nil {
 			return sentence, accepted, err
 		}
@@ -55,10 +57,10 @@ func (b *Book) Flag(ctx context.Context, caller Caller) (Sentence, bool, error) 
 	return sentence, accepted, nil
 }
 
-func (b *Book) Ban(ctx context.Context, caller Caller, duration time.Duration) (Sentence, error) {
+func (b *Book) Ban(ctx context.Context, caller Caller, duration time.Duration, cause *antibotv1.BanCause) (Sentence, error) {
 	var sentence Sentence
 	for _, target := range b.targets(caller) {
-		s, err := target.banner.Ban(ctx, target.key, duration)
+		s, err := target.banner.Ban(ctx, target.key, duration, cause)
 		if err != nil {
 			return sentence, err
 		}
@@ -68,11 +70,11 @@ func (b *Book) Ban(ctx context.Context, caller Caller, duration time.Duration) (
 	return sentence, nil
 }
 
-func (b *Book) Unban(ctx context.Context, caller Caller) error {
-	if err := b.scopes.Unban(ctx, caller.Scope); err != nil {
+func (b *Book) Unban(ctx context.Context, caller Caller, cause *antibotv1.BanCause) error {
+	if err := b.scopes.Unban(ctx, caller.Scope, cause); err != nil {
 		return err
 	}
-	return b.accounts.Unban(ctx, caller.Account)
+	return b.accounts.Unban(ctx, caller.Account, cause)
 }
 
 func (b *Book) Sentence(ctx context.Context, caller Caller) (Sentence, bool, error) {

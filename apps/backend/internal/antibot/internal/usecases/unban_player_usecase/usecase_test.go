@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	antibotv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/antibot/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/bans"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/guard"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/usecases/unban_player_usecase"
@@ -23,6 +24,7 @@ type unbanner struct {
 	pardoned map[string]guard.Pardon
 	scopes   []string
 	accounts []string
+	causes   []*antibotv1.BanCause
 }
 
 func bannedOn(keys ...string) *unbanner {
@@ -38,7 +40,8 @@ func (u *unbanner) LastSentence(_ context.Context, scope, account string) (guard
 	return sentence, ok, nil
 }
 
-func (u *unbanner) Unban(_ context.Context, scope, account string) error {
+func (u *unbanner) Unban(_ context.Context, scope, account string, cause *antibotv1.BanCause) error {
+	u.causes = append(u.causes, cause)
 	u.scopes = append(u.scopes, scope)
 	u.accounts = append(u.accounts, account)
 	u.pardoned[scope+account] = guard.Pardon{Lifted: u.banned[scope+account], Until: pardonedUntil}
@@ -98,4 +101,14 @@ func TestItRefusesBothOrNeitherAndWhatIsNeitherAScopeNorAnAccount(t *testing.T) 
 	}
 
 	assert.Empty(t, u.scopes)
+}
+
+func TestTheLiftKeepsWhoLiftedItAndTheReason(t *testing.T) {
+	u := bannedOn("1.2.3.4")
+	_, err := unban_player_usecase.New(u).Execute(t.Context(), unban_player_usecase.In{Scope: "1.2.3.4", Reason: "false positive"})
+	require.NoError(t, err)
+
+	require.Len(t, u.causes, 1)
+	assert.Equal(t, "false positive", u.causes[0].GetOperator().GetReason())
+	assert.Empty(t, u.causes[0].GetOperator().GetOperatorAccountId())
 }

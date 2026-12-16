@@ -28,7 +28,7 @@ func newBanner(t *testing.T, rules bans.Rules, clock cptime.Clock) banner {
 
 func bannerOver(t *testing.T, rules bans.Rules, clock cptime.Clock, store bans.Store) banner {
 	t.Helper()
-	return banner{t: t, inner: bans.New(fixed(rules), pardon, clock, bans.Scopes, store, cpatomic.FakeTransactioner{}, &bans.MemoryEnforcer{})}
+	return banner{t: t, inner: bans.New(fixed(rules), pardon, clock, bans.Scopes, store, cpatomic.FakeTransactioner{}, &bans.MemoryEnforcer{}, &bans.MemoryHistory{})}
 }
 
 func fixed(rules bans.Rules) func() bans.Rules {

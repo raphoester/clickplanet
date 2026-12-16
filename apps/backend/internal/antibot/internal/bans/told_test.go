@@ -16,7 +16,7 @@ import (
 func toldBook(t *testing.T, rules func() bans.Rules, clock cptime.Clock, scopes, accounts bans.Store) (book, *bans.MemoryEnforcer) {
 	t.Helper()
 	enforcer := &bans.MemoryEnforcer{}
-	return book{t: t, inner: bans.NewBook(rules, pardon, clock, scopes, accounts, cpatomic.FakeTransactioner{}, enforcer)}, enforcer
+	return book{t: t, inner: bans.NewBook(rules, pardon, clock, scopes, accounts, cpatomic.FakeTransactioner{}, enforcer, &bans.MemoryHistory{})}, enforcer
 }
 
 func TestAFlagTellsTheGameToRefuseTheGuestsAccountAndScopeUntilTheBanEnds(t *testing.T) {
@@ -88,9 +88,9 @@ func TestABanTheStoreRefusedIsNeverTold(t *testing.T) {
 	scopes := bans.NewMemoryStore()
 	scopes.FailWith(errors.New("postgres is down"))
 	enforcer := &bans.MemoryEnforcer{}
-	inner := bans.NewBook(fixed(ladder()), pardon, newClock(), scopes, bans.NewMemoryStore(), cpatomic.FakeTransactioner{}, enforcer)
+	inner := bans.NewBook(fixed(ladder()), pardon, newClock(), scopes, bans.NewMemoryStore(), cpatomic.FakeTransactioner{}, enforcer, &bans.MemoryHistory{})
 
-	_, err := inner.Ban(t.Context(), bans.Caller{Scope: "1.2.3.4"}, time.Hour)
+	_, err := inner.Ban(t.Context(), bans.Caller{Scope: "1.2.3.4"}, time.Hour, byOperator)
 
 	require.Error(t, err)
 	assert.Empty(t, enforcer.Told())

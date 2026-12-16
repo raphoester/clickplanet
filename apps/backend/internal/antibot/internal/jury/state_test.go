@@ -29,7 +29,7 @@ func newJury(clock cptime.Clock, hooks Hooks, watchdog detect.Watchdog) *Jury {
 	ladder := func() bans.Rules {
 		return bans.Rules{Enforce: true, BanDurations: []time.Duration{time.Hour}, ReflagInterval: 5 * time.Minute}
 	}
-	banner := bans.NewBook(ladder, 72*time.Hour, clock, bans.NewMemoryStore(), bans.NewMemoryStore(), cpatomic.FakeTransactioner{}, &bans.MemoryEnforcer{})
+	banner := bans.NewBook(ladder, 72*time.Hour, clock, bans.NewMemoryStore(), bans.NewMemoryStore(), cpatomic.FakeTransactioner{}, &bans.MemoryEnforcer{}, &bans.MemoryHistory{})
 	warner := warnings.NewBook(banner, clock, warnings.NewMemoryStore(), &warnings.MemoryFeed{})
 	return New(Config{TrackWindow: time.Hour}, shipped, banner, warner, &MemoryTurns{}, clock, hooks, watchdog)
 }
