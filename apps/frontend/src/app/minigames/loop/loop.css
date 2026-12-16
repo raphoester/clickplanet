@@ -636,6 +636,10 @@
     pointer-events: auto;
 }
 
+.loop-side > .ping-chip {
+    pointer-events: none;
+}
+
 .loop-follow {
     display: inline-flex;
     align-items: center;
