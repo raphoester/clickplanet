@@ -1,6 +1,7 @@
 import type {LoopCommand, LoopEvent, LoopMatch, LoopTick} from "../../../backends/minigames.ts"
 import type {Province} from "./province.ts"
 import {TAKEOVER_SEQ} from "../plane/oneTab.ts"
+import {netStats} from "../netStats.ts"
 import {type BattleEvent, DANGER_SECONDS, fillTimes, flood, lossTimes, type Player, type Round, slide, turned, wrap} from "./sim.ts"
 
 export const TICK = 1 / 30
@@ -451,6 +452,8 @@ export class LiveBattle implements Round {
             this.rebuild()
             const mine = this.predicted.pilots[this.match.pilot]
             if (predicting && oldMe && oldMe.alive && mine.alive) {
+                const d = Math.hypot(oldMe.x - mine.x, oldMe.y - mine.y)
+                if (d > 0.002) netStats.corrected(d)
                 this.err.x += oldMe.x - mine.x
                 this.err.y += oldMe.y - mine.y
                 if (Math.hypot(oldMe.x - mine.x, oldMe.y - mine.y) > CORRECTION_TILES) {
@@ -487,6 +490,19 @@ export class LiveBattle implements Round {
         this.err.y *= decay
         this.show()
         this.measureTurn()
+        this.measureOthers()
+    }
+
+    private measureOthers() {
+        if (!netStats.on || this.offset === -Infinity) return
+        const own = this.flies ? this.match.pilot : -1
+        let newest = -Infinity
+        this.snapshots.forEach((list, pilot) => {
+            if (pilot !== own && list.length > 0) newest = Math.max(newest, list[list.length - 1].time)
+        })
+        if (newest === -Infinity) return
+        const renderAt = this.clock + this.offset - this.delay
+        netStats.drawn(this.delay * 1000, renderAt >= newest ? "frozen" : "interpolated")
     }
 
     private measureTurn() {

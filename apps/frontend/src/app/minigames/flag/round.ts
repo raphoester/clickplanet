@@ -1,6 +1,7 @@
 import type {FlagMatch, FlagCommand, MinigamesBackend, Standing} from "../../../backends/minigames.ts"
 import type {Province} from "../loop/province.ts"
 import {useMinigames} from "../minigamesStore.ts"
+import {netStats} from "../netStats.ts"
 import type {Pinger} from "../PingChip.tsx"
 import {InputSender} from "../plane/inputs.ts"
 import {claimMatch} from "../plane/oneTab.ts"
@@ -8,6 +9,7 @@ import {aim, chart} from "./chart.ts"
 import {steerOn} from "./controls.ts"
 import {Flight} from "./flight.ts"
 import {between} from "./playback.ts"
+import {RIVAL_LIMIT} from "./projection.ts"
 import {FlagBattle} from "./sim.ts"
 import {flagSounds} from "./sounds.ts"
 import type {FlagStage} from "./stage.ts"
@@ -117,8 +119,10 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
         audio.update(focus, follow, flags.findIndex(flag => flag.hook === focus.hook))
     }
 
+    let heardAt = NaN
     const off = net && useMinigames.getState().listenForTicks((tick) => {
         if (halted || tick.game !== "flag" || !net.receive(tick)) return
+        heardAt = performance.now()
         watchers = tick.watchers
         if (!watching) accept(net.current)
     })
@@ -155,6 +159,11 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
         }
         const frame = net ? net.draw(lag, dt, now / 1000) : between(previous, current, lag)
         if (watching) accept(frame)
+        if (net && netStats.on && !Number.isNaN(heardAt)) {
+            const ahead = (net.rivalsAt ?? frame.time) - net.current.time
+            const frozen = net.flies ? ahead >= RIVAL_LIMIT - 0.001 : ahead >= 0
+            netStats.drawn(Math.max(0, now - heardAt - 1000 * ahead), frozen ? "frozen" : ahead > 0 ? "extrapolated" : "interpolated")
+        }
         stage.draw(frame, follow, dt)
         const focus = focusOf(frame, follow, teamOf)
         const gust = follow === focus.carrier && hasRoom(frame.pilots[follow], "gust") && focus.gust
@@ -211,6 +220,7 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
             if (!net || halted) return
             queued.length = 0
             net.resync(join)
+            heardAt = NaN
             current = previous = net.current
             if (autoFollow) follow = (flagsOf(current).find(flag => flag.carrier >= 0)?.carrier ?? 0)
         },

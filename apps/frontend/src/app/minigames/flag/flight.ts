@@ -1,9 +1,10 @@
 import type {FlagMatch, FlagTick, FlagCommand} from "../../../backends/minigames.ts"
 import type {Province} from "../loop/province.ts"
 import {TAKEOVER_SEQ} from "../plane/oneTab.ts"
+import {netStats} from "../netStats.ts"
 import {Playback} from "./playback.ts"
 import {Corrections, MAX_PENDING, project, rivalTime} from "./projection.ts"
-import type {FlagBonus, FlagObjective, Ribbon, FlagFrame} from "./types.ts"
+import type {FlagBonus, FlagObjective, Ribbon, FlagFrame, Point} from "./types.ts"
 
 // The stream is ordered. The full cloth is sent only on join. The new hook
 // and the number of points to keep describe the entire change for a tick.
@@ -27,7 +28,7 @@ export class Flight {
     private ack: number
     private flying = true
     private corrections = new Corrections()
-    private last?: {view: FlagFrame, phase: number, rivalsAt: number, tick: number, seq: number, capped: boolean}
+    private last?: {view: FlagFrame, own: Point, phase: number, rivalsAt: number, tick: number, seq: number, capped: boolean}
     private playback?: Playback
 
     constructor(private province: Province, private match: FlagMatch, private send: (command: FlagCommand) => void) {
@@ -49,6 +50,10 @@ export class Flight {
 
     get flies(): boolean {
         return !this.match.watching && this.flying
+    }
+
+    get rivalsAt() {
+        return this.last?.rivalsAt
     }
 
     land() {
@@ -99,10 +104,16 @@ export class Flight {
             const previous = shifted ? pending : pending.filter(cmd => cmd.seq <= last.seq)
             const corrected = project(this.province, rules, current, pilot, previous, last.phase, last.rivalsAt)
             this.corrections.reconcile(last.view, corrected)
+            if (netStats.on) {
+                const p = corrected.pilots[pilot]
+                const distance = Math.hypot(last.own.x - p.x, last.own.y - p.y)
+                if (distance > 0.002) netStats.corrected(distance)
+            }
         }
         const rivalsAt = rivalTime(current.time, pending.length + phase, last?.rivalsAt, dt)
-        const view = this.corrections.apply(this.frame(phase, rivalsAt), pilot, dt)
-        this.last = {view, phase, rivalsAt, tick: current.time, seq: this.seq, capped}
+        const raw = this.frame(phase, rivalsAt)
+        const view = this.corrections.apply(raw, pilot, dt)
+        this.last = {view, own: raw.pilots[pilot], phase, rivalsAt, tick: current.time, seq: this.seq, capped}
         return view
     }
 }
