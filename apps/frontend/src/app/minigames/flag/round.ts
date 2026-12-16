@@ -6,7 +6,8 @@ import {InputSender} from "../plane/inputs.ts"
 import {claimMatch} from "../plane/oneTab.ts"
 import {aim, chart} from "./chart.ts"
 import {steerOn} from "./controls.ts"
-import {between, Flight} from "./flight.ts"
+import {Flight} from "./flight.ts"
+import {between} from "./playback.ts"
 import {FlagBattle} from "./sim.ts"
 import {flagSounds} from "./sounds.ts"
 import type {FlagStage} from "./stage.ts"
@@ -119,21 +120,19 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
     const off = net && useMinigames.getState().listenForTicks((tick) => {
         if (halted || tick.game !== "flag" || !net.receive(tick)) return
         watchers = tick.watchers
-        accept(net.current)
+        if (!watching) accept(net.current)
     })
 
     let last = performance.now()
     let lastHud = -Infinity
     let lag = 0
-    let draw = current
     let intro = 3 * FLAG_HZ
 
     function tick() {
-        previous = draw
         if (net) {
             net.step(want, queued.shift())
-            draw = net.frame()
         } else if (local) {
+            previous = current
             if (intro > 0) {
                 intro--
                 current = {...current, time: -intro / FLAG_HZ}
@@ -141,7 +140,6 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
                 local.step(want, queued.shift())
                 accept(local.frame())
             }
-            draw = current
         }
     }
 
@@ -155,7 +153,8 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
             tick()
             if (local && current.time >= rules.roundSeconds) break
         }
-        const frame = between(previous, draw, lag)
+        const frame = net ? net.draw(lag, dt, now / 1000) : between(previous, current, lag)
+        if (watching) accept(frame)
         stage.draw(frame, follow, dt)
         const focus = focusOf(frame, follow, teamOf)
         const gust = follow === focus.carrier && hasRoom(frame.pilots[follow], "gust") && focus.gust
@@ -212,7 +211,7 @@ export function runRound(arena: Arena, stage: FlagStage, elements: Elements, tel
             if (!net || halted) return
             queued.length = 0
             net.resync(join)
-            current = draw = previous = net.current
+            current = previous = net.current
             if (autoFollow) follow = (flagsOf(current).find(flag => flag.carrier >= 0)?.carrier ?? 0)
         },
         follow(team: number) {

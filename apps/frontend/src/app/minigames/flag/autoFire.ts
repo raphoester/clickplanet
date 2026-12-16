@@ -8,6 +8,12 @@ export function recovering(p: FlagPilot, time: number) {
 
 // Dogfight's forward auto-fire, spaced out because one hit is a full KO.
 // The carrier and allies are transparent to shots even after launch.
+const SHOT_SPEED = 41
+
+export function shotAt(shot: FlagShot, dt: number) {
+    return {...shot, x: shot.x + Math.cos(shot.heading) * SHOT_SPEED * dt, y: shot.y + Math.sin(shot.heading) * SHOT_SPEED * dt}
+}
+
 export class AutoFire {
     private readonly ready: number[]
 
@@ -49,14 +55,14 @@ export class AutoFire {
         const {teamOf} = this.setup
         for (const shot of f.shots) {
             if (shot.until <= tick / FLAG_HZ) continue
-            const dx = Math.cos(shot.heading), dy = Math.sin(shot.heading)
-            const x = shot.x + dx * 41 / FLAG_HZ, y = shot.y + dy * 41 / FLAG_HZ
+            const next = shotAt(shot, 1 / FLAG_HZ)
+            const {x, y} = next
             const i = f.pilots.findIndex((p, j) => this.rival(f, shot.owner, j) && (p.x - x) ** 2 + (p.y - y) ** 2 <= 1.1 ** 2)
             if (i < 0) {
-                live.push({...shot, x, y})
+                live.push(next)
                 continue
             }
-            knock(i, dx, dy)
+            knock(i, Math.cos(shot.heading), Math.sin(shot.heading))
             const team = teamOf[shot.owner]
             if (f.pilots[i].spinUntil > f.time && flagsOf(f).some(flag => team === teamOf[flag.carrier])) {
                 f.pilots[shot.owner].interceptions++

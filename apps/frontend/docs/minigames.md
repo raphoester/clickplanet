@@ -36,7 +36,7 @@ ranking and booking. The Loop and Flag Chase test switches also offer local matc
   order comes from the game. Reduced motion keeps the final layout without the entrance sequence.
 - **At the end the match fades out and the globe wakes where it slept**, on the province; the main UI comes back.
 
-## The page predicts only its own plane
+## Dogfight predicts only the player's plane
 
 - **`plane/` is the lab's drawing and netcode** (`apps/battle-lab-plane` on its branch), moved here. Its `Dogfight`
   class is a mirror: it predicts the player's own flight, shots and bombs at once, and draws every other thing from the
@@ -310,6 +310,24 @@ the country's flag. Its heading uses the same translated name as the game picker
 Compatible phones offer the share sheet. A computer downloads the image.
 
 Online the server supplies the winning paths once, with the final standings. In solo play `round.ts`
-saves a record for each ribbon at a handover or the final tick. `flight.ts` rebuilds the
-live path from a snapshot and successive hooks. It predicts only the local plane and replays at most
-nine unacknowledged steering commands. `motion.ts` mirrors the Go turn rate, wall direction and substeps.
+saves a record for each ribbon at a handover or the final tick. `flight.ts` rebuilds the live path
+from a snapshot and successive hooks. Drawing never changes that record.
+
+### Draw every pilot at the player's predicted time
+
+A steal depends on body contact. Showing the player ahead of the server and a carrier behind it
+can put their planes together on screen even when they miss each other by several tiles.
+The client replays up to half a second of unacknowledged commands from the newest tick. It flies
+the other pilots toward that same moment using their last steering and the same turns, boosts
+and wall slides. Their forecast stops at a quarter second because their next turns are unknown.
+Shots advance with them. Only the server decides contacts, knock-outs, steals and scores.
+
+At each display frame, `flight.ts` compares the last drawing with the corrected prediction for
+that instant. A burst of ticks produces one correction. The drawing sheds position and heading
+error over about 100 ms for the player and 120 ms for other pilots. A large displacement snaps.
+The hook follows the drawn carrier and the correction tapers into the ribbon. The next replay
+always starts from the server state.
+
+Spectators have no steering to predict. `playback.ts` interpolates the whole match, including
+handoffs, behind the server. It allows one tick plus the 90th percentile of recent arrival jitter,
+bounded to 50–300 ms. The clock eases toward that delay so a late batch cannot skip the chase.
