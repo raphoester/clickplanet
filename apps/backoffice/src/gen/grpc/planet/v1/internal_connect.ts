@@ -228,6 +228,16 @@ export const InternalService = {
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
+     * @generated from rpc planet.v1.InternalService.StreamMapHistory
+     */
+    streamMapHistory: {
+      name: "StreamMapHistory",
+      I: GetMapHistoryRequest,
+      O: GetMapHistoryResponse,
+      kind: MethodKind.ServerStreaming,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
      * @generated from rpc planet.v1.InternalService.GetTerritories
      */
     getTerritories: {

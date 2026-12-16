@@ -4,11 +4,13 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"time"
 
 	"github.com/google/uuid"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
 )
 
@@ -110,31 +112,67 @@ type NumberedTake struct {
 	Fighter  Number
 }
 
-// names: the name each account may be shown under in the clips; an account with none is left out. The fighters are
-// numbered by tiles taken, the most first, then by name.
-func CastOf(id CastID, madeAt time.Time, window Window, takes []Take, names map[AccountID]string) Cast {
-	took := map[AccountID]int{}
+type Roster struct {
+	seen  *cpcolls.Set[AccountID]
+	names map[AccountID]string
+	slots map[AccountID]Number
+	took  map[AccountID]int
+}
+
+func NewRoster() *Roster {
+	return &Roster{
+		seen: cpcolls.NewSet[AccountID](), names: make(map[AccountID]string),
+		slots: make(map[AccountID]Number), took: make(map[AccountID]int),
+	}
+}
+
+func (r *Roster) Unseen(takes []Take) []AccountID {
+	var accounts []AccountID
 	for _, take := range takes {
-		if _, named := names[take.Account]; named && take.captured() {
-			took[take.Account]++
+		if !r.seen.Contains(take.Account) {
+			r.seen.Add(take.Account)
+			accounts = append(accounts, take.Account)
 		}
 	}
+	return accounts
+}
 
-	fighters := make([]FighterSnapshot, 0, len(took))
-	for account := range took {
-		fighters = append(fighters, FighterSnapshot{Account: account, Name: names[account]})
+func (r *Roster) Add(takes []Take, names map[AccountID]string) []NumberedTake {
+	maps.Copy(r.names, names)
+	numbered := make([]NumberedTake, 0, len(takes))
+	for _, take := range takes {
+		if _, named := r.names[take.Account]; !named || !take.captured() {
+			continue
+		}
+		if r.slots[take.Account] == 0 {
+			r.slots[take.Account] = Number(len(r.slots) + 1)
+		}
+		r.took[take.Account]++
+		numbered = append(numbered, NumberedTake{
+			At: take.At, Tile: take.Tile, Country: take.Country, Previous: take.Previous, Fighter: r.slots[take.Account],
+		})
+	}
+	return numbered
+}
+
+func (r *Roster) Rank(id CastID, madeAt time.Time, window Window) (Cast, []Number) {
+	fighters := make([]FighterSnapshot, 0, len(r.took))
+	for account := range r.took {
+		fighters = append(fighters, FighterSnapshot{Account: account, Name: r.names[account]})
 	}
 	slices.SortFunc(fighters, func(a, b FighterSnapshot) int {
 		return cmp.Or(
-			cmp.Compare(took[b.Account], took[a.Account]),
+			cmp.Compare(r.took[b.Account], r.took[a.Account]),
 			cmp.Compare(a.Name, b.Name),
 			cmp.Compare(a.Account.String(), b.Account.String()),
 		)
 	})
+	numbers := make([]Number, len(fighters))
 	for i := range fighters {
-		fighters[i].Number = Number(i + 1) //nolint:gosec // the players of 72 hours.
+		fighters[i].Number = Number(i + 1)
+		numbers[r.slots[fighters[i].Account]-1] = fighters[i].Number
 	}
-	return Cast{id: id, madeAt: madeAt, window: window, fighters: fighters}
+	return Cast{id: id, madeAt: madeAt, window: window, fighters: fighters}, numbers
 }
 
 func (s CastSnapshot) Restore() Cast {
@@ -143,26 +181,6 @@ func (s CastSnapshot) Restore() Cast {
 
 func (c Cast) TakeSnapshot() CastSnapshot {
 	return CastSnapshot{ID: c.id, MadeAt: c.madeAt, Window: c.window, Fighters: slices.Clone(c.fighters)}
-}
-
-// The takes of its fighters from another flag, under their numbers.
-func (c Cast) Numbered(takes []Take) []NumberedTake {
-	numbers := make(map[AccountID]Number, len(c.fighters))
-	for _, fighter := range c.fighters {
-		numbers[fighter.Account] = fighter.Number
-	}
-
-	numbered := make([]NumberedTake, 0, len(takes))
-	for _, take := range takes {
-		number, in := numbers[take.Account]
-		if !in || !take.captured() {
-			continue
-		}
-		numbered = append(numbered, NumberedTake{
-			At: take.At, Tile: take.Tile, Country: take.Country, Previous: take.Previous, Fighter: number,
-		})
-	}
-	return numbered
 }
 
 var ErrUnknownFighter = errors.New("a number the cast does not have")

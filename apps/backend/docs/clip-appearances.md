@@ -7,7 +7,12 @@ each post names, the opt-outs, and a verdict on each name.
 ## The cast and the appearances
 
 - **An account id never leaves the server.** A run's files are public artifacts of a public repo, so the clips job gets
-  numbers and names (`MakeCast`), and gives numbers back (`KeepAppearance`).
+  numbers and names (`StreamCast` or `MakeCast`), and gives numbers back (`KeepAppearance`).
+- **A streamed cast has one id and one ranking across all ledger pages.** Each new account goes through the name
+  checks once. Only approved fighters get a temporary number, starting at one in order of first capture. The server
+  sends their takes in batches and keeps counts per account. Once it knows the ranking it saves the cast and sends
+  its fighters and `fighter_numbers`. Entry `n - 1` gives the final number for temporary number `n`. The runner
+  replaces the temporary numbers before saving anything. This avoids rereading a ledger whose head can move.
 - **A fighter is a player who took a tile from another flag**: filling empty ground is no fight. A guest, a player who
   turned the clips off, a hidden name and a change of no account are in no cast.
 - **A cast is kept 3 days**, long enough for its run's posts. Its id is a random UUID, not a v7: it is in public files,

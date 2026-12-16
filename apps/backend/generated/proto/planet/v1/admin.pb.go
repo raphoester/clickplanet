@@ -2059,7 +2059,7 @@ const file_planet_v1_admin_proto_rawDesc = "" +
 	"\x14REVERT_STATE_RUNNING\x10\x02\x12\x15\n" +
 	"\x11REVERT_STATE_DONE\x10\x03\x12\x17\n" +
 	"\x13REVERT_STATE_FAILED\x10\x04\x12\x18\n" +
-	"\x14REVERT_STATE_STOPPED\x10\x052\xb3\b\n" +
+	"\x14REVERT_STATE_STOPPED\x10\x052\x85\t\n" +
 	"\fAdminService\x12Q\n" +
 	"\vFindPlayers\x12\x1d.planet.v1.FindPlayersRequest\x1a\x1e.planet.v1.FindPlayersResponse\"\x03\x90\x02\x01\x12N\n" +
 	"\n" +
@@ -2068,7 +2068,8 @@ const file_planet_v1_admin_proto_rawDesc = "" +
 	"\n" +
 	"GetReverts\x12\x1c.planet.v1.GetRevertsRequest\x1a\x1d.planet.v1.GetRevertsResponse\"\x03\x90\x02\x01\x12O\n" +
 	"\fGrantCharges\x12\x1e.planet.v1.GrantChargesRequest\x1a\x1f.planet.v1.GrantChargesResponse\x12K\n" +
-	"\tGetReplay\x12\x1b.planet.v1.GetReplayRequest\x1a\x1c.planet.v1.GetReplayResponse\"\x03\x90\x02\x01\x12^\n" +
+	"\tGetReplay\x12\x1b.planet.v1.GetReplayRequest\x1a\x1c.planet.v1.GetReplayResponse\"\x03\x90\x02\x01\x12P\n" +
+	"\fStreamReplay\x12\x1b.planet.v1.GetReplayRequest\x1a\x1c.planet.v1.GetReplayResponse\"\x03\x90\x02\x010\x01\x12^\n" +
 	"\x11ReleaseAllegiance\x12#.planet.v1.ReleaseAllegianceRequest\x1a$.planet.v1.ReleaseAllegianceResponse\x12K\n" +
 	"\tGetLedger\x12\x1b.planet.v1.GetLedgerRequest\x1a\x1c.planet.v1.GetLedgerResponse\"\x03\x90\x02\x01\x12Z\n" +
 	"\x0eGetTerritories\x12 .planet.v1.GetTerritoriesRequest\x1a!.planet.v1.GetTerritoriesResponse\"\x03\x90\x02\x01\x12H\n" +
@@ -2170,28 +2171,30 @@ var file_planet_v1_admin_proto_depIdxs = []int32{
 	20, // 31: planet.v1.AdminService.GetReverts:input_type -> planet.v1.GetRevertsRequest
 	9,  // 32: planet.v1.AdminService.GrantCharges:input_type -> planet.v1.GrantChargesRequest
 	5,  // 33: planet.v1.AdminService.GetReplay:input_type -> planet.v1.GetReplayRequest
-	11, // 34: planet.v1.AdminService.ReleaseAllegiance:input_type -> planet.v1.ReleaseAllegianceRequest
-	35, // 35: planet.v1.AdminService.GetLedger:input_type -> planet.v1.GetLedgerRequest
-	36, // 36: planet.v1.AdminService.GetTerritories:input_type -> planet.v1.GetTerritoriesRequest
-	23, // 37: planet.v1.AdminService.GetRules:input_type -> planet.v1.GetRulesRequest
-	26, // 38: planet.v1.AdminService.SaveRuleSet:input_type -> planet.v1.SaveRuleSetRequest
-	3,  // 39: planet.v1.AdminService.SwitchBoard:input_type -> planet.v1.SwitchBoardRequest
-	1,  // 40: planet.v1.AdminService.ArchiveLedger:input_type -> planet.v1.ArchiveLedgerRequest
-	14, // 41: planet.v1.AdminService.FindPlayers:output_type -> planet.v1.FindPlayersResponse
-	16, // 42: planet.v1.AdminService.TopPlayers:output_type -> planet.v1.TopPlayersResponse
-	19, // 43: planet.v1.AdminService.RevertPlayer:output_type -> planet.v1.RevertPlayerResponse
-	21, // 44: planet.v1.AdminService.GetReverts:output_type -> planet.v1.GetRevertsResponse
-	10, // 45: planet.v1.AdminService.GrantCharges:output_type -> planet.v1.GrantChargesResponse
-	6,  // 46: planet.v1.AdminService.GetReplay:output_type -> planet.v1.GetReplayResponse
-	12, // 47: planet.v1.AdminService.ReleaseAllegiance:output_type -> planet.v1.ReleaseAllegianceResponse
-	37, // 48: planet.v1.AdminService.GetLedger:output_type -> planet.v1.GetLedgerResponse
-	38, // 49: planet.v1.AdminService.GetTerritories:output_type -> planet.v1.GetTerritoriesResponse
-	24, // 50: planet.v1.AdminService.GetRules:output_type -> planet.v1.GetRulesResponse
-	27, // 51: planet.v1.AdminService.SaveRuleSet:output_type -> planet.v1.SaveRuleSetResponse
-	4,  // 52: planet.v1.AdminService.SwitchBoard:output_type -> planet.v1.SwitchBoardResponse
-	2,  // 53: planet.v1.AdminService.ArchiveLedger:output_type -> planet.v1.ArchiveLedgerResponse
-	41, // [41:54] is the sub-list for method output_type
-	28, // [28:41] is the sub-list for method input_type
+	5,  // 34: planet.v1.AdminService.StreamReplay:input_type -> planet.v1.GetReplayRequest
+	11, // 35: planet.v1.AdminService.ReleaseAllegiance:input_type -> planet.v1.ReleaseAllegianceRequest
+	35, // 36: planet.v1.AdminService.GetLedger:input_type -> planet.v1.GetLedgerRequest
+	36, // 37: planet.v1.AdminService.GetTerritories:input_type -> planet.v1.GetTerritoriesRequest
+	23, // 38: planet.v1.AdminService.GetRules:input_type -> planet.v1.GetRulesRequest
+	26, // 39: planet.v1.AdminService.SaveRuleSet:input_type -> planet.v1.SaveRuleSetRequest
+	3,  // 40: planet.v1.AdminService.SwitchBoard:input_type -> planet.v1.SwitchBoardRequest
+	1,  // 41: planet.v1.AdminService.ArchiveLedger:input_type -> planet.v1.ArchiveLedgerRequest
+	14, // 42: planet.v1.AdminService.FindPlayers:output_type -> planet.v1.FindPlayersResponse
+	16, // 43: planet.v1.AdminService.TopPlayers:output_type -> planet.v1.TopPlayersResponse
+	19, // 44: planet.v1.AdminService.RevertPlayer:output_type -> planet.v1.RevertPlayerResponse
+	21, // 45: planet.v1.AdminService.GetReverts:output_type -> planet.v1.GetRevertsResponse
+	10, // 46: planet.v1.AdminService.GrantCharges:output_type -> planet.v1.GrantChargesResponse
+	6,  // 47: planet.v1.AdminService.GetReplay:output_type -> planet.v1.GetReplayResponse
+	6,  // 48: planet.v1.AdminService.StreamReplay:output_type -> planet.v1.GetReplayResponse
+	12, // 49: planet.v1.AdminService.ReleaseAllegiance:output_type -> planet.v1.ReleaseAllegianceResponse
+	37, // 50: planet.v1.AdminService.GetLedger:output_type -> planet.v1.GetLedgerResponse
+	38, // 51: planet.v1.AdminService.GetTerritories:output_type -> planet.v1.GetTerritoriesResponse
+	24, // 52: planet.v1.AdminService.GetRules:output_type -> planet.v1.GetRulesResponse
+	27, // 53: planet.v1.AdminService.SaveRuleSet:output_type -> planet.v1.SaveRuleSetResponse
+	4,  // 54: planet.v1.AdminService.SwitchBoard:output_type -> planet.v1.SwitchBoardResponse
+	2,  // 55: planet.v1.AdminService.ArchiveLedger:output_type -> planet.v1.ArchiveLedgerResponse
+	42, // [42:56] is the sub-list for method output_type
+	28, // [28:42] is the sub-list for method input_type
 	28, // [28:28] is the sub-list for extension type_name
 	28, // [28:28] is the sub-list for extension extendee
 	0,  // [0:28] is the sub-list for field type_name

@@ -96,11 +96,15 @@ func (s *Source) Cast(ctx context.Context, window replays.Window) (replays.Cast,
 	if made.GetCast().GetId() == "" {
 		return replays.Cast{}, errors.New("the backend answered a cast with no id")
 	}
-	document, err := protojson.Marshal(made.GetCast())
+	return castOf(made.GetCast())
+}
+
+func castOf(cast *clipsv1.Cast) (replays.Cast, error) {
+	document, err := protojson.Marshal(cast)
 	if err != nil {
 		return replays.Cast{}, fmt.Errorf("failed to write the cast: %w", err)
 	}
-	return replays.Cast{Document: document, Fighters: len(made.GetCast().GetFighters()), Takes: len(made.GetCast().GetTakes())}, nil
+	return replays.Cast{Document: document, Fighters: len(cast.GetFighters()), Takes: len(cast.GetTakes())}, nil
 }
 
 var _ replays.TurnSource = (*Source)(nil)
@@ -233,10 +237,14 @@ func (s *Source) FlagList(ctx context.Context) (replays.FlagList, error) {
 	return replays.FlagList{Document: answered, Sold: sold}, nil
 }
 
+func (s *Source) command(ctx context.Context, command string) *exec.Cmd {
+	// "--" ends the options: a host that starts with a dash is a host, never an option of ssh.
+	return exec.CommandContext(ctx, s.client, "--", s.host, command) //nolint:gosec // the operator of the job names the host.
+}
+
 func (s *Source) ask(ctx context.Context, command string) ([]byte, error) {
 	var answered, complained bytes.Buffer
-	// "--" ends the options: a host that starts with a dash is a host, never an option of ssh.
-	call := exec.CommandContext(ctx, s.client, "--", s.host, command) //nolint:gosec // the operator of the job names the host.
+	call := s.command(ctx, command)
 	call.Stdout = &answered
 	call.Stderr = &complained
 	if err := call.Run(); err != nil {

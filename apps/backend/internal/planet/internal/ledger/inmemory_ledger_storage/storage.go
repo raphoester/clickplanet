@@ -368,13 +368,16 @@ func (s *Storage) viewsLocked(from ledger.Position) []view {
 }
 
 func (s *Storage) Replay(see func(on clicks.Stage, event ledger.Event)) ledger.Position {
-	end, _ := s.ReplayThrough(func(ledger.Position) (*ledger.Erasure, error) { return ledger.NewErasure(), nil }, see)
+	end, _ := s.ReplayThrough(func(ledger.Position) (*ledger.Erasure, error) { return ledger.NewErasure(), nil }, func(on clicks.Stage, event ledger.Event) error {
+		see(on, event)
+		return nil
+	})
 	return end
 }
 
 // ReplayThrough reads the events from the head on through erased(head): the erasure of every event before the head.
 func (s *Storage) ReplayThrough(
-	erased func(head ledger.Position) (*ledger.Erasure, error), see func(on clicks.Stage, event ledger.Event),
+	erased func(head ledger.Position) (*ledger.Erasure, error), see func(on clicks.Stage, event ledger.Event) error,
 ) (ledger.Position, error) {
 	s.mu.Lock()
 	head := s.headPositionLocked()
@@ -401,7 +404,9 @@ func (s *Storage) ReplayThrough(
 				continue
 			}
 			if kept {
-				see(stored.Entry.Stage, event)
+				if err := see(stored.Entry.Stage, event); err != nil {
+					return 0, err
+				}
 			}
 		}
 	}

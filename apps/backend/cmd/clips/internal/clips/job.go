@@ -158,12 +158,13 @@ type FetchFiles struct {
 func Fetch(ctx context.Context, files FetchFiles, config Config, logger *slog.Logger) error {
 	config = config.withDefaults()
 
-	source, err := ssh_replay_source.New(config.Replay.SSH, ssh_replay_source.OpenSSH)
+	remote, err := ssh_replay_source.New(config.Replay.SSH, ssh_replay_source.OpenSSH)
 	if err != nil {
 		return fmt.Errorf("failed to build the source of the replay: %w", err)
 	}
 
-	source.WaitForClashes(ctx, logger)
+	remote.WaitForClashes(ctx, logger)
+	source := remote.WithStreams()
 
 	fetch := log_fetch_replay.New(fetch_replay_usecase.New(
 		replays.Request{Span: config.Replay.Span, Until: config.Replay.Until},

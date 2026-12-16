@@ -168,6 +168,66 @@ func (x *MakeCastResponse) GetCast() *Cast {
 	return nil
 }
 
+type StreamCastResponse struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Takes          []*CastTake            `protobuf:"bytes,1,rep,name=takes,proto3" json:"takes,omitempty"`
+	Cast           *Cast                  `protobuf:"bytes,2,opt,name=cast,proto3" json:"cast,omitempty"`
+	FighterNumbers []uint32               `protobuf:"varint,3,rep,packed,name=fighter_numbers,json=fighterNumbers,proto3" json:"fighter_numbers,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *StreamCastResponse) Reset() {
+	*x = StreamCastResponse{}
+	mi := &file_clips_v1_admin_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StreamCastResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StreamCastResponse) ProtoMessage() {}
+
+func (x *StreamCastResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_clips_v1_admin_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StreamCastResponse.ProtoReflect.Descriptor instead.
+func (*StreamCastResponse) Descriptor() ([]byte, []int) {
+	return file_clips_v1_admin_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *StreamCastResponse) GetTakes() []*CastTake {
+	if x != nil {
+		return x.Takes
+	}
+	return nil
+}
+
+func (x *StreamCastResponse) GetCast() *Cast {
+	if x != nil {
+		return x.Cast
+	}
+	return nil
+}
+
+func (x *StreamCastResponse) GetFighterNumbers() []uint32 {
+	if x != nil {
+		return x.FighterNumbers
+	}
+	return nil
+}
+
 type KeepAppearanceRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	CastId string                 `protobuf:"bytes,1,opt,name=cast_id,json=castId,proto3" json:"cast_id,omitempty"`
@@ -186,7 +246,7 @@ type KeepAppearanceRequest struct {
 
 func (x *KeepAppearanceRequest) Reset() {
 	*x = KeepAppearanceRequest{}
-	mi := &file_clips_v1_admin_proto_msgTypes[2]
+	mi := &file_clips_v1_admin_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -198,7 +258,7 @@ func (x *KeepAppearanceRequest) String() string {
 func (*KeepAppearanceRequest) ProtoMessage() {}
 
 func (x *KeepAppearanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_admin_proto_msgTypes[2]
+	mi := &file_clips_v1_admin_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -211,7 +271,7 @@ func (x *KeepAppearanceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeepAppearanceRequest.ProtoReflect.Descriptor instead.
 func (*KeepAppearanceRequest) Descriptor() ([]byte, []int) {
-	return file_clips_v1_admin_proto_rawDescGZIP(), []int{2}
+	return file_clips_v1_admin_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *KeepAppearanceRequest) GetCastId() string {
@@ -265,7 +325,7 @@ type KeepAppearanceResponse struct {
 
 func (x *KeepAppearanceResponse) Reset() {
 	*x = KeepAppearanceResponse{}
-	mi := &file_clips_v1_admin_proto_msgTypes[3]
+	mi := &file_clips_v1_admin_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -277,7 +337,7 @@ func (x *KeepAppearanceResponse) String() string {
 func (*KeepAppearanceResponse) ProtoMessage() {}
 
 func (x *KeepAppearanceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_admin_proto_msgTypes[3]
+	mi := &file_clips_v1_admin_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -290,7 +350,7 @@ func (x *KeepAppearanceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeepAppearanceResponse.ProtoReflect.Descriptor instead.
 func (*KeepAppearanceResponse) Descriptor() ([]byte, []int) {
-	return file_clips_v1_admin_proto_rawDescGZIP(), []int{3}
+	return file_clips_v1_admin_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *KeepAppearanceResponse) GetKept() uint32 {
@@ -310,7 +370,7 @@ type CreateVideoUploadRequest struct {
 
 func (x *CreateVideoUploadRequest) Reset() {
 	*x = CreateVideoUploadRequest{}
-	mi := &file_clips_v1_admin_proto_msgTypes[4]
+	mi := &file_clips_v1_admin_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -322,7 +382,7 @@ func (x *CreateVideoUploadRequest) String() string {
 func (*CreateVideoUploadRequest) ProtoMessage() {}
 
 func (x *CreateVideoUploadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_admin_proto_msgTypes[4]
+	mi := &file_clips_v1_admin_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -335,7 +395,7 @@ func (x *CreateVideoUploadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateVideoUploadRequest.ProtoReflect.Descriptor instead.
 func (*CreateVideoUploadRequest) Descriptor() ([]byte, []int) {
-	return file_clips_v1_admin_proto_rawDescGZIP(), []int{4}
+	return file_clips_v1_admin_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *CreateVideoUploadRequest) GetContentType() string {
@@ -363,7 +423,7 @@ type CreateVideoUploadResponse struct {
 
 func (x *CreateVideoUploadResponse) Reset() {
 	*x = CreateVideoUploadResponse{}
-	mi := &file_clips_v1_admin_proto_msgTypes[5]
+	mi := &file_clips_v1_admin_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -375,7 +435,7 @@ func (x *CreateVideoUploadResponse) String() string {
 func (*CreateVideoUploadResponse) ProtoMessage() {}
 
 func (x *CreateVideoUploadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_admin_proto_msgTypes[5]
+	mi := &file_clips_v1_admin_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -388,7 +448,7 @@ func (x *CreateVideoUploadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateVideoUploadResponse.ProtoReflect.Descriptor instead.
 func (*CreateVideoUploadResponse) Descriptor() ([]byte, []int) {
-	return file_clips_v1_admin_proto_rawDescGZIP(), []int{5}
+	return file_clips_v1_admin_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *CreateVideoUploadResponse) GetVideoId() string {
@@ -417,7 +477,7 @@ type KeepVideoRequest struct {
 
 func (x *KeepVideoRequest) Reset() {
 	*x = KeepVideoRequest{}
-	mi := &file_clips_v1_admin_proto_msgTypes[6]
+	mi := &file_clips_v1_admin_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -429,7 +489,7 @@ func (x *KeepVideoRequest) String() string {
 func (*KeepVideoRequest) ProtoMessage() {}
 
 func (x *KeepVideoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_admin_proto_msgTypes[6]
+	mi := &file_clips_v1_admin_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -442,7 +502,7 @@ func (x *KeepVideoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeepVideoRequest.ProtoReflect.Descriptor instead.
 func (*KeepVideoRequest) Descriptor() ([]byte, []int) {
-	return file_clips_v1_admin_proto_rawDescGZIP(), []int{6}
+	return file_clips_v1_admin_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *KeepVideoRequest) GetVideoId() string {
@@ -474,7 +534,7 @@ type KeepVideoResponse struct {
 
 func (x *KeepVideoResponse) Reset() {
 	*x = KeepVideoResponse{}
-	mi := &file_clips_v1_admin_proto_msgTypes[7]
+	mi := &file_clips_v1_admin_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -486,7 +546,7 @@ func (x *KeepVideoResponse) String() string {
 func (*KeepVideoResponse) ProtoMessage() {}
 
 func (x *KeepVideoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_admin_proto_msgTypes[7]
+	mi := &file_clips_v1_admin_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -499,7 +559,7 @@ func (x *KeepVideoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeepVideoResponse.ProtoReflect.Descriptor instead.
 func (*KeepVideoResponse) Descriptor() ([]byte, []int) {
-	return file_clips_v1_admin_proto_rawDescGZIP(), []int{7}
+	return file_clips_v1_admin_proto_rawDescGZIP(), []int{8}
 }
 
 type ListVideosRequest struct {
@@ -510,7 +570,7 @@ type ListVideosRequest struct {
 
 func (x *ListVideosRequest) Reset() {
 	*x = ListVideosRequest{}
-	mi := &file_clips_v1_admin_proto_msgTypes[8]
+	mi := &file_clips_v1_admin_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -522,7 +582,7 @@ func (x *ListVideosRequest) String() string {
 func (*ListVideosRequest) ProtoMessage() {}
 
 func (x *ListVideosRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_admin_proto_msgTypes[8]
+	mi := &file_clips_v1_admin_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -535,7 +595,7 @@ func (x *ListVideosRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListVideosRequest.ProtoReflect.Descriptor instead.
 func (*ListVideosRequest) Descriptor() ([]byte, []int) {
-	return file_clips_v1_admin_proto_rawDescGZIP(), []int{8}
+	return file_clips_v1_admin_proto_rawDescGZIP(), []int{9}
 }
 
 type ListVideosResponse struct {
@@ -548,7 +608,7 @@ type ListVideosResponse struct {
 
 func (x *ListVideosResponse) Reset() {
 	*x = ListVideosResponse{}
-	mi := &file_clips_v1_admin_proto_msgTypes[9]
+	mi := &file_clips_v1_admin_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -560,7 +620,7 @@ func (x *ListVideosResponse) String() string {
 func (*ListVideosResponse) ProtoMessage() {}
 
 func (x *ListVideosResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_admin_proto_msgTypes[9]
+	mi := &file_clips_v1_admin_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -573,7 +633,7 @@ func (x *ListVideosResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListVideosResponse.ProtoReflect.Descriptor instead.
 func (*ListVideosResponse) Descriptor() ([]byte, []int) {
-	return file_clips_v1_admin_proto_rawDescGZIP(), []int{9}
+	return file_clips_v1_admin_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ListVideosResponse) GetVideos() []*Video {
@@ -601,7 +661,7 @@ type Video struct {
 
 func (x *Video) Reset() {
 	*x = Video{}
-	mi := &file_clips_v1_admin_proto_msgTypes[10]
+	mi := &file_clips_v1_admin_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -613,7 +673,7 @@ func (x *Video) String() string {
 func (*Video) ProtoMessage() {}
 
 func (x *Video) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_admin_proto_msgTypes[10]
+	mi := &file_clips_v1_admin_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -626,7 +686,7 @@ func (x *Video) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Video.ProtoReflect.Descriptor instead.
 func (*Video) Descriptor() ([]byte, []int) {
-	return file_clips_v1_admin_proto_rawDescGZIP(), []int{10}
+	return file_clips_v1_admin_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *Video) GetVideoId() string {
@@ -694,7 +754,7 @@ type RemoveVideoRequest struct {
 
 func (x *RemoveVideoRequest) Reset() {
 	*x = RemoveVideoRequest{}
-	mi := &file_clips_v1_admin_proto_msgTypes[11]
+	mi := &file_clips_v1_admin_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -706,7 +766,7 @@ func (x *RemoveVideoRequest) String() string {
 func (*RemoveVideoRequest) ProtoMessage() {}
 
 func (x *RemoveVideoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_admin_proto_msgTypes[11]
+	mi := &file_clips_v1_admin_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -719,7 +779,7 @@ func (x *RemoveVideoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveVideoRequest.ProtoReflect.Descriptor instead.
 func (*RemoveVideoRequest) Descriptor() ([]byte, []int) {
-	return file_clips_v1_admin_proto_rawDescGZIP(), []int{11}
+	return file_clips_v1_admin_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *RemoveVideoRequest) GetVideoId() string {
@@ -737,7 +797,7 @@ type RemoveVideoResponse struct {
 
 func (x *RemoveVideoResponse) Reset() {
 	*x = RemoveVideoResponse{}
-	mi := &file_clips_v1_admin_proto_msgTypes[12]
+	mi := &file_clips_v1_admin_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -749,7 +809,7 @@ func (x *RemoveVideoResponse) String() string {
 func (*RemoveVideoResponse) ProtoMessage() {}
 
 func (x *RemoveVideoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_admin_proto_msgTypes[12]
+	mi := &file_clips_v1_admin_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -762,7 +822,7 @@ func (x *RemoveVideoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveVideoResponse.ProtoReflect.Descriptor instead.
 func (*RemoveVideoResponse) Descriptor() ([]byte, []int) {
-	return file_clips_v1_admin_proto_rawDescGZIP(), []int{12}
+	return file_clips_v1_admin_proto_rawDescGZIP(), []int{13}
 }
 
 type NameVerdict struct {
@@ -782,7 +842,7 @@ type NameVerdict struct {
 
 func (x *NameVerdict) Reset() {
 	*x = NameVerdict{}
-	mi := &file_clips_v1_admin_proto_msgTypes[13]
+	mi := &file_clips_v1_admin_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -794,7 +854,7 @@ func (x *NameVerdict) String() string {
 func (*NameVerdict) ProtoMessage() {}
 
 func (x *NameVerdict) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_admin_proto_msgTypes[13]
+	mi := &file_clips_v1_admin_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -807,7 +867,7 @@ func (x *NameVerdict) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NameVerdict.ProtoReflect.Descriptor instead.
 func (*NameVerdict) Descriptor() ([]byte, []int) {
-	return file_clips_v1_admin_proto_rawDescGZIP(), []int{13}
+	return file_clips_v1_admin_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *NameVerdict) GetAccountId() string {
@@ -862,7 +922,7 @@ type ListNameVerdictsRequest struct {
 
 func (x *ListNameVerdictsRequest) Reset() {
 	*x = ListNameVerdictsRequest{}
-	mi := &file_clips_v1_admin_proto_msgTypes[14]
+	mi := &file_clips_v1_admin_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -874,7 +934,7 @@ func (x *ListNameVerdictsRequest) String() string {
 func (*ListNameVerdictsRequest) ProtoMessage() {}
 
 func (x *ListNameVerdictsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_admin_proto_msgTypes[14]
+	mi := &file_clips_v1_admin_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -887,7 +947,7 @@ func (x *ListNameVerdictsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListNameVerdictsRequest.ProtoReflect.Descriptor instead.
 func (*ListNameVerdictsRequest) Descriptor() ([]byte, []int) {
-	return file_clips_v1_admin_proto_rawDescGZIP(), []int{14}
+	return file_clips_v1_admin_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ListNameVerdictsRequest) GetHiddenOnly() bool {
@@ -906,7 +966,7 @@ type ListNameVerdictsResponse struct {
 
 func (x *ListNameVerdictsResponse) Reset() {
 	*x = ListNameVerdictsResponse{}
-	mi := &file_clips_v1_admin_proto_msgTypes[15]
+	mi := &file_clips_v1_admin_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -918,7 +978,7 @@ func (x *ListNameVerdictsResponse) String() string {
 func (*ListNameVerdictsResponse) ProtoMessage() {}
 
 func (x *ListNameVerdictsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_admin_proto_msgTypes[15]
+	mi := &file_clips_v1_admin_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -931,7 +991,7 @@ func (x *ListNameVerdictsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListNameVerdictsResponse.ProtoReflect.Descriptor instead.
 func (*ListNameVerdictsResponse) Descriptor() ([]byte, []int) {
-	return file_clips_v1_admin_proto_rawDescGZIP(), []int{15}
+	return file_clips_v1_admin_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ListNameVerdictsResponse) GetVerdicts() []*NameVerdict {
@@ -953,7 +1013,7 @@ type SetNameVerdictRequest struct {
 
 func (x *SetNameVerdictRequest) Reset() {
 	*x = SetNameVerdictRequest{}
-	mi := &file_clips_v1_admin_proto_msgTypes[16]
+	mi := &file_clips_v1_admin_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -965,7 +1025,7 @@ func (x *SetNameVerdictRequest) String() string {
 func (*SetNameVerdictRequest) ProtoMessage() {}
 
 func (x *SetNameVerdictRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_admin_proto_msgTypes[16]
+	mi := &file_clips_v1_admin_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -978,7 +1038,7 @@ func (x *SetNameVerdictRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetNameVerdictRequest.ProtoReflect.Descriptor instead.
 func (*SetNameVerdictRequest) Descriptor() ([]byte, []int) {
-	return file_clips_v1_admin_proto_rawDescGZIP(), []int{16}
+	return file_clips_v1_admin_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *SetNameVerdictRequest) GetAccountId() string {
@@ -1011,7 +1071,7 @@ type SetNameVerdictResponse struct {
 
 func (x *SetNameVerdictResponse) Reset() {
 	*x = SetNameVerdictResponse{}
-	mi := &file_clips_v1_admin_proto_msgTypes[17]
+	mi := &file_clips_v1_admin_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1023,7 +1083,7 @@ func (x *SetNameVerdictResponse) String() string {
 func (*SetNameVerdictResponse) ProtoMessage() {}
 
 func (x *SetNameVerdictResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_clips_v1_admin_proto_msgTypes[17]
+	mi := &file_clips_v1_admin_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1036,7 +1096,7 @@ func (x *SetNameVerdictResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetNameVerdictResponse.ProtoReflect.Descriptor instead.
 func (*SetNameVerdictResponse) Descriptor() ([]byte, []int) {
-	return file_clips_v1_admin_proto_rawDescGZIP(), []int{17}
+	return file_clips_v1_admin_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *SetNameVerdictResponse) GetVerdict() *NameVerdict {
@@ -1055,7 +1115,11 @@ const file_clips_v1_admin_proto_rawDesc = "" +
 	"\x05since\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x120\n" +
 	"\x05until\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05until\"6\n" +
 	"\x10MakeCastResponse\x12\"\n" +
-	"\x04cast\x18\x01 \x01(\v2\x0e.clips.v1.CastR\x04cast\"\xd8\x01\n" +
+	"\x04cast\x18\x01 \x01(\v2\x0e.clips.v1.CastR\x04cast\"\x8b\x01\n" +
+	"\x12StreamCastResponse\x12(\n" +
+	"\x05takes\x18\x01 \x03(\v2\x12.clips.v1.CastTakeR\x05takes\x12\"\n" +
+	"\x04cast\x18\x02 \x01(\v2\x0e.clips.v1.CastR\x04cast\x12'\n" +
+	"\x0ffighter_numbers\x18\x03 \x03(\rR\x0efighterNumbers\"\xd8\x01\n" +
 	"\x15KeepAppearanceRequest\x12\x17\n" +
 	"\acast_id\x18\x01 \x01(\tR\x06castId\x12\x1a\n" +
 	"\bfighters\x18\x02 \x03(\rR\bfighters\x12\x17\n" +
@@ -1119,9 +1183,11 @@ const file_clips_v1_admin_proto_rawDesc = "" +
 	"\tVerdictBy\x12\x1a\n" +
 	"\x16VERDICT_BY_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10VERDICT_BY_JUDGE\x10\x01\x12\x17\n" +
-	"\x13VERDICT_BY_OPERATOR\x10\x022\x99\x05\n" +
+	"\x13VERDICT_BY_OPERATOR\x10\x022\xe2\x05\n" +
 	"\fAdminService\x12A\n" +
-	"\bMakeCast\x12\x19.clips.v1.MakeCastRequest\x1a\x1a.clips.v1.MakeCastResponse\x12S\n" +
+	"\bMakeCast\x12\x19.clips.v1.MakeCastRequest\x1a\x1a.clips.v1.MakeCastResponse\x12G\n" +
+	"\n" +
+	"StreamCast\x12\x19.clips.v1.MakeCastRequest\x1a\x1c.clips.v1.StreamCastResponse0\x01\x12S\n" +
 	"\x0eKeepAppearance\x12\x1f.clips.v1.KeepAppearanceRequest\x1a .clips.v1.KeepAppearanceResponse\x12\\\n" +
 	"\x11CreateVideoUpload\x12\".clips.v1.CreateVideoUploadRequest\x1a#.clips.v1.CreateVideoUploadResponse\x12D\n" +
 	"\tKeepVideo\x12\x1a.clips.v1.KeepVideoRequest\x1a\x1b.clips.v1.KeepVideoResponse\x12L\n" +
@@ -1146,62 +1212,68 @@ func file_clips_v1_admin_proto_rawDescGZIP() []byte {
 }
 
 var file_clips_v1_admin_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_clips_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_clips_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_clips_v1_admin_proto_goTypes = []any{
 	(VerdictBy)(0),                    // 0: clips.v1.VerdictBy
 	(*MakeCastRequest)(nil),           // 1: clips.v1.MakeCastRequest
 	(*MakeCastResponse)(nil),          // 2: clips.v1.MakeCastResponse
-	(*KeepAppearanceRequest)(nil),     // 3: clips.v1.KeepAppearanceRequest
-	(*KeepAppearanceResponse)(nil),    // 4: clips.v1.KeepAppearanceResponse
-	(*CreateVideoUploadRequest)(nil),  // 5: clips.v1.CreateVideoUploadRequest
-	(*CreateVideoUploadResponse)(nil), // 6: clips.v1.CreateVideoUploadResponse
-	(*KeepVideoRequest)(nil),          // 7: clips.v1.KeepVideoRequest
-	(*KeepVideoResponse)(nil),         // 8: clips.v1.KeepVideoResponse
-	(*ListVideosRequest)(nil),         // 9: clips.v1.ListVideosRequest
-	(*ListVideosResponse)(nil),        // 10: clips.v1.ListVideosResponse
-	(*Video)(nil),                     // 11: clips.v1.Video
-	(*RemoveVideoRequest)(nil),        // 12: clips.v1.RemoveVideoRequest
-	(*RemoveVideoResponse)(nil),       // 13: clips.v1.RemoveVideoResponse
-	(*NameVerdict)(nil),               // 14: clips.v1.NameVerdict
-	(*ListNameVerdictsRequest)(nil),   // 15: clips.v1.ListNameVerdictsRequest
-	(*ListNameVerdictsResponse)(nil),  // 16: clips.v1.ListNameVerdictsResponse
-	(*SetNameVerdictRequest)(nil),     // 17: clips.v1.SetNameVerdictRequest
-	(*SetNameVerdictResponse)(nil),    // 18: clips.v1.SetNameVerdictResponse
-	(*timestamppb.Timestamp)(nil),     // 19: google.protobuf.Timestamp
-	(*Cast)(nil),                      // 20: clips.v1.Cast
+	(*StreamCastResponse)(nil),        // 3: clips.v1.StreamCastResponse
+	(*KeepAppearanceRequest)(nil),     // 4: clips.v1.KeepAppearanceRequest
+	(*KeepAppearanceResponse)(nil),    // 5: clips.v1.KeepAppearanceResponse
+	(*CreateVideoUploadRequest)(nil),  // 6: clips.v1.CreateVideoUploadRequest
+	(*CreateVideoUploadResponse)(nil), // 7: clips.v1.CreateVideoUploadResponse
+	(*KeepVideoRequest)(nil),          // 8: clips.v1.KeepVideoRequest
+	(*KeepVideoResponse)(nil),         // 9: clips.v1.KeepVideoResponse
+	(*ListVideosRequest)(nil),         // 10: clips.v1.ListVideosRequest
+	(*ListVideosResponse)(nil),        // 11: clips.v1.ListVideosResponse
+	(*Video)(nil),                     // 12: clips.v1.Video
+	(*RemoveVideoRequest)(nil),        // 13: clips.v1.RemoveVideoRequest
+	(*RemoveVideoResponse)(nil),       // 14: clips.v1.RemoveVideoResponse
+	(*NameVerdict)(nil),               // 15: clips.v1.NameVerdict
+	(*ListNameVerdictsRequest)(nil),   // 16: clips.v1.ListNameVerdictsRequest
+	(*ListNameVerdictsResponse)(nil),  // 17: clips.v1.ListNameVerdictsResponse
+	(*SetNameVerdictRequest)(nil),     // 18: clips.v1.SetNameVerdictRequest
+	(*SetNameVerdictResponse)(nil),    // 19: clips.v1.SetNameVerdictResponse
+	(*timestamppb.Timestamp)(nil),     // 20: google.protobuf.Timestamp
+	(*Cast)(nil),                      // 21: clips.v1.Cast
+	(*CastTake)(nil),                  // 22: clips.v1.CastTake
 }
 var file_clips_v1_admin_proto_depIdxs = []int32{
-	19, // 0: clips.v1.MakeCastRequest.since:type_name -> google.protobuf.Timestamp
-	19, // 1: clips.v1.MakeCastRequest.until:type_name -> google.protobuf.Timestamp
-	20, // 2: clips.v1.MakeCastResponse.cast:type_name -> clips.v1.Cast
-	19, // 3: clips.v1.KeepAppearanceRequest.scheduled_at:type_name -> google.protobuf.Timestamp
-	11, // 4: clips.v1.ListVideosResponse.videos:type_name -> clips.v1.Video
-	19, // 5: clips.v1.Video.kept_at:type_name -> google.protobuf.Timestamp
-	0,  // 6: clips.v1.NameVerdict.decided_by:type_name -> clips.v1.VerdictBy
-	19, // 7: clips.v1.NameVerdict.decided_at:type_name -> google.protobuf.Timestamp
-	14, // 8: clips.v1.ListNameVerdictsResponse.verdicts:type_name -> clips.v1.NameVerdict
-	14, // 9: clips.v1.SetNameVerdictResponse.verdict:type_name -> clips.v1.NameVerdict
-	1,  // 10: clips.v1.AdminService.MakeCast:input_type -> clips.v1.MakeCastRequest
-	3,  // 11: clips.v1.AdminService.KeepAppearance:input_type -> clips.v1.KeepAppearanceRequest
-	5,  // 12: clips.v1.AdminService.CreateVideoUpload:input_type -> clips.v1.CreateVideoUploadRequest
-	7,  // 13: clips.v1.AdminService.KeepVideo:input_type -> clips.v1.KeepVideoRequest
-	9,  // 14: clips.v1.AdminService.ListVideos:input_type -> clips.v1.ListVideosRequest
-	12, // 15: clips.v1.AdminService.RemoveVideo:input_type -> clips.v1.RemoveVideoRequest
-	15, // 16: clips.v1.AdminService.ListNameVerdicts:input_type -> clips.v1.ListNameVerdictsRequest
-	17, // 17: clips.v1.AdminService.SetNameVerdict:input_type -> clips.v1.SetNameVerdictRequest
-	2,  // 18: clips.v1.AdminService.MakeCast:output_type -> clips.v1.MakeCastResponse
-	4,  // 19: clips.v1.AdminService.KeepAppearance:output_type -> clips.v1.KeepAppearanceResponse
-	6,  // 20: clips.v1.AdminService.CreateVideoUpload:output_type -> clips.v1.CreateVideoUploadResponse
-	8,  // 21: clips.v1.AdminService.KeepVideo:output_type -> clips.v1.KeepVideoResponse
-	10, // 22: clips.v1.AdminService.ListVideos:output_type -> clips.v1.ListVideosResponse
-	13, // 23: clips.v1.AdminService.RemoveVideo:output_type -> clips.v1.RemoveVideoResponse
-	16, // 24: clips.v1.AdminService.ListNameVerdicts:output_type -> clips.v1.ListNameVerdictsResponse
-	18, // 25: clips.v1.AdminService.SetNameVerdict:output_type -> clips.v1.SetNameVerdictResponse
-	18, // [18:26] is the sub-list for method output_type
-	10, // [10:18] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	20, // 0: clips.v1.MakeCastRequest.since:type_name -> google.protobuf.Timestamp
+	20, // 1: clips.v1.MakeCastRequest.until:type_name -> google.protobuf.Timestamp
+	21, // 2: clips.v1.MakeCastResponse.cast:type_name -> clips.v1.Cast
+	22, // 3: clips.v1.StreamCastResponse.takes:type_name -> clips.v1.CastTake
+	21, // 4: clips.v1.StreamCastResponse.cast:type_name -> clips.v1.Cast
+	20, // 5: clips.v1.KeepAppearanceRequest.scheduled_at:type_name -> google.protobuf.Timestamp
+	12, // 6: clips.v1.ListVideosResponse.videos:type_name -> clips.v1.Video
+	20, // 7: clips.v1.Video.kept_at:type_name -> google.protobuf.Timestamp
+	0,  // 8: clips.v1.NameVerdict.decided_by:type_name -> clips.v1.VerdictBy
+	20, // 9: clips.v1.NameVerdict.decided_at:type_name -> google.protobuf.Timestamp
+	15, // 10: clips.v1.ListNameVerdictsResponse.verdicts:type_name -> clips.v1.NameVerdict
+	15, // 11: clips.v1.SetNameVerdictResponse.verdict:type_name -> clips.v1.NameVerdict
+	1,  // 12: clips.v1.AdminService.MakeCast:input_type -> clips.v1.MakeCastRequest
+	1,  // 13: clips.v1.AdminService.StreamCast:input_type -> clips.v1.MakeCastRequest
+	4,  // 14: clips.v1.AdminService.KeepAppearance:input_type -> clips.v1.KeepAppearanceRequest
+	6,  // 15: clips.v1.AdminService.CreateVideoUpload:input_type -> clips.v1.CreateVideoUploadRequest
+	8,  // 16: clips.v1.AdminService.KeepVideo:input_type -> clips.v1.KeepVideoRequest
+	10, // 17: clips.v1.AdminService.ListVideos:input_type -> clips.v1.ListVideosRequest
+	13, // 18: clips.v1.AdminService.RemoveVideo:input_type -> clips.v1.RemoveVideoRequest
+	16, // 19: clips.v1.AdminService.ListNameVerdicts:input_type -> clips.v1.ListNameVerdictsRequest
+	18, // 20: clips.v1.AdminService.SetNameVerdict:input_type -> clips.v1.SetNameVerdictRequest
+	2,  // 21: clips.v1.AdminService.MakeCast:output_type -> clips.v1.MakeCastResponse
+	3,  // 22: clips.v1.AdminService.StreamCast:output_type -> clips.v1.StreamCastResponse
+	5,  // 23: clips.v1.AdminService.KeepAppearance:output_type -> clips.v1.KeepAppearanceResponse
+	7,  // 24: clips.v1.AdminService.CreateVideoUpload:output_type -> clips.v1.CreateVideoUploadResponse
+	9,  // 25: clips.v1.AdminService.KeepVideo:output_type -> clips.v1.KeepVideoResponse
+	11, // 26: clips.v1.AdminService.ListVideos:output_type -> clips.v1.ListVideosResponse
+	14, // 27: clips.v1.AdminService.RemoveVideo:output_type -> clips.v1.RemoveVideoResponse
+	17, // 28: clips.v1.AdminService.ListNameVerdicts:output_type -> clips.v1.ListNameVerdictsResponse
+	19, // 29: clips.v1.AdminService.SetNameVerdict:output_type -> clips.v1.SetNameVerdictResponse
+	21, // [21:30] is the sub-list for method output_type
+	12, // [12:21] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_clips_v1_admin_proto_init() }
@@ -1216,7 +1288,7 @@ func file_clips_v1_admin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_clips_v1_admin_proto_rawDesc), len(file_clips_v1_admin_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   18,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

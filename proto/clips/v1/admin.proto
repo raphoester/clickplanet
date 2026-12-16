@@ -16,6 +16,8 @@ service AdminService {
   // number is, for 3 days. The answer holds names and numbers, never an account id.
   rpc MakeCast(MakeCastRequest) returns (MakeCastResponse);
 
+  rpc StreamCast(MakeCastRequest) returns (stream StreamCastResponse);
+
   // Keeps that a post names these players of a cast, so each is told in the game once the post is out. Kept again,
   // the same post and player is kept once. NotFound for a cast forgotten or never made; InvalidArgument for a number
   // it does not have.
@@ -55,6 +57,12 @@ message MakeCastRequest {
 
 message MakeCastResponse {
   Cast cast = 1;
+}
+
+message StreamCastResponse {
+  repeated CastTake takes = 1;
+  Cast cast = 2;
+  repeated uint32 fighter_numbers = 3;
 }
 
 message KeepAppearanceRequest {

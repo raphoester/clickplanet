@@ -44,7 +44,12 @@ func ssh(t *testing.T, says, complains string, exit int) fakeSSH {
 	folder := t.TempDir()
 	fake := fakeSSH{client: filepath.Join(folder, "ssh"), args: filepath.Join(folder, "args")}
 	require.NoError(t, os.WriteFile(filepath.Join(folder, "says"), []byte(says), 0o600))
-	script := fmt.Sprintf("#!/bin/sh\nfor arg in \"$@\"; do printf '%%s\\n' \"$arg\"; done > %q\ncat %q\nprintf '%%s' %q >&2\nexit %d\n",
+	const missingStream = `#!/bin/sh
+case "$3" in
+  *" nc 127.0.0.1 "*) printf 'HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n'; cat >/dev/null; exit 0 ;;
+esac
+`
+	script := missingStream + fmt.Sprintf("for arg in \"$@\"; do printf '%%s\\n' \"$arg\"; done > %q\ncat %q\nprintf '%%s' %q >&2\nexit %d\n",
 		fake.args, filepath.Join(folder, "says"), complains, exit)
 	require.NoError(t, os.WriteFile(fake.client, []byte(script), 0o700)) //nolint:gosec // a script the test runs.
 	return fake
@@ -266,7 +271,7 @@ func TestTheCastIsAskedOfTheOperatorToolAndWrittenAlone(t *testing.T) {
 	source, err := ssh_replay_source.New("deploy@vps.example", fake.client)
 	require.NoError(t, err)
 
-	cast, err := source.Cast(t.Context(), window)
+	cast, err := source.WithStreams().Cast(t.Context(), window)
 
 	require.NoError(t, err)
 	assert.Equal(t, "cd /opt/clickplanet/deploy/vps && docker compose exec -T backend wget -qO- --header 'Content-Type: application/json'"+
@@ -312,7 +317,7 @@ func TestTheSeasonsMapIsAskedOfTheInternalListenerHourByHour(t *testing.T) {
 	source, err := ssh_replay_source.New("deploy@vps.example", fake.client)
 	require.NoError(t, err)
 
-	history, err := source.History(t.Context(), season)
+	history, err := source.WithStreams().History(t.Context(), season)
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{
@@ -364,4 +369,14 @@ func TestAnEmptyFlagListIsAnError(t *testing.T) {
 	_, err = source.FlagList(t.Context())
 
 	require.Error(t, err)
+}
+
+func TestAnOldBackendFallsBackOnlyWhenTheStreamIsMissing(t *testing.T) {
+	fake := ssh(t, answered, "", 0)
+	source, err := ssh_replay_source.New("deploy@vps.example", fake.client)
+	require.NoError(t, err)
+	replay, err := source.WithStreams().Replay(t.Context(), window)
+	require.NoError(t, err)
+	assert.JSONEq(t, answered, string(replay.Document))
+	assert.Contains(t, fake.asked(t)[2], "planet.v1.AdminService/GetReplay")
 }

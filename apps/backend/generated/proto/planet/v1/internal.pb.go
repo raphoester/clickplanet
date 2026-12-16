@@ -4031,7 +4031,7 @@ const file_planet_v1_internal_proto_rawDesc = "" +
 	"nearTileId\"I\n" +
 	"\x16GetHeldTilesOfResponse\x12\x14\n" +
 	"\x05board\x18\x01 \x01(\tR\x05board\x12\x19\n" +
-	"\btile_ids\x18\x02 \x03(\rR\atileIds2\x9f\x15\n" +
+	"\btile_ids\x18\x02 \x03(\rR\atileIds2\xfd\x15\n" +
 	"\x0fInternalService\x12O\n" +
 	"\fGetMoveOffer\x12\x1e.planet.v1.GetMoveOfferRequest\x1a\x1f.planet.v1.GetMoveOfferResponse\x12F\n" +
 	"\tMoveTiles\x12\x1b.planet.v1.MoveTilesRequest\x1a\x1c.planet.v1.MoveTilesResponse\x12K\n" +
@@ -4050,7 +4050,8 @@ const file_planet_v1_internal_proto_rawDesc = "" +
 	"\x0fGetAccountTakes\x12!.planet.v1.GetAccountTakesRequest\x1a\".planet.v1.GetAccountTakesResponse\"\x03\x90\x02\x01\x12Q\n" +
 	"\vGetPlayDays\x12\x1d.planet.v1.GetPlayDaysRequest\x1a\x1e.planet.v1.GetPlayDaysResponse\"\x03\x90\x02\x01\x12]\n" +
 	"\x0fGetLedgerTotals\x12!.planet.v1.GetLedgerTotalsRequest\x1a\".planet.v1.GetLedgerTotalsResponse\"\x03\x90\x02\x01\x12W\n" +
-	"\rGetMapHistory\x12\x1f.planet.v1.GetMapHistoryRequest\x1a .planet.v1.GetMapHistoryResponse\"\x03\x90\x02\x01\x12Z\n" +
+	"\rGetMapHistory\x12\x1f.planet.v1.GetMapHistoryRequest\x1a .planet.v1.GetMapHistoryResponse\"\x03\x90\x02\x01\x12\\\n" +
+	"\x10StreamMapHistory\x12\x1f.planet.v1.GetMapHistoryRequest\x1a .planet.v1.GetMapHistoryResponse\"\x03\x90\x02\x010\x01\x12Z\n" +
 	"\x0eGetTerritories\x12 .planet.v1.GetTerritoriesRequest\x1a!.planet.v1.GetTerritoriesResponse\"\x03\x90\x02\x01\x12]\n" +
 	"\x0fGetCountrySizes\x12!.planet.v1.GetCountrySizesRequest\x1a\".planet.v1.GetCountrySizesResponse\"\x03\x90\x02\x01\x12]\n" +
 	"\x0fGetAllegianceOf\x12!.planet.v1.GetAllegianceOfRequest\x1a\".planet.v1.GetAllegianceOfResponse\"\x03\x90\x02\x01\x12]\n" +
@@ -4238,53 +4239,55 @@ var file_planet_v1_internal_proto_depIdxs = []int32{
 	18, // 62: planet.v1.InternalService.GetPlayDays:input_type -> planet.v1.GetPlayDaysRequest
 	12, // 63: planet.v1.InternalService.GetLedgerTotals:input_type -> planet.v1.GetLedgerTotalsRequest
 	10, // 64: planet.v1.InternalService.GetMapHistory:input_type -> planet.v1.GetMapHistoryRequest
-	21, // 65: planet.v1.InternalService.GetTerritories:input_type -> planet.v1.GetTerritoriesRequest
-	26, // 66: planet.v1.InternalService.GetCountrySizes:input_type -> planet.v1.GetCountrySizesRequest
-	29, // 67: planet.v1.InternalService.GetAllegianceOf:input_type -> planet.v1.GetAllegianceOfRequest
-	31, // 68: planet.v1.InternalService.GetFlagPlayable:input_type -> planet.v1.GetFlagPlayableRequest
-	33, // 69: planet.v1.InternalService.GetRuleSetNames:input_type -> planet.v1.GetRuleSetNamesRequest
-	35, // 70: planet.v1.InternalService.GetRuleSet:input_type -> planet.v1.GetRuleSetRequest
-	47, // 71: planet.v1.InternalService.GrantCharges:input_type -> planet.v1.InternalGrantChargesRequest
-	49, // 72: planet.v1.InternalService.FillCharges:input_type -> planet.v1.FillChargesRequest
-	51, // 73: planet.v1.InternalService.GetFreeze:input_type -> planet.v1.GetFreezeRequest
-	7,  // 74: planet.v1.InternalService.GetTiles:input_type -> planet.v1.GetTilesRequest
-	3,  // 75: planet.v1.InternalService.RefuseCaller:input_type -> planet.v1.RefuseCallerRequest
-	5,  // 76: planet.v1.InternalService.AdmitCaller:input_type -> planet.v1.AdmitCallerRequest
-	0,  // 77: planet.v1.InternalService.GetSharedScopeTakes:input_type -> planet.v1.GetSharedScopeTakesRequest
-	58, // 78: planet.v1.InternalService.GetProvinceGround:input_type -> planet.v1.GetProvinceGroundRequest
-	55, // 79: planet.v1.InternalService.GetMoveOffer:output_type -> planet.v1.GetMoveOfferResponse
-	57, // 80: planet.v1.InternalService.MoveTiles:output_type -> planet.v1.MoveTilesResponse
-	62, // 81: planet.v1.InternalService.LockTiles:output_type -> planet.v1.LockTilesResponse
-	64, // 82: planet.v1.InternalService.UnlockTiles:output_type -> planet.v1.UnlockTilesResponse
-	67, // 83: planet.v1.InternalService.TransferTiles:output_type -> planet.v1.TransferTilesResponse
-	69, // 84: planet.v1.InternalService.GetProvinceHolders:output_type -> planet.v1.GetProvinceHoldersResponse
-	71, // 85: planet.v1.InternalService.GetHeldTilesOf:output_type -> planet.v1.GetHeldTilesOfResponse
-	38, // 86: planet.v1.InternalService.PlayRuleSet:output_type -> planet.v1.PlayRuleSetResponse
-	40, // 87: planet.v1.InternalService.ResetMap:output_type -> planet.v1.ResetMapResponse
-	42, // 88: planet.v1.InternalService.OpenArena:output_type -> planet.v1.OpenArenaResponse
-	44, // 89: planet.v1.InternalService.CloseArena:output_type -> planet.v1.CloseArenaResponse
-	46, // 90: planet.v1.InternalService.MoveArenaEnd:output_type -> planet.v1.MoveArenaEndResponse
-	87, // 91: planet.v1.InternalService.GetLedger:output_type -> planet.v1.GetLedgerResponse
-	16, // 92: planet.v1.InternalService.GetAccountTakes:output_type -> planet.v1.GetAccountTakesResponse
-	19, // 93: planet.v1.InternalService.GetPlayDays:output_type -> planet.v1.GetPlayDaysResponse
-	13, // 94: planet.v1.InternalService.GetLedgerTotals:output_type -> planet.v1.GetLedgerTotalsResponse
-	11, // 95: planet.v1.InternalService.GetMapHistory:output_type -> planet.v1.GetMapHistoryResponse
-	22, // 96: planet.v1.InternalService.GetTerritories:output_type -> planet.v1.GetTerritoriesResponse
-	27, // 97: planet.v1.InternalService.GetCountrySizes:output_type -> planet.v1.GetCountrySizesResponse
-	30, // 98: planet.v1.InternalService.GetAllegianceOf:output_type -> planet.v1.GetAllegianceOfResponse
-	32, // 99: planet.v1.InternalService.GetFlagPlayable:output_type -> planet.v1.GetFlagPlayableResponse
-	34, // 100: planet.v1.InternalService.GetRuleSetNames:output_type -> planet.v1.GetRuleSetNamesResponse
-	36, // 101: planet.v1.InternalService.GetRuleSet:output_type -> planet.v1.GetRuleSetResponse
-	48, // 102: planet.v1.InternalService.GrantCharges:output_type -> planet.v1.InternalGrantChargesResponse
-	50, // 103: planet.v1.InternalService.FillCharges:output_type -> planet.v1.FillChargesResponse
-	52, // 104: planet.v1.InternalService.GetFreeze:output_type -> planet.v1.GetFreezeResponse
-	8,  // 105: planet.v1.InternalService.GetTiles:output_type -> planet.v1.GetTilesResponse
-	4,  // 106: planet.v1.InternalService.RefuseCaller:output_type -> planet.v1.RefuseCallerResponse
-	6,  // 107: planet.v1.InternalService.AdmitCaller:output_type -> planet.v1.AdmitCallerResponse
-	1,  // 108: planet.v1.InternalService.GetSharedScopeTakes:output_type -> planet.v1.GetSharedScopeTakesResponse
-	59, // 109: planet.v1.InternalService.GetProvinceGround:output_type -> planet.v1.GetProvinceGroundResponse
-	79, // [79:110] is the sub-list for method output_type
-	48, // [48:79] is the sub-list for method input_type
+	10, // 65: planet.v1.InternalService.StreamMapHistory:input_type -> planet.v1.GetMapHistoryRequest
+	21, // 66: planet.v1.InternalService.GetTerritories:input_type -> planet.v1.GetTerritoriesRequest
+	26, // 67: planet.v1.InternalService.GetCountrySizes:input_type -> planet.v1.GetCountrySizesRequest
+	29, // 68: planet.v1.InternalService.GetAllegianceOf:input_type -> planet.v1.GetAllegianceOfRequest
+	31, // 69: planet.v1.InternalService.GetFlagPlayable:input_type -> planet.v1.GetFlagPlayableRequest
+	33, // 70: planet.v1.InternalService.GetRuleSetNames:input_type -> planet.v1.GetRuleSetNamesRequest
+	35, // 71: planet.v1.InternalService.GetRuleSet:input_type -> planet.v1.GetRuleSetRequest
+	47, // 72: planet.v1.InternalService.GrantCharges:input_type -> planet.v1.InternalGrantChargesRequest
+	49, // 73: planet.v1.InternalService.FillCharges:input_type -> planet.v1.FillChargesRequest
+	51, // 74: planet.v1.InternalService.GetFreeze:input_type -> planet.v1.GetFreezeRequest
+	7,  // 75: planet.v1.InternalService.GetTiles:input_type -> planet.v1.GetTilesRequest
+	3,  // 76: planet.v1.InternalService.RefuseCaller:input_type -> planet.v1.RefuseCallerRequest
+	5,  // 77: planet.v1.InternalService.AdmitCaller:input_type -> planet.v1.AdmitCallerRequest
+	0,  // 78: planet.v1.InternalService.GetSharedScopeTakes:input_type -> planet.v1.GetSharedScopeTakesRequest
+	58, // 79: planet.v1.InternalService.GetProvinceGround:input_type -> planet.v1.GetProvinceGroundRequest
+	55, // 80: planet.v1.InternalService.GetMoveOffer:output_type -> planet.v1.GetMoveOfferResponse
+	57, // 81: planet.v1.InternalService.MoveTiles:output_type -> planet.v1.MoveTilesResponse
+	62, // 82: planet.v1.InternalService.LockTiles:output_type -> planet.v1.LockTilesResponse
+	64, // 83: planet.v1.InternalService.UnlockTiles:output_type -> planet.v1.UnlockTilesResponse
+	67, // 84: planet.v1.InternalService.TransferTiles:output_type -> planet.v1.TransferTilesResponse
+	69, // 85: planet.v1.InternalService.GetProvinceHolders:output_type -> planet.v1.GetProvinceHoldersResponse
+	71, // 86: planet.v1.InternalService.GetHeldTilesOf:output_type -> planet.v1.GetHeldTilesOfResponse
+	38, // 87: planet.v1.InternalService.PlayRuleSet:output_type -> planet.v1.PlayRuleSetResponse
+	40, // 88: planet.v1.InternalService.ResetMap:output_type -> planet.v1.ResetMapResponse
+	42, // 89: planet.v1.InternalService.OpenArena:output_type -> planet.v1.OpenArenaResponse
+	44, // 90: planet.v1.InternalService.CloseArena:output_type -> planet.v1.CloseArenaResponse
+	46, // 91: planet.v1.InternalService.MoveArenaEnd:output_type -> planet.v1.MoveArenaEndResponse
+	87, // 92: planet.v1.InternalService.GetLedger:output_type -> planet.v1.GetLedgerResponse
+	16, // 93: planet.v1.InternalService.GetAccountTakes:output_type -> planet.v1.GetAccountTakesResponse
+	19, // 94: planet.v1.InternalService.GetPlayDays:output_type -> planet.v1.GetPlayDaysResponse
+	13, // 95: planet.v1.InternalService.GetLedgerTotals:output_type -> planet.v1.GetLedgerTotalsResponse
+	11, // 96: planet.v1.InternalService.GetMapHistory:output_type -> planet.v1.GetMapHistoryResponse
+	11, // 97: planet.v1.InternalService.StreamMapHistory:output_type -> planet.v1.GetMapHistoryResponse
+	22, // 98: planet.v1.InternalService.GetTerritories:output_type -> planet.v1.GetTerritoriesResponse
+	27, // 99: planet.v1.InternalService.GetCountrySizes:output_type -> planet.v1.GetCountrySizesResponse
+	30, // 100: planet.v1.InternalService.GetAllegianceOf:output_type -> planet.v1.GetAllegianceOfResponse
+	32, // 101: planet.v1.InternalService.GetFlagPlayable:output_type -> planet.v1.GetFlagPlayableResponse
+	34, // 102: planet.v1.InternalService.GetRuleSetNames:output_type -> planet.v1.GetRuleSetNamesResponse
+	36, // 103: planet.v1.InternalService.GetRuleSet:output_type -> planet.v1.GetRuleSetResponse
+	48, // 104: planet.v1.InternalService.GrantCharges:output_type -> planet.v1.InternalGrantChargesResponse
+	50, // 105: planet.v1.InternalService.FillCharges:output_type -> planet.v1.FillChargesResponse
+	52, // 106: planet.v1.InternalService.GetFreeze:output_type -> planet.v1.GetFreezeResponse
+	8,  // 107: planet.v1.InternalService.GetTiles:output_type -> planet.v1.GetTilesResponse
+	4,  // 108: planet.v1.InternalService.RefuseCaller:output_type -> planet.v1.RefuseCallerResponse
+	6,  // 109: planet.v1.InternalService.AdmitCaller:output_type -> planet.v1.AdmitCallerResponse
+	1,  // 110: planet.v1.InternalService.GetSharedScopeTakes:output_type -> planet.v1.GetSharedScopeTakesResponse
+	59, // 111: planet.v1.InternalService.GetProvinceGround:output_type -> planet.v1.GetProvinceGroundResponse
+	80, // [80:112] is the sub-list for method output_type
+	48, // [48:80] is the sub-list for method input_type
 	48, // [48:48] is the sub-list for extension type_name
 	48, // [48:48] is the sub-list for extension extendee
 	0,  // [0:48] is the sub-list for field type_name
