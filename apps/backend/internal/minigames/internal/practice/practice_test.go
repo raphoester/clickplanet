@@ -109,6 +109,10 @@ func newFixtureWith(enabled bool, played game) fixture {
 	}
 }
 
+func (f fixture) join(ctx context.Context, account minigame.AccountID, country minigame.Country) error {
+	return practice.Rooms{f.practice}.Join(ctx, records.Planes, account, country) //nolint:wrapcheck // the test checks the room's refusal.
+}
+
 func (f fixture) run(t *testing.T) {
 	t.Helper()
 	ctx, cancel := context.WithCancel(t.Context())
@@ -125,9 +129,9 @@ func (f fixture) run(t *testing.T) {
 
 func TestTwoCountriesSeatedStartFiveSecondsLater(t *testing.T) {
 	f := newFixture(true)
-	require.NoError(t, f.practice.Join(t.Context(), ada, "fr"))
+	require.NoError(t, f.join(t.Context(), ada, "fr"))
 	require.Nil(t, f.practice.State(ada).StartsAt)
-	require.NoError(t, f.practice.Join(t.Context(), bob, "de"))
+	require.NoError(t, f.join(t.Context(), bob, "de"))
 
 	startsAt := f.practice.State(ada).StartsAt
 	require.NotNil(t, startsAt)
@@ -151,32 +155,32 @@ func TestTwoCountriesSeatedStartFiveSecondsLater(t *testing.T) {
 
 func TestOneCountryAloneWaits(t *testing.T) {
 	f := newFixture(true)
-	require.NoError(t, f.practice.Join(t.Context(), ada, "fr"))
+	require.NoError(t, f.join(t.Context(), ada, "fr"))
 
 	assert.Nil(t, f.practice.State(ada).StartsAt)
 }
 
 func TestACountryFliesOnePilot(t *testing.T) {
 	f := newFixture(true)
-	require.NoError(t, f.practice.Join(t.Context(), ada, "fr"))
+	require.NoError(t, f.join(t.Context(), ada, "fr"))
 
-	assert.ErrorIs(t, f.practice.Join(t.Context(), bob, "fr"), practice.ErrCountryTaken)
+	assert.ErrorIs(t, f.join(t.Context(), bob, "fr"), practice.ErrCountryTaken)
 	assert.False(t, f.practice.State(bob).Seated)
 }
 
 func TestTheRoomSeatsTwoPilots(t *testing.T) {
 	f := newFixture(true)
-	require.NoError(t, f.practice.Join(t.Context(), ada, "fr"))
-	require.NoError(t, f.practice.Join(t.Context(), bob, "de"))
+	require.NoError(t, f.join(t.Context(), ada, "fr"))
+	require.NoError(t, f.join(t.Context(), bob, "de"))
 
-	assert.ErrorIs(t, f.practice.Join(t.Context(), cleo, "it"), practice.ErrFull)
-	require.NoError(t, f.practice.Join(t.Context(), ada, "es"))
+	assert.ErrorIs(t, f.join(t.Context(), cleo, "it"), practice.ErrFull)
+	require.NoError(t, f.join(t.Context(), ada, "es"))
 }
 
 func TestALeaveBelowTwoCountriesStopsTheCountdown(t *testing.T) {
 	f := newFixture(true)
-	require.NoError(t, f.practice.Join(t.Context(), ada, "fr"))
-	require.NoError(t, f.practice.Join(t.Context(), bob, "de"))
+	require.NoError(t, f.join(t.Context(), ada, "fr"))
+	require.NoError(t, f.join(t.Context(), bob, "de"))
 
 	f.practice.Leave(bob)
 
@@ -187,27 +191,27 @@ func TestALeaveBelowTwoCountriesStopsTheCountdown(t *testing.T) {
 func TestTheSwitchOffRefusesEverySeat(t *testing.T) {
 	f := newFixture(false)
 
-	assert.ErrorIs(t, f.practice.Join(t.Context(), ada, "fr"), practice.ErrClosed)
+	assert.ErrorIs(t, f.join(t.Context(), ada, "fr"), practice.ErrClosed)
 	assert.False(t, f.practice.State(ada).Open)
 }
 
 func TestASeatNamesItsCountry(t *testing.T) {
 	f := newFixture(true)
 
-	assert.ErrorIs(t, f.practice.Join(t.Context(), ada, ""), practice.ErrNoCountry)
+	assert.ErrorIs(t, f.join(t.Context(), ada, ""), practice.ErrNoCountry)
 }
 
 func TestACountryNoPlayerMayPlayForIsRefused(t *testing.T) {
 	f := newFixture(true)
 
-	assert.ErrorIs(t, f.practice.Join(t.Context(), ada, "zz"), practice.ErrNotPlayable)
+	assert.ErrorIs(t, f.join(t.Context(), ada, "zz"), practice.ErrNotPlayable)
 	assert.False(t, f.practice.State(ada).Seated)
 }
 
 func TestAWithdrawnPilotLeavesItsSeat(t *testing.T) {
 	f := newFixture(true)
-	require.NoError(t, f.practice.Join(t.Context(), ada, "fr"))
-	require.NoError(t, f.practice.Join(t.Context(), bob, "de"))
+	require.NoError(t, f.join(t.Context(), ada, "fr"))
+	require.NoError(t, f.join(t.Context(), bob, "de"))
 
 	f.practice.Withdraw(bob, cleo)
 
@@ -218,15 +222,15 @@ func TestAWithdrawnPilotLeavesItsSeat(t *testing.T) {
 
 func TestAWithdrawnPilotsMatchEndsUnrecorded(t *testing.T) {
 	f := newFixtureOf(true, true)
-	require.NoError(t, f.practice.Join(t.Context(), ada, "fr"))
-	require.NoError(t, f.practice.Join(t.Context(), bob, "de"))
+	require.NoError(t, f.join(t.Context(), ada, "fr"))
+	require.NoError(t, f.join(t.Context(), bob, "de"))
 	f.clock.Advance(5 * time.Second)
 	f.run(t)
 	<-f.played
 
 	f.practice.Withdraw(bob)
 
-	assert.Eventually(t, func() bool { return f.practice.Join(t.Context(), ada, "fr") == nil }, time.Second, 10*time.Millisecond,
+	assert.Eventually(t, func() bool { return f.join(t.Context(), ada, "fr") == nil }, time.Second, 10*time.Millisecond,
 		"the match stopped: ada may sit again")
 	assert.Empty(t, f.book.records())
 	assert.Empty(t, f.failed, "a withdrawal is no failure")
@@ -234,15 +238,15 @@ func TestAWithdrawnPilotsMatchEndsUnrecorded(t *testing.T) {
 
 func TestAPanicInAPracticeMatchFailsItAndFreesItsPilots(t *testing.T) {
 	f := newFixtureWith(true, game{panics: true})
-	require.NoError(t, f.practice.Join(t.Context(), ada, "fr"))
-	require.NoError(t, f.practice.Join(t.Context(), bob, "de"))
+	require.NoError(t, f.join(t.Context(), ada, "fr"))
+	require.NoError(t, f.join(t.Context(), bob, "de"))
 	f.clock.Advance(5 * time.Second)
 	f.run(t)
 	<-f.played
 
 	require.ErrorIs(t, <-f.failed, practice.ErrPanicked)
 
-	require.NoError(t, f.practice.Join(t.Context(), ada, "fr"), "ada may sit again")
+	require.NoError(t, f.join(t.Context(), ada, "fr"), "ada may sit again")
 	assert.Empty(t, f.book.records())
 }
 
@@ -251,15 +255,87 @@ func TestAPilotInAMatchOfAnyGameIsNotSeated(t *testing.T) {
 	room := practice.New(config, game{played: make(chan minigame.Setup, 1)}, records.Loops, &book{}, flags{},
 		practice.AnyOf{idle{}, playing{account: ada}}, hub{}, cptime.NewFixedClock(time.Now()))
 
-	err := room.Join(t.Context(), ada, "fr")
+	err := practice.Rooms{room}.Join(t.Context(), records.Loops, ada, "fr")
 
 	require.ErrorIs(t, err, practice.ErrInMatch)
 	assert.Empty(t, room.State(ada).Seats)
-	require.NoError(t, room.Join(t.Context(), bob, "de"))
+	require.NoError(t, practice.Rooms{room}.Join(t.Context(), records.Loops, bob, "de"))
 }
 
 func TestARoomTellsItsGame(t *testing.T) {
 	f := newFixture(true)
 
 	assert.Equal(t, records.Planes, f.practice.State(ada).Kind)
+}
+
+func TestOnePilotCanMoveBetweenAllThreeRoomsButNeverHoldTwoSeats(t *testing.T) {
+	config := practice.Config{Enabled: true, Province: ohio, StartDelay: 5 * time.Second}
+	clock := cptime.NewFixedClock(time.Now())
+	kinds := []records.Kind{records.Planes, records.Loops, records.Flags}
+	rooms := make(practice.Rooms, len(kinds))
+	for i, kind := range kinds {
+		rooms[i] = practice.New(config, game{}, kind, &book{}, flags{}, idle{}, hub{}, clock)
+	}
+	for _, kind := range []records.Kind{records.Planes, records.Flags, records.Loops, records.Flags} {
+		require.NoError(t, rooms.Join(t.Context(), kind, ada, "fr"))
+		for i, room := range rooms {
+			assert.Equal(t, kinds[i] == kind, room.State(ada).Seated)
+		}
+	}
+	require.NoError(t, rooms.Join(t.Context(), records.Flags, bob, "de"))
+	require.NotNil(t, rooms[2].State(bob).StartsAt)
+	rooms.Withdraw(ada)
+	assert.Nil(t, rooms[2].State(bob).StartsAt)
+
+	joined := make(chan error, len(kinds))
+	for _, kind := range kinds {
+		go func() { joined <- rooms.Join(t.Context(), kind, ada, "fr") }()
+	}
+	for range kinds {
+		require.NoError(t, <-joined)
+	}
+	seats := 0
+	for _, room := range rooms {
+		if room.State(ada).Seated {
+			seats++
+		}
+	}
+	assert.Equal(t, 1, seats)
+}
+
+func TestARefusedSwitchPreservesTheCurrentRoomAndItsCountdown(t *testing.T) {
+	config := practice.Config{Enabled: true, Province: ohio, StartDelay: 5 * time.Second}
+	clock := cptime.NewFixedClock(time.Now())
+	rooms := practice.Rooms{
+		practice.New(config, game{}, records.Loops, &book{}, flags{}, idle{}, hub{}, clock),
+		practice.New(config, game{}, records.Flags, &book{}, flags{}, idle{}, hub{}, clock),
+	}
+	require.NoError(t, rooms.Join(t.Context(), records.Loops, ada, "fr"))
+	require.NoError(t, rooms.Join(t.Context(), records.Loops, bob, "de"))
+	require.NoError(t, rooms.Join(t.Context(), records.Flags, minigame.AccountID{15: 99}, "fr"))
+	before := rooms[0].State(ada)
+	require.NotNil(t, before.StartsAt)
+	require.ErrorIs(t, rooms.Join(t.Context(), records.Flags, ada, "fr"), practice.ErrCountryTaken)
+	assert.Equal(t, before, rooms[0].State(ada))
+	assert.False(t, rooms[1].State(ada).Seated)
+}
+
+func TestAFlagPilotIsBusyInOtherRoomsFromLaunchUntilTheMatchStops(t *testing.T) {
+	f := newFixtureOf(true, true)
+	room := practice.New(practice.Config{Enabled: true, Province: ohio, StartDelay: time.Second},
+		game{played: f.played, endless: true}, records.Flags, f.book, flags{}, idle{}, hub{}, f.clock)
+	rooms := practice.Rooms{f.practice, room}
+	require.NoError(t, rooms.Join(t.Context(), records.Flags, ada, "fr"))
+	require.NoError(t, rooms.Join(t.Context(), records.Flags, bob, "de"))
+	f.clock.Advance(time.Second)
+	f.practice = room
+	f.run(t)
+	<-f.played
+
+	require.ErrorIs(t, rooms.Join(t.Context(), records.Planes, ada, "fr"), practice.ErrInMatch)
+
+	rooms.Withdraw(ada)
+	require.Eventually(t, func() bool {
+		return rooms.Join(t.Context(), records.Planes, ada, "fr") == nil
+	}, time.Second, time.Millisecond)
 }

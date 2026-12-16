@@ -25,13 +25,14 @@ func TestRulesThatPlayAreKept(t *testing.T) {
 	in := &clashesv1.Rules{
 		OrganiserLevel: 12, RegionSharePercent: 50, LeastRegionTiles: 200, MostBet: 1000, MostTeamSize: 5,
 		MostCountries: 4, FreeOrganised: 3, FreeJoined: 10, StartDelayMs: 5000,
-		Games: []minigamesv1.Game{minigamesv1.Game_GAME_PLANE, minigamesv1.Game_GAME_LOOP},
+		Games: []minigamesv1.Game{minigamesv1.Game_GAME_FLAG, minigamesv1.Game_GAME_LOOP},
 	}
 
 	require.NoError(t, save_rules_usecase.New(kept).Execute(t.Context(), in))
 
 	require.Len(t, kept.saved, 1)
 	assert.Equal(t, uint32(1000), kept.saved[0].Snapshot().MostBet)
+	assert.Equal(t, []clash.Game{clash.GameFlag, clash.GameLoop}, kept.saved[0].Snapshot().Games)
 }
 
 func TestRulesThatCannotPlayAreRefused(t *testing.T) {

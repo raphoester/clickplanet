@@ -73,3 +73,7 @@
 .minigame-entry-loop {
     top: calc(max(var(--status-bar-top), env(safe-area-inset-top)) + var(--status-bar-height) + var(--space-5) + 104px);
 }
+
+.minigame-entry-flag {
+    top: calc(max(var(--status-bar-top), env(safe-area-inset-top)) + var(--status-bar-height) + var(--space-5) + 156px);
+}

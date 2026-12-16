@@ -9,6 +9,7 @@ import (
 	"connectrpc.com/connect"
 
 	minigamesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/flagmatches"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/live"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/loopmatches"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigame"
@@ -39,17 +40,22 @@ type LoopMatches interface {
 	Watch(id minigame.MatchID, account minigame.AccountID) (live.LoopStarted, error)
 }
 
-func New(hub Hub, matches Matches, loops LoopMatches, caps live.Caps, heartbeat time.Duration) WatchMatchHandler {
+type FlagMatches interface {
+	Watch(id minigame.MatchID, account minigame.AccountID) (live.FlagStarted, error)
+}
+
+func New(hub Hub, matches Matches, loops LoopMatches, flags FlagMatches, caps live.Caps, heartbeat time.Duration) WatchMatchHandler {
 	if heartbeat <= 0 {
 		heartbeat = DefaultHeartbeat
 	}
-	return WatchMatchHandler{hub: hub, matches: matches, loops: loops, caps: caps, heartbeat: heartbeat}
+	return WatchMatchHandler{hub: hub, matches: matches, loops: loops, flags: flags, caps: caps, heartbeat: heartbeat}
 }
 
 type WatchMatchHandler struct {
 	hub       Hub
 	matches   Matches
 	loops     LoopMatches
+	flags     FlagMatches
 	caps      live.Caps
 	heartbeat time.Duration
 }
@@ -81,9 +87,9 @@ func (h WatchMatchHandler) Watch(ctx context.Context, watcher minigame.AccountID
 	defer watching.Stop()
 	started, err := h.started(match, watcher)
 	switch {
-	case errors.Is(err, planematches.ErrNoSuchMatch), errors.Is(err, loopmatches.ErrNoSuchMatch):
+	case errors.Is(err, planematches.ErrNoSuchMatch), errors.Is(err, loopmatches.ErrNoSuchMatch), errors.Is(err, flagmatches.ErrNoSuchMatch):
 		return connect.NewError(connect.CodeNotFound, err)
-	case errors.Is(err, planematches.ErrOwnMatch), errors.Is(err, loopmatches.ErrOwnMatch):
+	case errors.Is(err, planematches.ErrOwnMatch), errors.Is(err, loopmatches.ErrOwnMatch), errors.Is(err, flagmatches.ErrOwnMatch):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case err != nil:
 		return err //nolint:wrapcheck // the error net answers it.
@@ -95,6 +101,10 @@ func (h WatchMatchHandler) Watch(ctx context.Context, watcher minigame.AccountID
 		return err //nolint:wrapcheck // the stream's own error.
 	}
 
+	var snapshot live.FlagSnapshot
+	if start, ok := started.(live.FlagStarted); ok {
+		snapshot = start.Snapshot()
+	}
 	heartbeat := time.NewTicker(h.heartbeat)
 	defer heartbeat.Stop()
 	for {
@@ -112,6 +122,9 @@ func (h WatchMatchHandler) Watch(ctx context.Context, watcher minigame.AccountID
 			if !open {
 				return nil
 			}
+			if snapshot.Includes(frame.Event) {
+				continue
+			}
 			if err := stream.Send(minigamemessage.Shared(frame)); err != nil {
 				return err //nolint:wrapcheck // the stream's own error.
 			}
@@ -124,5 +137,9 @@ func (h WatchMatchHandler) started(match minigame.MatchID, watcher minigame.Acco
 	if !errors.Is(err, planematches.ErrNoSuchMatch) {
 		return started, err //nolint:wrapcheck // mapped by the caller.
 	}
-	return h.loops.Watch(match, watcher) //nolint:wrapcheck // mapped by the caller.
+	loop, err := h.loops.Watch(match, watcher)
+	if !errors.Is(err, loopmatches.ErrNoSuchMatch) {
+		return loop, err //nolint:wrapcheck // mapped by the caller.
+	}
+	return h.flags.Watch(match, watcher) //nolint:wrapcheck // mapped by the caller.
 }

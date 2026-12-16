@@ -9,6 +9,7 @@ import {nameOf} from "../../nameplates/nameplate.ts"
 import {useNameplate} from "../../nameplates/nameplatesStore.ts"
 import {t, translator} from "../../../i18n/page.ts"
 import type {LoopCommand, LoopMatch, MatchOver, MinigamesBackend} from "../../../backends/minigames.ts"
+import MatchFinish from "../MatchFinish.tsx"
 import {useMinigames} from "../minigamesStore.ts"
 import {InputSender} from "../plane/inputs.ts"
 import PingChip from "../PingChip.tsx"
@@ -244,29 +245,22 @@ export default function LoopLive({match, over, board, backend, stakes, title, cu
                     <button className="button button-action loop-play" type="button" onClick={onDone}>{t("battleTest.back")}</button>
                 </div>
             </div>}
-            {over && shown && <div className="loop-end">
-                <div className="loop-end-card panel">
-                    <h2 className={watching ? "loop-end-title" : won && title === undefined ? "loop-end-title loop-end-title--won" : "loop-end-title loop-end-title--lost"}>
-                        {title ?? (watching ? t("battleTest.matchOver") : won ? t("battleTest.victory") : t("battleTest.defeat"))}
-                    </h2>
-                    <ol className="loop-end-list">
-                        {over.standings.map((standing, rank) => {
-                            const at = codes.indexOf(standing.country)
-                            const next = over.standings[rank + 1]
-                            const tie = next === undefined ? undefined : tieBreakOf(standing, next)
-                            return <li key={standing.country} className={standing.country === own ? "loop-end-row loop-end-row--me" : "loop-end-row"}>
-                                <span className="loop-end-flag"><CountryFlag code={standing.country}/> <span>{translator().country(standing.country)}</span></span>
-                                <span className="loop-end-bar"><span style={{width: `${Math.max(2, standing.tiles / most * 100)}%`, background: colours[at] ?? colours[0]}}/></span>
-                                <span className="loop-end-share">{endShares[rank]}</span>
-                                <span className="loop-end-cuts">{t("loopTest.cutsCount", {count: standing.kills})}</span>
-                                {tie && <span className="loop-end-tie">{t(TIE_LINES[tie])}</span>}
-                            </li>
-                        })}
-                    </ol>
-                    {stakes}
-                    <button className="button button-action loop-play loop-end-again" type="button" disabled={!armed} onClick={onDone}>{t("battleTest.back")}</button>
-                </div>
-            </div>}
+            {over && shown && !cut && <MatchFinish won={won} watching={watching} title={title} armed={armed} onDone={onDone}
+                places={over.standings.map((standing, rank) => {
+                    const next = over.standings[rank + 1]
+                    const tie = next && tieBreakOf(standing, next)
+                    return {
+                        country: standing.country,
+                        me: standing.country === own,
+                        colour: colours[codes.indexOf(standing.country)] ?? colours[0],
+                        amount: standing.tiles / most,
+                        score: endShares[rank],
+                        detail: t("loopTest.cutsCount", {count: standing.kills}),
+                        tie: tie && t(TIE_LINES[tie]),
+                    }
+                })}>
+                {stakes}
+            </MatchFinish>}
         </div>
     </div>
 }

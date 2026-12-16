@@ -45,6 +45,9 @@ const (
 	// MinigameServiceSendLoopInputsProcedure is the fully-qualified name of the MinigameService's
 	// SendLoopInputs RPC.
 	MinigameServiceSendLoopInputsProcedure = "/minigames.v1.MinigameService/SendLoopInputs"
+	// MinigameServiceSendFlagInputsProcedure is the fully-qualified name of the MinigameService's
+	// SendFlagInputs RPC.
+	MinigameServiceSendFlagInputsProcedure = "/minigames.v1.MinigameService/SendFlagInputs"
 	// MinigameServiceListenForEventsProcedure is the fully-qualified name of the MinigameService's
 	// ListenForEvents RPC.
 	MinigameServiceListenForEventsProcedure = "/minigames.v1.MinigameService/ListenForEvents"
@@ -64,6 +67,8 @@ type MinigameServiceClient interface {
 	SendInputs(context.Context, *connect.Request[v1.SendInputsRequest]) (*connect.Response[v1.SendInputsResponse], error)
 	// The caller's commands in a loop match, as SendInputs is the plane's.
 	SendLoopInputs(context.Context, *connect.Request[v1.SendLoopInputsRequest]) (*connect.Response[v1.SendLoopInputsResponse], error)
+	// A heading and an optional bonus per tick in Flag Chase, batched as in Loop.
+	SendFlagInputs(context.Context, *connect.Request[v1.SendFlagInputsRequest]) (*connect.Response[v1.SendFlagInputsResponse], error)
 	// The caller's room and match: a heartbeat at once, then the room, then each tick of a match it plays.
 	ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest]) (*connect.ServerStreamForClient[v1.MinigameEvent], error)
 	WatchMatch(context.Context, *connect.Request[v1.WatchMatchRequest]) (*connect.ServerStreamForClient[v1.MinigameEvent], error)
@@ -104,6 +109,12 @@ func NewMinigameServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(minigameServiceMethods.ByName("SendLoopInputs")),
 			connect.WithClientOptions(opts...),
 		),
+		sendFlagInputs: connect.NewClient[v1.SendFlagInputsRequest, v1.SendFlagInputsResponse](
+			httpClient,
+			baseURL+MinigameServiceSendFlagInputsProcedure,
+			connect.WithSchema(minigameServiceMethods.ByName("SendFlagInputs")),
+			connect.WithClientOptions(opts...),
+		),
 		listenForEvents: connect.NewClient[v1.ListenForEventsRequest, v1.MinigameEvent](
 			httpClient,
 			baseURL+MinigameServiceListenForEventsProcedure,
@@ -125,6 +136,7 @@ type minigameServiceClient struct {
 	leavePractice   *connect.Client[v1.LeavePracticeRequest, v1.LeavePracticeResponse]
 	sendInputs      *connect.Client[v1.SendInputsRequest, v1.SendInputsResponse]
 	sendLoopInputs  *connect.Client[v1.SendLoopInputsRequest, v1.SendLoopInputsResponse]
+	sendFlagInputs  *connect.Client[v1.SendFlagInputsRequest, v1.SendFlagInputsResponse]
 	listenForEvents *connect.Client[v1.ListenForEventsRequest, v1.MinigameEvent]
 	watchMatch      *connect.Client[v1.WatchMatchRequest, v1.MinigameEvent]
 }
@@ -149,6 +161,11 @@ func (c *minigameServiceClient) SendLoopInputs(ctx context.Context, req *connect
 	return c.sendLoopInputs.CallUnary(ctx, req)
 }
 
+// SendFlagInputs calls minigames.v1.MinigameService.SendFlagInputs.
+func (c *minigameServiceClient) SendFlagInputs(ctx context.Context, req *connect.Request[v1.SendFlagInputsRequest]) (*connect.Response[v1.SendFlagInputsResponse], error) {
+	return c.sendFlagInputs.CallUnary(ctx, req)
+}
+
 // ListenForEvents calls minigames.v1.MinigameService.ListenForEvents.
 func (c *minigameServiceClient) ListenForEvents(ctx context.Context, req *connect.Request[v1.ListenForEventsRequest]) (*connect.ServerStreamForClient[v1.MinigameEvent], error) {
 	return c.listenForEvents.CallServerStream(ctx, req)
@@ -170,6 +187,8 @@ type MinigameServiceHandler interface {
 	SendInputs(context.Context, *connect.Request[v1.SendInputsRequest]) (*connect.Response[v1.SendInputsResponse], error)
 	// The caller's commands in a loop match, as SendInputs is the plane's.
 	SendLoopInputs(context.Context, *connect.Request[v1.SendLoopInputsRequest]) (*connect.Response[v1.SendLoopInputsResponse], error)
+	// A heading and an optional bonus per tick in Flag Chase, batched as in Loop.
+	SendFlagInputs(context.Context, *connect.Request[v1.SendFlagInputsRequest]) (*connect.Response[v1.SendFlagInputsResponse], error)
 	// The caller's room and match: a heartbeat at once, then the room, then each tick of a match it plays.
 	ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest], *connect.ServerStream[v1.MinigameEvent]) error
 	WatchMatch(context.Context, *connect.Request[v1.WatchMatchRequest], *connect.ServerStream[v1.MinigameEvent]) error
@@ -206,6 +225,12 @@ func NewMinigameServiceHandler(svc MinigameServiceHandler, opts ...connect.Handl
 		connect.WithSchema(minigameServiceMethods.ByName("SendLoopInputs")),
 		connect.WithHandlerOptions(opts...),
 	)
+	minigameServiceSendFlagInputsHandler := connect.NewUnaryHandler(
+		MinigameServiceSendFlagInputsProcedure,
+		svc.SendFlagInputs,
+		connect.WithSchema(minigameServiceMethods.ByName("SendFlagInputs")),
+		connect.WithHandlerOptions(opts...),
+	)
 	minigameServiceListenForEventsHandler := connect.NewServerStreamHandler(
 		MinigameServiceListenForEventsProcedure,
 		svc.ListenForEvents,
@@ -228,6 +253,8 @@ func NewMinigameServiceHandler(svc MinigameServiceHandler, opts ...connect.Handl
 			minigameServiceSendInputsHandler.ServeHTTP(w, r)
 		case MinigameServiceSendLoopInputsProcedure:
 			minigameServiceSendLoopInputsHandler.ServeHTTP(w, r)
+		case MinigameServiceSendFlagInputsProcedure:
+			minigameServiceSendFlagInputsHandler.ServeHTTP(w, r)
 		case MinigameServiceListenForEventsProcedure:
 			minigameServiceListenForEventsHandler.ServeHTTP(w, r)
 		case MinigameServiceWatchMatchProcedure:
@@ -255,6 +282,10 @@ func (UnimplementedMinigameServiceHandler) SendInputs(context.Context, *connect.
 
 func (UnimplementedMinigameServiceHandler) SendLoopInputs(context.Context, *connect.Request[v1.SendLoopInputsRequest]) (*connect.Response[v1.SendLoopInputsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("minigames.v1.MinigameService.SendLoopInputs is not implemented"))
+}
+
+func (UnimplementedMinigameServiceHandler) SendFlagInputs(context.Context, *connect.Request[v1.SendFlagInputsRequest]) (*connect.Response[v1.SendFlagInputsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("minigames.v1.MinigameService.SendFlagInputs is not implemented"))
 }
 
 func (UnimplementedMinigameServiceHandler) ListenForEvents(context.Context, *connect.Request[v1.ListenForEventsRequest], *connect.ServerStream[v1.MinigameEvent]) error {

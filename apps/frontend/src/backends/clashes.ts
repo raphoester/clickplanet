@@ -10,9 +10,9 @@ export type ClashPhase =
     | "cancelled"
     | "unknown"
 
-export type ClashGame = "plane" | "loop"
+export const CLASH_GAMES = ["plane", "loop", "flag"] as const
 
-export const CLASH_GAMES: readonly ClashGame[] = ["plane", "loop"]
+export type ClashGame = typeof CLASH_GAMES[number]
 
 export type Bet = {epicentre: number, count: number}
 

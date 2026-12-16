@@ -36,6 +36,17 @@ const listen = async () => {
 }
 
 describe("the anthem preview", () => {
+    it("stops a preview when a match begins and leaves it stopped on return", async () => {
+        const {setWorldAudioPaused} = await import("../sound/worldAudio.ts")
+        await listen()
+        act(() => setWorldAudioPaused(true))
+        expect(HTMLMediaElement.prototype.pause).toHaveBeenCalledOnce()
+        expect(screen.getByRole("button").getAttribute("aria-pressed")).toBe("false")
+        fireEvent.click(screen.getByRole("button"))
+        act(() => setWorldAudioPaused(false))
+        expect(aloud).toHaveLength(1)
+    })
+
     it("plays muted on a local page while sound is off", async () => {
         expect(await listen()).toEqual([false])
     })

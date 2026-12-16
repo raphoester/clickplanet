@@ -17,6 +17,7 @@ type Kind string
 const (
 	Planes Kind = "planes"
 	Loops  Kind = "loops"
+	Flags  Kind = "flags"
 )
 
 type Record struct {

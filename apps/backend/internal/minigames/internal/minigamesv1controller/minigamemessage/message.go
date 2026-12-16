@@ -22,6 +22,10 @@ func Event(event live.Event) *minigamesv1.MinigameEvent {
 		return &minigamesv1.MinigameEvent{Event: &minigamesv1.MinigameEvent_LoopMatch{LoopMatch: loopStarted(e)}}
 	case live.LoopTick:
 		return &minigamesv1.MinigameEvent{Event: &minigamesv1.MinigameEvent_LoopTick{LoopTick: loopTick(e)}}
+	case live.FlagStarted:
+		return &minigamesv1.MinigameEvent{Event: &minigamesv1.MinigameEvent_FlagMatch{FlagMatch: flagStarted(e)}}
+	case live.FlagTick:
+		return &minigamesv1.MinigameEvent{Event: &minigamesv1.MinigameEvent_FlagTick{FlagTick: flagTick(e)}}
 	case live.MatchOver:
 		return &minigamesv1.MinigameEvent{Event: &minigamesv1.MinigameEvent_MatchOver{MatchOver: over(e)}}
 	case live.MatchCalledOff:
@@ -66,11 +70,7 @@ func practice(e live.Practice) *minigamesv1.Practice {
 func started(e live.MatchStarted) *minigamesv1.PlaneMatch {
 	out := &minigamesv1.PlaneMatch{
 		MatchId: e.Match.String(), Board: e.Province.Board, ProvinceId: uint32(e.Province.ID),
-		Ground: &minigamesv1.PlaneGround{
-			CentreX: e.Grid.Centre.X, CentreY: e.Grid.Centre.Y, CentreZ: e.Grid.Centre.Z, Unit: e.Grid.Unit,
-			Cols: uint32(e.Grid.Cols), Rows: uint32(e.Grid.Rows), X0: e.Grid.X0, Y0: e.Grid.Y0, //nolint:gosec // a grid's size.
-			Cells: make([]uint32, len(e.Cells)),
-		},
+		Ground: ground(e.Grid, e.Cells), Teams: teams(e.Teams), Pilots: pilots(e.Pilots),
 		Plane: uint32(max(0, e.Plane)), //nolint:gosec // a seat's index.
 		Rules: &minigamesv1.PlaneRules{
 			Speed: e.Rules.Speed, TurnRate: e.Rules.TurnRate, BombRadius: e.Rules.BombRadius, Bombs: uint32(e.Rules.Bombs), //nolint:gosec // a few bombs.
@@ -81,15 +81,6 @@ func started(e live.MatchStarted) *minigamesv1.PlaneMatch {
 		Time:     e.Time,
 		Heard:    e.Heard,
 		Watching: e.Watching,
-	}
-	for k, cell := range e.Cells {
-		out.Ground.Cells[k] = uint32(cell) //nolint:gosec // a cell index is never below 0.
-	}
-	for _, team := range e.Teams {
-		out.Teams = append(out.Teams, &minigamesv1.PlaneTeam{CountryId: string(team)})
-	}
-	for _, pilot := range e.Pilots {
-		out.Pilots = append(out.Pilots, &minigamesv1.PlanePilot{AccountId: pilot.Account.String(), Team: uint32(pilot.Team)}) //nolint:gosec // a team's index.
 	}
 	for k, owner := range e.Owners {
 		out.Owners[k] = uint32(owner)
@@ -184,7 +175,13 @@ func planeEvent(event planes.Event) *minigamesv1.PlaneEvent {
 }
 
 func over(e live.MatchOver) *minigamesv1.MatchOver {
-	return &minigamesv1.MatchOver{MatchId: e.Match.String(), Standings: Standings(e.Ranking)}
+	out := &minigamesv1.MatchOver{MatchId: e.Match.String(), Standings: Standings(e.Ranking)}
+	for i, standing := range e.Ranking {
+		for _, point := range e.FlagTrails[standing.Country] {
+			out.Standings[i].FlagTrail = append(out.Standings[i].FlagTrail, flagPoint(point))
+		}
+	}
+	return out
 }
 
 func Standings(ranking minigame.Ranking) []*minigamesv1.Standing {
@@ -199,8 +196,39 @@ func Standings(ranking minigame.Ranking) []*minigamesv1.Standing {
 }
 
 func gameOf(kind records.Kind) minigamesv1.Game {
-	if kind == records.Loops {
+	switch kind {
+	case records.Loops:
 		return minigamesv1.Game_GAME_LOOP
+	case records.Flags:
+		return minigamesv1.Game_GAME_FLAG
 	}
 	return minigamesv1.Game_GAME_PLANE
+}
+
+func ground(grid planes.Grid, cells []int32) *minigamesv1.PlaneGround {
+	out := &minigamesv1.PlaneGround{
+		CentreX: grid.Centre.X, CentreY: grid.Centre.Y, CentreZ: grid.Centre.Z, Unit: grid.Unit,
+		Cols: uint32(grid.Cols), Rows: uint32(grid.Rows), X0: grid.X0, Y0: grid.Y0,
+		Cells: make([]uint32, len(cells)),
+	}
+	for i, cell := range cells {
+		out.Cells[i] = uint32(cell)
+	}
+	return out
+}
+
+func teams(countries []minigame.Country) []*minigamesv1.PlaneTeam {
+	out := make([]*minigamesv1.PlaneTeam, len(countries))
+	for i, country := range countries {
+		out[i] = &minigamesv1.PlaneTeam{CountryId: string(country)}
+	}
+	return out
+}
+
+func pilots(seats []live.Pilot) []*minigamesv1.PlanePilot {
+	out := make([]*minigamesv1.PlanePilot, len(seats))
+	for i, pilot := range seats {
+		out[i] = &minigamesv1.PlanePilot{AccountId: pilot.Account.String(), Team: uint32(pilot.Team)}
+	}
+	return out
 }

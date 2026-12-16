@@ -1,0 +1,1 @@
+ALTER TYPE minigame ADD VALUE IF NOT EXISTS 'flags';

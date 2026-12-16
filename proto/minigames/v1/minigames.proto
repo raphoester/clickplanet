@@ -16,6 +16,9 @@ service MinigameService {
   // The caller's commands in a loop match, as SendInputs is the plane's.
   rpc SendLoopInputs(SendLoopInputsRequest) returns (SendLoopInputsResponse);
 
+  // A heading and an optional bonus per tick in Flag Chase, batched as in Loop.
+  rpc SendFlagInputs(SendFlagInputsRequest) returns (SendFlagInputsResponse);
+
   // The caller's room and match: a heartbeat at once, then the room, then each tick of a match it plays.
   rpc ListenForEvents(ListenForEventsRequest) returns (stream MinigameEvent);
 
@@ -31,6 +34,7 @@ enum Game {
   GAME_UNSPECIFIED = 0;
   GAME_PLANE = 1;
   GAME_LOOP = 2;
+  GAME_FLAG = 3;
 }
 
 message JoinPracticeRequest {
@@ -60,11 +64,20 @@ message SendLoopInputsRequest {
 
 message SendLoopInputsResponse {}
 
-// One tick of a thumb in a loop match.
+message SendFlagInputsRequest {
+  string match_id = 1;
+  repeated LoopCommand commands = 2;
+}
+
+message SendFlagInputsResponse {}
+
+// One tick of steering in Loop or Flag Chase.
 message LoopCommand {
   uint32 seq = 1;
   // The heading the head turns to, in radians.
   double want = 2;
+  // Flag Chase only. Spend one stored charge before movement on this tick.
+  FlagPickupKind activate = 3;
 }
 
 // One tick of a thumb.
@@ -90,6 +103,8 @@ message MinigameEvent {
     MatchCalledOff match_called_off = 6;
     LoopMatch loop_match = 7;
     LoopTick loop_tick = 8;
+    FlagMatch flag_match = 9;
+    FlagTick flag_tick = 10;
   }
 }
 
@@ -422,4 +437,132 @@ message Standing {
   uint32 tiles = 2;
   uint32 kills = 3;
   uint32 deaths = 4;
+  // Only for a live Flag Chase result. The ribbon on the last tick of
+  // this country's best possession, independent of when the viewer joined.
+  repeated FlagPoint flag_trail = 5;
+}
+
+// The complete state on join or reconnect, including the cloth from tail to hook.
+message FlagMatch {
+  string match_id = 1;
+  string board = 2;
+  uint32 province_id = 3;
+  PlaneGround ground = 4;
+  repeated PlaneTeam teams = 5;
+  repeated PlanePilot pilots = 6;
+  uint32 pilot = 7;
+  FlagRules rules = 8;
+  FlagState state = 9;
+  repeated FlagPoint trail = 10;
+  double time = 11;
+  uint32 heard = 12;
+  bool watching = 13;
+}
+
+message FlagRules {
+  double speed = 1;
+  double turn_rate = 2;
+  double round_seconds = 3;
+  double boost = 4;
+  double grace = 5;
+  double spin = 6;
+  double reach = 7;
+}
+
+message FlagPoint {
+  double x = 1;
+  double y = 2;
+}
+
+enum FlagPickupKind {
+  FLAG_PICKUP_KIND_UNSPECIFIED = 0;
+  FLAG_PICKUP_KIND_GUST = 1;
+  FLAG_PICKUP_KIND_SHIELD = 2;
+  FLAG_PICKUP_KIND_FIRE = 3;
+}
+
+message FlagPilot {
+  double x = 1;
+  double y = 2;
+  double heading = 3;
+  double want = 4;
+  bool boosted = 5;
+  double spin_until = 6;
+  uint32 interceptions = 7;
+  uint32 steals = 8;
+  // Retain which way the plane was turning along a shore, as in Loop.
+  sint32 side = 9;
+  // Expiry of this pilot's shield in match seconds.
+  double shield_until = 10;
+  // Expiry of this pilot's firing bonus in match seconds.
+  double fire_until = 11;
+  // Expiry of this pilot's speed burst in match seconds.
+  double gust_until = 12;
+  // The latest pickup stays on the pilot. Its 30 Hz tick identifies each new animation.
+  uint32 pickup_tick = 13;
+  FlagPickupKind pickup_kind = 14;
+  // Unused charges persist across knockouts and possession changes.
+  uint32 gust_charges = 15;
+  uint32 shield_charges = 16;
+  uint32 fire_charges = 17;
+}
+
+// Possession and the longest uninterrupted run, in 30 Hz ticks.
+message FlagScore {
+  uint32 ticks = 1;
+  uint32 best = 2;
+  uint32 interceptions = 3;
+}
+
+message FlagState {
+  repeated FlagPilot pilots = 1;
+  // Index into pilots, or -1 before pickup.
+  sint32 carrier = 2;
+  FlagPoint hook = 3;
+  double safe_until = 4;
+  uint32 streak = 5;
+  repeated FlagScore scores = 6;
+  double half_width = 7;
+  // Append the hook each tick of possession, then keep the newest trail_count points.
+  uint32 trail_count = 8;
+  // Present while a lightning pickup is available.
+  FlagPoint gust = 9;
+  // Mirrors the carrier's gust_until for older clients, or zero without a carrier.
+  double gust_until = 10;
+  // Shield pickups still available on the ground.
+  repeated FlagPoint shields = 11;
+  // Present only while the orange firing bonus is available.
+  FlagPoint volley = 12;
+  repeated FlagShot shots = 13;
+  // The fields above describe the first flag. Other flags keep a stable order.
+  repeated FlagObjective additional = 14;
+}
+
+message FlagObjective {
+  sint32 carrier = 1;
+  FlagPoint hook = 2;
+  double safe_until = 3;
+  uint32 streak = 4;
+  double half_width = 5;
+  uint32 trail_count = 6;
+  FlagPoint gust = 7;
+  // Only on join or resync. On a tick append the hook and keep trail_count.
+  repeated FlagPoint trail = 8;
+}
+
+message FlagTick {
+  double time = 1;
+  uint32 ack = 2;
+  FlagState state = 3;
+  uint32 watchers = 4;
+}
+
+message FlagShot {
+  double x = 1;
+  double y = 2;
+  double heading = 3;
+  // Index into pilots.
+  uint32 owner = 4;
+  // Expiry in match seconds.
+  double until = 5;
 }

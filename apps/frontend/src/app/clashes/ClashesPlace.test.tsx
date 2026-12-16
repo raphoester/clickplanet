@@ -107,7 +107,7 @@ describe("the room", () => {
 describe("the mode card", () => {
     const rules: ClashRules = {
         organiserLevel: 12, regionSharePercent: 50, leastRegionTiles: 20, mostBet: 1000, mostTeamSize: 3, mostCountries: 2,
-        freeOrganised: 1, freeJoined: 3, startDelayMs: 5000, games: ["plane", "loop"],
+        freeOrganised: 1, freeJoined: 3, startDelayMs: 5000, games: ["plane", "loop", "flag"],
     }
     const backend = Promise.resolve(BACKEND)
     const place = () => <ClashesPlace backend={backend} accountId="a-1" country="fr"/>
@@ -130,21 +130,40 @@ describe("the mode card", () => {
     beforeAll(() => import("./ClashModeCard.tsx"))
     afterEach(() => useClashDoor.setState({draft: undefined, ground: () => undefined, modeCard: undefined}))
 
-    it("stands in front of the first open of a game, which opens the clash after Got it", async () => {
+    it.each([
+        ["Loop battle", "loop", "loopClash"],
+        ["Flag Chase", "flag", "flagClash"],
+    ] as const)("shows %s on its first open and opens the picked game after Got it", async (name, game, guide) => {
         const create = vi.fn(() => Promise.resolve())
         fresh()
         render(at(opener(undefined, create)))
 
         fireEvent.click(await screen.findByRole("button", {name: "Open a clash"}))
         expect(screen.queryByRole("button", {name: "Got it"})).toBeNull()
-        fireEvent.click(await screen.findByRole("radio", {name: "Loop battle"}))
+        const pick = await screen.findByRole("radio", {name})
+        fireEvent.click(pick)
+        expect(pick.getAttribute("aria-checked")).toBe("true")
         fireEvent.click(screen.getByRole("button", {name: "Open the clash"}))
         expect(create).not.toHaveBeenCalled()
         fireEvent.click(await screen.findByRole("button", {name: "Got it"}))
 
-        expect(create).toHaveBeenCalledWith(7, "loop", 1, 3)
-        expect(marked(useGuides.getState().marks, "loopClash", "mode")).toBe(true)
+        expect(create).toHaveBeenCalledWith(7, game, 1, 3)
+        expect(marked(useGuides.getState().marks, guide, "mode")).toBe(true)
         expect(marked(useGuides.getState().marks, "clash", "mode")).toBe(false)
+    })
+
+    it("opens the only offered game without a picker or a repeat guide", async () => {
+        const create = vi.fn(() => Promise.resolve())
+        fresh()
+        useClashes.setState({rules: {...rules, games: ["flag"]}})
+        useGuides.getState().mark("flagClash", "mode")
+        render(at(opener(undefined, create)))
+
+        fireEvent.click(await screen.findByRole("button", {name: "Open a clash"}))
+        const open = await screen.findByRole("button", {name: "Open the clash"})
+        expect(screen.queryByRole("radiogroup", {name: "Game"})).toBeNull()
+        fireEvent.click(open)
+        expect(create).toHaveBeenCalledWith(7, "flag", 1, 3)
     })
 
     it("shows the clash's own game card to a joiner", async () => {

@@ -682,14 +682,14 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     // Off until the locks are read: without them a pulse would show for the flag that fortified last.
     let tracking = false
 
-    const readFortresses = async () => {
+    const readFortresses = async (signal = lifetime.signal) => {
         try {
-            const locks = await ownershipsGetter.getFortresses(lifetime.signal)
-            if (lifetime.signal.aborted) return
+            const locks = await ownershipsGetter.getFortresses(signal)
+            if (signal.aborted) return
             targets.lockAll(locks, provinces.landmass.length)
             tracking = true
         } catch (e) {
-            if (!lifetime.signal.aborted) console.error("could not read the fortresses", e)
+            if (!signal.aborted) console.error("could not read the fortresses", e)
         }
     }
 
@@ -2301,7 +2301,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
                         if (!round.signal.aborted) takeHoldings(read)
                     }) : undefined,
                     stale.length > 0 ? ownershipsGetter.getOwnerships(stale, takeBatch, round.signal) : undefined,
-                    locksToo && attempt === 0 ? readFortresses() : undefined,
+                    locksToo && attempt === 0 ? readFortresses(round.signal) : undefined,
                 ])
                 if (firstOpened) await opened
                 if (round.signal.aborted) return
@@ -2325,7 +2325,9 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         if (firstOpened) {
             firstOpened()
             firstOpened = undefined
-            return
+            // The initial read normally checks this opening itself. A match may have
+            // cancelled it before the first heartbeat, leaving unread ranges on wake.
+            if (!reading?.signal.aborted) return
         }
         void catchUp(tiles.stale(tiles.ranges), !holdingsCurrent(), true)
     })
@@ -2713,7 +2715,11 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             fly({direction, zoom: Math.min(least, maxZoom)})
             return flight?.seconds ?? 0
         },
-        sleep,
+        sleep: (asleep) => {
+            // A new stream opening on wake will reconcile every missed change.
+            if (asleep) reading?.abort()
+            sleep(asleep)
+        },
         cover,
         setMissions: (targets: readonly MissionTarget[]) => {
             markMissions(missionMarks.follow(targets))

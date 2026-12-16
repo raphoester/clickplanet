@@ -2,6 +2,7 @@ import {useEffect, useId, useMemo, useRef, useState} from "react"
 import {t, translator} from "../../i18n/page.ts"
 import {ANTHEMS} from "../anthem/anthemsAsset.ts"
 import {previewMuted} from "../sound/soundSettingsStore.ts"
+import {isWorldAudioPaused, watchWorldAudio} from "../sound/worldAudio.ts"
 
 type LibraryAnthem = {code: string, title: string, country: string}
 
@@ -31,15 +32,23 @@ export default function AnthemPicker({value, disabled, onChange}: AnthemPickerPr
     const audio = useRef<HTMLAudioElement>()
     const url = value ? ANTHEMS[value]?.url : undefined
 
-    // A new pick, or the picker gone, stops what was heard.
-    useEffect(() => () => {
-        audio.current?.pause()
-        audio.current = undefined
-        setPlaying(false)
+    useEffect(() => {
+        const stop = () => {
+            audio.current?.pause()
+            audio.current = undefined
+            setPlaying(false)
+        }
+        const unsubscribe = watchWorldAudio((paused) => {
+            if (paused) stop()
+        })
+        return () => {
+            unsubscribe()
+            stop()
+        }
     }, [url])
 
     const listen = () => {
-        if (!url) return
+        if (!url || isWorldAudioPaused()) return
         if (playing) {
             audio.current?.pause()
             setPlaying(false)
@@ -49,7 +58,11 @@ export default function AnthemPicker({value, disabled, onChange}: AnthemPickerPr
         audio.current = heard
         heard.muted = previewMuted()
         heard.onended = () => setPlaying(false)
-        heard.play().then(() => setPlaying(true), (e: unknown) => console.error("could not play the anthem", e))
+        heard.play().then(() => {
+            if (audio.current === heard) setPlaying(true)
+        }, (e: unknown) => {
+            if (audio.current === heard) console.error("could not play the anthem", e)
+        })
     }
 
     return <>

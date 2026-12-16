@@ -113,6 +113,30 @@ describe("boxOf", () => {
 })
 
 describe("BoxesBackend", () => {
+    it("stays asleep during a token change, then resumes the same listeners under the new token", async () => {
+        const listenForEvents = quietBoxes().mockImplementation(async function* (_, {headers}) {
+            const token = headers.get(SESSION_HEADER) ?? ""
+            yield new BoxEvent({event: {case: "boxOffered", value: new BoxOffered({token})}})
+            await new Promise(() => {})
+        })
+        const sessions = new Sessions()
+        const session = rotatingSession(["guest", "signed-in"])
+        const backend = new BoxesBackend(boxesWith({listenForEvents}), new Grants(), sessions, session)
+        const seen: string[] = []
+        backend.listenForBoxes(offer => seen.push(offer.token))
+        backend.sleepWorld(true)
+        session.invalidate()
+        sessions.carried("signed-in")
+        await Promise.resolve()
+        expect(listenForEvents.mock.calls[0][1].signal.aborted).toBe(true)
+        expect(listenForEvents).toHaveBeenCalledOnce()
+        backend.sleepWorld(false)
+        backend.sleepWorld(false)
+        await vi.waitFor(() => expect(seen).toEqual(["signed-in"]))
+        expect(tokensOpenedWith(listenForEvents)).toEqual(["guest", "signed-in"])
+        backend.close()
+    })
+
     it("hands each box offered on its stream to the box listeners, and nothing else", async () => {
         const listenForEvents = vi.fn(async function* () {
             yield heartbeat()
