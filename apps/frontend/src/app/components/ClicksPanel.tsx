@@ -1,3 +1,4 @@
+import {LOW_CLICK_BALANCE} from "@clickplanet/ui/ClickMeter.tsx"
 import {now, tokensAt} from "../../backends/clickBudget.ts"
 import {useClickBudget} from "../clicks/clickBudgetStore.ts"
 import {useCountry} from "../countryStore.ts"
@@ -21,6 +22,8 @@ export default function ClicksPanel({share, toll, onSignIn}: ClicksPanelProps) {
     const countryCode = useCountry((store) => store.country.code)
     useNow()
 
+    const count = budget ? Math.floor(tokensAt(budget, now())) : 0
+    const warning = count < 0 ? "debt" : count <= LOW_CLICK_BALANCE ? "low" : undefined
     const price = budget?.price
     const held = price?.share ?? share
     const note = priceNote(price)
@@ -30,7 +33,7 @@ export default function ClicksPanel({share, toll, onSignIn}: ClicksPanelProps) {
     return <div className="clicks-panel">
         {budget && <div className="panel-box clicks-reading">
             {rich("clicks.countOfCapacity", {
-                count: <span className="clicks-number">{Math.floor(tokensAt(budget, now()))}</span>,
+                count: <span className="clicks-number" data-warning={warning}>{count}</span>,
                 capacity: budget.capacity,
                 of: (words) => <span className="clicks-of">{words}</span>,
             })}

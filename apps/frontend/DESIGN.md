@@ -34,14 +34,15 @@ Use the fill's `-light` and `-shade` tokens for its edges where available.
 | `--action` | White for primary actions such as Go |
 | `--alert` | Gold for featured rewards and offers |
 | `--chat-unread` | Vivid red for unread chat counts only. The mission count is pearl and the country rank is gold on navy |
-| `--clicks` | Orange for the click balance, pips, bar and refills. Low, empty and debt warnings take priority |
+| `--clicks` | Cool silver for the click balance, pips, bar and refills |
+| `--clicks-warning` | Red for low and empty balances, the empty track outline and refused clicks. Negative balances retain the trap color |
 | `--xp` | Lime for levels, XP progress, rates, gains and mission payouts |
 | `--gold` for coins | Coin balance, rewards and purchase buttons. The shared red `--coins` stays in illustrations |
 | `--shekels` | Turquoise for Shekel amounts and purchase buttons, matching the token |
 | `--euros` (blue) | A button that pays real money |
 | `--secondary` (navy) | Every other button |
 | `--gain`, `--loss` | Green for gains and correct answers, orange-red for losses and wrong answers. The leaderboard uses more saturated shades for signed numbers |
-| `--danger` | Errors, refused actions, low or empty click budgets and a quiz's last seconds |
+| `--danger` | Errors, other refused actions and a quiz's last seconds |
 | `--threat` (red; `-light`, `-shade`) | A clash being fought: its pin on the map. Nowhere else |
 | `--gain-ink`, `--loss-ink`, `--gold-ink`, `--alert-ink`, `--xp-ink` | Dark text on the corresponding fill |
 | `--online` | A player playing now |

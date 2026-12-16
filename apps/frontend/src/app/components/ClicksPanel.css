@@ -21,6 +21,14 @@
     font-variant-numeric: tabular-nums;
 }
 
+.clicks-number[data-warning="low"] {
+    color: var(--clicks-warning);
+}
+
+.clicks-number[data-warning="debt"] {
+    color: var(--trap-light);
+}
+
 .clicks-of {
     font-size: var(--display-s);
 }

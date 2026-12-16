@@ -197,6 +197,19 @@ describe("ClickBudgetMeter", () => {
         expect(meter().classList.contains("click-budget-low")).toBe(true)
     })
 
+    it.each([12, 32])("clears the empty and low warnings on refill with capacity %i", (capacity) => {
+        const balance = (tokens: number) => reading({tokens, capacity, perSecond: 0})
+        render(budgeted(balance(0), <ClickBudgetMeter/>))
+        expect(meter().classList.contains("click-budget-empty")).toBe(true)
+
+        act(() => useClickBudget.setState({budget: balance(3.9)}))
+        expect(meter().classList.contains("click-budget-empty")).toBe(false)
+        expect(meter().classList.contains("click-budget-low")).toBe(true)
+
+        act(() => useClickBudget.setState({budget: balance(4)}))
+        expect(meter().classList.contains("click-budget-low")).toBe(false)
+    })
+
     it("says so when there is nothing left", () => {
         stoppedClock()
         render(budgeted(reading({tokens: 0}), <ClickBudgetMeter/>))

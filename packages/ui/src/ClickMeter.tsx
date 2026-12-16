@@ -19,7 +19,7 @@ export type ClickMeterProps = {
 
 const MAX_PIPS = 12
 
-const LOW_WATER = 3
+export const LOW_CLICK_BALANCE = 3
 
 // More than a click and a half gone between two readings: a trap sprung on the player's take.
 const DRAINED_BY = 1.5
@@ -96,7 +96,7 @@ export const ClickMeter = forwardRef<HTMLDivElement, ClickMeterProps>(function C
             box.setAttribute("aria-valuemin", String(Math.min(0, tenths / 10)))
             box.classList.toggle("click-budget-empty", whole <= 0)
             box.classList.toggle("click-budget-debt", tokens < 0)
-            box.classList.toggle("click-budget-low", whole > 0 && whole <= LOW_WATER)
+            box.classList.toggle("click-budget-low", whole > 0 && whole <= LOW_CLICK_BALANCE)
             box.classList.toggle("click-budget-full", whole >= budget.capacity)
         }
 

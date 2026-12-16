@@ -38,9 +38,11 @@
     --alert-ink: var(--gold-ink);
 
     /* Use the same colour when a resource is earned, held or spent. */
-    --clicks: #FF9033;
-    --clicks-light: #FFD5A0;
-    --clicks-shade: #E75C0C;
+    --clicks: #C9D9E8;
+    --clicks-light: #EDF6FF;
+    --clicks-shade: #92ABC3;
+    --clicks-warning: #FF4845;
+    --clicks-warning-shade: #C81922;
     --refill: var(--clicks);
     --refill-light: var(--clicks-light);
     --xp: #B5F443;

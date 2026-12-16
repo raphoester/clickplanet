@@ -14,11 +14,21 @@
     transition: border-color 0.4s ease, box-shadow 0.4s ease;
 }
 
-/* Both the segmented meter and the continuous bar use the click balance colour.
-   Leave the shared meter's low, empty and trap warnings in charge of those states. */
+/* Both the segmented meter and the continuous bar use the click balance colour. */
 .click-budget:not(.click-budget-low, .click-budget-empty) {
     --click-budget-ink: var(--clicks);
     --click-budget-stripe: var(--clicks-shade);
+}
+
+.click-budget:is(.click-budget-low, .click-budget-empty) {
+    --alert: var(--clicks-warning);
+    --alert-shade: var(--clicks-warning-shade);
+}
+
+/* At zero the fill disappears. Keep the warning visible on the empty track itself. */
+.click-budget-empty:not(.click-budget-debt) :is(.click-budget-pips, .click-budget-bar) {
+    border-color: var(--clicks-warning);
+    background: color-mix(in srgb, var(--clicks-warning-shade) 22%, var(--panel-sunk));
 }
 
 .click-budget:not(.click-budget-debt) :is(.click-budget-number, .click-budget-unit) {
@@ -242,16 +252,16 @@
 }
 
 .click-budget-dock:has(.click-budget-low) {
-    border-color: color-mix(in srgb, var(--danger) 55%, var(--ink));
+    border-color: color-mix(in srgb, var(--clicks-warning) 55%, var(--ink));
 }
 
 .click-budget-dock:has(.click-budget-empty) {
-    border-color: var(--danger);
+    border-color: var(--clicks-warning);
 }
 
 .click-budget-dock:has(.click-budget-refused) {
-    border-color: var(--danger);
-    box-shadow: var(--depth-panel), 0 0 8px color-mix(in srgb, var(--danger) 70%, transparent);
+    border-color: var(--clicks-warning);
+    box-shadow: var(--depth-panel), 0 0 8px color-mix(in srgb, var(--clicks-warning) 70%, transparent);
 }
 
 :root[data-mood="battle"] .click-budget-dock::before {
@@ -268,7 +278,7 @@
 
 .click-budget-dock:has(.click-budget-empty) .click-budget-sign-in:not(:active),
 .click-budget-dock:has(.click-budget-refused) .click-budget-sign-in:not(:active) {
-    box-shadow: var(--drop-xs), 0 0 6px color-mix(in srgb, var(--danger) 70%, transparent);
+    box-shadow: var(--drop-xs), 0 0 6px color-mix(in srgb, var(--clicks-warning) 70%, transparent);
 }
 
 @media (max-width: 768px), (max-height: 600px) {
