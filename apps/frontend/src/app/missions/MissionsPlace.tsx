@@ -1,14 +1,13 @@
 import {useEffect, useRef} from "react"
 import {FlagMission, FlagMissionOrder, Mission, MissionOrder} from "../../backends/missions.ts"
-import {timeLeft, xpOf} from "../../domain/missions.ts"
+import {timeLeft} from "../../domain/missions.ts"
 import {MissionTarget, targetOf} from "../../domain/missionTargets.ts"
 import {t, translator} from "../../i18n/page.ts"
 import {CheckIcon} from "@clickplanet/ui/icons.tsx"
 import Art from "../art/Art.tsx"
 import {useNow} from "../season/useNow.ts"
 import {partsOf} from "./orderParts.tsx"
-import {useLevel} from "../level/levelStore.ts"
-import {MissionCoins} from "../coins/Coins.tsx"
+import MissionRewards from "./MissionRewards.tsx"
 import {useMissions} from "./missionsStore.ts"
 import {useSeenMissions} from "./seenMissionsStore.ts"
 import {useFitText} from "../hud/useFitText.ts"
@@ -77,17 +76,13 @@ type MissionRowProps = {
 
 function MissionRow({mission, onSignIn, onGo}: MissionRowProps) {
     const parts = partsOf(mission.order)
-    const xp = useLevel((level) => xpOf(mission.order, level.missionRates))
 
     return <li className={`panel-box mission${mission.paid ? " mission--paid" : ""}`}>
         <div className="mission-main">
             <div className="mission-body">
                 <span className="mission-order">{parts.line}</span>
                 <div className="mission-foot">
-                    <span className="mission-rewards">
-                        {xp !== undefined && <span className="chip chip-display chip-xp mission-reward">{t("mission.xp", {xp})}</span>}
-                        <MissionCoins order={mission.order}/>
-                    </span>
+                    <MissionRewards order={mission.order}/>
                 </div>
             </div>
         </div>

@@ -28,7 +28,7 @@
 .bomb-news-art {
     display: flex;
     flex-shrink: 0;
-    color: var(--xp);
+    color: var(--pearl);
 }
 
 /* The art and the flag stand one height: the flag's box is as tall as the display face's capitals at --display-l. */

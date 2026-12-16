@@ -9,7 +9,7 @@
 - **The dock's line: the level's chip and a bar as wide as the dock** (the owner, 2026-11-16, over three placements shot
   at phone and desktop width). A bar that wide moves visibly as the player takes tiles; one 40px wide barely moved.
 - **The chip says "Lv 12", never the bare number**, which read as a count beside the clicks.
-- **The level uses pearl (`--xp`)** for the chip, the XP bar and the level-up coin. The coin carries the number
+- **The level uses lime (`--xp`)** for the chip, the XP bar and the level-up coin. The coin carries the number
   in dark ink. The [moment's](moments.md) OK button is turquoise.
 - **No level beside the names in the chat, the roster or the board**: the streak and the worn title are already there.
 - **Each XP gain shows on the line itself, and says why** (the owner, 2026-11-18: players did not see where their XP

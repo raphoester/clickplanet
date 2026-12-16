@@ -73,8 +73,10 @@ function Help({id, anchor, level, onClose}: {
     const next = nextUnlock(unlocks, level.level)
     const ladder = Object.keys(unlocks).length > 0
     return <Bubble anchor={anchor} id={id} width={HELP_WIDTH_PX} onLost={onClose}>
-        <strong>{t("level.xpBar", {level: level.level + 1})}</strong>
-        <span className="xp-help-line">{t("level.xp", {gained: words.number(bar.gained), span: words.number(bar.span)})}</span>
+        <strong className="xp-help-amount">{t("level.xpBar", {level: level.level + 1})}</strong>
+        <span className="xp-help-line xp-help-amount">
+            {t("level.xp", {gained: words.number(bar.gained), span: words.number(bar.span)})}
+        </span>
         {ladder && <span className="xp-help-line xp-help-unlock">
             {next ? rich("level.nextUnlock", {bonus: <BonusName kind={next.kind}/>, level: next.level}) : t("level.allUnlocked")}
         </span>}

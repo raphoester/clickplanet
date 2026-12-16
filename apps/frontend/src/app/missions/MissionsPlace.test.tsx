@@ -83,7 +83,7 @@ describe("MissionsPlace", () => {
         )))
 
         expect(screen.getByText("+60 XP")).toBeDefined()
-        expect(screen.getByText("+120 XP")).toBeDefined()
+        expect(screen.getByText("+120 XP").classList.contains("chip-xp")).toBe(true)
         expect(screen.getAllByText(/XP/)).toHaveLength(2)
     })
 

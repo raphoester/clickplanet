@@ -34,8 +34,10 @@ Use the fill's `-light` and `-shade` tokens for its edges where available.
 | `--action` | Turquoise for the primary action |
 | `--alert` | Gold for featured rewards and offers |
 | `--chat-unread` | Vivid red for unread chat counts only. The mission count is pearl and the country rank is gold on navy |
-| `--xp` | Pearl for the level chip, XP bar, XP gains, Shekel amounts and Shekel prices |
-| `--coins` (red) | A button that pays in coins |
+| `--clicks` | Turquoise for the click balance, pips, bar and refills. Low, empty and debt warnings take priority |
+| `--xp` | Lime for levels, XP progress, rates, gains and mission payouts |
+| `--gold` for coins | Coin balance, rewards and purchase buttons. The shared red `--coins` stays in illustrations |
+| `--shekels` | Pearl for Shekel amounts and purchase buttons |
 | `--euros` (blue) | A button that pays real money |
 | `--secondary` (navy) | Every other button |
 | `--gain`, `--loss` | Green for gains and correct answers, orange-red for losses and wrong answers. The leaderboard uses more saturated shades for signed numbers |
@@ -128,12 +130,12 @@ One piece, one name. Use these before writing a new one; a component adds only w
 | `panel-box` | A row, card or slot inside a panel |
 | `panel-box-picked` + `panel-box-name` | A gold border and name on the selected card, with `aria-pressed` or `aria-checked` on the control |
 | `well` | A sunk track inside a panel: a meter, a list's frame |
-| `bar` + `bar-fill` (`--bar-value` 0–1), `bar-xp`, `bar-action` | A progress bar in a well. Gold by default, turquoise during an action and pearl for XP |
+| `bar` + `bar-fill` (`--bar-value` 0–1), `bar-xp`, `bar-action` | A progress bar in a well. Gold by default, turquoise during an action and lime for XP |
 | `button` | The base class paired with a button role |
 | `button-action` | The primary action, in turquoise |
 | `button-gold` | Take a reward or wear a title |
 | `button-secondary` | Every other button (navy) |
-| `button-coins` | Buy with coins; the price is on the button |
+| `button-coins` | Buy with coins. Dark lettering on gold shows the price |
 | `button-euros` | Buy with real money; the price is on the button |
 | `button-shekels` | Buy with Shekels. Dark lettering on pearl shows the price |
 | `button-discord` | A door to Discord: Discord's blurple, so the brand reads before the words |

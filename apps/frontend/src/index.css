@@ -168,8 +168,25 @@ body {
     background: var(--scrim);
 }
 
+/* The shared theme links Shekels to XP and paints coin prices red. */
+.button-shekels {
+    --button-fill: var(--shekels);
+    --button-light: var(--pearl-light);
+    --button-shade: var(--pearl-shade);
+}
+
+.pill-shekels {
+    color: var(--shekels);
+}
+
+.button-coins {
+    --button-fill: var(--gold);
+    --button-light: var(--gold-light);
+    --button-shade: var(--gold-shade);
+}
+
 /* Keep the lighter controls readable on hover, including anchors styled as buttons. */
-.button:is(.button-action, .button-gold, .button-shekels):not(:disabled),
+.button:is(.button-action, .button-gold, .button-coins, .button-shekels):not(:disabled),
 :root :is(.chat-jump, .burst, .coin-you) {
     color: var(--ink);
     -webkit-text-stroke-width: 0;
@@ -195,6 +212,10 @@ body {
 .prism {
     padding: var(--outline);
     border-radius: calc(var(--radius-l) + var(--outline));
+}
+
+.halftone {
+    --halftone-ink: color-mix(in srgb, var(--pearl) 22%, transparent);
 }
 
 .halftone::before {

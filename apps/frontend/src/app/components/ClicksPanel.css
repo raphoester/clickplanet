@@ -9,6 +9,7 @@
     align-items: baseline;
     gap: var(--space-2);
     padding: var(--space-3);
+    color: var(--clicks);
     font-family: var(--font-display);
     line-height: 1;
     text-shadow: var(--text-drop);
@@ -17,13 +18,11 @@
 .clicks-number {
     padding-top: 4px;
     font-size: var(--display-xl);
-    color: var(--gold);
     font-variant-numeric: tabular-nums;
 }
 
 .clicks-of {
     font-size: var(--display-s);
-    color: var(--text-soft);
 }
 
 .clicks-headline {
@@ -85,8 +84,8 @@
 }
 
 .clicks-step--here td {
-    background: color-mix(in srgb, var(--gold) 15%, transparent);
-    border-color: var(--gold);
+    background: color-mix(in srgb, var(--clicks) 15%, transparent);
+    border-color: var(--clicks);
     color: var(--text);
 }
 
@@ -101,7 +100,7 @@
 }
 
 .clicks-step--here .clicks-steps-refill {
-    color: var(--gold-light);
+    color: var(--clicks);
 }
 
 .clicks-sign-in {

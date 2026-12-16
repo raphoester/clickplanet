@@ -52,7 +52,7 @@
 }
 
 .wallet-panel--shop .wallet-heading h2 {
-    color: var(--xp);
+    color: var(--shekels);
     font-size: var(--display-xxl);
     line-height: 1;
 }
@@ -114,10 +114,6 @@
 
 .wallet-total-value [role="status"] {
     font: var(--weight-text) var(--text-s)/1.1 var(--font-text);
-}
-
-.wallet-total .shekel-amount {
-    color: var(--xp);
 }
 
 .wallet-total .shekel-amount bdi {
@@ -208,7 +204,7 @@
     align-items: center;
     gap: var(--space-2);
     margin: 0;
-    color: var(--xp);
+    color: var(--shekels);
     font-family: var(--font-display);
     font-size: var(--display-l);
     line-height: 1.15;
@@ -263,7 +259,6 @@
 }
 
 .wallet-log-amount .shekel-amount {
-    color: var(--xp);
     font: var(--display-m)/1 var(--font-display);
     -webkit-text-stroke: var(--stroke-s) var(--ink);
     paint-order: stroke fill;

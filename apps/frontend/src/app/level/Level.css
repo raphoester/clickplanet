@@ -111,8 +111,12 @@
     display: contents;
 }
 
+.xp-help-amount,
 .xp-help-rate {
     color: var(--xp);
+}
+
+.xp-help-rate {
     text-align: end;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
@@ -163,7 +167,7 @@
     flex-shrink: 0;
     font-size: var(--text-s);
     font-weight: var(--weight-text);
-    color: var(--text-muted);
+    color: var(--xp);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
@@ -289,7 +293,7 @@
 .level-progress-xp {
     font-size: var(--text-s);
     font-weight: var(--weight-body);
-    color: var(--text-muted);
+    color: var(--xp);
     font-variant-numeric: tabular-nums;
 }
 

@@ -36,9 +36,21 @@
     --alert-light: var(--gold-light);
     --alert-shade: var(--gold-shade);
     --alert-ink: var(--gold-ink);
-    --xp: var(--text-soft);
-    --xp-light: var(--text);
-    --xp-shade: #BCCAE1;
+
+    /* Use the same colour when a resource is earned, held or spent. */
+    --clicks: var(--action);
+    --clicks-light: var(--action-light);
+    --clicks-shade: var(--action-shade);
+    --refill: var(--clicks);
+    --refill-light: var(--clicks-light);
+    --xp: #B5F443;
+    --xp-light: #E5FF9C;
+    --xp-shade: #79C62B;
+    --pearl: var(--text-soft);
+    --pearl-light: var(--text);
+    --pearl-shade: #BCCAE1;
+    --shekels: var(--pearl);
+
     --prism: linear-gradient(120deg, var(--gold-light), var(--gold-shade) 55%, var(--gold));
     --gain: #8DDBB2;
     --loss: #FF967C;

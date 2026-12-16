@@ -184,10 +184,10 @@
 
 /* The pearl plate opens the full inventory. */
 .inventory-bag {
-    --bonus-box: var(--xp);
-    --bonus-accent: var(--xp-light);
-    background: var(--xp);
-    box-shadow: inset 0 var(--edge) 0 var(--xp-light), inset 0 calc(-1 * var(--lip)) 0 var(--xp-shade), var(--drop-s);
+    --bonus-box: var(--pearl);
+    --bonus-accent: var(--pearl-light);
+    background: var(--pearl);
+    box-shadow: inset 0 var(--edge) 0 var(--pearl-light), inset 0 calc(-1 * var(--lip)) 0 var(--pearl-shade), var(--drop-s);
 }
 
 .inventory-bag .inventory-box {
@@ -197,7 +197,7 @@
 
 .inventory-bag:not(:disabled, [aria-disabled="true"]):hover,
 .inventory-bag:focus-visible {
-    background: var(--xp-light);
+    background: var(--pearl-light);
 }
 
 .inventory-bag .inventory-count {
@@ -211,7 +211,7 @@
 
 .inventory-bag[aria-expanded="true"] {
     color: var(--text);
-    box-shadow: inset 0 var(--edge) 0 var(--xp-light), inset 0 calc(-0.5 * var(--lip)) 0 var(--xp-shade);
+    box-shadow: inset 0 var(--edge) 0 var(--pearl-light), inset 0 calc(-0.5 * var(--lip)) 0 var(--pearl-shade);
     transform: translateY(var(--rise-s));
 }
 
