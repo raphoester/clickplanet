@@ -22,6 +22,8 @@ The Missions place, the missions drawn on the map, the progress line and the car
 - **A row's parts wrap, they never shrink under each other**: the chips wrap one by one, and the bar with its count
   is one group that goes under the chips when the line is short. A width threshold broke in English with long counts
   and two chips; wrapping holds for any count, language and width.
+- **Rewards match their balances.** The list and the completion card show lime XP like the level bar and gold
+  coins like the balance. Flag points remain a separate reward.
 - **Done uses a gold chip with a check mark.** Keep the row at full strength so it still reads as a completed
   mission. The check mark distinguishes the reward from the Go button.
 - **The missions are a store fed in `PlayScreen`, not by the place**, so the badge is right with the tab closed.

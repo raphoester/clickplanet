@@ -37,6 +37,14 @@ describe("ClicksPanel", () => {
         expect(screen.getByText("of 60")).toBeTruthy()
     })
 
+    it.each([
+        [-1, "debt"], [0, "low"], [0.8, "low"], [3.9, "low"], [4, null],
+    ] as const)("shows the balance warning at %s clicks", (tokens, warning) => {
+        render(panel(reading({tokens, perSecond: 0}), "fr", <ClicksPanel toll={TOLL}/>))
+
+        expect(screen.getByText(String(Math.floor(tokens))).getAttribute("data-warning")).toBe(warning)
+    })
+
     it("lists every step of the toll, and marks the one the country is on", () => {
         render(panel(reading({price: {slowdown: 4, share: 0.98}}), "fr", <ClicksPanel toll={TOLL}/>))
 

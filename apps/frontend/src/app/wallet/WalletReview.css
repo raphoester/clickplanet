@@ -8,7 +8,7 @@
 }
 
 .wallet-pack {
-    --halftone-ink: color-mix(in srgb, var(--xp) 22%, transparent);
+    --halftone-ink: color-mix(in srgb, var(--shekels) 22%, transparent);
     position: relative;
     min-width: 0;
     display: flex;
@@ -45,7 +45,7 @@
     --count-size: var(--display-xl);
     padding-top: 0.15em;
     translate: 0 calc(-1 * var(--display-sink));
-    color: var(--xp);
+    color: var(--shekels);
     font-size: min(var(--count-size), calc(100cqi / (var(--count-chars, 4) * 0.62)));
     font-style: italic;
     line-height: 1;
@@ -217,7 +217,11 @@
     border: var(--outline) solid var(--ink);
     border-radius: var(--radius-m);
     box-shadow: var(--depth-well);
-    color: var(--xp);
+    color: var(--pearl);
+}
+
+.wallet-consent-shekels {
+    color: var(--shekels);
 }
 
 .wallet-methods {
@@ -378,7 +382,6 @@
 .wallet-left .shekel-amount,
 .wallet-short .shekel-amount {
     font-size: var(--text-l);
-    color: var(--text);
     font-weight: var(--weight-text);
 }
 
@@ -386,10 +389,6 @@
     padding-top: var(--space-2);
     border-top: var(--outline-thin) dashed var(--panel-light);
     font-weight: var(--weight-text);
-}
-
-.wallet-math > div + div .shekel-amount {
-    color: var(--xp);
 }
 
 /* A phone: two across, the hero across the whole row with its pile beside its amount. */

@@ -24,21 +24,38 @@
     --well-shadow: #05070D59;
     --shadow: #050A1899;
 
-    /* Gold marks position and rewards. Turquoise directs the next action. */
+    /* Gold marks position and rewards. White actions keep currency colours off navigation. */
     --gold: #FFD04A;
     --gold-light: #FFEA9B;
     --gold-shade: #DBA737;
-    --action: #17EDE1;
-    --action-light: #A0FFF7;
-    --action-shade: #00A7A2;
+    --action: #F7FAFF;
+    --action-light: var(--text);
+    --action-shade: #B5C9E6;
     --chat-unread: #EB001C;
     --alert: var(--gold);
     --alert-light: var(--gold-light);
     --alert-shade: var(--gold-shade);
     --alert-ink: var(--gold-ink);
-    --xp: var(--text-soft);
-    --xp-light: var(--text);
-    --xp-shade: #BCCAE1;
+
+    /* Use the same colour when a resource is earned, held or spent. */
+    --clicks: #FFE600;
+    --clicks-light: #FFF79A;
+    --clicks-shade: #C2A300;
+    --clicks-warning: #FF4845;
+    --clicks-warning-shade: #C81922;
+    --refill: var(--clicks);
+    --refill-light: var(--clicks-light);
+    --xp: #B5F443;
+    --xp-light: #E5FF9C;
+    --xp-shade: #79C62B;
+    --shekels: #17EDE1;
+    --shekels-light: #A0FFF7;
+    --shekels-shade: #00A7A2;
+
+    --pearl: var(--text-soft);
+    --pearl-light: var(--text);
+    --pearl-shade: #BCCAE1;
+
     --prism: linear-gradient(120deg, var(--gold-light), var(--gold-shade) 55%, var(--gold));
     --gain: #8DDBB2;
     --loss: #FF967C;

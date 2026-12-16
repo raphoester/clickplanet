@@ -168,8 +168,25 @@ body {
     background: var(--scrim);
 }
 
+/* The shared theme links Shekels to XP and paints coin prices red. */
+.button-shekels {
+    --button-fill: var(--shekels);
+    --button-light: var(--shekels-light);
+    --button-shade: var(--shekels-shade);
+}
+
+.pill-shekels {
+    color: var(--shekels);
+}
+
+.button-coins {
+    --button-fill: var(--gold);
+    --button-light: var(--gold-light);
+    --button-shade: var(--gold-shade);
+}
+
 /* Keep the lighter controls readable on hover, including anchors styled as buttons. */
-.button:is(.button-action, .button-gold, .button-shekels):not(:disabled),
+.button:is(.button-action, .button-gold, .button-coins, .button-shekels):not(:disabled),
 :root :is(.chat-jump, .burst, .coin-you) {
     color: var(--ink);
     -webkit-text-stroke-width: 0;
@@ -195,6 +212,10 @@ body {
 .prism {
     padding: var(--outline);
     border-radius: calc(var(--radius-l) + var(--outline));
+}
+
+.halftone {
+    --halftone-ink: color-mix(in srgb, var(--pearl) 22%, transparent);
 }
 
 .halftone::before {
@@ -223,6 +244,10 @@ body {
     border-color: var(--gold);
 }
 
+:root .switch-input:checked {
+    background: var(--gold);
+}
+
 :root .choice[aria-checked="true"],
 :root .switch-input:checked {
     box-shadow: inset 0 var(--edge) 0 var(--gold-light), inset 0 calc(-1 * var(--lip-s)) 0 var(--gold-shade), var(--drop-s);
@@ -232,19 +257,21 @@ body {
     box-shadow: var(--drop-xs);
 }
 
-:root :is(.bar, .xp-bar, .click-budget-pips, .click-budget-bar, .hold-button-track) {
+/* The streak sits directly over flag artwork. Keep the outline outside the digits. */
+.click-streak .click-streak-count {
+    -webkit-text-stroke: var(--stroke-l) var(--ink);
+    paint-order: stroke fill;
+    text-shadow: 0 var(--rise-m) 0 var(--ink);
+}
+
+:root :is(.bar, .xp-bar, .click-budget-bar, .hold-button-track) {
     box-shadow: var(--depth-well);
 }
 
 :root :is(.bar-fill, .xp-bar-fill, .hold-button-fill),
-:root :is(.click-budget-pip, .click-budget-bar)::after {
+:root .click-budget-bar::after {
     box-shadow: inset 0 2px 0 color-mix(in srgb, var(--text) 40%, transparent),
         inset 0 -2px 0 color-mix(in srgb, var(--ink) 18%, transparent);
-}
-
-:root .click-budget:is(.click-budget-low, .click-budget-empty) {
-    --alert: var(--danger);
-    --alert-shade: var(--loss);
 }
 
 .coin:is(.coin-1, .coin-2, .coin-3, .coin-you) {

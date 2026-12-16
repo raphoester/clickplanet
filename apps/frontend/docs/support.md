@@ -49,7 +49,7 @@ player's card or a chat message. The server's side is the backend's [Support](..
 - **Every chat message has its own Report, with no reason asked**: the message is what is reported. A pill that armed on
   the first press and sent on the second was tried: it covered the reply and reaction buttons, and left no room for
   details.
-- **Use the turquoise primary button for Send in both reports and feedback.** Keeping the same treatment in both
+- **Use the white primary button for Send in both reports and feedback.** Keeping the same treatment in both
   dialogs makes it clear when Send is available.
 - **No Report on a signed-in player's own card or messages.** A guest's own card still has the button; the server refuses
   the report.

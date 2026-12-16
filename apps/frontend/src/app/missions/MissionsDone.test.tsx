@@ -60,8 +60,10 @@ describe("MissionsDone", () => {
         useCoins.setState({rates: {takeFor: {coins: 1, per: 10}}})
         render(paid(bank))
 
-        expect(screen.getByText("+60 XP")).toBeDefined()
-        expect(screen.getByRole("img", {name: "6 coins"}).textContent).toBe("+6")
+        expect(screen.getByText("+60 XP").classList.contains("chip-xp")).toBe(true)
+        const coins = screen.getByRole("img", {name: "6 coins"})
+        expect(coins.textContent).toBe("+6")
+        expect(coins.classList.contains("coin-amount")).toBe(true)
     })
 
     it("names the mission done with no XP while the rates are not read", () => {
