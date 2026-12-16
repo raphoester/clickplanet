@@ -25,6 +25,11 @@
     object-fit: contain;
 }
 
+/* Trim the full illustration's transparent margin inside the existing chat and roster slots. */
+.title-emblem[data-pin]:is([data-metal="bronze"], [data-metal="silver"], [data-metal="gold"]) .title-emblem-picture {
+    scale: 1.22;
+}
+
 .title-emblem[data-metal="max"]:not([data-pin]) .title-emblem-picture {
     scale: 1.09;
 }

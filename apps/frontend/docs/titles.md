@@ -11,9 +11,9 @@ the client never filters, and one take that jumps two ranks is one unlock.
 - **Rank determines the metal.** Bronze, silver and gold have different silhouettes. Platinum has white wings and a
   glow. Only the last title in each progression track has a full-colour illustration. A lock marks an unearned medal
   without hiding its metal. The worn title also shows stars and a localized rank line.
-- **At 24 px and below** the compact pictures in `art/small/` show the rank number or the track's final illustration.
-  The compact key includes both metal and number because Devotion awards gold at rank two. Seasonal, standalone
-  and missing compact pictures fall back to the full-size artwork. Keep `TitleEmblem.test.tsx` in sync with the art.
+- **At 24 px and below** use `art/small/<title id>.svg` when available, otherwise use the same picture as the card.
+  Chat and the roster need the symbol to identify the worn title because several tracks share a rank and metal.
+  The tooltip and accessible description give the rank and track.
 - **A season's title is read from its id** (`season_<n>_<kind>`), and one picture serves every season: only the number on
   its banner is written by the page, so a season to come needs no build.
 - **The unlock comes live on progression's stream, opened only for a signed-in account, and only with a token the page
