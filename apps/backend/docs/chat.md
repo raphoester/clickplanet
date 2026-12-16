@@ -74,8 +74,10 @@ never imports it. The policy it applies is [Chat moderation](../../../docs/moder
   holds the account alone.
 - **Reactions, announcements and ended mutes are still pruned at 30 days**: no judge reads them, and a kept message does
   not need them. A seen mark lives as long as its account.
+- **A room closed 30 days ago goes, with its writers** (`rooms`, `room_writers`, by `closed_at`): its messages stay as
+  every message does, and nobody sees them any more. An open room is never pruned.
 - **A deleted account is taken off its messages** (`PlayerForgotten`): the account, the address and the user agent go,
-  the text stays. Removals and judgements name no account. The moderation history deletes the actions on the account
+  the text stays. Removals and judgements name no account. Its rows in `room_writers` are deleted. The moderation history deletes the actions on the account
   (see below).
 - **`GetHistory` is a GET (`NO_SIDE_EFFECTS`) that answers `no-store`**: it seeds what the stream then keeps current,
   so a cached answer would miss the last minutes.
