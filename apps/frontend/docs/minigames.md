@@ -36,7 +36,7 @@ ranking and booking. The Loop and Flag Chase test switches also offer local matc
   order comes from the game. Reduced motion keeps the final layout without the entrance sequence.
 - **At the end the match fades out and the globe wakes where it slept**, on the province; the main UI comes back.
 
-## The page predicts only its own plane
+## Dogfight predicts only the player's plane
 
 - **`plane/` is the lab's drawing and netcode** (`apps/battle-lab-plane` on its branch), moved here. Its `Dogfight`
   class is a mirror: it predicts the player's own flight, shots and bombs at once, and draws every other thing from the
@@ -309,11 +309,34 @@ the country's flag. Its heading uses the same translated name as the game picker
 Compatible phones offer the share sheet. A computer downloads the image.
 
 Online the server supplies the winning paths once, with the final standings. In solo play `round.ts`
-saves a record for each ribbon at a handover or the final tick. `flight.ts` rebuilds the
-live path from a snapshot and successive hooks. It predicts only the local plane and replays every unacknowledged
-steering command, up to 60 (the server keeps that many). The server plays each one on its own step, so a cap below the
-commands in flight put a player 250 ms away behind on every tick (a 0.35-tile snap each tick). `motion.ts` mirrors the
-Go turn rate, wall direction and substeps.
+saves a record for each ribbon at a handover or the final tick. `flight.ts` rebuilds the live path
+from a snapshot and successive hooks. Drawing never changes that record.
+
+### Draw every pilot at the player's predicted time
+
+A steal depends on body contact. Showing the player ahead of the server and a carrier behind it
+can put their planes together on screen even when they miss each other by several tiles.
+The client replays up to 60 unacknowledged commands from the newest tick. This matches the
+server queue because even a late command gets its own step after a stall. The client flies
+the other pilots toward that same moment using their last steering and the same turns, boosts
+and wall slides. Their forecast eases to a stop at a quarter second because their next turns are unknown.
+Shots advance with them. Only the server decides contacts, knock-outs, steals and scores.
+
+At each display frame, `flight.ts` compares the last drawing with the corrected prediction for
+that instant. A burst of ticks produces one correction. The drawing sheds position and heading
+error over about 100 ms for the player and 120 ms for other pilots. A large displacement snaps.
+The hook follows the drawn carrier and the correction tapers into the ribbon. The next replay
+always starts from the server state.
+
+The [input buffer](../../backend/docs/minigames.md#inputs-one-buffer-per-pilot-inputs) can hold a
+pilot still and then play two steps a tick. Identical positions outside a spin tell the drawing
+to limit corrections along that pilot's heading during catch-up. That keeps a correction from
+pulling the plane backwards or sending it racing ahead. The lower speed bound falls away when
+the forecast runs out, so a lost stream cannot carry the pilot across the map.
+
+Spectators have no steering to predict. `playback.ts` interpolates the whole match, including
+handoffs, behind the server. It allows one tick plus the 90th percentile of recent arrival jitter,
+bounded to 50–300 ms. The clock eases toward that delay so a late batch cannot skip the chase.
 
 ## `?net=1`: the net stats panel
 
@@ -327,6 +350,6 @@ Go turn rate, wall direction and substeps.
   them as sent (p50, p95, max), from `InputSender`; the gaps between server ticks as they arrive (p50, p95, max, and
   how many are over 100 ms and 250 ms: a stall and the burst after it), from the store; the own pilot's corrections
   (per second, size p95 and max in tiles), where each game reconciles with a tick; how far in the past the other
-  pilots are drawn and the share of frames they were extrapolated (Dogfight past its last tick) or frozen (Dogfight
-  past its 0.25 s of extrapolation, Loop and Flag Chase past their last tick); and the frames (FPS p50 and p5, frames
-  over 50 ms). Flag Chase draws the others from the newest tick, so its "behind" is that tick's age plus the blend.
+  pilots are drawn and the share of frames they were extrapolated or frozen at the end of their buffer or
+  forecast. Flag Chase subtracts the rival forecast from the newest tick's age, with a floor of zero.
+  The panel also reports frame rate (FPS p50 and p5) and frames over 50 ms.

@@ -20,7 +20,7 @@ function randomFrom(seed: number) {
     }
 }
 
-function follow(province: Province, path: Point[], pilot: FlagPilot): Point {
+export function follow(province: Province, path: Point[], pilot: FlagPilot): Point {
     let a: Point = {x: pilot.x, y: pilot.y}
     let left = HOOK_GAP
     for (const b of path) {

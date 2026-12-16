@@ -3,7 +3,7 @@ import {Province} from "../loop/province.ts"
 import {spend} from "./charges.ts"
 import {AutoFire} from "./autoFire.ts"
 import {Gusts, Supplies} from "./drops.ts"
-import {between} from "./flight.ts"
+import {between} from "./playback.ts"
 import {FlagBattle} from "./sim.ts"
 import {BONUS_CAPACITY, FLAG_HZ, FLAG_RULES, type FlagFrame, type FlagPilot} from "./types.ts"
 
