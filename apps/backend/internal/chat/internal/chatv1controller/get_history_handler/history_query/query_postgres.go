@@ -23,7 +23,7 @@ const NamedReactors = 20
 
 var kinds = cpcolls.NewSet(
 	"bomb", "mute", "round", "fortify", "champion", "flag_mission", "knock_out", "rally", "board_switched", "tsunami", "move",
-	"clash_opened", "clash_ended",
+	"clash_opened", "clash_ended", "clash_fact",
 )
 
 var (
@@ -42,7 +42,7 @@ type PostgresQuery struct {
 	retention time.Duration
 }
 
-// A flag's room shows the announcements told in it, and the world every one.
+// A room shows the announcements told in it, and the world every one but a clash's.
 func (q *PostgresQuery) History(
 	ctx context.Context,
 	viewer cpsession.AccountID,
@@ -367,7 +367,7 @@ const shownAnnouncements = `
 	FROM (
 		SELECT id, kind, payload, announced_at
 		FROM announcements
-		WHERE announced_at >= (SELECT at FROM beginning) AND ($3 = $4 OR room = $3)
+		WHERE announced_at >= (SELECT at FROM beginning) AND (room = $3 OR ($3 = $4 AND room NOT LIKE 'clash:%'))
 		ORDER BY announced_at DESC, id DESC
 		LIMIT $2
 	) newest

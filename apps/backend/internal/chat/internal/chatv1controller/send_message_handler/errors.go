@@ -41,6 +41,9 @@ func toConnect(err error) error {
 	if errors.Is(err, messages.ErrNotInRoom) {
 		return connect.NewError(connect.CodeFailedPrecondition, messages.ErrNotInRoom)
 	}
+	if errors.Is(err, messages.ErrNotSeated) {
+		return connect.NewError(connect.CodeFailedPrecondition, messages.ErrNotSeated)
+	}
 
 	if errors.Is(err, messages.ErrAuthorUnavailable) {
 		return connect.NewError(connect.CodeUnavailable, messages.ErrAuthorUnavailable)

@@ -1,4 +1,4 @@
-import {type CSSProperties, useEffect, useLayoutEffect, useRef, useState} from "react"
+import {type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState} from "react"
 import {CheckIcon, CloseIcon, CrownIcon} from "@clickplanet/ui/icons.tsx"
 import {isOpen, type Clash, type ClashPlayer, potOf} from "../../backends/clashes.ts"
 import {t, translator} from "../../i18n/page.ts"
@@ -29,13 +29,14 @@ export type RoomProps = {
     onKick: (accountId: string) => void
     onLock: () => void
     onChange?: () => void
+    chatButton?: ReactNode
 }
 
 export const FLASH_MS = 1_600
 const COUNT_MS = 700
 const MOST_FLYING = 6
 
-export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, onKick, onLock, onChange}: RoomProps) {
+export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, onKick, onLock, onChange, chatButton}: RoomProps) {
     const me = clash.players.find((player) => player.accountId === accountId)
     const organising = clash.organiser === accountId
     const open = isOpen(clash)
@@ -71,6 +72,7 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
             </div>
             <p className="clash-pot-rule"><WinnerIcon className="clash-pot-rule-icon"/>{t("clashes.firstTakesAll")}</p>
             <ClashStrip clash={clash} own={me?.country} spots={spots}/>
+            {chatButton}
             {clash.phase === "locking" && <p className="clash-note" role="status">{t("clashes.locking")}</p>}
             {(clash.phase === "reopening" || clash.phase === "cancelling") &&
                 <p className="clash-note" role="status">{t("clashes.givingBack")}</p>}

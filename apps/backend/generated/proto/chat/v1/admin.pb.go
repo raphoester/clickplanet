@@ -522,7 +522,9 @@ type GetMessageResponse struct {
 	// Unset while the message is shown.
 	RemovedAt *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=removed_at,json=removedAt,proto3" json:"removed_at,omitempty"`
 	// The flag whose room it was said in. Empty for the chat everyone reads.
-	FlagRoom      string `protobuf:"bytes,7,opt,name=flag_room,json=flagRoom,proto3" json:"flag_room,omitempty"`
+	FlagRoom string `protobuf:"bytes,7,opt,name=flag_room,json=flagRoom,proto3" json:"flag_room,omitempty"`
+	// The clash whose room it was said in. Empty for a message said elsewhere.
+	ClashRoom     string `protobuf:"bytes,9,opt,name=clash_room,json=clashRoom,proto3" json:"clash_room,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -620,6 +622,13 @@ func (x *GetMessageResponse) GetRemovedAt() *timestamppb.Timestamp {
 func (x *GetMessageResponse) GetFlagRoom() string {
 	if x != nil {
 		return x.FlagRoom
+	}
+	return ""
+}
+
+func (x *GetMessageResponse) GetClashRoom() string {
+	if x != nil {
+		return x.ClashRoom
 	}
 	return ""
 }
@@ -776,7 +785,9 @@ type KeptMessage struct {
 	// The message it answers. Unset for none.
 	ReplyTo *KeptQuote `protobuf:"bytes,8,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
 	// The flag whose room it was said in. Empty for the chat everyone reads.
-	FlagRoom      string `protobuf:"bytes,9,opt,name=flag_room,json=flagRoom,proto3" json:"flag_room,omitempty"`
+	FlagRoom string `protobuf:"bytes,9,opt,name=flag_room,json=flagRoom,proto3" json:"flag_room,omitempty"`
+	// The clash whose room it was said in. Empty for a message said elsewhere.
+	ClashRoom     string `protobuf:"bytes,11,opt,name=clash_room,json=clashRoom,proto3" json:"clash_room,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -888,6 +899,13 @@ func (x *KeptMessage) GetReplyTo() *KeptQuote {
 func (x *KeptMessage) GetFlagRoom() string {
 	if x != nil {
 		return x.FlagRoom
+	}
+	return ""
+}
+
+func (x *KeptMessage) GetClashRoom() string {
+	if x != nil {
+		return x.ClashRoom
 	}
 	return ""
 }
@@ -1748,7 +1766,7 @@ const file_chat_v1_admin_proto_rawDesc = "" +
 	"removed_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\tremovedAt\"2\n" +
 	"\x11GetMessageRequest\x12\x1d\n" +
 	"\n" +
-	"message_id\x18\x01 \x01(\tR\tmessageId\"\xbe\x02\n" +
+	"message_id\x18\x01 \x01(\tR\tmessageId\"\xdd\x02\n" +
 	"\x12GetMessageResponse\x12\x1d\n" +
 	"\n" +
 	"message_id\x18\x01 \x01(\tR\tmessageId\x12\x1d\n" +
@@ -1761,7 +1779,9 @@ const file_chat_v1_admin_proto_rawDesc = "" +
 	"country_id\x18\x05 \x01(\tR\tcountryId\x129\n" +
 	"\n" +
 	"removed_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tremovedAt\x12\x1b\n" +
-	"\tflag_room\x18\a \x01(\tR\bflagRoomB\x06\n" +
+	"\tflag_room\x18\a \x01(\tR\bflagRoom\x12\x1d\n" +
+	"\n" +
+	"clash_room\x18\t \x01(\tR\tclashRoomB\x06\n" +
 	"\x04body\"\xa0\x01\n" +
 	"\x13ListMessagesRequest\x12*\n" +
 	"\x11before_message_id\x18\x01 \x01(\tR\x0fbeforeMessageId\x12(\n" +
@@ -1770,7 +1790,7 @@ const file_chat_v1_admin_proto_rawDesc = "" +
 	"\n" +
 	"account_id\x18\x04 \x01(\tR\taccountId\"H\n" +
 	"\x14ListMessagesResponse\x120\n" +
-	"\bmessages\x18\x01 \x03(\v2\x14.chat.v1.KeptMessageR\bmessages\"\x87\x03\n" +
+	"\bmessages\x18\x01 \x03(\v2\x14.chat.v1.KeptMessageR\bmessages\"\xa6\x03\n" +
 	"\vKeptMessage\x12\x1d\n" +
 	"\n" +
 	"message_id\x18\x01 \x01(\tR\tmessageId\x12\x1d\n" +
@@ -1787,7 +1807,9 @@ const file_chat_v1_admin_proto_rawDesc = "" +
 	"\n" +
 	"removed_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tremovedAt\x12-\n" +
 	"\breply_to\x18\b \x01(\v2\x12.chat.v1.KeptQuoteR\areplyTo\x12\x1b\n" +
-	"\tflag_room\x18\t \x01(\tR\bflagRoomB\x06\n" +
+	"\tflag_room\x18\t \x01(\tR\bflagRoom\x12\x1d\n" +
+	"\n" +
+	"clash_room\x18\v \x01(\tR\tclashRoomB\x06\n" +
 	"\x04body\"\xc6\x01\n" +
 	"\tKeptQuote\x12\x1d\n" +
 	"\n" +

@@ -404,3 +404,13 @@ clash, in each language's own word (the glossary's `clash`). The plane game insi
 - **`clash_opened` and `clash_ended` announcements name the region only when the line's board is the page's**; another
   board's provinces are not loaded, so the line names none. Where the clashes play, an opened clash's line is a button
   that opens the place with that clash first.
+
+## The clash's chat
+
+- **The room's chat is the live chat's own parts** (`ClashChat.tsx`): the log, the composer, the report modal. Replies,
+  reactions, GIFs and reports work as in the world.
+- **A seated player opens it from the room's header, with an unread count; anyone signed in opens it from a poster.**
+- **Only a seated player, while the clash runs, gets an input.** After the end the chat stays readable, with a line
+  that it is closed: the server keeps its messages for reports.
+- **What happened in the clash is told in its room**: joins, leaves, kicks, bet changes, the lock and the end, as
+  `clash_fact` lines. A fact this build does not know is dropped.

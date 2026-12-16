@@ -246,9 +246,11 @@ func (l *Clash) SetBet(account AccountID, bet Bet, board string, held []TileID, 
 		return nil
 	}
 	l.touch()
+	previous := player.Bet.Count
 	player.Bet, player.Stake, player.Short = bet, tiles, short
 	l.facts = append(l.facts, BetChanged{
-		Clash: l.state.ID, Version: l.state.Version, Account: account, Bet: bet, Stake: slices.Clone(tiles), Short: short,
+		Clash: l.state.ID, Version: l.state.Version, Account: account, Bet: bet, Previous: previous,
+		Stake: slices.Clone(tiles), Short: short,
 	})
 	l.clearReady()
 	return nil
@@ -270,8 +272,8 @@ func (l *Clash) Restake(account AccountID, held []TileID) error {
 	l.touch()
 	player.Stake, player.Short = tiles, short
 	l.facts = append(l.facts, BetChanged{
-		Clash: l.state.ID, Version: l.state.Version, Account: account, Bet: player.Bet, Stake: slices.Clone(tiles),
-		Short: short,
+		Clash: l.state.ID, Version: l.state.Version, Account: account, Bet: player.Bet, Previous: player.Bet.Count,
+		Stake: slices.Clone(tiles), Short: short,
 	})
 	return nil
 }

@@ -472,6 +472,13 @@ export class GetMessageResponse extends Message<GetMessageResponse> {
    */
   flagRoom = "";
 
+  /**
+   * The clash whose room it was said in. Empty for a message said elsewhere.
+   *
+   * @generated from field: string clash_room = 9;
+   */
+  clashRoom = "";
+
   constructor(data?: PartialMessage<GetMessageResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -488,6 +495,7 @@ export class GetMessageResponse extends Message<GetMessageResponse> {
     { no: 5, name: "country_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 6, name: "removed_at", kind: "message", T: Timestamp },
     { no: 7, name: "flag_room", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "clash_room", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMessageResponse {
@@ -680,6 +688,13 @@ export class KeptMessage extends Message<KeptMessage> {
    */
   flagRoom = "";
 
+  /**
+   * The clash whose room it was said in. Empty for a message said elsewhere.
+   *
+   * @generated from field: string clash_room = 11;
+   */
+  clashRoom = "";
+
   constructor(data?: PartialMessage<KeptMessage>) {
     super();
     proto3.util.initPartial(data, this);
@@ -698,6 +713,7 @@ export class KeptMessage extends Message<KeptMessage> {
     { no: 7, name: "removed_at", kind: "message", T: Timestamp },
     { no: 8, name: "reply_to", kind: "message", T: KeptQuote },
     { no: 9, name: "flag_room", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "clash_room", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): KeptMessage {

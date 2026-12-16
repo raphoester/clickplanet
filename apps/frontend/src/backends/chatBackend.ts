@@ -1,7 +1,9 @@
 import {
     ChatAnnouncement,
     ChatBlockedError,
+    ChatClashRooms,
     ChatFlagRooms,
+    ClashFact,
     ChatHistory,
     ChatHistoryGetter,
     ChatListener,
@@ -39,19 +41,26 @@ import {NO_TIMEOUT, openStream, retrying} from "@clickplanet/net/transport.ts";
 import {SESSION_HEADER, SessionProvider} from "./session.ts";
 import {FlagMissionOrder} from "./missions.ts";
 
-const WORLD = ""
+// The room a call names: none for the World.
+type Room = {flagRoom?: string, clashRoom?: string}
 
-export class ChatServiceBackend implements ChatSender, ChatHistoryGetter, ChatListener, ChatReactor, ChatSeenMarker, ChatFlagRooms {
+const WORLD: Room = {flagRoom: ""}
+
+export class ChatServiceBackend implements ChatSender, ChatHistoryGetter, ChatListener, ChatReactor, ChatSeenMarker, ChatFlagRooms, ChatClashRooms {
     constructor(
         private client: PromiseClient<typeof ChatService>,
         private readonly session: SessionProvider,
         private readonly keepalive: PromiseClient<typeof ChatService>,
-        private readonly room: string = WORLD,
+        private readonly room: Room = WORLD,
     ) {
     }
 
     public flagRoom(flag: string): ChatServiceBackend {
-        return new ChatServiceBackend(this.client, this.session, this.keepalive, flag)
+        return new ChatServiceBackend(this.client, this.session, this.keepalive, {flagRoom: flag})
+    }
+
+    public clashRoom(clashId: string): ChatServiceBackend {
+        return new ChatServiceBackend(this.client, this.session, this.keepalive, {clashRoom: clashId})
     }
 
     public async sendMessage(message: OutgoingMessage): Promise<ChatMessage> {
@@ -60,7 +69,7 @@ export class ChatServiceBackend implements ChatSender, ChatHistoryGetter, ChatLi
                 countryId: message.countryCode,
                 body: message.gif ? {case: "gif", value: message.gif} : {case: "text", value: message.text},
                 replyToMessageId: message.replyTo,
-                flagRoom: this.room,
+                ...this.room,
             }, {headers}))
 
             if (!res.message) throw new ChatRejectedError()
@@ -120,7 +129,7 @@ export class ChatServiceBackend implements ChatSender, ChatHistoryGetter, ChatLi
 
         try {
             const res = await retrying(
-                () => this.client.getHistory({flagRoom: this.room}, {signal, headers}),
+                () => this.client.getHistory({...this.room}, {signal, headers}),
                 "chat history",
                 signal,
             )
@@ -130,6 +139,7 @@ export class ChatServiceBackend implements ChatSender, ChatHistoryGetter, ChatLi
                 messages: res.messages.map(decodedMessage),
                 announcements: res.announcements.flatMap(announcement => decodedAnnouncement(announcement) ?? []),
                 seenUntil: seenUntil > 0 ? seenUntil : undefined,
+                mayWrite: res.mayWrite,
             }
         } catch (e) {
             throw translate(e)
@@ -143,7 +153,7 @@ export class ChatServiceBackend implements ChatSender, ChatHistoryGetter, ChatLi
         if (identity) headers.set(SESSION_HEADER, identity)
 
         try {
-            await this.keepalive.markSeen({seenUntilUnixMs: BigInt(Math.floor(until)), flagRoom: this.room}, {headers})
+            await this.keepalive.markSeen({seenUntilUnixMs: BigInt(Math.floor(until)), ...this.room}, {headers})
         } catch (e) {
             throw translate(e)
         }
@@ -181,7 +191,7 @@ export class ChatServiceBackend implements ChatSender, ChatHistoryGetter, ChatLi
         const identity = await this.session.identity()
         if (identity) headers.set(SESSION_HEADER, identity)
 
-        yield* this.client.listenForEvents({flagRoom: this.room}, {signal, headers, timeoutMs: NO_TIMEOUT})
+        yield* this.client.listenForEvents({...this.room}, {signal, headers, timeoutMs: NO_TIMEOUT})
     }
 }
 
@@ -438,6 +448,10 @@ export function decodedAnnouncement(announcement: AnnouncementPb): ChatAnnouncem
                 province: values.province,
                 tiles: values.tiles,
             }
+        case "clash_fact": {
+            const fact = clashFactOf(values)
+            return fact && {kind: "clash_fact", id: announcement.id, announcedAt: Number(announcement.announcedAtUnixMs), ...fact}
+        }
         case "board_switched": {
             if (typeof values.fromTiles !== "number" || !(values.fromTiles > 0)) return undefined
             if (typeof values.toTiles !== "number" || !(values.toTiles > 0)) return undefined
@@ -463,6 +477,32 @@ export function decodedAnnouncement(announcement: AnnouncementPb): ChatAnnouncem
         default:
             return undefined
     }
+}
+
+function clashFactOf(values: Record<string, unknown>): ClashFact | undefined {
+    const name = typeof values.name === "string" && values.name !== "" ? values.name : undefined
+    const country = typeof values.country === "string" && values.country !== "" ? values.country : undefined
+    switch (values.fact) {
+        case "joined":
+            return name && country ? {fact: "joined", name, country} : undefined
+        case "left":
+            if (!name) return undefined
+            return {fact: "left", name, reason: values.reason === "allegiance_changed" ? "allegiance_changed" : "chose"}
+        case "kicked":
+            return name ? {fact: "kicked", name} : undefined
+        case "bet": {
+            const bet = values.bet as {from?: unknown, to?: unknown} | undefined
+            if (!name || typeof bet?.from !== "number" || typeof bet.to !== "number") return undefined
+            return {fact: "bet", name, from: bet.from, to: bet.to}
+        }
+        case "locked":
+            return {fact: "locked"}
+        case "won":
+            return country ? {fact: "won", country} : undefined
+        case "cancelled":
+            return {fact: "cancelled", reason: typeof values.reason === "string" ? values.reason : ""}
+    }
+    return undefined
 }
 
 // The mission done, so its progress is its goal.

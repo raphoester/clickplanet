@@ -15,7 +15,7 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `alerts → player` | call (sync Connect) | `InternalService/GetPlayers` |
 | `alerts → player` | event (Redis Streams) | `PlayerForgotten`, `PlayerLeaving`, `PlayerNamed`, `PlayerReturned` |
 | `announcements → chat` | call (sync Connect) | `InternalService/PostAnnouncement` |
-| `announcements → clashes` | event (Redis Streams) | `ClashEnded`, `ClashOpened` |
+| `announcements → clashes` | event (Redis Streams) | `ClashBetChanged`, `ClashBetsLocked`, `ClashEnded`, `ClashOpened`, `ClashPlayerJoined`, `ClashPlayerKicked`, `ClashPlayerLeft` |
 | `announcements → flagmissions` | event (Redis Streams) | `FlagMissionDone` |
 | `announcements → gamemaster` | event (Redis Streams) | `BattleEnded`, `DayEnded`, `SeasonEnded` |
 | `announcements → planet` | event (Redis Streams) | `BoardSwitched`, `BombLanded`, `FlagKnockedOut`, `Fortified`, `RallyCalled`, `TilesMoved` |
@@ -34,6 +34,7 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `boxes → planet` | call (sync Connect) | `InternalService/GetFreeze` |
 | `boxes → planet` | event (Redis Streams) | `ClickTried` |
 | `chat → arbitration` | call (sync Connect) | `InternalService/Arbitrate` |
+| `chat → clashes` | call (sync Connect) | `InternalService/GetSeat` |
 | `chat → planet` | call (sync Connect) | `InternalService/GetAllegianceOf` |
 | `chat → planet` | event (Redis Streams) | `AllegiancePledged` |
 | `chat → player` | call (sync Connect) | `InternalService/GetPlayers`, `InternalService/IntroducePlayer` |

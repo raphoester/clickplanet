@@ -10,6 +10,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	clashesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash"
@@ -92,7 +95,7 @@ func (g *game) boot() {
 	heard, stop := feed.Listen()
 	g.t.Cleanup(stop)
 	g.heard = heard
-	runner := clashtx.New(g.db, g.store, feed)
+	runner := clashtx.New(g.db, g.store, feed, cpoutbox.New(g.db), g.clock)
 	g.create = create_clash_usecase.New(runner,
 		create_clash_usecase.Stores{Rules: g.rules, Allowances: g.store, Outbox: cpoutbox.New(g.db)},
 		create_clash_usecase.Ports{Levels: g.levels, Allegiances: g.flags, Regions: g.held, Tiles: g.planet}, g.clock)
@@ -208,8 +211,71 @@ func (g *game) facts() []clash.Fact {
 func (g *game) outbox() int {
 	g.t.Helper()
 	var count int
-	require.NoError(g.t, g.db.On(g.ctx()).QueryRowContext(g.ctx(), `SELECT count(*) FROM outbox`).Scan(&count))
+	require.NoError(g.t, g.db.On(g.ctx()).QueryRowContext(g.ctx(),
+		`SELECT count(*) FROM outbox WHERE event IN ('clashes.v1.ClashOpened', 'clashes.v1.ClashEnded')`).Scan(&count))
 	return count
+}
+
+func (g *game) roomFacts() []proto.Message {
+	g.t.Helper()
+	rows, err := g.db.On(g.ctx()).QueryContext(g.ctx(), `
+		SELECT event, payload FROM outbox
+		WHERE event <> 'clashes.v1.ClashOpened'
+		ORDER BY position`)
+	require.NoError(g.t, err)
+	defer func() { _ = rows.Close() }()
+	told := []proto.Message{}
+	for rows.Next() {
+		var (
+			event   string
+			payload []byte
+		)
+		require.NoError(g.t, rows.Scan(&event, &payload))
+		name := protoreflect.FullName(event)
+		kind, err := protoregistry.GlobalTypes.FindMessageByName(name)
+		require.NoError(g.t, err)
+		message := kind.New().Interface()
+		require.NoError(g.t, proto.Unmarshal(payload, message))
+		if ended, ok := message.(*clashesv1.ClashEnded); ok && ended.GetCancelReason() == clashesv1.CancelReason_CANCEL_REASON_UNSPECIFIED {
+			continue
+		}
+		told = append(told, message)
+	}
+	require.NoError(g.t, rows.Err())
+	return told
+}
+
+func TestTheRoomHearsEachSeatChangeAndTheEnd(t *testing.T) {
+	g := newGame(t)
+	id := g.open(ada, 2, 3)
+	g.seat(id, bob, clash.Bet{Epicentre: 2004, Count: 2})
+	require.NoError(t, g.bet.Execute(g.ctx(), bob, id, clash.Bet{Epicentre: 2004, Count: 4}))
+	g.seat(id, dan, clash.Bet{Epicentre: 4000, Count: 0})
+	require.NoError(t, g.kick.Execute(g.ctx(), ada, id, dan))
+	require.NoError(t, g.leave.Execute(g.ctx(), bob, id))
+	_, err := g.cancel.Execute(g.ctx(), id)
+	require.NoError(t, err)
+	require.NoError(t, g.tick())
+
+	room := id.String()
+	at := timestamppb.New(g.clock.Now())
+	told := g.roomFacts()
+	require.Len(t, told, 7)
+	assertProto(t, &clashesv1.ClashPlayerJoined{ClashId: room, Version: 2, AccountId: bob.String(), CountryId: "de", At: at}, told[0])
+	assertProto(t, &clashesv1.ClashBetChanged{ClashId: room, Version: 3, AccountId: bob.String(), PreviousCount: 0, Count: 2, At: at}, told[1])
+	assertProto(t, &clashesv1.ClashBetChanged{ClashId: room, Version: 4, AccountId: bob.String(), PreviousCount: 2, Count: 4, At: at}, told[2])
+	assertProto(t, &clashesv1.ClashPlayerJoined{ClashId: room, Version: 5, AccountId: dan.String(), CountryId: "de", At: at}, told[3])
+	assertProto(t, &clashesv1.ClashPlayerKicked{ClashId: room, Version: 7, AccountId: dan.String(), At: at}, told[4])
+	assertProto(t, &clashesv1.ClashPlayerLeft{ClashId: room, Version: 8, AccountId: bob.String(), Reason: clashesv1.LeaveReason_LEAVE_REASON_CHOSE, At: at}, told[5])
+	ended, ok := told[6].(*clashesv1.ClashEnded)
+	require.True(t, ok)
+	assert.Equal(t, clashesv1.CancelReason_CANCEL_REASON_OPERATOR, ended.GetCancelReason())
+	assert.Empty(t, ended.GetRanking())
+}
+
+func assertProto(t *testing.T, want proto.Message, got proto.Message) {
+	t.Helper()
+	assert.True(t, proto.Equal(want, got), "want %v, got %v", want, got)
 }
 
 func TestTheChatHearsTheTilesAtStakeWhenAShortOrganiserOpens(t *testing.T) {
@@ -1067,7 +1133,7 @@ func (unreadable) Clash(context.Context, clash.ID) (*clash.Clash, error) { retur
 func TestAClashThatCannotBeReadIsTriedLessOften(t *testing.T) {
 	g := newGame(t)
 	g.duel()
-	advance := advance_clashes_usecase.New(clashtx.New(g.db, g.store, inprocess_clash_feed.New()),
+	advance := advance_clashes_usecase.New(clashtx.New(g.db, g.store, inprocess_clash_feed.New(), cpoutbox.New(g.db), g.clock),
 		advance_clashes_usecase.Stores{Clashes: unreadable{g.store}, Rules: g.rules, Outbox: cpoutbox.New(g.db)},
 		advance_clashes_usecase.Ports{Planet: g.planet, Matches: g.matches, Allegiances: g.flags}, g.clock, g.limits)
 
