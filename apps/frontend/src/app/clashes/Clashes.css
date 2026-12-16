@@ -237,6 +237,8 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-height: 1.1;
+    /* The third line's marks rise into the second's: the mask ends above them (apps/frontend/docs/i18n.md). */
+    mask: linear-gradient(#000 0 0) top / 100% calc(0.2em + 2.5 * 1.1em - 0.8em) no-repeat;
     overflow-wrap: anywhere;
     font-family: var(--font-display);
     font-size: var(--display-m);
