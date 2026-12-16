@@ -78,8 +78,13 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
+    /* Room inside the clip for an accent or İ's dot, and the margin takes it back: nothing moves. */
+    margin-top: -0.2em;
+    padding-top: 0.2em;
     font-size: var(--display-xs);
     line-height: calc(1.05 * var(--display-leading));
+    /* The third line's marks rise into the second's: the mask ends above them (apps/frontend/docs/i18n.md). */
+    mask: linear-gradient(currentColor 0 0) top / 100% calc(0.2em + 2.5 * 1.05em * var(--display-leading) - var(--clamp-cut)) no-repeat;
     white-space: normal;
     text-wrap: balance;
     /* Japanese has no spaces: a line breaks between its phrases, never inside one (アラブ / 首長国連邦). */

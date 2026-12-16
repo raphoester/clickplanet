@@ -193,7 +193,7 @@
 /* A long country steps one size down before it is cut. */
 .menu-playing-country {
     min-width: 0;
-    overflow: hidden;
+    overflow-x: clip;
     text-overflow: ellipsis;
     white-space: nowrap;
 }

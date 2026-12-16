@@ -71,7 +71,7 @@
 .leaderboard-name {
     min-width: 0;
     padding-block: 2px;
-    overflow: hidden;
+    overflow-x: clip;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -93,7 +93,10 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-clamp: 2;
-    padding-block: 0;
+    overflow: hidden;
+    /* Room inside the clip for an accent or İ's dot, and the margin takes it back: nothing moves. */
+    margin-top: -0.2em;
+    padding-block: 0.2em 0;
     line-height: 1.05;
     white-space: normal;
 }

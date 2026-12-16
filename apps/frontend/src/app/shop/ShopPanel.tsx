@@ -30,7 +30,11 @@ const TITLE_FIT: FitOptions = {mark: "data", fits: (title) => title.scrollWidth 
 const HEAD_STEPS = ["", "shop-panel-head--stacked"] as const
 const HEAD_FIT: FitOptions = {fits: (head) => {
     const tabs = head.querySelector<HTMLElement>(".shop-panel-tabs")
-    return !tabs || tabs.scrollWidth <= tabs.clientWidth + 1
+    if (!tabs) return true
+    if (tabs.scrollWidth > tabs.clientWidth + 1) return false
+    const title = head.querySelector("h2")?.getBoundingClientRect()
+    const row = tabs.getBoundingClientRect()
+    return !title || title.right <= row.left + 1 || row.right <= title.left + 1
 }}
 
 export type ShopCollection = {label: string, content: ReactNode}
