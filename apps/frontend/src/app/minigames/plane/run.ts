@@ -927,7 +927,7 @@ export class Game {
         const me = dogfight.player
         if (this.tuning.loop && me.alive && !dogfight.loopReady(me)) {
             const charge = dogfight.loopCharge(me)
-            const s = this.screen(me.x, me.y, altitude)
+            const s = {...this.screen(me.x, me.y, altitude)}
             const r = this.screen(me.x + PLANE_SPAN * 0.75, me.y, altitude).x - s.x
             ctx.save()
             ctx.lineCap = "round"
