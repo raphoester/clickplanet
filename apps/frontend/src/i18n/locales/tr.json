@@ -1407,7 +1407,6 @@
   "clashes.refused.failed": "Bir şeyler ters gitti. Tekrar dene.",
   "clashes.joinsUsed": "Bugünkü clash'ların hepsine katıldın.",
   "clashes.opensUsed": "Bugünkü clash'ların hepsini açtın.",
-  "clashes.moreIn": "{time} içinde daha fazlası.",
   "clashes.resetsIn": "{time} içinde yeni gün",
   "clashes.opensCount": "Açabilir {left}/{free}",
   "clashes.joinsCount": "Katılabilir {left}/{free}",

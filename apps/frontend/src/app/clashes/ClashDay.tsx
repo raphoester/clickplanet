@@ -6,9 +6,9 @@ import {useNow} from "../season/useNow.ts"
 import {leftToday} from "./dayLeft.ts"
 
 // The game day ends at 21:00 UTC, not at the player's midnight.
-export function DayEnd({at, line = "clashes.moreIn"}: {at: number, line?: Key}) {
+function DayEnd({at}: {at: number}) {
     const now = useNow()
-    return at > now ? <>{t(line, {time: translator().countdown(timeLeftTo(at, now))})}</> : null
+    return at > now ? <>{t("clashes.resetsIn", {time: translator().countdown(timeLeftTo(at, now), 2)})}</> : null
 }
 
 export function ClashDay({rules, allowance}: {rules: ClashRules, allowance: Allowance}) {
@@ -20,7 +20,7 @@ export function ClashDay({rules, allowance}: {rules: ClashRules, allowance: Allo
     return <p className="clashes-day" role="status">
         {count("clashes.opensCount", left.opens, rules.freeOrganised)}
         {count("clashes.joinsCount", left.joins, rules.freeJoined)}
-        <span className="clashes-day-reset"><DayEnd at={allowance.dayEndsAt} line="clashes.resetsIn"/></span>
+        <span className="clashes-day-reset"><DayEnd at={allowance.dayEndsAt}/></span>
     </p>
 }
 

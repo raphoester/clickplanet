@@ -84,6 +84,7 @@
 
 .clashes-day-reset {
     color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
 }
 
 .clash-cost {

@@ -1407,7 +1407,6 @@
   "clashes.refused.failed": "Ada yang tidak kena. Cuba lagi.",
   "clashes.joinsUsed": "Anda sudah sertai semua clash hari ini.",
   "clashes.opensUsed": "Anda sudah buka semua clash hari ini.",
-  "clashes.moreIn": "Lagi dalam {time}.",
   "clashes.resetsIn": "Hari baharu dalam {time}",
   "clashes.opensCount": "Boleh buka {left}/{free}",
   "clashes.joinsCount": "Boleh sertai {left}/{free}",

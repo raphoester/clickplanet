@@ -1407,7 +1407,6 @@
   "clashes.refused.failed": "出了点问题。请再试一次。",
   "clashes.joinsUsed": "你今天已经加入所有 Clash 了。",
   "clashes.opensUsed": "你今天已经开启所有 Clash 了。",
-  "clashes.moreIn": "{time}后还有更多。",
   "clashes.resetsIn": "{time}后新的一天",
   "clashes.opensCount": "可开{left}/{free}",
   "clashes.joinsCount": "可加入{left}/{free}",

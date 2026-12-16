@@ -1407,7 +1407,6 @@
   "clashes.refused.failed": "Något gick fel. Försök igen.",
   "clashes.joinsUsed": "Du gick med i alla dagens clasher.",
   "clashes.opensUsed": "Du öppnade alla dagens clasher.",
-  "clashes.moreIn": "Mer om {time}.",
   "clashes.resetsIn": "Ny dag om {time}",
   "clashes.opensCount": "Öppna {left}/{free}",
   "clashes.joinsCount": "Gå med {left}/{free}",

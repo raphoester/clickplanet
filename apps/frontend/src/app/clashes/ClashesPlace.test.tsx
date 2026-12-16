@@ -350,7 +350,7 @@ describe("the list", () => {
 
         expect(await screen.findByText("Opens 1/1")).toBeTruthy()
         expect(screen.getByText("Joins 3/3")).toBeTruthy()
-        expect(screen.getByText(/^New day in 2h 0[01]m/)).toBeTruthy()
+        expect(screen.getByText(/^New day in 2h 0[01]m$/)).toBeTruthy()
         expect(screen.getByText("Free · 3 of 3 left today")).toBeTruthy()
     })
 

@@ -1407,7 +1407,6 @@
   "clashes.refused.failed": "Нещо се обърка. Опитай пак.",
   "clashes.joinsUsed": "Включи се във всички Clash-ове за днес.",
   "clashes.opensUsed": "Отвори всички Clash-ове за днес.",
-  "clashes.moreIn": "Още след {time}.",
   "clashes.resetsIn": "Нов ден след {time}",
   "clashes.opensCount": "Отваря {left}/{free}",
   "clashes.joinsCount": "Влиза {left}/{free}",

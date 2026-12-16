@@ -1407,7 +1407,6 @@
   "clashes.refused.failed": "問題が起きました。もう一度試してください。",
   "clashes.joinsUsed": "今日の Clash には全部参加した。",
   "clashes.opensUsed": "今日の Clash は全部開いた。",
-  "clashes.moreIn": "あと{time}で次の対決。",
   "clashes.resetsIn": "{time}後に新しい日",
   "clashes.opensCount": "開ける {left}/{free}",
   "clashes.joinsCount": "参加できる {left}/{free}",

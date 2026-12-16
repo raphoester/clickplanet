@@ -1407,7 +1407,6 @@
   "clashes.refused.failed": "حدث خطأ ما. حاول مرة أخرى.",
   "clashes.joinsUsed": "انضممت إلى كل الـ Clash اليوم.",
   "clashes.opensUsed": "فتحت كل الـ Clash اليوم.",
-  "clashes.moreIn": "المزيد بعد {time}.",
   "clashes.resetsIn": "يوم جديد بعد {time}",
   "clashes.opensCount": "فتح {left}/{free}",
   "clashes.joinsCount": "انضمام {left}/{free}",

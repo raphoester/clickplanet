@@ -1407,7 +1407,6 @@
   "clashes.refused.failed": "Valami hiba történt. Próbáld újra.",
   "clashes.joinsUsed": "Ma már minden clash-hez csatlakoztál.",
   "clashes.opensUsed": "Ma már minden clash-t megnyitottál.",
-  "clashes.moreIn": "Még {time} múlva.",
   "clashes.resetsIn": "Új nap {time} múlva",
   "clashes.opensCount": "Nyitható {left}/{free}",
   "clashes.joinsCount": "Csatlakozható {left}/{free}",

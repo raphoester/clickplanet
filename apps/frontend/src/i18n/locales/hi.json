@@ -1407,7 +1407,6 @@
   "clashes.refused.failed": "कुछ गड़बड़ हो गई। फिर से कोशिश करो।",
   "clashes.joinsUsed": "आज के सारे Clash में तुम जुड़ चुके हो।",
   "clashes.opensUsed": "आज के सारे Clash तुम खोल चुके हो।",
-  "clashes.moreIn": "{time} में और।",
   "clashes.resetsIn": "{time} में नया दिन",
   "clashes.opensCount": "खोल सकते {left}/{free}",
   "clashes.joinsCount": "जुड़ सकते {left}/{free}",

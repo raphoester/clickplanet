@@ -1407,7 +1407,6 @@
   "clashes.refused.failed": "Что-то пошло не так. Попробуй снова.",
   "clashes.joinsUsed": "Лимит присоединений на сегодня исчерпан.",
   "clashes.opensUsed": "Лимит открытий Clash на сегодня исчерпан.",
-  "clashes.moreIn": "Ещё через {time}.",
   "clashes.resetsIn": "Новый день через {time}",
   "clashes.opensCount": "Открыть: {left}/{free}",
   "clashes.joinsCount": "Вступить: {left}/{free}",

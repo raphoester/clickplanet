@@ -1407,7 +1407,6 @@
   "clashes.refused.failed": "Something went wrong. Try again.",
   "clashes.joinsUsed": "You joined all of today's clashes.",
   "clashes.opensUsed": "You opened all of today's clashes.",
-  "clashes.moreIn": "More in {time}.",
   "clashes.resetsIn": "New day in {time}",
   "clashes.opensCount": "Opens {left}/{free}",
   "clashes.joinsCount": "Joins {left}/{free}",

@@ -1407,7 +1407,6 @@
   "clashes.refused.failed": "Có lỗi xảy ra. Thử lại nhé.",
   "clashes.joinsUsed": "Bạn đã tham gia hết clash của hôm nay.",
   "clashes.opensUsed": "Bạn đã mở hết clash của hôm nay.",
-  "clashes.moreIn": "Còn nữa sau {time}.",
   "clashes.resetsIn": "Ngày mới sau {time}",
   "clashes.opensCount": "Mở được {left}/{free}",
   "clashes.joinsCount": "Tham gia được {left}/{free}",
