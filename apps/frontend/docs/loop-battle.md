@@ -64,10 +64,9 @@ whites blending (the owner: "impossible to see where each territory starts and f
 ## The camera
 
 - **Perspective, 50° field of view** (vertical), tilted from the south 50° from straight down (gear: 35° to 65°), north
-  up, never turned with the plane. 18 tiles across the shorter side of a 390x844 phone at the plane (gear:
-  zoom); every other screen has that zoom, with a cap
-  ([One zoom for every screen](minigames.md#one-zoom-for-every-screen-with-a-cap)). About 3 times closer than
-  round 2's 14 world tiles (56 battle tiles). The near ground at the bottom moves faster than the far ground at the top.
+  up, never turned with the plane. 18 tiles across the screen's shorter side at the plane (gear: zoom): about 3 times
+  closer than round 2's 14 world tiles (56 battle tiles). The near ground at the bottom moves faster than the far
+  ground at the top.
 - **It leads**: the plane sits a third of the way across the screen from the side it flies away from, so two thirds
   show the ground ahead. The plane itself is never late on screen. No shake, no punch on a capture.
 - **It shows the whole trail** (the owner's call: "the track always fully visible on the screen", as slither.io zooms

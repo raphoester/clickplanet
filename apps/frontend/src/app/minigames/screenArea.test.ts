@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {acrossShortSide, acrossWidth, AREA_CAP, pixelsPerUnit, TUNED_SCREEN} from "./screenArea.ts"
+import {acrossWidth, AREA_CAP, pixelsPerUnit, TUNED_SCREEN} from "./screenArea.ts"
 
 const PHONE_ZOOM = TUNED_SCREEN.width / 18
 const PHONE_AREA = 18 * TUNED_SCREEN.height / PHONE_ZOOM
@@ -31,16 +31,5 @@ describe("acrossWidth", () => {
 
     it("keeps a sideways phone at the phone's zoom", () => {
         expect(pixelsPerUnit(18, 844, 390)).toBeCloseTo(PHONE_ZOOM, 6)
-    })
-})
-
-describe("acrossShortSide", () => {
-    it("keeps the tuned phone exactly", () => {
-        expect(acrossShortSide(18, 390, 844)).toBe(18)
-        expect(acrossShortSide(21, 390, 844)).toBe(21)
-    })
-
-    it("scales with the tuned value", () => {
-        expect(acrossShortSide(21, 1440, 900)).toBeCloseTo(acrossShortSide(1, 1440, 900) * 21, 6)
     })
 })

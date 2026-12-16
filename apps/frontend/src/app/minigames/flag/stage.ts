@@ -13,7 +13,6 @@ import {ShieldEffects} from "./shields.ts"
 import {VolleyEffects} from "./volley.ts"
 import {flagsOf, focusOf, withFlag} from "./objectives.ts"
 import {objectiveCount, type FlagFrame, type FlagSetup, type Point} from "./types.ts"
-import {acrossShortSide} from "../screenArea.ts"
 
 
 export type FlagStage = {
@@ -211,15 +210,14 @@ export class ChaseCamera {
         // See other lanes in a pack. A carrier needs the next bend and the pickup
         // in view even before the cloth grows, especially on a narrow phone.
         const crowded = THREE.MathUtils.smoothstep(frame.pilots.length, 4, 16)
-        const scale = acrossShortSide(1, this.width, this.height)
-        const across = scale * (holding ? 31 + 2 * crowded + Math.min(3, frame.trail.length * 0.04) : 21 + 5 * crowded)
+        const across = holding ? 31 + 2 * crowded + Math.min(3, frame.trail.length * 0.04) : 21 + 5 * crowded
         this.across += (across - this.across) * (1 - Math.exp(-(holding ? 4 : 2) * dt))
         // Frame the starting line and the prize on either side of the countdown.
         const intro = THREE.MathUtils.smoothstep(-frame.time, 0.1, 2.45)
         const dx = frame.hook.x - pilot.x, dy = frame.hook.y - pilot.y
         const x = pilot.x + THREE.MathUtils.lerp(this.lead.x, dx / 2, intro)
         const y = pilot.y + THREE.MathUtils.lerp(this.lead.y, dy / 2, intro)
-        const width = THREE.MathUtils.lerp(this.across, Math.max(21 * scale, 1.94 * Math.hypot(dx, dy)), intro)
+        const width = THREE.MathUtils.lerp(this.across, Math.max(21, 1.94 * Math.hypot(dx, dy)), intro)
         const tilt = TILT * (1 - 0.36 * intro)
         this.distance = width / (2 * Math.tan(FOV * Math.PI / 360) * Math.min(1, this.camera.aspect))
         this.camera.position.set(x, y - Math.sin(tilt) * this.distance, ALTITUDE + Math.cos(tilt) * this.distance)

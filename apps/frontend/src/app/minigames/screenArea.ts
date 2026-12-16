@@ -15,7 +15,3 @@ export function acrossWidth(across: number, width: number, height: number): numb
     return width / pixelsPerUnit(across, width, height)
 }
 
-export function acrossShortSide(across: number, width: number, height: number): number {
-    if (width <= 0 || height <= 0) return across
-    return Math.min(width, height) / pixelsPerUnit(across, width, height)
-}
