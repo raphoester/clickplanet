@@ -3,6 +3,7 @@ package e2e_test
 import (
 	"net/http"
 	"strings"
+	"testing"
 	"time"
 
 	"connectrpc.com/connect"
@@ -16,12 +17,12 @@ import (
 // A signed-in player says no on the page, its mail's link turns the mails back on with no token, and the mailbox's
 // one-click POST stops them again. Once its player asks it deleted, promo hears it leaving, and once the purge forgets
 // it, promo keeps nothing of it.
-func (s *testSuite) TestAPlayersNoIsPromosAndItsMailsLinksNeedNoToken() {
-	t := s.T()
+func (s gameStack) mailOptOut(t *testing.T) {
+	t.Parallel()
 	ctx := t.Context()
-	player := s.game.namedPlayer(t, "google-emails", "Mailed")
+	player := s.namedPlayer(t, "google-emails", "Mailed")
 	account := player.account()
-	emails := promov1connect.NewEmailServiceClient(http.DefaultClient, s.game.baseURL)
+	emails := promov1connect.NewEmailServiceClient(http.DefaultClient, s.baseURL)
 	on := func() bool {
 		req := connect.NewRequest(&promov1.GetEmailsRequest{})
 		player.send(req.Header())
@@ -42,7 +43,7 @@ func (s *testSuite) TestAPlayersNoIsPromosAndItsMailsLinksNeedNoToken() {
 
 	// The mails draw the keys: written as they will.
 	const key = "0123456789abcdef0123456789abcdef"
-	promo := s.game.schema(t, "promo")
+	promo := s.schema(t, "promo")
 	_, err = promo.On(ctx).ExecContext(ctx, `INSERT INTO keys (account_id, key, drawn_at) VALUES ($1, $2, now())`, account, key)
 	require.NoError(t, err)
 
@@ -50,7 +51,7 @@ func (s *testSuite) TestAPlayersNoIsPromosAndItsMailsLinksNeedNoToken() {
 	require.NoError(t, err)
 	assert.True(t, on(), "the page's Turn them back on")
 
-	post, err := http.NewRequestWithContext(ctx, http.MethodPost, s.game.baseURL+"/promo/unsubscribe?k="+key,
+	post, err := http.NewRequestWithContext(ctx, http.MethodPost, s.baseURL+"/promo/unsubscribe?k="+key,
 		strings.NewReader("List-Unsubscribe=One-Click"))
 	require.NoError(t, err)
 	post.Header.Set("Content-Type", "application/x-www-form-urlencoded")

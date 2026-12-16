@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"math"
 	"math/rand/v2"
-	"os"
 	"slices"
 	"testing"
 
@@ -36,12 +35,10 @@ func (p realProvince) world() []WorldTile {
 
 func realProvinces(t *testing.T) []realProvince {
 	t.Helper()
-	raw, err := os.ReadFile("testdata/earth-2-provinces.json")
-	require.NoError(t, err)
 	var file struct {
 		Provinces []realProvince `json:"provinces"`
 	}
-	require.NoError(t, json.Unmarshal(raw, &file))
+	require.NoError(t, json.Unmarshal(TestProvinces, &file))
 	require.NotEmpty(t, file.Provinces)
 	return file.Provinces
 }

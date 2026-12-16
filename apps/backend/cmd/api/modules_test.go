@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"go/parser"
 	"go/token"
 	"io/fs"
@@ -9,6 +10,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -17,14 +19,22 @@ import (
 
 var protoPackage = regexp.MustCompile(`/generated/proto/([a-z]+)/v1(?:/|$)`)
 
-// A module depends on another when its code speaks the other's proto package: it calls it or hears its events. The
-// deprecated mint's package is auth's.
+// The tests only read the graph. Parse the tree once per test binary.
 func moduleEdges(t *testing.T) map[string][]string {
 	t.Helper()
+	edges, err := readModuleEdges()
+	require.NoError(t, err)
+	return edges
+}
 
+// A module depends on another when its code speaks the other's proto package: it calls it or hears its events. The
+// deprecated mint's package is auth's.
+var readModuleEdges = sync.OnceValues(func() (map[string][]string, error) {
 	owners := map[string]string{"session": "auth"}
 	modules, err := os.ReadDir("../../internal")
-	require.NoError(t, err)
+	if err != nil {
+		return nil, fmt.Errorf("list modules: %w", err)
+	}
 
 	edges := map[string][]string{}
 	for _, module := range modules {
@@ -33,7 +43,7 @@ func moduleEdges(t *testing.T) map[string][]string {
 		}
 		name := module.Name()
 		edges[name] = nil
-		require.NoError(t, filepath.WalkDir(filepath.Join("../../internal", name), func(path string, entry fs.DirEntry, err error) error {
+		err := filepath.WalkDir(filepath.Join("../../internal", name), func(path string, entry fs.DirEntry, err error) error {
 			if err != nil || entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 				return err
 			}
@@ -56,10 +66,13 @@ func moduleEdges(t *testing.T) map[string][]string {
 				}
 			}
 			return nil
-		}))
+		})
+		if err != nil {
+			return nil, fmt.Errorf("read imports of %s: %w", name, err)
+		}
 	}
-	return edges
-}
+	return edges, nil
+})
 
 func TestTheModulesDependOnEachOtherWithNoCycle(t *testing.T) {
 	edges := moduleEdges(t)

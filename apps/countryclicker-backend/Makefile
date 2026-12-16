@@ -1,4 +1,4 @@
-.PHONY: proto map check-map phrases check-phrases test lint lint-ci tidy check-format check-migrations setup-tools deadcode dBuild
+.PHONY: proto map check-map phrases check-phrases test test-api check-compile lint lint-ci tidy check-format check-go-format check-migrations setup-tools deadcode dBuild
 
 TEST_TAG := testing
 
@@ -37,14 +37,25 @@ check-migrations:
 dBuild:
 	@docker build -t countryclicker-back:local .
 
+TEST := TESTCONTAINERS_RYUK_RECONNECTION_TIMEOUT=1m go test -v -trimpath -vet=off -tags $(TEST_TAG)
+PKGS := ./...
+
 # bash -o pipefail, not .SHELLFLAGS: macOS ships GNU Make 3.81.
 test:
-	@bash -o pipefail -c "TESTCONTAINERS_RYUK_RECONNECTION_TIMEOUT=1m go test -v -trimpath -vet=off -tags $(TEST_TAG) ./... | grep -v 'no test files'"
+	@bash -o pipefail -c '$(TEST) $(PKGS) | sed "/no test files/d"'
+
+# These tests read deploy/ and countryclicker/proto/ outside the module, invisible to Go's test cache.
+test-api:
+	@$(TEST) -count=1 ./cmd/api
+
+COMPILE_PKGS := ./cmd/...
+check-compile:
+	@go list -trimpath -buildvcs=false -export -test -tags $(TEST_TAG) $(COMPILE_PKGS) >/dev/null
 
 DEADCODE := go run golang.org/x/tools/cmd/deadcode@v0.50.0
 
 deadcode:
-	@tagged=$$(grep -rl --include='*.go' '^//go:build .*$(TEST_TAG)' . | sed 's|^\./||'); \
+	@set -e; tagged=$$(grep -rl --include='*.go' '^//go:build .*$(TEST_TAG)' . | sed 's|^\./||'); \
 	found=$$($(DEADCODE) ./...); \
 	if [ -n "$$tagged" ]; then \
 		with_tests=$$($(DEADCODE) -test -tags $(TEST_TAG) ./...); \
@@ -66,13 +77,21 @@ GOLANGCI_LINT_VERSION := $(shell cat .golangci-lint-version)
 GOLANGCI_LINT_BIN := bin/golangci-lint-$(GOLANGCI_LINT_VERSION)
 GOLANGCI_LINT := GOTOOLCHAIN=go$(shell sed -n 's/^go //p' go.mod) $(GOLANGCI_LINT_BIN)
 
-# Installs into a temporary directory first, because pre-push runs two targets that need it at once.
+# Reuse the pinned release across worktrees. Publish both the executable and the link
+# by rename so concurrent format and lint checks only see complete installs.
 $(GOLANGCI_LINT_BIN):
-	@mkdir -p bin
-	@tmp=$$(mktemp -d bin/.install.XXXXXX) && \
-	curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/$(GOLANGCI_LINT_VERSION)/install.sh \
-		| sh -s -- -b $$tmp $(GOLANGCI_LINT_VERSION) && \
-	mv $$tmp/golangci-lint $@ && rm -rf $$tmp
+	@set -e; \
+	cache="$${XDG_CACHE_HOME:-$$HOME/.cache}/clickplanet/$$(uname -s)-$$(uname -m)"; \
+	mkdir -p bin "$$cache"; \
+	tmp=$$(mktemp -d "$$cache/.install.XXXXXX"); trap 'rm -rf "$$tmp"' EXIT; \
+	if [ ! -x "$$cache/$(@F)" ]; then \
+		curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/$(GOLANGCI_LINT_VERSION)/install.sh \
+			-o "$$tmp/install.sh"; \
+		sh "$$tmp/install.sh" -b "$$tmp" $(GOLANGCI_LINT_VERSION); \
+		mv -f "$$tmp/golangci-lint" "$$cache/$(@F)"; \
+	fi; \
+	ln -s "$$cache/$(@F)" "$$tmp/link"; \
+	mv -f "$$tmp/link" "$@"
 
 setup-tools: $(GOLANGCI_LINT_BIN)
 
@@ -86,14 +105,18 @@ tidy: $(GOLANGCI_LINT_BIN)
 	@go mod tidy
 	@$(GOLANGCI_LINT) fmt
 
+FILES :=
+
 # golangci-lint fmt --diff exits 0 either way, so test its output.
-check-format: $(GOLANGCI_LINT_BIN)
-	@out=$$($(GOLANGCI_LINT) fmt --diff 2>&1); \
+check-go-format: $(GOLANGCI_LINT_BIN)
+	@out=$$($(GOLANGCI_LINT) fmt --diff $(FILES) 2>&1) || { printf '%s\n' "$$out"; exit 1; }; \
 	if [ -n "$$out" ]; then \
 		echo "These files are not formatted. Run 'make tidy':"; \
 		printf '%s\n' "$$out" | grep '^diff ' | awk '{print "  " $$3}'; \
 		exit 1; \
 	fi
+
+check-format: check-go-format
 	@go mod tidy -diff || { \
 		echo "go.mod or go.sum is not tidy. Run 'make tidy' and commit the result."; \
 		exit 1; }

@@ -6,36 +6,73 @@ _norm="$(dirname "$0")/_normalize-hooks-path.sh"
 
 cd "$(git rev-parse --show-toplevel)"
 
-STAGED_GO=$(git diff --name-only --cached --diff-filter=ACM -- 'apps/backend/**/*.go' 'apps/backend/go.mod' 'apps/backend/go.sum' 'apps/backend/Makefile' 'apps/backend/.golangci.yaml' 'apps/backend/.golangci-lint-version' || true)
-STAGED_COUNTRYCLICKER_GO=$(git diff --name-only --cached --diff-filter=ACM -- 'apps/countryclicker-backend/**/*.go' 'apps/countryclicker-backend/go.mod' 'apps/countryclicker-backend/go.sum' 'apps/countryclicker-backend/Makefile' 'apps/countryclicker-backend/.golangci.yaml' 'apps/countryclicker-backend/.golangci-lint-version' || true)
-STAGED_WEB=$(git diff --name-only --cached --diff-filter=ACM -- 'apps/frontend/src/**' 'apps/frontend/*.json' 'packages/**' || true)
-STAGED_BACKOFFICE=$(git diff --name-only --cached --diff-filter=ACM -- 'apps/backoffice/src/**' 'apps/backoffice/*.json' || true)
-STAGED_GLOBE=$(git diff --name-only --cached --diff-filter=ACM -- 'packages/**' || true)
+STAGED=$(mktemp)
+trap 'rm -f "$STAGED"' EXIT
+git diff --name-only --cached --diff-filter=ACMR -z > "$STAGED"
 
-if [ -n "$STAGED_GO" ]; then
-    # Checks only: a hook that rewrites files leaves them behind when it fails.
-    echo "pre-commit: format check + golangci-lint..."
-    (cd apps/backend && make check-format && make lint-ci)
-fi
+check_go() {
+    local app=$1 file path files=""
+    while IFS= read -r -d '' file; do
+        case "$file" in
+            "$app"/*.go)
+                path=${file#"$app"/}
+                if [[ "$path" =~ ^[a-zA-Z0-9_./-]+$ ]]; then
+                    files="${files:+$files }./$path"
+                    continue
+                fi
+                ;;
+            "$app"/go.mod|"$app"/go.sum|"$app"/Makefile|"$app"/.golangci*) ;;
+            *) continue ;;
+        esac
+        # A tool or module change can affect every file.
+        (cd "$app" && make check-format)
+        return
+    done < "$STAGED"
+    if [ -n "$files" ]; then
+        echo "pre-commit: checking Go formatting in $app..."
+        (cd "$app" && make check-go-format "FILES=$files")
+    fi
+}
 
-if [ -n "$STAGED_COUNTRYCLICKER_GO" ]; then
-    echo "pre-commit: format check + golangci-lint (countryclicker backend)..."
-    (cd apps/countryclicker-backend && make check-format && make lint-ci)
-fi
+check_web() {
+    local app=$1 file path
+    local files=()
+    while IFS= read -r -d '' file; do
+        case "$file" in
+            "$app"/src/*) path="./${file#"$app"/}" ;;
+            packages/*/src/*)
+                [ "$app" != apps/backoffice ] || continue
+                path="node_modules/@clickplanet/${file#packages/}"
+                ;;
+            "$app"/package.json|"$app"/package-lock.json|"$app"/tsconfig*.json|"$app"/eslint.config.*|packages/*/package.json)
+                if [[ "$file" = packages/* && "$app" = apps/backoffice ]]; then continue; fi
+                (cd "$app" && npm run --silent lint)
+                return
+                ;;
+            *) continue ;;
+        esac
+        case "$path" in
+            *.ts|*.tsx|*.js|*.jsx|*.mjs|*.cjs) files+=("$path") ;;
+        esac
+    done < "$STAGED"
+    if [ "${#files[@]}" -ne 0 ]; then
+        echo "pre-commit: checking changed files with ESLint in $app..."
+        (cd "$app" && node_modules/.bin/eslint -- "${files[@]}")
+    fi
+}
 
-if [ -n "$STAGED_WEB" ]; then
-    echo "pre-commit: eslint..."
-    (cd apps/frontend && npm run --silent lint)
-fi
+check_go apps/backend
+check_go apps/countryclicker-backend
 
-if [ -n "$STAGED_GLOBE" ]; then
-    echo "pre-commit: eslint (countryclicker frontend)..."
-    (cd apps/countryclicker-frontend && npm run --silent lint)
-fi
-
-if [ -n "$STAGED_BACKOFFICE" ]; then
-    echo "pre-commit: eslint (backoffice)..."
-    (cd apps/backoffice && npm run --silent lint)
-fi
-
+# The two games lint a shared file under their own ESLint configurations.
+pids=()
+for app in apps/frontend apps/countryclicker-frontend apps/backoffice; do
+    check_web "$app" &
+    pids+=($!)
+done
+failed=0
+for pid in "${pids[@]}"; do
+    wait "$pid" || failed=1
+done
+if [ "$failed" -ne 0 ]; then exit 1; fi
 echo "pre-commit: ok."

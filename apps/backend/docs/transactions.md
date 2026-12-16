@@ -44,7 +44,7 @@ That is the default; strong atomicity needs a reason.
 
 **A write on the outer context inside `InTx` runs outside the transaction**
 (`TestAWriteOnTheOuterContextIsNotInTheTransaction` pins it). So the context the closure takes is always named `ctx`,
-which hides the outer one. The ruleguard rule `transactionContext` (`tools/ruleguard/rules.go`) refuses any other name,
+which hides the outer one. [The conventions check](../tools/conventions) refuses any other name,
 and revive's `unused-parameter` refuses a `ctx` the closure never uses.
 
 ## Tests

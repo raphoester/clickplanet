@@ -6,99 +6,140 @@ _norm="$(dirname "$0")/_normalize-hooks-path.sh"
 
 cd "$(git rev-parse --show-toplevel)"
 
-# Read every pushed ref on stdin, or git sees a broken pipe.
-PUSHED=$(cat || true)
+# Read every pushed ref before starting checks, or git sees a broken pipe.
+PUSHED=$(cat)
+LOGDIR=$(mktemp -d)
+trap 'rm -rf "$LOGDIR"' EXIT
+PIDS=()
 
-# What the backend's checks read: its code, the shared files it copies, and the deploy files its tests load.
+# Keep these inputs in sync with the two check workflows.
 BACKEND_INPUTS=(apps/backend proto quiz docs/moderation.md apps/frontend/static/countries/countries.json deploy)
-
-# What the Country Clicker backend's checks read: the same, and ClickPlanet's banned chat phrases, which it copies.
 COUNTRYCLICKER_INPUTS=(apps/countryclicker-backend countryclicker apps/backend/internal/chat/internal/messages/banned.go deploy)
 
-# True when a pushed commit changes one of the given inputs, and when the hook cannot tell.
-touches() {
-    local local_sha remote_sha base
-    while read -r _ local_sha _ remote_sha; do
+# Check both ends of a rename. A deleted ref has no code to check.
+changes() {
+    local local_sha remote_ref remote_sha base
+    while read -r _ local_sha remote_ref remote_sha; do
         if [ -z "$local_sha" ] || [[ "$local_sha" =~ ^0+$ ]]; then
             continue
         fi
         if [[ "$remote_sha" =~ ^0+$ ]]; then
-            base=$(git merge-base origin/main "$local_sha" 2>/dev/null) || return 0
+            base=$(git merge-base origin/main "$local_sha" 2>/dev/null) || return 1
         else
             base=$remote_sha
         fi
-        git diff --quiet "$base" "$local_sha" -- "$@" 2>/dev/null || return 0
+        # A push to main can deploy before the check workflow finishes.
+        if [ "$remote_ref" = refs/heads/main ]; then full=1; fi
+        git diff --no-renames --name-only -z "$base" "$local_sha" -- "$@" || return 1
     done <<< "$PUSHED"
-    return 1
 }
 
-STEPS=()
-
-if touches "${BACKEND_INPUTS[@]}"; then
-    STEPS+=(
-      'cd apps/backend && make test'
-      'cd apps/backend && make deadcode'
-      'cd apps/backend && make lint-ci'
-      'cd apps/backend && make check-format'
-      'cd apps/backend && make check-quiz'
-      'cd apps/backend && make check-flags'
-      'cd apps/backend && make check-moderation'
-      'cd apps/backend && make check-migrations BASE=origin/main'
-    )
-else
-    echo "pre-push: no backend input changed, backend checks skipped."
-fi
-
-if touches "${COUNTRYCLICKER_INPUTS[@]}"; then
-    STEPS+=(
-      'cd apps/countryclicker-backend && make test'
-      'cd apps/countryclicker-backend && make deadcode'
-      'cd apps/countryclicker-backend && make lint-ci'
-      'cd apps/countryclicker-backend && make check-format'
-      'cd apps/countryclicker-backend && make check-map'
-      'cd apps/countryclicker-backend && make check-phrases'
-      'cd apps/countryclicker-backend && make check-migrations BASE=origin/main'
-    )
-else
-    echo "pre-push: no countryclicker backend input changed, countryclicker backend checks skipped."
-fi
-
-if [ "${#STEPS[@]}" -eq 0 ]; then
-    exit 0
-fi
-
-LOGDIR=$(mktemp -d)
-trap 'rm -rf "$LOGDIR"' EXIT
-
-run_step() {
-    local index="$1"
-    local cmd="$2"
-    local logfile="$LOGDIR/step-$index.log"
-
-    if bash -c "$cmd" > "$logfile" 2>&1; then
-        echo "pre-push: ✓ $cmd"
-    else
-        echo "pre-push: ✗ $cmd — output:"
-        cat "$logfile"
-        return 1
-    fi
-}
-
-PIDS=()
-for i in "${!STEPS[@]}"; do
-    echo "pre-push: starting ${STEPS[$i]}..."
-    run_step "$i" "${STEPS[$i]}" &
+start() {
+    local app=$1 target=$2 log="$LOGDIR/step-${#PIDS[@]}"
+    shift
+    case "$target" in check-quiz|check-map) target="$*" ;; esac
+    echo "pre-push: $app: make $target..."
+    (
+        SECONDS=0
+        if (cd "$app" && make "$@") > "$log" 2>&1; then
+            echo "pre-push: ✓ $app: $target (${SECONDS}s)"
+        else
+            echo "pre-push: ✗ $app: $target (${SECONDS}s)"
+            # Keep diagnostics visible when thousands of other tests passed.
+            case "$target" in
+                test|test-*) sed -E '/^=== (RUN|PAUSE|CONT|NAME) /d; /^[[:space:]]*--- PASS: /d; /^PASS$/d; /^ok[[:space:]]/d' "$log" ;;
+                *) cat "$log" ;;
+            esac
+            exit 1
+        fi
+    ) &
     PIDS+=($!)
-done
+}
 
+check_backend() {
+    local app=$1 file path dir packages="" full=${CLICKPLANET_FULL_CHECKS:-0}
+    local compile=none external="" api_changed=0
+    local changed="$LOGDIR/${app##*/}"
+    if ! changes "$@" > "$changed"; then
+        echo "pre-push: cannot determine changes, running full checks."
+        full=1
+        external=test-api
+    elif [ ! -s "$changed" ]; then
+        return
+    fi
+
+    while IFS= read -r -d '' file; do
+        case "$file" in
+            deploy/*|countryclicker/proto/*) external=test-api; continue ;;
+            proto/*) external=${external:-test-routes}; continue ;;
+            apps/countryclicker-backend/docs/chat.md) dir=internal/chat/internal/postgres_message_store ;;
+            apps/countryclicker-backend/docs/funnel.md) dir=internal/funnel/internal/postgres_visit_store ;;
+            "$app"/docs/*|"$app"/CLAUDE.md|"$app"/README.md) continue ;;
+            "$app"/*)
+                path=${file#"$app"/}
+                if [ "$compile" = none ]; then compile=entrypoints; fi
+                case "$path" in
+                    e2e/*) continue ;; # Compiled here and run in CI.
+                    tools/*) full=1; continue ;;
+                    internal/minigames/*/testdata/*) dir=internal/minigames/... ;;
+                    internal/vandalsquad/*/testdata/*) dir=internal/vandalsquad/... ;;
+                    */testdata/*) dir=${path%%/testdata/*} ;;
+                    cmd/clips/internal/posts/experiments/briefs/*) dir=cmd/clips/internal/posts/experiments ;;
+                    generated/descriptors/admin.binpb) dir=internal/mcp/internal/tools ;;
+                    */*) dir=${path%/*} ;;
+                    *) full=1; continue ;;
+                esac
+                # Only simple package paths go into make. Compile every caller of a removed package.
+                if [[ ! "$dir" =~ ^[a-zA-Z0-9_./-]+$ ]]; then
+                    full=1
+                    continue
+                elif [[ "$dir" != */... ]] && ! compgen -G "$app/$dir/*.go" >/dev/null; then
+                    if [[ "$file" = *.go && ! -e "$file" ]]; then compile=all; else full=1; fi
+                    continue
+                fi
+                ;;
+            *) continue ;; # Shared files are checked against the copies below.
+        esac
+        if [ "$dir" = cmd/api ]; then
+            api_changed=1
+        else
+            case " $packages " in *" ./$dir "*) ;; *) packages="${packages:+$packages }./$dir" ;; esac
+        fi
+    done < "$changed"
+
+    if [ "$full" = 1 ]; then
+        start "$app" test
+        start "$app" deadcode
+        start "$app" lint-ci
+        start "$app" check-format
+    else
+        # A change to the API itself covers the routing and deployment tests in one invocation.
+        if [ "$api_changed" = 1 ]; then external=test-api; fi
+        case "$compile" in
+            all) start "$app" check-compile COMPILE_PKGS=./... ;;
+            entrypoints) start "$app" check-compile ;;
+        esac
+        if [ -n "$packages" ]; then
+            echo "pre-push: testing changed packages in $app (full suite and analysis in CI)."
+            start "$app" test "PKGS=$packages"
+        fi
+    fi
+    if [ -n "$external" ]; then start "$app" "$external"; fi
+
+    if [ "$app" = apps/backend ]; then
+        start "$app" check-quiz check-flags check-moderation
+    else
+        start "$app" check-map check-phrases
+    fi
+    start "$app" check-migrations BASE=origin/main
+}
+
+check_backend "${BACKEND_INPUTS[@]}"
+check_backend "${COUNTRYCLICKER_INPUTS[@]}"
+
+if [ "${#PIDS[@]}" -eq 0 ]; then exit 0; fi
 FAILED=0
 for pid in "${PIDS[@]}"; do
     wait "$pid" || FAILED=1
 done
-
-if [ "$FAILED" -ne 0 ]; then
-    echo "pre-push: one or more checks failed."
-    exit 1
-fi
-
-echo "pre-push: all checks passed."
+exit "$FAILED"

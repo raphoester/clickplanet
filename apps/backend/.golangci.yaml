@@ -122,13 +122,9 @@ linters:
       settings:
         rangeValCopy:
           sizeThreshold: 512
-        ruleguard:
-          rules: ${base-path}/tools/ruleguard/*.go
-          failOn: all
       enabled-checks:
         - boolExprSimplify
         - deferInLoop
-        - ruleguard
         - emptyStringTest
         - rangeValCopy
         - stringXbytes

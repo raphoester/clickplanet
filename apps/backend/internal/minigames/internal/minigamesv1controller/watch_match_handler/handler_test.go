@@ -124,85 +124,91 @@ func handlerOf(w world, caps live.Caps) watch_match_handler.WatchMatchHandler {
 var roomy = live.Caps{PerMatch: 50, Total: 200, PerAccount: 1, PerScope: 200}
 
 func TestAWatcherGetsTheMatchAsItIsEachTickAndTheEndThenTheStreamCloses(t *testing.T) {
-	w := worldOf(t, 1)
-	ended := w.play(t.Context(), t)
-	stream := &heard{}
+	synctest.Test(t, func(t *testing.T) {
+		w := worldOf(t, 1)
+		ended := w.play(t.Context(), t)
+		stream := &heard{}
 
-	err := handlerOf(w, roomy).Watch(t.Context(), eve, w.setup.Match, stream)
+		err := handlerOf(w, roomy).Watch(t.Context(), eve, w.setup.Match, stream)
 
-	require.NoError(t, err)
-	require.NoError(t, <-ended)
-	events := stream.all()
-	require.GreaterOrEqual(t, len(events), 4)
-	assert.NotNil(t, events[0].GetHeartbeat())
-	started := events[1].GetPlaneMatch()
-	require.NotNil(t, started)
-	assert.True(t, started.GetWatching())
-	assert.Len(t, started.GetPilots(), 2)
-	ticks := 0
-	for _, event := range events[2 : len(events)-1] {
-		if tick := event.GetPlaneTick(); tick != nil {
-			ticks++
-			assert.Len(t, tick.GetPlanes(), 2)
-			assert.Zero(t, tick.GetAck())
-			assert.Equal(t, uint32(1), tick.GetWatchers())
+		require.NoError(t, err)
+		require.NoError(t, <-ended)
+		events := stream.all()
+		require.GreaterOrEqual(t, len(events), 4)
+		assert.NotNil(t, events[0].GetHeartbeat())
+		started := events[1].GetPlaneMatch()
+		require.NotNil(t, started)
+		assert.True(t, started.GetWatching())
+		assert.Len(t, started.GetPilots(), 2)
+		ticks := 0
+		for _, event := range events[2 : len(events)-1] {
+			if tick := event.GetPlaneTick(); tick != nil {
+				ticks++
+				assert.Len(t, tick.GetPlanes(), 2)
+				assert.Zero(t, tick.GetAck())
+				assert.Equal(t, uint32(1), tick.GetWatchers())
+			}
 		}
-	}
-	assert.Greater(t, ticks, 30)
-	over := events[len(events)-1].GetMatchOver()
-	require.NotNil(t, over)
-	assert.Len(t, over.GetStandings(), 2)
-	assert.Zero(t, w.hub.Watchers(w.setup.Match))
+		assert.Greater(t, ticks, 30)
+		over := events[len(events)-1].GetMatchOver()
+		require.NotNil(t, over)
+		assert.Len(t, over.GetStandings(), 2)
+		assert.Zero(t, w.hub.Watchers(w.setup.Match))
+	})
 }
 
 func TestAWatcherOfALoopMatchGetsItsStartEachTickAndTheEnd(t *testing.T) {
-	w := worldOf(t, 1)
-	ended := make(chan error, 1)
-	go func() {
-		_, err := w.loops.Play(t.Context(), w.setup)
-		ended <- err
-	}()
-	require.Eventually(t, func() bool { return w.loops.Playing(ada) }, 2*time.Second, time.Millisecond)
-	stream := &heard{}
+	synctest.Test(t, func(t *testing.T) {
+		w := worldOf(t, 1)
+		ended := make(chan error, 1)
+		go func() {
+			_, err := w.loops.Play(t.Context(), w.setup)
+			ended <- err
+		}()
+		require.Eventually(t, func() bool { return w.loops.Playing(ada) }, 2*time.Second, time.Millisecond)
+		stream := &heard{}
 
-	err := handlerOf(w, roomy).Watch(t.Context(), eve, w.setup.Match, stream)
+		err := handlerOf(w, roomy).Watch(t.Context(), eve, w.setup.Match, stream)
 
-	require.NoError(t, err)
-	require.NoError(t, <-ended)
-	events := stream.all()
-	started := events[1].GetLoopMatch()
-	require.NotNil(t, started)
-	assert.True(t, started.GetWatching())
-	assert.Len(t, started.GetHomes(), 2)
-	assert.Len(t, started.GetTrails(), 2)
-	assert.Len(t, started.GetOwners(), len(started.GetGround().GetCells()))
-	ticks := 0
-	for _, event := range events[2 : len(events)-1] {
-		if tick := event.GetLoopTick(); tick != nil {
-			ticks++
-			assert.Len(t, tick.GetPilots(), 2)
+		require.NoError(t, err)
+		require.NoError(t, <-ended)
+		events := stream.all()
+		started := events[1].GetLoopMatch()
+		require.NotNil(t, started)
+		assert.True(t, started.GetWatching())
+		assert.Len(t, started.GetHomes(), 2)
+		assert.Len(t, started.GetTrails(), 2)
+		assert.Len(t, started.GetOwners(), len(started.GetGround().GetCells()))
+		ticks := 0
+		for _, event := range events[2 : len(events)-1] {
+			if tick := event.GetLoopTick(); tick != nil {
+				ticks++
+				assert.Len(t, tick.GetPilots(), 2)
+			}
 		}
-	}
-	assert.Greater(t, ticks, 30)
-	require.NotNil(t, events[len(events)-1].GetMatchOver())
+		assert.Greater(t, ticks, 30)
+		require.NotNil(t, events[len(events)-1].GetMatchOver())
+	})
 }
 
 func TestAWatcherWhoOpensMidMatchGetsTheMatchAsItIsNow(t *testing.T) {
-	w := worldOf(t, 6)
-	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-	w.play(ctx, t)
-	time.Sleep(time.Duration((planematches.IntroSeconds + 0.5) * float64(time.Second)))
-	stream := &heard{}
-	watching, stop := context.WithCancel(t.Context())
-	stop()
+	synctest.Test(t, func(t *testing.T) {
+		w := worldOf(t, 6)
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		w.play(ctx, t)
+		time.Sleep(time.Duration((planematches.IntroSeconds + 0.5) * float64(time.Second)))
+		stream := &heard{}
+		watching, stop := context.WithCancel(t.Context())
+		stop()
 
-	require.NoError(t, handlerOf(w, roomy).Watch(watching, eve, w.setup.Match, stream))
+		require.NoError(t, handlerOf(w, roomy).Watch(watching, eve, w.setup.Match, stream))
 
-	started := stream.all()[1].GetPlaneMatch()
-	require.NotNil(t, started)
-	assert.Greater(t, started.GetTime(), 0.0)
-	assert.True(t, started.GetWatching())
+		started := stream.all()[1].GetPlaneMatch()
+		require.NotNil(t, started)
+		assert.Greater(t, started.GetTime(), 0.0)
+		assert.True(t, started.GetWatching())
+	})
 }
 
 func TestTheMatchsPilotsHearHowManyWatch(t *testing.T) {
@@ -295,30 +301,32 @@ func TestTheServerRefusesAWatcherOverItsTotal(t *testing.T) {
 }
 
 func TestTheEndOfAMatchEndsEveryWatch(t *testing.T) {
-	w := worldOf(t, 1)
-	ended := w.play(t.Context(), t)
-	streams := make([]*heard, 5)
-	done := make(chan error, len(streams))
-	for k := range streams {
-		streams[k] = &heard{}
-		go func() {
-			done <- handlerOf(w, roomy).Watch(t.Context(), minigame.AccountID{14: 9, 15: byte(k)}, w.setup.Match, streams[k])
-		}()
-	}
-
-	require.NoError(t, <-ended)
-	for range streams {
-		select {
-		case err := <-done:
-			require.NoError(t, err)
-		case <-time.After(2 * time.Second):
-			t.Fatal("a watch stream stayed open after the match's end")
+	synctest.Test(t, func(t *testing.T) {
+		w := worldOf(t, 1)
+		ended := w.play(t.Context(), t)
+		streams := make([]*heard, 5)
+		done := make(chan error, len(streams))
+		for k := range streams {
+			streams[k] = &heard{}
+			go func() {
+				done <- handlerOf(w, roomy).Watch(t.Context(), minigame.AccountID{14: 9, 15: byte(k)}, w.setup.Match, streams[k])
+			}()
 		}
-	}
-	for _, stream := range streams {
-		events := stream.all()
-		assert.NotNil(t, events[len(events)-1].GetMatchOver())
-	}
+
+		require.NoError(t, <-ended)
+		for range streams {
+			select {
+			case err := <-done:
+				require.NoError(t, err)
+			case <-time.After(2 * time.Second):
+				t.Fatal("a watch stream stayed open after the match's end")
+			}
+		}
+		for _, stream := range streams {
+			events := stream.all()
+			assert.NotNil(t, events[len(events)-1].GetMatchOver())
+		}
+	})
 }
 
 func TestAMatchCalledOffTellsItsWatchersAndEndsTheirStreams(t *testing.T) {

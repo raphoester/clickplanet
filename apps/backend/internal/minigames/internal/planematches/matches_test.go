@@ -5,6 +5,7 @@ import (
 	"math"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -91,78 +92,82 @@ func fly(ctx context.Context, m *Matches, setup minigame.Setup, account minigame
 }
 
 func TestTwoPilotsPlayARoundToAStrictRanking(t *testing.T) {
-	hub := &heard{events: map[minigame.AccountID][]live.Event{}}
-	m := New(square{}, hub, shortRules(), cptime.SystemClock{})
-	setup := setupOf()
-	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-	go fly(ctx, m, setup, ada)
-	go fly(ctx, m, setup, bob)
+	synctest.Test(t, func(t *testing.T) {
+		hub := &heard{events: map[minigame.AccountID][]live.Event{}}
+		m := New(square{}, hub, shortRules(), cptime.SystemClock{})
+		setup := setupOf()
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		go fly(ctx, m, setup, ada)
+		go fly(ctx, m, setup, bob)
 
-	ranking, err := m.Play(t.Context(), setup)
+		ranking, err := m.Play(t.Context(), setup)
 
-	require.NoError(t, err)
-	require.Len(t, ranking, 2)
-	assert.ElementsMatch(t, []minigame.Country{"fr", "de"}, []minigame.Country{ranking[0].Country, ranking[1].Country})
-	events := hub.of(ada)
-	started, ok := events[0].(live.MatchStarted)
-	require.True(t, ok)
-	assert.Equal(t, 0, started.Plane)
-	assert.InDelta(t, -IntroSeconds, started.Time, 1e-9)
-	over, ok := events[len(events)-1].(live.MatchOver)
-	require.True(t, ok)
-	assert.Equal(t, ranking, over.Ranking)
-	var acked uint32
-	for _, event := range events {
-		if tick, ok := event.(live.MatchTick); ok {
-			acked = max(acked, tick.Ack)
+		require.NoError(t, err)
+		require.Len(t, ranking, 2)
+		assert.ElementsMatch(t, []minigame.Country{"fr", "de"}, []minigame.Country{ranking[0].Country, ranking[1].Country})
+		events := hub.of(ada)
+		started, ok := events[0].(live.MatchStarted)
+		require.True(t, ok)
+		assert.Equal(t, 0, started.Plane)
+		assert.InDelta(t, -IntroSeconds, started.Time, 1e-9)
+		over, ok := events[len(events)-1].(live.MatchOver)
+		require.True(t, ok)
+		assert.Equal(t, ranking, over.Ranking)
+		var acked uint32
+		for _, event := range events {
+			if tick, ok := event.(live.MatchTick); ok {
+				acked = max(acked, tick.Ack)
+			}
 		}
-	}
-	assert.Positive(t, acked)
-	assert.False(t, m.Playing(ada))
+		assert.Positive(t, acked)
+		assert.False(t, m.Playing(ada))
+	})
 }
 
 func TestASilentPilotKeepsItsSeatAndComesBackBeforeTheRoundEnds(t *testing.T) {
-	hub := &heard{events: map[minigame.AccountID][]live.Event{}}
-	rules := planes.DefaultRules()
-	rules.RoundSeconds = 3
-	m := New(square{}, hub, rules, cptime.SystemClock{})
-	setup := setupOf()
-	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-	go fly(ctx, m, setup, bob)
-	go func() {
-		for !m.Playing(ada) {
-			time.Sleep(time.Millisecond)
-		}
-		time.Sleep(time.Duration((IntroSeconds + 2) * float64(time.Second)))
-		fly(ctx, m, setup, ada)
-	}()
+	synctest.Test(t, func(t *testing.T) {
+		hub := &heard{events: map[minigame.AccountID][]live.Event{}}
+		rules := planes.DefaultRules()
+		rules.RoundSeconds = 3
+		m := New(square{}, hub, rules, cptime.SystemClock{})
+		setup := setupOf()
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		go fly(ctx, m, setup, bob)
+		go func() {
+			for !m.Playing(ada) {
+				time.Sleep(time.Millisecond)
+			}
+			time.Sleep(time.Duration((IntroSeconds + 2) * float64(time.Second)))
+			fly(ctx, m, setup, ada)
+		}()
 
-	ranking, err := m.Play(t.Context(), setup)
+		ranking, err := m.Play(t.Context(), setup)
 
-	require.NoError(t, err)
-	require.Len(t, ranking, 2)
-	assert.ElementsMatch(t, []minigame.Country{"fr", "de"}, []minigame.Country{ranking[0].Country, ranking[1].Country})
-	var ticks []live.MatchTick
-	for _, event := range hub.of(ada) {
-		if tick, ok := event.(live.MatchTick); ok && tick.Time >= 0 {
-			ticks = append(ticks, tick)
-		}
-	}
-	require.NotEmpty(t, ticks)
-	assert.GreaterOrEqual(t, ticks[len(ticks)-1].Time, rules.RoundSeconds-planes.Tick)
-	silent := func(at float64) planes.Plane {
-		for _, tick := range ticks {
-			if tick.Time >= at {
-				return tick.Planes[0]
+		require.NoError(t, err)
+		require.Len(t, ranking, 2)
+		assert.ElementsMatch(t, []minigame.Country{"fr", "de"}, []minigame.Country{ranking[0].Country, ranking[1].Country})
+		var ticks []live.MatchTick
+		for _, event := range hub.of(ada) {
+			if tick, ok := event.(live.MatchTick); ok && tick.Time >= 0 {
+				ticks = append(ticks, tick)
 			}
 		}
-		return planes.Plane{}
-	}
-	assert.Greater(t, math.Hypot(silent(1.8).X-silent(1).X, silent(1.8).Y-silent(1).Y), 3.0)
-	assert.Zero(t, silent(1.8).Cmd)
-	assert.Positive(t, ticks[len(ticks)-1].Ack)
+		require.NotEmpty(t, ticks)
+		assert.GreaterOrEqual(t, ticks[len(ticks)-1].Time, rules.RoundSeconds-planes.Tick)
+		silent := func(at float64) planes.Plane {
+			for _, tick := range ticks {
+				if tick.Time >= at {
+					return tick.Planes[0]
+				}
+			}
+			return planes.Plane{}
+		}
+		assert.Greater(t, math.Hypot(silent(1.8).X-silent(1).X, silent(1.8).Y-silent(1).Y), 3.0)
+		assert.Zero(t, silent(1.8).Cmd)
+		assert.Positive(t, ticks[len(ticks)-1].Ack)
+	})
 }
 
 func TestAPlayerInAMatchCannotStartAnother(t *testing.T) {

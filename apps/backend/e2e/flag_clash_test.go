@@ -2,6 +2,7 @@ package e2e_test
 
 import (
 	"context"
+	"testing"
 	"time"
 
 	"connectrpc.com/connect"
@@ -12,13 +13,11 @@ import (
 	minigamesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
 )
 
-func (s *testSuite) TestAFlagChasePaysTheTeamThatHeldTheFlagLongest() {
-	t := s.T()
-	s.game.openClashesToAnyone(t)
-	ada := s.game.namedPlayer(t, "flag-ada", "FlagAda")
-	bob := s.game.namedPlayer(t, "flag-bob", "FlagBob")
-	guest := s.game.newPlayer(t)
-	_, province, inside := s.game.provinceOf(t, 6*heldEach)
+func (s gameStack) flagClash(t *testing.T) {
+	ada := s.namedPlayer(t, "flag-ada", "FlagAda")
+	bob := s.namedPlayer(t, "flag-bob", "FlagBob")
+	guest := s.newPlayer(t)
+	_, province, inside := s.provinceOf(t, 6*heldEach)
 	adaTiles, bobTiles := inside[2*heldEach:3*heldEach], inside[3*heldEach:4*heldEach]
 	for _, tile := range adaTiles {
 		ada.click(tile, "fr")
@@ -27,6 +26,7 @@ func (s *testSuite) TestAFlagChasePaysTheTeamThatHeldTheFlagLongest() {
 		bob.click(tile, "de")
 	}
 
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(t.Context(), matchRound+30*time.Second)
 	defer cancel()
 	listen := connect.NewRequest(&minigamesv1.ListenForEventsRequest{})
@@ -85,8 +85,8 @@ func (s *testSuite) TestAFlagChasePaysTheTeamThatHeldTheFlagLongest() {
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		assert.Nil(c, ada.myClash(c))
 	}, 10*time.Second, 100*time.Millisecond)
-	assert.Len(t, s.game.heldTilesOf(t, won.account(), inside[0]).GetTileIds(), heldEach+bet)
-	assert.Len(t, s.game.heldTilesOf(t, lost.account(), inside[0]).GetTileIds(), heldEach-bet)
+	assert.Len(t, s.heldTilesOf(t, won.account(), inside[0]).GetTileIds(), heldEach+bet)
+	assert.Len(t, s.heldTilesOf(t, lost.account(), inside[0]).GetTileIds(), heldEach-bet)
 }
 
 func (p *gamer) watchFlag(ctx context.Context, id string) {

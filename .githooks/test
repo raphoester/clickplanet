@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# Exercise real staged and pushed ranges without building either app or contacting a remote.
+set -euo pipefail
+
+hooks=$(cd "$(dirname "$0")" && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cd "$tmp"
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+git init -q
+git config core.hooksPath .githooks
+git config user.name "Hook test"
+git config user.email "hooks@example.com"
+git config commit.gpgSign false
+export PATH="$tmp/bin:$PATH" LOG="$tmp/ran"
+mkdir -p bin apps/{backend,countryclicker-backend}/internal/a apps/frontend/node_modules/.bin
+cat > bin/make <<'TOOL'
+#!/usr/bin/env bash
+echo "${PWD##*/} $*" >> "$LOG"
+if [ "$1" = "${FAIL:-}" ]; then exit 1; fi
+TOOL
+chmod +x bin/make
+ln -s "$tmp/bin/make" bin/npm
+ln -s "$tmp/bin/make" apps/frontend/node_modules/.bin/eslint
+
+commit() {
+    git add -A apps
+    git commit -qm test
+    git rev-parse HEAD
+}
+push() {
+    : > "$LOG"
+    "$hooks/pre-push" origin >/dev/null <<< "$1"
+}
+ran() {
+    grep -Fxq "$*" "$LOG" || { echo "expected $*"; cat "$LOG"; exit 1; }
+}
+absent() {
+    if grep -Fq "$*" "$LOG"; then echo "unexpected $*"; cat "$LOG"; exit 1; fi
+}
+
+zero=0000000000000000000000000000000000000000
+echo a > apps/backend/internal/a/a.go
+echo b > apps/countryclicker-backend/internal/a/b.go
+base=$(commit)
+git update-ref refs/remotes/origin/main "$base"
+echo edit >> apps/backend/internal/a/a.go
+echo test > apps/backend/internal/a/a_test.go
+mkdir -p apps/frontend/src
+echo ts > "apps/frontend/src/with space.ts"
+git add apps
+"$hooks/pre-commit" >/dev/null
+ran 'backend check-go-format FILES=./internal/a/a.go ./internal/a/a_test.go'
+ran 'frontend -- ./src/with space.ts'
+absent lint-ci
+if FAIL=-- "$hooks/pre-commit" > /dev/null; then echo "accepted an ESLint failure"; exit 1; fi
+one=$(commit)
+new="refs/heads/one $one refs/heads/one $zero"
+push "$new"
+ran 'backend test PKGS=./internal/a'
+ran 'backend check-compile'
+ran 'backend check-quiz check-flags check-moderation'
+ran 'backend check-migrations BASE=origin/main'
+absent countryclicker
+absent deadcode
+absent lint-ci
+if FAIL=test push "$new"; then echo "accepted a failing package"; exit 1; fi
+if FAIL=check-compile push "$new"; then echo "accepted a broken caller"; exit 1; fi
+
+mkdir -p apps/frontend/static
+echo '{}' > apps/frontend/static/asset.json
+git add apps/frontend/static
+: > "$LOG"
+"$hooks/pre-commit" > /dev/null
+test ! -s "$LOG"
+echo '{}' > apps/frontend/package.json
+git add apps/frontend/package.json
+"$hooks/pre-commit" > /dev/null
+ran 'frontend run --silent lint'
+
+echo b >> apps/countryclicker-backend/internal/a/b.go
+two=$(commit)
+update="refs/heads/two $two refs/heads/two $one"
+push "$update"
+ran 'countryclicker-backend test PKGS=./internal/a'
+absent 'backend check-quiz'
+push "$new"$'\n'"$update"
+ran 'backend test PKGS=./internal/a'
+ran 'countryclicker-backend test PKGS=./internal/a'
+push "(delete) $zero refs/heads/one $one"
+test ! -s "$LOG"
+
+push "refs/heads/one $one refs/heads/main $base"
+ran 'backend test'
+ran 'backend lint-ci'
+ran 'backend check-format'
+ran 'backend deadcode'
+CLICKPLANET_FULL_CHECKS=1 push "$new"
+ran 'backend deadcode'
+push "refs/heads/one $one refs/heads/one 1111111111111111111111111111111111111111" 2>/dev/null
+ran 'backend deadcode'
+ran 'countryclicker-backend deadcode'
+
+mkdir -p proto apps/backend/cmd/api
+echo service > proto/a.proto
+git add proto
+routes=$(commit)
+push "refs/heads/two $routes refs/heads/two $two"
+ran 'backend test-routes'
+absent test-api
+absent countryclicker
+
+mkdir deploy
+echo config > deploy/config.yaml
+echo handler > apps/backend/cmd/api/main.go
+git add deploy
+config=$(commit)
+push "refs/heads/two $config refs/heads/two $two"
+ran 'backend test-api'
+ran 'countryclicker-backend test-api'
+absent test-routes
+absent 'PKGS=./cmd/api'
+absent deadcode
+
+git mv apps/backend/internal/a apps/backend/internal/renamed
+renamed=$(commit)
+push "refs/heads/two $renamed refs/heads/two $config"
+ran 'backend test PKGS=./internal/renamed'
+ran 'backend check-compile COMPILE_PKGS=./...'
+absent deadcode
+
+mkdir apps/backend/e2e
+echo test > apps/backend/e2e/stack_test.go
+smoke=$(commit)
+push "refs/heads/two $smoke refs/heads/two $renamed"
+ran 'backend check-compile'
+absent 'backend test'
+
+mkdir -p apps/countryclicker-backend/docs apps/backend/internal/renamed/testdata
+echo fixture > apps/countryclicker-backend/docs/chat.md
+echo fixture > apps/backend/internal/renamed/testdata/a.json
+fixtures=$(commit)
+push "refs/heads/two $fixtures refs/heads/two $smoke"
+ran 'countryclicker-backend test PKGS=./internal/chat/internal/postgres_message_store'
+ran 'backend test PKGS=./internal/renamed'
+
+echo module > apps/backend/go.mod
+module=$(commit)
+push "refs/heads/two $module refs/heads/two $fixtures"
+ran 'backend test'
+ran 'backend lint-ci'
+echo "git hooks passed"

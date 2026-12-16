@@ -1,6 +1,7 @@
 package e2e_test
 
 import (
+	"testing"
 	"time"
 
 	"connectrpc.com/connect"
@@ -12,12 +13,10 @@ import (
 	minigamesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
 )
 
-func (s *testSuite) TestAGuestWatchesAClashsMatchToItsEnd() {
-	t := s.T()
-	s.game.openClashesToAnyone(t)
-	ada := s.game.namedPlayer(t, "watch-ada", "WatchAda")
-	bob := s.game.namedPlayer(t, "watch-bob", "WatchBob")
-	_, province, inside := s.game.provinceOf(t, 4*heldEach)
+func (s gameStack) watchClash(t *testing.T) {
+	ada := s.namedPlayer(t, "watch-ada", "WatchAda")
+	bob := s.namedPlayer(t, "watch-bob", "WatchBob")
+	_, province, inside := s.provinceOf(t, 4*heldEach)
 	for _, tile := range inside[heldEach : 2*heldEach] {
 		ada.click(tile, "fr")
 	}
@@ -26,6 +25,7 @@ func (s *testSuite) TestAGuestWatchesAClashsMatchToItsEnd() {
 		bob.click(tile, "de")
 	}
 
+	t.Parallel()
 	adaHears := ada.planeMatch()
 	clash := ada.createClash(minigamesv1.Game_GAME_PLANE, province, 1, bet)
 	bob.joinClash(clash)
@@ -37,7 +37,7 @@ func (s *testSuite) TestAGuestWatchesAClashsMatchToItsEnd() {
 	go ada.fly(t.Context(), match.GetMatchId(), 0)
 	go bob.fly(t.Context(), match.GetMatchId(), 0)
 
-	guest := s.game.newPlayer(t)
+	guest := s.newPlayer(t)
 	req := connect.NewRequest(&minigamesv1.WatchMatchRequest{MatchId: clash})
 	guest.send(req.Header())
 	stream, err := guest.minigames().WatchMatch(t.Context(), req)

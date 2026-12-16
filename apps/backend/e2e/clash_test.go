@@ -26,16 +26,30 @@ const (
 	bet      = 5
 )
 
-func (s *testSuite) TestTwoPilotsBetTheirTilesOnAClashAndTheWinnerTakesTheBets() {
+func (s *testSuite) TestClashesAndPractice() {
 	t := s.T()
 	s.game.openClashesToAnyone(t)
-	rules := s.game.clashRules(t)
+
+	// The clashes claim distinct provinces before t.Parallel. Only the rounds
+	// run together, with their own players and streams on the shared stack.
+	t.Run("a flag chase pays the team that held the flag longest", s.game.flagClash)
+	t.Run("a four-country clash with a seat that never connects settles", s.game.fourCountryClash)
+	t.Run("a guest watches a clash to its end", s.game.watchClash)
+	t.Run("a loop clash pays the winner", s.game.loopClash)
+	t.Run("two pilots bet their tiles and the winner takes the bets", s.game.planeClash)
+	t.Run("a practice plane match ranks both pilots", s.game.planePractice)
+	t.Run("a practice loop match ranks both pilots", s.game.loopPractice)
+}
+
+func (s gameStack) planeClash(t *testing.T) {
+	rules := s.clashRules(t)
 	assert.Zero(t, rules.GetOrganiserLevel(), "a page reads the rules in force, with no session")
 	assert.Equal(t, uint32(1000), rules.GetStartDelayMs())
-	ada := s.game.namedPlayer(t, "clash-ada", "ClashAda")
-	bob := s.game.namedPlayer(t, "clash-bob", "ClashBob")
+	ada := s.namedPlayer(t, "clash-ada", "ClashAda")
+	bob := s.namedPlayer(t, "clash-bob", "ClashBob")
+	cleo := s.namedPlayer(t, "clash-cleo", "ClashCleo")
 
-	board, province, inside := s.game.provinceOf(t, 2*heldEach)
+	board, province, inside := s.provinceOf(t, 2*heldEach)
 	for _, tile := range inside[:heldEach] {
 		ada.click(tile, "fr")
 	}
@@ -44,11 +58,11 @@ func (s *testSuite) TestTwoPilotsBetTheirTilesOnAClashAndTheWinnerTakesTheBets()
 		bob.click(tile, "de")
 	}
 
+	t.Parallel()
 	away, leave := context.WithCancel(t.Context())
 	adaHears, bobHears := ada.planeMatch(), bob.matchOn(away)
 	clash := ada.createClash(minigamesv1.Game_GAME_PLANE, province, 1, bet)
 	bob.joinClash(clash)
-	cleo := s.game.namedPlayer(t, "clash-cleo", "ClashCleo")
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		assert.NoError(c, ada.sayIn(clash, "fr", "gl"), "a seated player writes in the clash's room")
 	}, 10*time.Second, 100*time.Millisecond)
@@ -88,8 +102,8 @@ func (s *testSuite) TestTwoPilotsBetTheirTilesOnAClashAndTheWinnerTakesTheBets()
 		assert.Nil(c, ada.myClash(c), "a finished clash waits for no one")
 	}, 10*time.Second, 100*time.Millisecond, "the reconciler reads the ranking and moves the bets")
 
-	wonHeld := s.game.heldTilesOf(t, won.account(), inside[0])
-	lostHeld := s.game.heldTilesOf(t, lost.account(), inside[0])
+	wonHeld := s.heldTilesOf(t, won.account(), inside[0])
+	lostHeld := s.heldTilesOf(t, lost.account(), inside[0])
 	assert.Equal(t, board, wonHeld.GetBoard())
 	assert.Len(t, wonHeld.GetTileIds(), heldEach+bet, "the winner kept its own tiles and took the loser's bet")
 	assert.Len(t, lostHeld.GetTileIds(), heldEach-bet)
@@ -105,20 +119,34 @@ func (s *testSuite) TestTwoPilotsBetTheirTilesOnAClashAndTheWinnerTakesTheBets()
 	assert.Len(t, ada.myEndedClashes(), 1, "each player sees its own")
 
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
-		history := ada.history()
-		kinds := map[string]string{}
-		for _, announcement := range history.GetAnnouncements() {
-			kinds[announcement.GetKind()] = announcement.GetPayload()
+		var opened, finished bool
+		for _, announcement := range ada.on(c).history().GetAnnouncements() {
+			kind := announcement.GetKind()
+			if kind != "clash_opened" && kind != "clash_ended" {
+				continue
+			}
+			var line struct {
+				Board    string `json:"board"`
+				Province uint32 `json:"province"`
+				Clash    string `json:"clash"`
+				Winner   string `json:"winner"`
+				Tiles    uint32 `json:"tiles"`
+			}
+			require.NoError(c, json.Unmarshal([]byte(announcement.GetPayload()), &line))
+			if line.Board != board || line.Province != province {
+				continue
+			}
+			if kind == "clash_opened" {
+				opened = true
+				assert.Equal(c, clash, line.Clash)
+			} else {
+				finished = true
+				assert.Equal(c, winner, line.Winner)
+				assert.Equal(c, uint32(bet), line.Tiles)
+			}
 		}
-		require.Contains(c, kinds, "clash_opened", "the chat told the clash opened")
-		require.Contains(c, kinds, "clash_ended", "the chat told the clash ended")
-		var ended struct {
-			Winner string `json:"winner"`
-			Tiles  uint32 `json:"tiles"`
-		}
-		require.NoError(c, json.Unmarshal([]byte(kinds["clash_ended"]), &ended))
-		assert.Equal(c, winner, ended.Winner)
-		assert.Equal(c, uint32(bet), ended.Tiles)
+		assert.True(c, opened, "the chat told the clash opened")
+		assert.True(c, finished, "the chat told the clash ended")
 	}, 10*time.Second, 100*time.Millisecond)
 
 	require.EventuallyWithT(t, func(c *assert.CollectT) {

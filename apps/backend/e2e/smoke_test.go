@@ -58,9 +58,22 @@ func (s *testSuite) TestAGuestClicksATileAndEveryScreenSeesIt() {
 	}, 5*time.Second, 20*time.Millisecond, "the ledger is flushed")
 }
 
-func (s *testSuite) TestATakeCountsOnThePlayersStatsAndInTheSeason() {
+func (s *testSuite) TestAccountsAndTakes() {
+	// Each case owns its accounts and tiles. Their outbox and ledger waits can overlap.
 	t := s.T()
-	ada := s.game.newPlayer(t)
+	t.Run("a deleted account is forgotten by every module", s.game.accountForgotten)
+	t.Run("signing in within the grace period restores the account", s.game.accountRestored)
+	t.Run("promo hears an opt-out and its mail links need no token", s.game.mailOptOut)
+	t.Run("a guest completes a mission and gets paid on sign-in", s.game.guestMission)
+	t.Run("a guest signs in with Google and chooses a name", s.game.guestSignsIn)
+	t.Run("a guest keeps its guides and reads its takes", s.game.guestGuides)
+	t.Run("a take counts for a country until a revert forgets it", s.game.takeReverted)
+	t.Run("a take counts on the player stats and in the season", s.game.takeScored)
+}
+
+func (s gameStack) takeScored(t *testing.T) {
+	t.Parallel()
+	ada := s.newPlayer(t)
 
 	ada.click(2, "pt")
 
@@ -68,13 +81,13 @@ func (s *testSuite) TestATakeCountsOnThePlayersStatsAndInTheSeason() {
 		5*time.Second, 20*time.Millisecond, "planet relays the take to player")
 	require.EventuallyWithT(t, func(c *assert.CollectT) { assert.EqualValues(c, 1, ada.on(c).myTally().GetTiles()) },
 		5*time.Second, 20*time.Millisecond, "and to scoring")
-	assert.EventuallyWithT(t, func(c *assert.CollectT) { assert.NotNil(c, s.game.roundStandingOf(tickOf(t, c), "pt")) },
+	assert.EventuallyWithT(t, func(c *assert.CollectT) { assert.NotNil(c, s.roundStandingOf(tickOf(t, c), "pt")) },
 		10*time.Second, 100*time.Millisecond, "scoring reads the map from planet for today's round")
 }
 
-func (s *testSuite) TestAGuestKeepsItsGuidesAndReadsItsTakes() {
-	t := s.T()
-	ada := s.game.newPlayer(t)
+func (s gameStack) guestGuides(t *testing.T) {
+	t.Parallel()
+	ada := s.newPlayer(t)
 	ada.click(4, "it")
 	seen := time.Now().Truncate(time.Millisecond)
 
@@ -85,9 +98,9 @@ func (s *testSuite) TestAGuestKeepsItsGuidesAndReadsItsTakes() {
 		5*time.Second, 20*time.Millisecond, "a guest reads its own takes: the page's newcomer fact")
 }
 
-func (s *testSuite) TestATakeCountsOnThePlayersCountriesUntilARevertForgetsIt() {
-	t := s.T()
-	ada := s.game.newPlayer(t)
+func (s gameStack) takeReverted(t *testing.T) {
+	t.Parallel()
+	ada := s.newPlayer(t)
 
 	ada.click(6, "lu")
 
@@ -97,7 +110,7 @@ func (s *testSuite) TestATakeCountsOnThePlayersCountriesUntilARevertForgetsIt() 
 		assert.Equal(c, "lu", playsFor[0].GetCountryId())
 	}, 5*time.Second, 20*time.Millisecond, "planet relays the take to progression's takes by country")
 
-	admin := planetv1connect.NewAdminServiceClient(http.DefaultClient, s.game.consoleURL)
+	admin := planetv1connect.NewAdminServiceClient(http.DefaultClient, s.consoleURL)
 	dry := revertEnds(t, admin, ada.account(), true)
 	assert.Equal(t, [3]uint32{1, 1, 0}, [3]uint32{dry.GetTouched(), dry.GetHeld(), dry.GetRestored()},
 		"a dry run counts the takes and the tiles still held, and gives back nothing")
@@ -127,9 +140,9 @@ func revertEnds(t *testing.T, admin planetv1connect.AdminServiceClient, account 
 	return ended
 }
 
-func (s *testSuite) TestAGuestDoesAMissionAndIsPaidOnceItSignsIn() {
-	t := s.T()
-	ada := s.game.newPlayer(t)
+func (s gameStack) guestMission(t *testing.T) {
+	t.Parallel()
+	ada := s.newPlayer(t)
 	ada.pledge("it")
 	first := ada.bank()
 	bank := first.GetTakeFor()
@@ -163,9 +176,9 @@ func (s *testSuite) TestAGuestDoesAMissionAndIsPaidOnceItSignsIn() {
 	}, 5*time.Second, 20*time.Millisecond, "missions tells the missions done, and progression pays their goals times their kind's rate")
 }
 
-func (s *testSuite) TestAGuestSignsInWithGoogleAndChoosesAName() {
-	t := s.T()
-	ada := s.game.newPlayer(t)
+func (s gameStack) guestSignsIn(t *testing.T) {
+	t.Parallel()
+	ada := s.newPlayer(t)
 	guest := ada.account()
 
 	ada.link("google-ada")
@@ -249,9 +262,9 @@ func (s *testSuite) TestAGuestReportsABugWithAScreenshotAndTheOperatorOpensIt() 
 	assert.Contains(t, s.game.openNotes(t), note.GetId(), "the player wrote last")
 }
 
-func (s *testSuite) TestADeletedAccountIsForgottenByEveryModule() {
-	t := s.T()
-	leaving := s.game.namedPlayer(t, "google-leaving", "Leaving")
+func (s gameStack) accountForgotten(t *testing.T) {
+	t.Parallel()
+	leaving := s.namedPlayer(t, "google-leaving", "Leaving")
 	leaving.click(3, "es")
 	leaving.markSeen(time.Now().Add(-time.Minute))
 	leaving.markGuides(&guidesv1.Mark{Guide: guidesv1.Guide_GUIDE_FORTIFY, Key: "seen", AtUnixMs: time.Now().UnixMilli()})
@@ -262,11 +275,11 @@ func (s *testSuite) TestADeletedAccountIsForgottenByEveryModule() {
 		assert.EqualValues(c, 1, leaving.on(c).takenForTheFlag(), "missions")
 	}, 5*time.Second, 20*time.Millisecond)
 	require.NotZero(t, leaving.history().GetSeenUntilUnixMs())
-	require.Equal(t, leaving.account(), s.game.noteOf(t, "a bug before leaving").GetAccountId())
+	require.Equal(t, leaving.account(), s.noteOf(t, "a bug before leaving").GetAccountId())
 
 	account := leaving.account()
 	// No quiz comes within a test: the answer it gave is written as the quizzes write one.
-	quizzes := s.game.schema(t, "quizzes")
+	quizzes := s.schema(t, "quizzes")
 	_, err := quizzes.On(t.Context()).ExecContext(t.Context(), `
 		INSERT INTO quiz_answers (question_id, account_id, outcome, answer_ms, answered_at)
 		VALUES ('capital:ee', $1, 'right', 2500, now())`, account)
@@ -279,7 +292,7 @@ func (s *testSuite) TestADeletedAccountIsForgottenByEveryModule() {
 	}
 	require.Equal(t, &account, answerer(t))
 
-	watcher := s.game.newPlayer(t)
+	watcher := s.newPlayer(t)
 	card, err := watcher.playerCard(account)
 	require.NoError(t, err)
 	require.Equal(t, "Leaving", card.GetName())
@@ -292,7 +305,7 @@ func (s *testSuite) TestADeletedAccountIsForgottenByEveryModule() {
 		assert.Equal(c, connect.CodeNotFound, connect.CodeOf(err), "the other players see it deleted at once")
 	}, deletionGrace, 20*time.Millisecond, "auth's outbox tells player of the request")
 
-	holders := planetv1connect.NewClickServiceClient(http.DefaultClient, s.game.baseURL, connect.WithHTTPGet())
+	holders := planetv1connect.NewClickServiceClient(http.DefaultClient, s.baseURL, connect.WithHTTPGet())
 	assert.EventuallyWithT(t, func(c *assert.CollectT) {
 		assert.Empty(c, leaving.on(c).profile().GetName(), "player")
 		assert.Zero(c, leaving.on(c).stats().GetTilesTaken(), "progression")
@@ -300,7 +313,7 @@ func (s *testSuite) TestADeletedAccountIsForgottenByEveryModule() {
 		assert.Zero(c, leaving.on(c).history().GetSeenUntilUnixMs(), "chat")
 		assert.Empty(c, leaving.on(c).marks(), "guides")
 		assert.Zero(c, leaving.on(c).takenForTheFlag(), "missions")
-		note := s.game.noteOf(tickOf(t, c), "a bug before leaving")
+		note := s.noteOf(tickOf(t, c), "a bug before leaving")
 		require.NotNil(c, note, "support keeps the note")
 		assert.Empty(c, note.GetAccountId(), "and names no account")
 		assert.Empty(c, note.GetReplyAddress(), "nor where to answer")
@@ -312,11 +325,11 @@ func (s *testSuite) TestADeletedAccountIsForgottenByEveryModule() {
 	}, deletionGrace+5*time.Second, 20*time.Millisecond, "the purge deletes it once the grace period ends, auth's outbox tells player, and player's every module")
 }
 
-func (s *testSuite) TestAnAccountSignedInToWithinTheGracePeriodComesBack() {
-	t := s.T()
-	leaving := s.game.namedPlayer(t, "google-coming-back", "Back")
+func (s gameStack) accountRestored(t *testing.T) {
+	t.Parallel()
+	leaving := s.namedPlayer(t, "google-coming-back", "Back")
 	account := leaving.account()
-	watcher := s.game.newPlayer(t)
+	watcher := s.newPlayer(t)
 
 	leaving.deleteAccount()
 	assert.EventuallyWithT(t, func(c *assert.CollectT) {
@@ -324,7 +337,7 @@ func (s *testSuite) TestAnAccountSignedInToWithinTheGracePeriodComesBack() {
 		assert.Equal(c, connect.CodeNotFound, connect.CodeOf(err))
 	}, deletionGrace, 20*time.Millisecond, "hidden first")
 
-	back := s.game.newPlayer(t).signIn("google-coming-back")
+	back := s.newPlayer(t).signIn("google-coming-back")
 
 	assert.True(t, back.GetRestored())
 	assert.Equal(t, account, back.GetAccountId())
