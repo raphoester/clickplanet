@@ -72,8 +72,9 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
   `endStrayFingers` for iOS. No renderer: a second WebGL context would cost a phone's GPU memory. `globe.ground()`
   hands over the positions, the cells, the chunks and the scale it already holds: nothing is copied.
 - **Only the drawing is the picker's own**: a dark sea disc, grey land darkening toward the rim, the player's tiles
-  light, the bet's tiles in `--gold` (the "at stake" look), the epicentre ringed. A legend under the planet names
-  the two colours; its dots take the same tokens (`--gold`, `--text`), so they cannot drift apart. The picture keeps its own colours, as
+  light, the bet's tiles in `--gold` (the "at stake" look), the epicentre ringed in `--ink`. A legend by the planet names
+  the two colours; its dots take the same tokens (`--gold`, `--text`), so they cannot drift apart. The ring stays out of
+  both: a white ring read as one of the player's tiles. The picture keeps its own colours, as
   the globe does (DESIGN.md).
 - **The land is solid at every zoom.** Past a budget of tiles a frame, one tile of each run of tiles is drawn, as wide
   as the run: drawing fewer, smaller dots left gaps that read as bands. When a tile is under a pixel, the land is drawn
@@ -342,7 +343,11 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
   the game names sit below the clips so translated names can wrap without covering the pictures.
 - **The card keeps one size whichever game is picked.** Every game's panel sits in the same grid cell; the others are
   hidden (`visibility`, `inert`, `aria-hidden`) and only the picked one has a video. The tallest game sets the
-  height in each language, so switching tabs never moves the card.
+  height in each language, so switching tabs never moves the card. Each panel runs from the top and leaves the spare
+  space at the bottom: controls pinned to the bottom left a hole in the middle of the shorter games.
+- **The switch is a radio group with one tab stop.** Only the picked game takes focus (arrows move the pick), and a
+  tap focuses the game it picks: the dialog focuses its first stop on open, and a focus ring left on Dogfight read as
+  a second picked game.
 - **Record clips from a watched match** at 960 × 540 and pixel ratio 2, without its HUD. A clip shows the game's point:
   two countries fight and tiles change hands, a flag is stolen. Bots that chase the nearest enemy (Dogfight) or a
   local round with bots in every seat and the camera on the carrier (Flag Chase) give such footage. The frame fills the

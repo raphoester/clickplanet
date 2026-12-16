@@ -1,6 +1,6 @@
 import {RefObject, useEffect, useRef} from "react";
 
-const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])'
+const FOCUSABLE = ':is(a[href], button, input, select, textarea, [tabindex]):not([tabindex="-1"])'
 
 const focusableIn = (container: HTMLElement | null): HTMLElement[] =>
     Array.from(container?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])
