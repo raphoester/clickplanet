@@ -212,6 +212,8 @@ export type ChatHistory = {
     seenUntil?: number
     // Whether the caller may write in the room now. A server that knows no clash room says no.
     mayWrite?: boolean
+    // A room closed for good: read, never written again.
+    closed?: boolean
 }
 
 export type ReactionCount = {

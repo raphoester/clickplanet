@@ -414,6 +414,7 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
   place instead of the sheet's, and the chat stays open there, with the menu opened on the clashes tab.
 - **Only a seated player, while the clash runs, gets an input, reactions and replies**: the server refuses a reader's
   reaction, so a reader sees none of them, only Report. After the end the chat stays readable, with a line
-  that it is closed: the server keeps its messages for reports.
+  that it is closed: the server keeps its messages for reports. The chat's `closed` closes it, as does the clash's
+  end: a test clash's room closes the same way.
 - **What happened in the clash is told in its room**: joins, leaves, kicks, bet changes, a change of the rules (old → new game and team size), the lock and the end, as
   `clash_fact` lines. A fact this build does not know is dropped.

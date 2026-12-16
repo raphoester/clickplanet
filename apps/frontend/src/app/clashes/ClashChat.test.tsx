@@ -14,9 +14,9 @@ const message: ChatMessage = {
     reactions: [], reactionsVersion: 0,
 }
 
-const roomOf = (mayWrite: boolean) => ({
+const roomOf = (mayWrite: boolean, closed = false) => ({
     status: "ready", messages: [message], announcements: [], seenUntil: 0, onSeen: vi.fn(), flashing: undefined,
-    own: () => false, mayWrite, react: vi.fn(), send: vi.fn(), unread: 0,
+    own: () => false, mayWrite, closed, react: vi.fn(), send: vi.fn(), unread: 0,
 }) as unknown as ChatRoomState
 
 const chat = {reporter: {}} as unknown as ClashChatRooms
@@ -37,5 +37,12 @@ describe("a clash's chat", () => {
 
         expect(screen.getByRole("button", {name: "Add a reaction"})).toBeTruthy()
         expect(screen.getByRole("button", {name: /^Reply to/})).toBeTruthy()
+    })
+
+    it("closes the room from the chat's word, while the clash still reads as running", () => {
+        render(<ClashChat room={roomOf(false, true)} chat={chat} seated over={false} country="fr" accountId="a-1" onBack={vi.fn()}/>)
+
+        expect(screen.getByRole("status").textContent).toBe("The clash is over. The chat is closed.")
+        expect(screen.queryByRole("button", {name: "Add a reaction"})).toBeNull()
     })
 })

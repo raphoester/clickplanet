@@ -33,7 +33,7 @@ export function ClashChatButton({room, onOpen}: {room: ChatRoomState, onOpen: ()
 export type ClashChatProps = {
     room: ChatRoomState
     chat: ClashChatRooms
-    // Seated now and the clash not over: the server has the last word (mayWrite).
+    // Seated now and the clash not over: the server has the last word (mayWrite, closed).
     seated: boolean
     over: boolean
     country: string
@@ -47,7 +47,8 @@ export default function ClashChat({room, chat, seated, over, country, accountId,
     const markReported = useChat((state) => state.markReported)
     const identity = useChatIdentity()
     const visible = usePageVisible()
-    const writes = room.mayWrite && seated && !over
+    const closed = over || room.closed
+    const writes = room.mayWrite && seated && !closed
 
     const onReply = useCallback((message: ChatMessage) => setReplyingTo({...message}), [])
     const {react} = room
@@ -96,7 +97,7 @@ export default function ClashChat({room, chat, seated, over, country, accountId,
                                 onSend={(text) => send(text)}
                                 gifs={gifs && {search: gifs, locale: country, customer: identity.authorId}}
                                 onSendGif={onSendGif}/>
-                : over && <p className="clash-chat-closed" role="status">{t("clashes.chatClosed")}</p>}
+                : closed && <p className="clash-chat-closed" role="status">{t("clashes.chatClosed")}</p>}
         </div>
         {reporting && <ReportMessageModal key={reporting.id}
                                           message={reporting}

@@ -142,6 +142,7 @@ export class ChatServiceBackend implements ChatSender, ChatHistoryGetter, ChatLi
                 announcements: res.announcements.flatMap(announcement => decodedAnnouncement(announcement) ?? []),
                 seenUntil: seenUntil > 0 ? seenUntil : undefined,
                 mayWrite: res.mayWrite,
+                closed: res.closed,
             }
         } catch (e) {
             throw translate(e)
