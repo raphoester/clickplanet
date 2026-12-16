@@ -115,6 +115,8 @@ the page sends what the player pressed and draws what it hears. The backend's si
   on with a want no one sent, about 15 corrections a second under its card. When it flies again (`fly`), it numbers
   its commands 300 above the last the server played, above any the other tab still has in flight: the server drops a
   number at or below the last it took, and the tab's own count had stopped.
+- **A plane tab that takes the match back numbers its commands the same way** (`Game.takeOver`): a tab hidden while
+  another flew stopped its count, and the server dropped all it sent until the count caught up.
 - **Another device is known only by the server's refusals**: the server takes 20 calls of commands a second per
   account, with a burst of 10, and a tab sends at most 15, so three refused calls within 3 s mean another sender. That
   tab stops sending, as a tab that lost the claim does, and says the plane is flown from another device too, with "Play

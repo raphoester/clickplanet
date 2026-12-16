@@ -1,4 +1,6 @@
 export const PLANE_CHANNEL = "clickplanet:plane"
+// Above every command another tab may still have in flight: the server drops a number at or below the last it took.
+export const TAKEOVER_SEQ = 300
 
 export type Claim = {matchId: string, at: number, tab: string}
 

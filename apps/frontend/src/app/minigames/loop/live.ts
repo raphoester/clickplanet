@@ -1,5 +1,6 @@
 import type {LoopCommand, LoopEvent, LoopMatch, LoopTick} from "../../../backends/minigames.ts"
 import type {Province} from "./province.ts"
+import {TAKEOVER_SEQ} from "../plane/oneTab.ts"
 import {type BattleEvent, DANGER_SECONDS, fillTimes, flood, lossTimes, type Player, type Round, slide, turned, wrap} from "./sim.ts"
 
 export const TICK = 1 / 30
@@ -12,8 +13,6 @@ const DELAY_LEAST = 0.05
 const DELAY_MOST = 0.3
 const PATH_GAP = 0.25
 const LEAD_MARGIN = 2 * TICK
-// Above every command another tab may still have in flight: the server drops a number at or below the last it took.
-const TAKEOVER_SEQ = 300
 const LEAD_SAMPLES = 3
 const LEAD_MOST = 0.5
 const SERVER_BEHIND = 3

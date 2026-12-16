@@ -111,6 +111,7 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
                     setElsewhere("tab")
                 }, () => {
                     sender.claim()
+                    game.takeOver()
                     setElsewhere(undefined)
                 })
                 game.startNet(match, province, sender)
@@ -157,6 +158,7 @@ export default function PlaneScreen({match, over, board, backend, stakes, title,
         const now = running.current
         now?.claim?.claim()
         now?.sender?.claim()
+        now?.game.takeOver()
         setElsewhere(undefined)
     }
 

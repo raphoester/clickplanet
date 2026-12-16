@@ -198,6 +198,10 @@ export class Game {
         this.net?.receive(tick)
     }
 
+    takeOver() {
+        this.net?.takeOver()
+    }
+
     follow(seat: number) {
         const net = this.net, args = this.netArgs
         if (!net || !args || seat === net.seat || this.phase === "over" || this.phase === "loading") return
