@@ -27,3 +27,25 @@
 .chat-log .chat-announcement-text strong {
     font-weight: var(--weight-text);
 }
+
+/* A fact line is one centred run of text at every width: a line that wraps keeps its icon, flag and time in the run,
+   never a column of its own with the time pushed to the edge. */
+.chat-log .chat-announcement:not(.chat-announcement-round, .chat-announcement-champion) {
+    display: block;
+}
+
+.chat-log .chat-announcement:not(.chat-announcement-round, .chat-announcement-champion) > * {
+    display: inline;
+    vertical-align: middle;
+    margin-inline-end: 6px;
+}
+
+.chat-log .chat-announcement:not(.chat-announcement-round, .chat-announcement-champion) > .chat-announcement-icon,
+.chat-log .chat-announcement:not(.chat-announcement-round, .chat-announcement-champion) > .country-flag {
+    display: inline-flex;
+}
+
+.chat-log .chat-announcement:not(.chat-announcement-round, .chat-announcement-champion) > :last-child {
+    margin-inline-end: 0;
+    white-space: nowrap;
+}

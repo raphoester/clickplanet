@@ -157,6 +157,8 @@ sheet; a key took up to 200 ms to show.
   first.
 - **The payload is values; the page writes the sentence** from the catalogue (see [Translation](i18n.md)). A line kept
   before a payload field existed keeps its old words, so each line must read the older payloads too.
+- **A plain line is one centred run of text** (icon, flag, sentence, time), in the world and every room: a line that
+  wraps keeps its time after its last word, never pushed to the edge.
 - **Kept apart from the messages and merged only to draw** (`interleave`): a burst of bombs never pushes a message out,
   and the sound and the pill count messages alone. Once the message log is full, an announcement older than its oldest
   message is left out, as the server does.
