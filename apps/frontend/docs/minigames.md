@@ -311,5 +311,6 @@ Compatible phones offer the share sheet. A computer downloads the image.
 
 Online the server supplies the winning paths once, with the final standings. In solo play `round.ts`
 saves a record for each ribbon at a handover or the final tick. `flight.ts` rebuilds the
-live path from a snapshot and successive hooks. It predicts only the local plane and replays at most
-nine unacknowledged steering commands. `motion.ts` mirrors the Go turn rate, wall direction and substeps.
+live path from a snapshot and successive hooks. It predicts only the local plane and replays every unacknowledged steering command, up to 60
+(the server keeps that many): the server plays each one on its own step, so a cap below the commands in flight put a
+player 250 ms away behind on every tick (a 0.35-tile snap each tick). `motion.ts` mirrors the Go turn rate, wall direction and substeps.

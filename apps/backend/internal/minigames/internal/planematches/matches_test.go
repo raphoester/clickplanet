@@ -205,7 +205,7 @@ func TestSendRefusesWhatAPageNeverSends(t *testing.T) {
 	found, _ := m.of(ada)
 	found.mu.Lock()
 	defer found.mu.Unlock()
-	assert.Len(t, found.seats[0].queue, 3)
+	assert.Len(t, found.seats[0].inputs.Queue(), 3)
 }
 
 func TestAMatchStoppedBeforeItsEndIsCalledOffForItsPilots(t *testing.T) {
