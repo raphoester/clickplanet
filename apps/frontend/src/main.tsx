@@ -135,6 +135,7 @@ import {useFlags} from "./app/flags/flagsStore.ts"
 import {translator} from "./i18n/page.ts"
 import type {PushBackend} from "./backends/push.ts"
 import type {PushAsks} from "./backends/pushAsks.ts"
+import {lazily} from "./backends/lazily.ts"
 
 // Strip the OAuth code and state from the URL before anything else can read or leak them.
 const callback = callbackOf(new URL(window.location.href))
@@ -148,7 +149,7 @@ if (shared) useCountry.getState().choose(shared)
 else chooseOnceListed(sharedFlagCode(page))
 const shot = linkedShot(page)
 const joinDiscord = discordJoinAsked(page)
-const clashes = page.searchParams.get("clashes") === "1"
+const minigameTest = ["planeTest", "loopTest", "flagTest"].some((param) => page.searchParams.get(param) === "1")
 const browserTakes = enterFrontGuide()
 const NO_TAKES: TakesReader = {ownTakes: async () => undefined}
 const speaking = speakChosenLanguage()
@@ -855,11 +856,11 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         flagTest: page.searchParams.get("flagTest") === "1",
         loopTest: page.searchParams.get("loopTest") === "1",
         planeTest: page.searchParams.get("planeTest") === "1",
-        minigames: page.searchParams.get("planeTest") === "1" || page.searchParams.get("loopTest") === "1" || page.searchParams.get("flagTest") === "1" || clashes
+        minigames: minigameTest
             ? import("./backends/minigamesBackend.ts").then(({minigamesBackendOf}) => minigamesBackendOf(clientConfig, session))
-            : undefined,
-        clashes: clashes
-            ? import("./backends/clashesBackend.ts").then(({clashesBackendOf}) => clashesBackendOf(clientConfig, session))
+            : lazily(() => import("./backends/minigamesBackend.ts").then(({minigamesBackendOf}) => minigamesBackendOf(clientConfig, session))),
+        clashes: !minigameTest
+            ? lazily(() => import("./backends/clashesBackend.ts").then(({clashesBackendOf}) => clashesBackendOf(clientConfig, session)))
             : undefined,
     }, visitFromMail(mailLink, new ConnectEmailKeyBackend(clients.emails)), decideFrontGuide(browserTakes, progression))
 }

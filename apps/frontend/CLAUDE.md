@@ -67,7 +67,7 @@ driven imperatively, not React Three Fiber, under a React UI. This file is only 
 - [Quizzes](docs/quizzes.md) — a state machine, the countdown on the compositor, leaving forfeits.
 - [Minigames](docs/minigames.md) — testers only and lazy; the globe sleeps under the match; only the own plane predicted.
 - [Loop battle](docs/loop-battle.md) — `?loopTest=1`, browser only; the lab's battle tiles, camera, cut rule, rivals and defaults.
-- [Clashes](docs/clashes.md) — "Clash" for players and code, "Battle" is the world battles'; `?clashes=1`;
+- [Clashes](docs/clashes.md) — "Clash" for players and code, "Battle" is the world battles'; the server opens the door, one quiet `GetClashRules`;
   facts by version; the picker is the globe's camera on a 2D canvas; the globe is the stage; one gold "at stake" look;
   edge arrows to far stakes; the splash on `startsAt`; the mode card once per account; one end card, then the payoff;
   every clash a pin on the map, placed by the globe, drawn in DOM; a chat room per clash, written only while seated.
