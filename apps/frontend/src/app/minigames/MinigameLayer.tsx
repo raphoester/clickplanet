@@ -7,6 +7,8 @@ import {type Game, type Match, type MinigamesBackend, type Practice, PracticeRef
 import type {GlobePoint} from "../../backends/backend.ts"
 import {useMinigames} from "./minigamesStore.ts"
 import PlaneScreen from "./plane/PlaneScreen.tsx"
+import NetPanel from "./NetPanel.tsx"
+import {netStats} from "./netStats.ts"
 import type {LoopLiveProps} from "./loop/LoopLive.tsx"
 import "./MinigameLayer.css"
 
@@ -201,6 +203,7 @@ export default function MinigameLayer({backend: loading, board, country, flyToPo
             {loop && <Suspense fallback={null}>
                 <LoopLive key={loop.matchId} match={loop} over={over} board={board} backend={backend} stakes={stakes} title={title} cut={cut} onDone={leave}/>
             </Suspense>}
+            {netStats.on && <NetPanel key={showing.matchId} game={showing.game}/>}
             {cut && <div className="minigame-cut">
                 <div className="panel minigame-card" role="alert">
                     {calledOff}
