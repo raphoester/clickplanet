@@ -27,10 +27,40 @@ function events() {
 beforeEach(() => { vi.useFakeTimers() })
 afterEach(() => {
     backend.close()
+    vi.restoreAllMocks()
     vi.useRealTimers()
 })
 
 describe("the fake map behind a minigame", () => {
+    it("lets a match interrupt an expensive map read and reopens the stream once on return", async () => {
+        await planet()
+        const opening = vi.fn()
+        backend.listenForOpenings(opening)
+        const signal = new AbortController()
+        const received: number[] = []
+        const ranges = [{start: 1, end: 2}, {start: 3, end: 4}]
+        const clock = vi.spyOn(performance, "now").mockReturnValue(0)
+        const read = backend.getOwnerships(ranges, ({range}) => {
+            received.push(range.start)
+            clock.mockReturnValue(10)
+        }, signal.signal)
+        await Promise.resolve()
+        expect(received).toEqual([1])
+        signal.abort()
+        backend.sleepWorld(true)
+        const cancelled = expect(read).rejects.toMatchObject({name: "AbortError"})
+        await vi.advanceTimersByTimeAsync(1)
+        await cancelled
+        expect(received).toEqual([1])
+        expect(opening).toHaveBeenCalledTimes(1)
+
+        backend.sleepWorld(false)
+        backend.sleepWorld(false)
+        expect(opening).toHaveBeenCalledTimes(2)
+        await backend.getOwnerships(ranges.slice(1), ({range}) => received.push(range.start))
+        expect(received).toEqual([1, 3])
+    })
+
     it("delays the initial map until the session resumes", async () => {
         const opening = planet()
         const received = vi.fn()

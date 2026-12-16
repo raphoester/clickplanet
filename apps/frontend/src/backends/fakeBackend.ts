@@ -164,6 +164,7 @@ const FAKE_QUIZZES: {subject: string, text: string, choices: string[], correct: 
 ]
 
 const BOT_BOMB_EVERY_MS = 25_000
+const MAP_READ_SLICE_MS = 8
 
 const BOT_CLICKS_PER_SECOND = 4
 // One of the named players takes a tile this often, each in turn.
@@ -317,11 +318,9 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
             while (this.sleeping) await this.sleeping
             if (this.closed) return
             const {assignment, count} = landmasses
-            const tally = new FakeTally(landmasses, provinces)
-            for (let tile = 1; tile <= assignment.length; tile++) {
-                this.tileBindings.set(tile, "fr")
-                tally.moved(tile, undefined, "fr")
-            }
+            const initialOwner = "fr"
+            const tally = new FakeTally(landmasses, provinces, initialOwner)
+            for (let tile = 1; tile <= assignment.length; tile++) this.tileBindings.set(tile, initialOwner)
             this.tally = tally
             this.tileCount = assignment.length
             this.landmasses = new Landmasses(assignment, count)
@@ -388,6 +387,13 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
             this.resumeWaiting()
             if (this.quiz && (this.quiz.deadline ?? this.quiz.expiresAt) < budgetNow()) this.quiz = undefined
             for (const timer of this.timers) timer.handle = setTimeout(timer.tick, timer.ms)
+            // A match can now interrupt a map read between batches. As on the live
+            // stream, an opening lets the globe request just the missing ranges.
+            if (this.openingCallbacks.size && !this.boards?.opened(this.board)) {
+                this.flushUpdates()
+                const version = this.version()
+                this.openingCallbacks.forEach(callback => callback(version))
+            }
         }
     }
 
@@ -1591,10 +1597,17 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         signal?: AbortSignal,
     ) {
         await this.ready
-        while (this.sleeping) await this.sleeping
-        if (this.closed) return
+        let yieldAt = performance.now() + MAP_READ_SLICE_MS
         for (const range of ranges) {
+            // Unlike network responses, the fake can deliver a whole planet in
+            // one task. Give input and drawing a turn between expensive batches.
+            if (performance.now() >= yieldAt) {
+                await new Promise<void>(resolve => setTimeout(resolve, 0))
+                yieldAt = performance.now() + MAP_READ_SLICE_MS
+            }
+            while (this.sleeping && !signal?.aborted) await this.sleeping
             signal?.throwIfAborted()
+            if (this.closed) return
             if ((this.boards?.answered(this.board) ?? "drawn") !== "drawn") continue
 
             const bindings = new Map<number, string>()

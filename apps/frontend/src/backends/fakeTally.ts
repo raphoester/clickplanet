@@ -12,9 +12,13 @@ export class FakeTally {
     private readonly provinces: Grounds
 
     // A board with no provinces file has its landmasses as provinces.
-    constructor(landmasses: Cut, provinces: Cut) {
-        this.landmasses = new Grounds(landmasses)
-        this.provinces = new Grounds(provinces)
+    constructor(landmasses: Cut, provinces: Cut, initialOwner?: string) {
+        this.landmasses = new Grounds(landmasses, initialOwner)
+        this.provinces = new Grounds(provinces, initialOwner)
+        if (initialOwner !== undefined && landmasses.assignment.length > 0) {
+            this.countries.set(initialOwner, landmasses.assignment.length)
+            this.movedCountries.add(initialOwner)
+        }
     }
 
     public moved(tile: number, from: string | undefined, to: string | undefined): void {
@@ -57,8 +61,19 @@ class Grounds {
     private readonly rows: Map<string, number>[]
     private readonly movedRows = new Set<number>()
 
-    constructor(private readonly cut: Cut) {
+    constructor(private readonly cut: Cut, initialOwner?: string) {
         this.rows = Array.from({length: cut.count}, () => new Map<string, number>())
+        if (initialOwner === undefined) return
+
+        // The demo opens with one owner. Count each ground once instead of processing
+        // hundreds of thousands of individual captures before the first frame.
+        const sizes = new Uint32Array(cut.count)
+        for (const id of cut.assignment) sizes[id]++
+        for (let id = 1; id < sizes.length; id++) {
+            if (!sizes[id]) continue
+            this.rows[id].set(initialOwner, sizes[id])
+            this.movedRows.add(id)
+        }
     }
 
     moved(tile: number, from: string | undefined, to: string | undefined): void {
