@@ -750,13 +750,12 @@ func TestTheVandalSquadPatrolsProduction(t *testing.T) {
 	assert.Equal(t, "vandalsquad", config.VandalSquad.Database.Schema)
 }
 
-func TestTheClashesWaitOffInProduction(t *testing.T) {
+func TestTheClashesPlayInProduction(t *testing.T) {
 	config := productionConfig(t)
 
-	assert.False(t, config.Clashes.Enabled)
+	assert.True(t, config.Clashes.Enabled)
+	assert.False(t, config.Clashes.Test)
 	assert.Equal(t, "clashes", config.Clashes.Database.Schema)
-	require.NoError(t, config.Clashes.Validate())
-	config.Clashes.Enabled, config.Clashes.Test = true, false
 	require.NoError(t, config.Clashes.Validate())
 }
 
