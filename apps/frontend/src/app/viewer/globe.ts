@@ -2325,7 +2325,9 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         if (firstOpened) {
             firstOpened()
             firstOpened = undefined
-            return
+            // The initial read normally checks this opening itself. A match may have
+            // cancelled it before the first heartbeat, leaving unread ranges on wake.
+            if (!reading?.signal.aborted) return
         }
         void catchUp(tiles.stale(tiles.ranges), !holdingsCurrent(), true)
     })
