@@ -112,6 +112,9 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
   server refuses a tile it does not know (`InvalidArgument`); the page says the map changed.
 - **The regions a player may open come from its held tiles and the board's provinces** (`organisableRegions`). The
   server checks again; the page leaves out tiles already locked in another clash.
+- **The rule is told, never guessed from an empty form** (`RegionRule`): the form says, under its region cards, which
+  regions can host a clash, and a player with none reads the same line over the list, with the level when its own is
+  too low. Without it, a form that picks the one region a player holds reads as a bug. The numbers are the rules'.
 - **The form is cards, not fields**: the regions are cards in a row that scrolls sideways, each with the share the
   player holds, picked as the shop's plans are; the seats are `Choices` chips (1v1, 2v2, 3v3); the bet is a big gold
   number, as the room's pot.
@@ -219,7 +222,15 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
 - **No Join or Open the server will refuse**: a player the organiser kicked (`kicked_account_ids`) sees "Kicked out" in
   its place. The day's clashes the player organised and joined (`GetMyAllowance`) hide Open and every Join once they
   reach the rules' free counts, with one line over the list. The page reads them when the place opens, after each of
-  the player's own clash actions, and when the game day ends. A read refused for its pace waits and asks again, as the
+  the player's own clash actions, and when the game day ends.
+- **The day's opens and joins are always in view, and a clash's only cost is said at its button.** A signed-in player
+  sees what is left of both (`ClashDay`: "Opens 2/3", "Joins 9/10") and when the new day starts, not only near 0: a
+  limit seen only when it bites reads as a refusal. Open the clash and every Join (the list's and the pin card's) say
+  "Free · N of M left today", and the bet says the player risks only its tiles: no coin or Shekel is spent, and a
+  player who sees no price at a button fears one. The counts are the server's (`leftToday` only subtracts), so a
+  cancelled clash, which the server stops counting, comes back at the next read. The counters are muted text in a
+  sunk box, never a currency's colour (in the shop, a button's colour is its currency), and they are not called
+  tickets: they are not a thing a player holds or buys. A read refused for its pace waits and asks again, as the
   held tiles' read does: the clash calls are one a second, ten at once.
 - **A fighting clash stays on the list, after the open ones, with Watch at its foot** (`listedClashes`): locked or
   playing, for anyone who does not play in it: a guest too, whose account id the page does not know (the server refuses

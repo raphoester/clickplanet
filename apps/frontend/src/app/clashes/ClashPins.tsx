@@ -17,6 +17,7 @@ import {freeArea} from "./freeArea.ts"
 import {WinnerIcon} from "./ClashIcons.tsx"
 import ClashPinMarker from "./ClashPinMarker.tsx"
 import ClashModeGate from "./ClashModeGate.tsx"
+import {freeLeft, leftToday} from "./dayLeft.ts"
 import "./ClashRoom.css"
 import "./ClashPins.css"
 
@@ -126,6 +127,7 @@ export default function ClashPins({backend, accountId, country, ground, onWatch}
                                                         : was?.id === pin.clash.id && !was.kept ? undefined : was)}
                                                     onTap={() => setOpen((was) => was?.id === pin.clash.id && was.kept ? undefined : {id: pin.clash.id, kept: true})}
                                                     canJoin={joinable(pin.clash, {me: accountId, country, mostCountries, freeJoined, allowance, seated})}
+                                                    cost={allowance && freeLeft(leftToday({freeOrganised: 0, freeJoined}, allowance).joins, freeJoined)}
                                                     onJoin={() => {
                                                         setOpen(undefined)
                                                         useClashDoor.getState().first("pin", pin.clash.game, () => join(pin.clash))
@@ -144,11 +146,12 @@ type PinProps = {
     onHover: (on: boolean) => void
     onTap: () => void
     canJoin: boolean
+    cost?: string
     onJoin: () => void
     onWatch?: () => void
 }
 
-function Pin({pin, ground, now, open, onHover, onTap, canJoin, onJoin, onWatch}: PinProps) {
+function Pin({pin, ground, now, open, onHover, onTap, canJoin, cost, onJoin, onWatch}: PinProps) {
     const {clash, look} = pin
     const region = regionName(ground, clash.board, clash.province) ?? t("clashes.name")
     const bursting = look.kind === "ending" && look.tiles !== undefined && look.endedAt !== undefined && burstPlays(look, now)
@@ -213,7 +216,7 @@ function Pin({pin, ground, now, open, onHover, onTap, canJoin, onJoin, onWatch}:
                     : t("clashes.pin.wins", {country: translator().country(look.winner), count: look.tiles ?? 0})}
             </span>
         </span>}
-        {open && <Card clash={clash} look={look} region={region} now={now} canJoin={canJoin} onJoin={onJoin} onWatch={onWatch}/>}
+        {open && <Card clash={clash} look={look} region={region} now={now} canJoin={canJoin} cost={cost} onJoin={onJoin} onWatch={onWatch}/>}
     </div>
 }
 
@@ -244,9 +247,9 @@ function stateLine(look: PinLook): string {
     }
 }
 
-type CardProps = {clash: Clash, look: PinLook, region: string, now: number, canJoin: boolean, onJoin: () => void, onWatch?: () => void}
+type CardProps = {clash: Clash, look: PinLook, region: string, now: number, canJoin: boolean, cost?: string, onJoin: () => void, onWatch?: () => void}
 
-function Card({clash, look, region, now, canJoin, onJoin, onWatch}: CardProps) {
+function Card({clash, look, region, now, canJoin, cost, onJoin, onWatch}: CardProps) {
     const card = useRef<HTMLDivElement>(null)
     const [spot, setSpot] = useState<{side: Side, left: number, top: number}>()
     const clock = useClock(now)
@@ -300,6 +303,7 @@ function Card({clash, look, region, now, canJoin, onJoin, onWatch}: CardProps) {
             {canJoin && <button type="button" className="button button-action button-mini display" onClick={onJoin}>{t("clashes.join")}</button>}
             {onWatch && <button type="button" className="button button-secondary button-mini display" onClick={onWatch}>{t("clashes.pin.watch")}</button>}
         </span>}
+        {canJoin && cost && <span className="clash-cost">{cost}</span>}
     </div>
 }
 

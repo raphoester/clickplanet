@@ -125,6 +125,27 @@ describe("the pin card's Join", () => {
 
         expect(join).toHaveBeenCalledWith("l-4")
     })
+
+    it("says at Join that it is free and how many joins are left today", () => {
+        fresh()
+        useClashes.setState({allowance: {organised: 0, joined: 1, dayEndsAt: 0}})
+        showPins(vi.fn(() => Promise.resolve()))
+
+        fireEvent.click(screen.getByRole("button", {name: /waiting/i}))
+
+        expect(screen.getByText("Free · 2 of 3 left today")).toBeTruthy()
+    })
+
+    it("offers no Join and no cost once the day's joins are used", () => {
+        fresh()
+        useClashes.setState({allowance: {organised: 0, joined: 3, dayEndsAt: 0}})
+        showPins(vi.fn(() => Promise.resolve()))
+
+        fireEvent.click(screen.getByRole("button", {name: /waiting/i}))
+
+        expect(screen.queryByText("Join")).toBeNull()
+        expect(screen.queryByText(/^Free/)).toBeNull()
+    })
 })
 
 describe("the pin card on a mouse's hover", () => {

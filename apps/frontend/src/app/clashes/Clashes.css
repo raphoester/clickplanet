@@ -57,6 +57,46 @@
     font-size: var(--text-s);
 }
 
+.clashes-day {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1) var(--space-2);
+    margin: 0;
+    font-size: var(--text-s);
+}
+
+.clashes-day-count {
+    padding: 2px 8px 1px;
+    border: var(--outline-thin) solid var(--line);
+    background: var(--panel-sunk);
+    border-radius: var(--radius-s);
+    color: var(--text-soft);
+    font-weight: var(--weight-text);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.clashes-day-count--out {
+    color: var(--text-faint);
+}
+
+.clashes-day-reset {
+    color: var(--text-muted);
+}
+
+.clash-cost {
+    margin: 0;
+    text-align: end;
+    font-size: var(--text-s);
+    color: var(--text-muted);
+}
+
+.clash-picker-foot .clash-cost {
+    text-align: center;
+}
+
 .clashes-list {
     display: flex;
     flex-direction: column;

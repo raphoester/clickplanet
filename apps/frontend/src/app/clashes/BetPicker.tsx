@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useRef, useState} from "react"
+import {type ReactNode, useEffect, useMemo, useRef, useState} from "react"
 import type {Bet, ClashesBackend} from "../../backends/clashes.ts"
 import type {BoardGround} from "../viewer/globe.ts"
 import {betTiles, mostBetOf, nearestFirst} from "../../domain/clashBets.ts"
@@ -14,6 +14,7 @@ export type BetPickerProps = {
     fixed?: boolean
     bet: Bet
     action: string
+    note?: ReactNode
     busy?: boolean
     onBet: (bet: Bet) => void
     onChange?: (bet: Bet) => void
@@ -23,7 +24,7 @@ export type BetPickerProps = {
 
 const READ_AFTER_MS = 400
 
-export default function BetPicker({backend, ground, mostBet, start, fixed, bet, action, busy, onBet, onChange, onBack, under}: BetPickerProps) {
+export default function BetPicker({backend, ground, mostBet, start, fixed, bet, action, note, busy, onBet, onChange, onBack, under}: BetPickerProps) {
     const canvas = useRef<HTMLCanvasElement>(null)
     const foot = useRef<HTMLDivElement>(null)
     const planet = useRef<SmallPlanet>()
@@ -161,6 +162,7 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
                 <span>{translator().number(most)}</span>
             </span>
         </label>
+        {note}
         <div className="clash-picker-actions">
             {onBack && <button type="button" className="button button-secondary" onClick={onBack}>{t("common.back")}</button>}
             <button type="button"
