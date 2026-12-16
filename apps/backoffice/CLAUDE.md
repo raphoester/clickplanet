@@ -20,7 +20,7 @@ it imports nothing from `apps/frontend`. This file is only an index (see the roo
 - [The home page](docs/home.md) — raw reads counted on the page; a refresh reads only new changes.
 - [Answering a note](docs/notes.md) — the open notes are the server's rule; a send names the address.
 - [Acting on a report](docs/reports.md) — one verdict form; steps stop at a refusal; reasons kept.
-- [The player page](docs/player-page.md) — an account or an address; "Unnamed" means a script; who acted.
+- [The player page](docs/player-page.md) — an account or an address; "Unnamed" means a script; who acted; why a ban.
 - [Graffiti](docs/graffiti.md) — judge by eye, act on the first painter, ban before revert.
 - [Flags](docs/flags.md) — open asks first; a removal needs a note; the server judges names.
 - [Flag submissions](docs/flag-submissions.md) — the photo warning, the capital moved before approval, one letter each.

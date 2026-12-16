@@ -140,6 +140,29 @@ func (o Opinion) Reading() Reading {
 	return Reading{Watchdog: o.Watchdog, Level: o.Verdict.String(), Evidence: o.Evidence.String(), At: o.At}
 }
 
+func (e Evidence) WithoutAddresses() Evidence {
+	kept := make([]Field, 0, len(e.Fields))
+	for _, field := range e.Fields {
+		if !address(field.Value) {
+			kept = append(kept, field)
+		}
+	}
+	e.Fields = kept
+	return e
+}
+
+func address(value any) bool {
+	text, ok := value.(string)
+	if !ok {
+		return false
+	}
+	if _, err := netip.ParseAddr(text); err == nil {
+		return true
+	}
+	_, err := netip.ParsePrefix(text)
+	return err == nil
+}
+
 type Examination struct {
 	Scope   string
 	Account string

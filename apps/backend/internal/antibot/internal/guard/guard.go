@@ -333,12 +333,17 @@ func (g *Guard) Flagged(ctx context.Context) (int, error) {
 	return g.banner.Flagged(ctx) //nolint:wrapcheck // the banner already named what failed.
 }
 
-func (g *Guard) Ban(ctx context.Context, scope, account string, duration time.Duration) (Sentence, error) {
-	return g.banner.Ban(ctx, bans.Caller{Scope: scope, Account: account}, duration) //nolint:wrapcheck // the banner already named what failed.
+func (g *Guard) Ban(
+	ctx context.Context,
+	scope, account string,
+	duration time.Duration,
+	cause *antibotv1.BanCause,
+) (Sentence, error) {
+	return g.banner.Ban(ctx, bans.Caller{Scope: scope, Account: account}, duration, cause) //nolint:wrapcheck // the banner already named what failed.
 }
 
-func (g *Guard) Unban(ctx context.Context, scope, account string) error {
-	return g.banner.Unban(ctx, bans.Caller{Scope: scope, Account: account}) //nolint:wrapcheck // the banner already named what failed.
+func (g *Guard) Unban(ctx context.Context, scope, account string, cause *antibotv1.BanCause) error {
+	return g.banner.Unban(ctx, bans.Caller{Scope: scope, Account: account}, cause) //nolint:wrapcheck // the banner already named what failed.
 }
 
 func (g *Guard) LastSentence(ctx context.Context, scope, account string) (Sentence, bool, error) {

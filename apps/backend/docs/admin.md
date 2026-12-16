@@ -112,7 +112,12 @@ one, never both.
   few tiles held is a player painted over as fast as it paints. No row carries a name: the admin page asks player's
   `GetPlayers`.
 - **`BanPlayer` on an account bans the account alone**: a guest that sheds it with a new cookie is a second ban, on its
-  scope, away. It follows the rule set in force's `bans.enforce`, and says so.
+  scope, away. It follows the rule set in force's `bans.enforce`, and says so. **Its optional reason (500 characters) is
+  kept with who banned** (the operator's account and client: Claude, the page or the console), and so is
+  `UnbanPlayer`'s.
+- **`ListBans` is the record of why**: every ban given and lifted on a scope, an account or both, newest first, with
+  its cause (see [A ban is kept with its cause](antibot.md#a-ban-is-kept-with-its-cause)). Ask both keys of a player:
+  a ban that reaches an account through its address is a row on the address.
 - **Ban before reverting**: an unbanned player repaints behind the revert.
 - **A known alt is banned for good, then reverted.** Ban it by its `account_id`, never its scope, for 100 years
   (`duration` `3155760000s`), then call `RevertPlayer` on the same account. The scope stays open: it is the main

@@ -6,6 +6,10 @@ import (
 	"sync"
 	"time"
 
+	"google.golang.org/protobuf/types/known/durationpb"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	antibotv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/antibot/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/bans"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/detect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/warnings"
@@ -52,7 +56,7 @@ func (c Config) withDefaults() Config {
 }
 
 type Banner interface {
-	Flag(ctx context.Context, caller bans.Caller) (bans.Sentence, bool, error)
+	Flag(ctx context.Context, caller bans.Caller, cause *antibotv1.BanCause) (bans.Sentence, bool, error)
 	Pardoned(ctx context.Context, caller bans.Caller) (bool, error)
 }
 
@@ -161,7 +165,7 @@ func (j *Jury) Inspect(ctx context.Context, click detect.Click) error {
 
 	report, convicts, weighed := j.deliberate(click)
 	if weighed.guilty {
-		return j.flag(ctx, click, report, convicts)
+		return j.flag(ctx, click, report, convicts, false)
 	}
 	if weighed.turns > detect.Clear {
 		return j.judgeTurns(ctx, click, report, convicts, weighed.turns)
@@ -184,7 +188,7 @@ func (j *Jury) judgeTurns(
 		return err //nolint:wrapcheck // the warner already named what failed.
 	}
 	if warned {
-		return j.flag(ctx, click, report, convicts)
+		return j.flag(ctx, click, report, convicts, true)
 	}
 	if level < detect.Certain {
 		return nil
@@ -234,16 +238,24 @@ func accountsOf(convicts []bans.Caller) []string {
 	return accounts
 }
 
-func (j *Jury) flag(ctx context.Context, click detect.Click, report detect.Report, convicts []bans.Caller) error {
+func (j *Jury) flag(
+	ctx context.Context,
+	click detect.Click,
+	report detect.Report,
+	convicts []bans.Caller,
+	warned bool,
+) error {
 	pardoned, err := j.banner.Pardoned(ctx, callerOf(click))
 	if err != nil || pardoned {
 		return err //nolint:wrapcheck // the banner already named what failed.
 	}
 
+	cause := verdictOf(report, convicts, warned)
+
 	var errs []error
 
 	for _, convict := range convicts {
-		sentence, accepted, err := j.banner.Flag(ctx, convict)
+		sentence, accepted, err := j.banner.Flag(ctx, convict, cause)
 		errs = append(errs, err)
 		if !accepted || j.hooks.OnFlag == nil {
 			continue
@@ -261,6 +273,31 @@ func (j *Jury) flag(ctx context.Context, click detect.Click, report detect.Repor
 	}
 
 	return errors.Join(errs...)
+}
+
+func verdictOf(report detect.Report, convicts []bans.Caller, warned bool) *antibotv1.BanCause {
+	readings := make([]*antibotv1.WatchdogReading, 0, len(report.Opinions))
+	for _, opinion := range report.Opinions {
+		opinion.Evidence = opinion.Evidence.WithoutAddresses()
+		reading := opinion.Reading()
+		read := &antibotv1.WatchdogReading{Watchdog: reading.Watchdog, Level: reading.Level, Evidence: reading.Evidence}
+		if !reading.At.IsZero() {
+			read.At = timestamppb.New(reading.At)
+		}
+		readings = append(readings, read)
+	}
+
+	return &antibotv1.BanCause{By: &antibotv1.BanCause_Jury{Jury: &antibotv1.JuryVerdict{
+		ClickedBy:        report.Account,
+		Ring:             accountsOf(convicts),
+		Readings:         readings,
+		WarnedBefore:     warned,
+		Clicks:           uint32(report.Clicks), //nolint:gosec // a click count, never negative.
+		ActiveFor:        durationpb.New(report.ActiveFor),
+		LongestGap:       durationpb.New(report.LongestGap),
+		TopCountry:       report.TopCountry,
+		TopCountryClicks: uint32(report.TopCountryClicks), //nolint:gosec // a click count, never negative.
+	}}}
 }
 
 func callerOf(click detect.Click) bans.Caller {

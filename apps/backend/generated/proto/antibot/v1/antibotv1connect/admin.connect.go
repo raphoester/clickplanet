@@ -38,6 +38,8 @@ const (
 	// AdminServiceUnbanPlayerProcedure is the fully-qualified name of the AdminService's UnbanPlayer
 	// RPC.
 	AdminServiceUnbanPlayerProcedure = "/antibot.v1.AdminService/UnbanPlayer"
+	// AdminServiceListBansProcedure is the fully-qualified name of the AdminService's ListBans RPC.
+	AdminServiceListBansProcedure = "/antibot.v1.AdminService/ListBans"
 	// AdminServiceWarnPlayerProcedure is the fully-qualified name of the AdminService's WarnPlayer RPC.
 	AdminServiceWarnPlayerProcedure = "/antibot.v1.AdminService/WarnPlayer"
 	// AdminServiceInspectPlayerProcedure is the fully-qualified name of the AdminService's
@@ -61,12 +63,20 @@ type AdminServiceClient interface {
 	// A shadow ban: the caller's clicks and bombs are answered OK and dropped, so it learns nothing. Takes a scope or
 	// an account_id, never both; an account is banned alone, a scope bans everybody behind it. It counts as an offence,
 	// and an unset duration takes the next step of the ladder. Ban before planet's RevertPlayer, or the player repaints
-	// behind the revert.
+	// behind the revert. The reason is kept with the ban, with who banned, and ListBans shows it.
 	BanPlayer(context.Context, *connect.Request[v1.BanPlayerRequest]) (*connect.Response[v1.BanPlayerResponse], error)
 	// Lifts a caller's latest ban, for a false positive, and forgets that offence. The evidence stays: a watchdog that
 	// still reads certain bans the caller again on its next click, so fix the rule that misfired first. A guest the jury
-	// banned is banned on its account and its scope: two calls. NotFound when no offence is left.
+	// banned is banned on its account and its scope: two calls. NotFound when no offence is left. The reason is kept
+	// with the lift, with who lifted it.
 	UnbanPlayer(context.Context, *connect.Request[v1.UnbanPlayerRequest]) (*connect.Response[v1.UnbanPlayerResponse], error)
+	// Every ban given to a caller and every lift, newest first, and why: who banned (the jury or an operator), the
+	// operator's reason, and for the jury the readings that made the ban as they were then, the accounts of the ring,
+	// and the clicks it judged. Give a scope, an account_id, or both: an account is often banned through its scope. A
+	// ban is kept while it runs and 90 days after it ends. A ban given before 2026-12-16 kept no reason, and has no entry
+	// unless it was imported. No entry keeps an address but a guest's own scope; a deleted account is blanked from every
+	// entry, and its own entries are no longer listed.
+	ListBans(context.Context, *connect.Request[v1.ListBansRequest]) (*connect.Response[v1.ListBansResponse], error)
 	// Warns one account that a player plays one account, as the jury warns a ring of accounts it reads taking turns. The
 	// player's page shows "One account per player" at once, or when it next opens, until the player holds to confirm.
 	// Nothing is refused: from then on, a ring with this account in it is banned on a suspect reading of turns (ten
@@ -125,6 +135,13 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("UnbanPlayer")),
 			connect.WithClientOptions(opts...),
 		),
+		listBans: connect.NewClient[v1.ListBansRequest, v1.ListBansResponse](
+			httpClient,
+			baseURL+AdminServiceListBansProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListBans")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 		warnPlayer: connect.NewClient[v1.WarnPlayerRequest, v1.WarnPlayerResponse](
 			httpClient,
 			baseURL+AdminServiceWarnPlayerProcedure,
@@ -171,6 +188,7 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 type adminServiceClient struct {
 	banPlayer             *connect.Client[v1.BanPlayerRequest, v1.BanPlayerResponse]
 	unbanPlayer           *connect.Client[v1.UnbanPlayerRequest, v1.UnbanPlayerResponse]
+	listBans              *connect.Client[v1.ListBansRequest, v1.ListBansResponse]
 	warnPlayer            *connect.Client[v1.WarnPlayerRequest, v1.WarnPlayerResponse]
 	inspectPlayer         *connect.Client[v1.InspectPlayerRequest, v1.InspectPlayerResponse]
 	getRules              *connect.Client[v1.GetRulesRequest, v1.GetRulesResponse]
@@ -187,6 +205,11 @@ func (c *adminServiceClient) BanPlayer(ctx context.Context, req *connect.Request
 // UnbanPlayer calls antibot.v1.AdminService.UnbanPlayer.
 func (c *adminServiceClient) UnbanPlayer(ctx context.Context, req *connect.Request[v1.UnbanPlayerRequest]) (*connect.Response[v1.UnbanPlayerResponse], error) {
 	return c.unbanPlayer.CallUnary(ctx, req)
+}
+
+// ListBans calls antibot.v1.AdminService.ListBans.
+func (c *adminServiceClient) ListBans(ctx context.Context, req *connect.Request[v1.ListBansRequest]) (*connect.Response[v1.ListBansResponse], error) {
+	return c.listBans.CallUnary(ctx, req)
 }
 
 // WarnPlayer calls antibot.v1.AdminService.WarnPlayer.
@@ -224,12 +247,20 @@ type AdminServiceHandler interface {
 	// A shadow ban: the caller's clicks and bombs are answered OK and dropped, so it learns nothing. Takes a scope or
 	// an account_id, never both; an account is banned alone, a scope bans everybody behind it. It counts as an offence,
 	// and an unset duration takes the next step of the ladder. Ban before planet's RevertPlayer, or the player repaints
-	// behind the revert.
+	// behind the revert. The reason is kept with the ban, with who banned, and ListBans shows it.
 	BanPlayer(context.Context, *connect.Request[v1.BanPlayerRequest]) (*connect.Response[v1.BanPlayerResponse], error)
 	// Lifts a caller's latest ban, for a false positive, and forgets that offence. The evidence stays: a watchdog that
 	// still reads certain bans the caller again on its next click, so fix the rule that misfired first. A guest the jury
-	// banned is banned on its account and its scope: two calls. NotFound when no offence is left.
+	// banned is banned on its account and its scope: two calls. NotFound when no offence is left. The reason is kept
+	// with the lift, with who lifted it.
 	UnbanPlayer(context.Context, *connect.Request[v1.UnbanPlayerRequest]) (*connect.Response[v1.UnbanPlayerResponse], error)
+	// Every ban given to a caller and every lift, newest first, and why: who banned (the jury or an operator), the
+	// operator's reason, and for the jury the readings that made the ban as they were then, the accounts of the ring,
+	// and the clicks it judged. Give a scope, an account_id, or both: an account is often banned through its scope. A
+	// ban is kept while it runs and 90 days after it ends. A ban given before 2026-12-16 kept no reason, and has no entry
+	// unless it was imported. No entry keeps an address but a guest's own scope; a deleted account is blanked from every
+	// entry, and its own entries are no longer listed.
+	ListBans(context.Context, *connect.Request[v1.ListBansRequest]) (*connect.Response[v1.ListBansResponse], error)
 	// Warns one account that a player plays one account, as the jury warns a ring of accounts it reads taking turns. The
 	// player's page shows "One account per player" at once, or when it next opens, until the player holds to confirm.
 	// Nothing is refused: from then on, a ring with this account in it is banned on a suspect reading of turns (ten
@@ -284,6 +315,13 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("UnbanPlayer")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceListBansHandler := connect.NewUnaryHandler(
+		AdminServiceListBansProcedure,
+		svc.ListBans,
+		connect.WithSchema(adminServiceMethods.ByName("ListBans")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	adminServiceWarnPlayerHandler := connect.NewUnaryHandler(
 		AdminServiceWarnPlayerProcedure,
 		svc.WarnPlayer,
@@ -329,6 +367,8 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceBanPlayerHandler.ServeHTTP(w, r)
 		case AdminServiceUnbanPlayerProcedure:
 			adminServiceUnbanPlayerHandler.ServeHTTP(w, r)
+		case AdminServiceListBansProcedure:
+			adminServiceListBansHandler.ServeHTTP(w, r)
 		case AdminServiceWarnPlayerProcedure:
 			adminServiceWarnPlayerHandler.ServeHTTP(w, r)
 		case AdminServiceInspectPlayerProcedure:
@@ -356,6 +396,10 @@ func (UnimplementedAdminServiceHandler) BanPlayer(context.Context, *connect.Requ
 
 func (UnimplementedAdminServiceHandler) UnbanPlayer(context.Context, *connect.Request[v1.UnbanPlayerRequest]) (*connect.Response[v1.UnbanPlayerResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("antibot.v1.AdminService.UnbanPlayer is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ListBans(context.Context, *connect.Request[v1.ListBansRequest]) (*connect.Response[v1.ListBansResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("antibot.v1.AdminService.ListBans is not implemented"))
 }
 
 func (UnimplementedAdminServiceHandler) WarnPlayer(context.Context, *connect.Request[v1.WarnPlayerRequest]) (*connect.Response[v1.WarnPlayerResponse], error) {

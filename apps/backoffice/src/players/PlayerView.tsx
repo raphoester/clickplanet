@@ -8,7 +8,7 @@ import {Fold} from "../components/Fold.tsx"
 import {Ago} from "../components/When.tsx"
 import {Player} from "../gen/grpc/planet/v1/admin_pb.ts"
 import {Opened} from "../navigation.ts"
-import {useCall} from "../useCall.ts"
+import {Call, useCall} from "../useCall.ts"
 import {ANTIBOT_OFF, mutingsOf, Profile, profileOf, readingOf, UNMUTED} from "./actions.ts"
 import {Caller, idOf, isAccount, whoOf} from "./caller.ts"
 import {CoinsPanel} from "./CoinsPanel.tsx"
@@ -18,6 +18,8 @@ import {GrantPanel} from "./GrantPanel.tsx"
 import {historyOf, Moderated} from "./history.ts"
 import {HistoryPanel} from "./HistoryPanel.tsx"
 import {Inspection} from "./InspectPanel.tsx"
+import {BanPanel} from "./BanPanel.tsx"
+import {Bans, bansOf} from "./bans.ts"
 import {BanAction, MuteAction, UnbanAction, UnmuteAction, WarnAction} from "./Moderation.tsx"
 import {NamePanel} from "./NamePanel.tsx"
 import {PlayerName} from "./PlayerName.tsx"
@@ -75,6 +77,24 @@ export function PlayerView({clients, opened, onBack, onOpen}: Props) {
         readHistoryAgain()
     }, [readProfileAgain, readHistoryAgain])
     const other = otherOf(caller, row, reading.state === "done" && reading.value.on ? reading.value.value.scope : "")
+    const otherKey = other === undefined ? "" : idOf(other)
+    const readBans = useCallback(
+        async (signal: AbortSignal) => ({
+            otherKey,
+            bans: await bansOf(clients.antibot, clients.player, caller,
+                otherKey === "" ? undefined : isAccount(caller) ? {scope: otherKey} : {accountId: otherKey}, signal),
+        }),
+        [clients.antibot, clients.player, caller, otherKey],
+    )
+    const [asked, readBansAgain] = useCall(readBans)
+    // An answer for the account alone, before the reading named its address, would show a ban as not kept.
+    const bans: Call<Bans> = asked.state !== "done" ? asked
+        : asked.value.otherKey === otherKey ? {state: "done", value: asked.value.bans} : {state: "loading"}
+    const banned = useCallback(() => {
+        readAgain()
+        readBansAgain()
+    }, [readAgain, readBansAgain])
+    const openCaller = useCallback((opening: Caller) => onOpen({caller: opening}), [onOpen])
 
     return (
         <section className="detail" aria-label="Player">
@@ -108,11 +128,12 @@ export function PlayerView({clients, opened, onBack, onOpen}: Props) {
                 </dl>
                 {row !== undefined && <PlayerStats player={row}/>}
             </article>
+            <BanPanel caller={caller} reading={reading} bans={bans} onOpen={openCaller} onReload={banned}/>
             <Tools
                 clients={clients}
                 caller={caller}
                 who={who}
-                onBanned={readAgain}
+                onBanned={banned}
                 onMuted={muted}
                 onRenamed={renamed}
             />

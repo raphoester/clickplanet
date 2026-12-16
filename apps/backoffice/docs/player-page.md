@@ -22,6 +22,17 @@
   in the history.
 - **A guest the jury banned is banned on its account and on its scope, and an unban lifts one key.** The player's page
   links to the other half.
+- **A banned player's page says why above the tools, with no click** (`BanPanel`, from `ListBans`): until when, the
+  offence, who banned and the reason typed, or the jury's readings as they were at the ban, its ring linked (a deleted
+  account reads "deleted account", with no link) and whether a warning lowered the bar. No address: the server keeps
+  none with a ban. The readings `InspectPlayer` shows are today's: they decay to `clear` within hours, so they never
+  stand in for the reason.
+- **The running ban is the kept one whose end is `InspectPlayer`'s `bannedUntil`.** None matches a ban given before bans
+  kept their cause: the page says "not kept", never "no reason". The page asks both keys (the account and its address),
+  so a ban that reaches the player through the other one says so and opens it. An account opened by its link learns its
+  address from `InspectPlayer`: an answer for the account alone is not shown, or a ban on the address would read as not
+  kept.
+- **Ban and Unban take an optional reason** too, kept with the ban.
 - **A mute on a network is lifted from the page of the account it was given to**, not from the page of another account
   on that network.
 - **The antibot off reads as such, not as a failure** (`unimplemented`): its service is absent when it is off. The same

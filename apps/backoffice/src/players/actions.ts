@@ -110,15 +110,15 @@ export async function mutingsOf(chat: ChatAdmin, accountId: string, signal?: Abo
     return {chat: whole, gifs}
 }
 
-export async function ban(antibot: AntibotAdmin, caller: Caller, seconds: number): Promise<Banned> {
+export async function ban(antibot: AntibotAdmin, caller: Caller, seconds: number, reason = ""): Promise<Banned> {
     const duration = seconds === LADDER ? undefined : new Duration({seconds: BigInt(seconds)})
-    const answer = await antibot.banPlayer({...caller, duration})
+    const answer = await antibot.banPlayer({...caller, duration, reason: reasonOf(reason)})
     return {until: dateOf(answer.bannedUntil), offence: answer.offence, enforced: answer.enforced}
 }
 
 // Lifts the latest ban, running or ended, and forgets its offence. One call forgets one offence.
-export async function unban(antibot: AntibotAdmin, caller: Caller): Promise<Unbanned> {
-    const answer = await antibot.unbanPlayer(caller)
+export async function unban(antibot: AntibotAdmin, caller: Caller, reason = ""): Promise<Unbanned> {
+    const answer = await antibot.unbanPlayer({...caller, reason: reasonOf(reason)})
     return {offence: answer.offence, until: answer.bannedUntil?.toDate(), pardonedUntil: answer.pardonedUntil?.toDate()}
 }
 

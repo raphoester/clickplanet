@@ -82,3 +82,15 @@ func TestAReadingWordsTheLevelAndTheEvidenceApart(t *testing.T) {
 
 	assert.Equal(t, detect.Reading{Watchdog: "retaker", Level: "clear"}, detect.Opinion{Watchdog: "retaker"}.Reading())
 }
+
+func TestEvidenceWithoutAddressesDropsOnlyTheFieldsThatHoldOne(t *testing.T) {
+	evidence := detect.Evidence{Rule: "relay", Fields: []detect.Field{
+		{Key: "links", Value: 3},
+		{Key: "flag", Value: "fr"},
+		{Key: "prefix", Value: "2001:db8:1::/48"},
+		{Key: "from", Value: "192.0.2.7"},
+	}}
+
+	assert.Equal(t, "relay flag=fr links=3", evidence.WithoutAddresses().String())
+	assert.Len(t, evidence.Fields, 4)
+}

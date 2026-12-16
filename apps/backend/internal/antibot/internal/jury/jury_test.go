@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	antibotv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/antibot/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/bans"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/detect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/jury"
@@ -53,6 +54,7 @@ type harness struct {
 	t        *testing.T
 	jury     *jury.Jury
 	banner   *bans.Book
+	history  *bans.MemoryHistory
 	warned   *warnings.MemoryStore
 	feed     *warnings.MemoryFeed
 	turns    *jury.MemoryTurns
@@ -66,8 +68,9 @@ func newHarness(t *testing.T, rules jury.Rules, ban bans.Rules, watchdogs ...det
 	t.Helper()
 	h := &harness{t: t, clock: cptime.NewFixedClock(time.Date(2026, 9, 11, 12, 0, 0, 0, time.UTC))}
 
+	h.history = &bans.MemoryHistory{}
 	h.banner = bans.NewBook(func() bans.Rules { return ban }, pardon, h.clock, bans.NewMemoryStore(), bans.NewMemoryStore(),
-		cpatomic.FakeTransactioner{}, &bans.MemoryEnforcer{})
+		cpatomic.FakeTransactioner{}, &bans.MemoryEnforcer{}, h.history)
 	h.warned, h.feed, h.turns = warnings.NewMemoryStore(), &warnings.MemoryFeed{}, &jury.MemoryTurns{}
 	warner := warnings.NewBook(h.banner, h.clock, h.warned, h.feed)
 	h.jury = jury.New(jury.Config{TrackWindow: time.Hour}, func() jury.Rules { return rules }, h.banner, warner, h.turns, h.clock, jury.Hooks{
@@ -645,9 +648,9 @@ func TestAGuiltyVerdictPassesToTheAccomplicesAWatchdogNames(t *testing.T) {
 
 func (h *harness) pardon(caller bans.Caller) {
 	h.t.Helper()
-	_, err := h.banner.Ban(h.t.Context(), caller, time.Hour)
+	_, err := h.banner.Ban(h.t.Context(), caller, time.Hour, &antibotv1.BanCause{})
 	require.NoError(h.t, err)
-	require.NoError(h.t, h.banner.Unban(h.t.Context(), caller))
+	require.NoError(h.t, h.banner.Unban(h.t.Context(), caller, &antibotv1.BanCause{}))
 }
 
 func TestAPardonedCallerBansNobodyNotEvenItsRing(t *testing.T) {
@@ -752,7 +755,7 @@ func TestAFlagThatCannotBeKeptIsReported(t *testing.T) {
 	cause := errors.New("postgres is down")
 	store.FailWith(cause)
 
-	book := bans.NewBook(banRules, pardon, clock, store, store, cpatomic.FakeTransactioner{}, &bans.MemoryEnforcer{})
+	book := bans.NewBook(banRules, pardon, clock, store, store, cpatomic.FakeTransactioner{}, &bans.MemoryEnforcer{}, &bans.MemoryHistory{})
 	warner := warnings.NewBook(book, clock, warnings.NewMemoryStore(), &warnings.MemoryFeed{})
 	j := jury.New(jury.Config{TrackWindow: time.Hour}, juryRules, book, warner, &jury.MemoryTurns{}, clock, jury.Hooks{},
 		&stubWatchdog{name: "sure", verdict: detect.Certain})
@@ -779,4 +782,38 @@ func TestAnAccountIsExaminedOnTheScopeItClickedFromLast(t *testing.T) {
 	stranger := h.jury.Examine("", "stranger", false)
 	assert.Empty(t, stranger.Scope)
 	assert.False(t, stranger.Tracked)
+}
+
+func TestABanKeepsWhatTheJuryReadAndWhetherAWarningLoweredTheBar(t *testing.T) {
+	turns := &stubWatchdog{name: "turns", verdict: detect.Suspect, turns: true, accomplices: []detect.Accomplice{{Account: "main", Scope: "home"}}}
+	h := newHarness(t, juryRules(), banRules(), turns, &stubWatchdog{name: "quiet", verdict: detect.Clear})
+	_, err := h.warned.Keep(t.Context(), warnings.Warning{Account: "main", At: h.clock.Now().Add(-3 * time.Hour)})
+	require.NoError(t, err)
+
+	require.True(t, h.inspect(detect.Click{Scope: "school", Account: "alt", Tile: 7, Country: "se", At: h.clock.Now()}))
+
+	kept := h.history.Kept()
+	require.Len(t, kept, 2)
+	verdict := kept[1].Cause.GetJury()
+	assert.Equal(t, bans.Caller{Account: "main"}, kept[1].Caller)
+	assert.Equal(t, "alt", verdict.GetClickedBy())
+	assert.Equal(t, []string{"alt", "main"}, verdict.GetRing())
+	assert.True(t, verdict.GetWarnedBefore())
+	assert.Equal(t, uint32(1), verdict.GetClicks())
+	assert.Equal(t, "se", verdict.GetTopCountry())
+	require.Len(t, verdict.GetReadings(), 2)
+	assert.Equal(t, "turns", verdict.GetReadings()[0].GetWatchdog())
+	assert.Equal(t, "suspect", verdict.GetReadings()[0].GetLevel())
+	assert.Equal(t, "clear", verdict.GetReadings()[1].GetLevel())
+}
+
+func TestAGuiltyVerdictKeepsNoWarning(t *testing.T) {
+	h := newHarness(t, juryRules(), banRules(), &stubWatchdog{name: "sure", verdict: detect.Certain})
+
+	require.True(t, h.inspect(detect.Click{Scope: "1.2.3.4", Account: "bot", SignedIn: true, Tile: 1, Country: "FR", At: h.clock.Now()}))
+
+	kept := h.history.Kept()
+	require.Len(t, kept, 1)
+	assert.False(t, kept[0].Cause.GetJury().GetWarnedBefore())
+	assert.Equal(t, []string{"bot"}, kept[0].Cause.GetJury().GetRing())
 }

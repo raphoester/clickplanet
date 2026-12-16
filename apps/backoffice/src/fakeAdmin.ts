@@ -37,6 +37,9 @@ import {
     SaveRuleSetResponse as AntibotSaveRuleSetResponse,
     UnbanPlayerRequest,
     UnbanPlayerResponse,
+    BanEntry,
+    ListBansRequest,
+    ListBansResponse,
     WarnPlayerRequest,
     WarnPlayerResponse,
 } from "./gen/grpc/antibot/v1/admin_pb.ts"
@@ -418,6 +421,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
         new Player({scope: "2001:db8:1:2::/64", tiles: 40, takes: 50}),
     ]
     inspection = new InspectPlayerResponse({accountId: "account-reported", clicks: 42, banned: false})
+    bans: BanEntry[] = []
     warning = new WarnPlayerResponse({accountId: ACCOUNT, warnedAt: Timestamp.fromDate(AT)})
     // The set the migration keeps, in part: the fake keeps what it is given and checks nothing.
     // The numbers a flag's mission is drawn with, as the flag missions' migration seeds them.
@@ -1516,6 +1520,10 @@ export class FakeAntibot implements AntibotAdmin {
 
     inspectPlayer(request: PartialMessage<InspectPlayerRequest>): Promise<InspectPlayerResponse> {
         return this.admin.answer("inspectPlayer", request, this.admin.inspection)
+    }
+
+    listBans(request: PartialMessage<ListBansRequest>): Promise<ListBansResponse> {
+        return this.admin.answer("listBans", request, new ListBansResponse({entries: this.admin.bans}))
     }
 
     getRules(request: PartialMessage<AntibotGetRulesRequest>): Promise<AntibotGetRulesResponse> {

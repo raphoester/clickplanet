@@ -113,7 +113,7 @@ func TestAReadIsAMethodMarkedNoSideEffects(t *testing.T) {
 		"planet_top_players": true, "antibot_inspect_player": true, "support_list_notes": true, "chat_get_message": true,
 		"antibot_ban_player": false, "chat_mute": false, "planet_revert_player": false,
 		"chat_get_raid_mode": true, "chat_set_raid_mode": false, "auth_count_arrivals": true,
-		"auth_count_push_asks": true,
+		"auth_count_push_asks": true, "antibot_list_bans": true,
 	} {
 		tool, err := c.Tool(name)
 		require.NoError(t, err, name)
@@ -138,7 +138,8 @@ func TestAToolsInputIsItsRequestAsProtojsonReadsIt(t *testing.T) {
 			"scope": {"type": "string", "description": "An address, banned as its scope. Never with account_id."},
 			"accountId": {"type": "string", "description": "Never with scope."},
 			"duration": {"type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?s$", "examples": ["3600s"],
-				"description": "Unset is the ladder's step for this offence."}
+				"description": "Unset is the ladder's step for this offence."},
+			"reason": {"type": "string", "description": "Why, in a few words. Optional; 500 characters at most."}
 		}
 	}`, string(encoded))
 

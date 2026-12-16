@@ -31,7 +31,7 @@ func NewInMemory(
 	heard ...evidence.Section,
 ) *Guard {
 	book := bans.NewBook(cprules.Reader(inForce, bans.Part), config.Evidence.WithDefaults().Retention, clock,
-		scopeBans, accountBans, cpatomic.FakeTransactioner{}, enforcer)
+		scopeBans, accountBans, cpatomic.FakeTransactioner{}, enforcer, &bans.MemoryHistory{})
 	warner := warnings.NewBook(book, clock, warned, feed)
 
 	noticer := notices.NewBook(clock, noticed, noticeFeed)

@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	antibotv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/antibot/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/bans"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/detect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/warnings"
@@ -33,7 +34,7 @@ func (w *fixedWatchdog) Watch(detect.Click) (detect.Verdict, detect.Evidence) {
 
 func (w *fixedWatchdog) Committed(detect.Click) {}
 
-func (stubBanner) Flag(context.Context, bans.Caller) (bans.Sentence, bool, error) {
+func (stubBanner) Flag(context.Context, bans.Caller, *antibotv1.BanCause) (bans.Sentence, bool, error) {
 	return bans.Sentence{Flags: 1}, true, nil
 }
 

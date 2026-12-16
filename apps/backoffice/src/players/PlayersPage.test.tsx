@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import {textBody} from "../chat/said.ts"
-import {Timestamp} from "@bufbuild/protobuf"
+import {Duration, Timestamp} from "@bufbuild/protobuf"
 import {Code} from "@connectrpc/connect"
 import {act, cleanup, fireEvent, render, screen, waitFor, within} from "@testing-library/react"
 import {StrictMode, useState} from "react"
@@ -11,7 +11,9 @@ import {ACCOUNT, AT, FakeAdmin} from "../fakeAdmin.ts"
 import {AdminGetPlayerResponse, FormerName} from "../gen/grpc/player/v1/admin_pb.ts"
 import {GetMuteResponse, KeptMessage} from "../gen/grpc/chat/v1/admin_pb.ts"
 import {MuteKind} from "../gen/grpc/chat/v1/chat_pb.ts"
-import {InspectPlayerResponse, WarnPlayerResponse} from "../gen/grpc/antibot/v1/admin_pb.ts"
+import {
+    BanCause, BanChange, BanEntry, InspectPlayerResponse, JuryVerdict, OperatorAct, WarnPlayerResponse, WatchdogReading,
+} from "../gen/grpc/antibot/v1/admin_pb.ts"
 import {RevertState} from "../gen/grpc/planet/v1/admin_pb.ts"
 import {Player as Identity} from "../gen/grpc/player/v1/player_pb.ts"
 import {AdminGetProgressResponse} from "../gen/grpc/progression/v1/admin_pb.ts"
@@ -356,7 +358,7 @@ describe("one player", () => {
         confirm("Ban", "Yes, ban")
 
         expect(await screen.findByText(/^Banned until .*, offence 2\.$/)).toBeTruthy()
-        expect(admin.askedFor("banPlayer")).toEqual([{accountId: ACCOUNT, duration: undefined}])
+        expect(admin.askedFor("banPlayer")).toEqual([{accountId: ACCOUNT, duration: undefined, reason: ""}])
         expect(admin.askedFor("inspectPlayer")).toHaveLength(2)
     })
 
@@ -380,7 +382,7 @@ describe("one player", () => {
         tool("Unban")
         confirm("Unban", "Yes, unban")
         expect(await screen.findByText(/^Lifted offence 2: its ban was until .*\. Pardoned until .*\.$/)).toBeTruthy()
-        expect(admin.askedFor("unbanPlayer")).toEqual([{scope: "203.0.113.7"}])
+        expect(admin.askedFor("unbanPlayer")).toEqual([{scope: "203.0.113.7", reason: ""}])
 
         admin.refuse("unbanPlayer", Code.NotFound)
         confirm("Unban", "Yes, unban")
@@ -759,5 +761,128 @@ describe("one player", () => {
         render(<Page admin={admin} first={account}/>)
 
         expect(await screen.findByText(`Muted until ${timeOf(AT)}, by a mute on its network`)).toBeTruthy()
+    })
+})
+
+describe("the ban panel", () => {
+    const account: Opened = {caller: {accountId: ACCOUNT}, name: "BraveFox42"}
+    const RING = "6a1d2c3b-4e5f-4a7b-8c9d-0e1f2a3b4c5d"
+    const until = new Date(AT.getTime() + 7 * 86_400_000)
+
+    function banned() {
+        return new InspectPlayerResponse({
+            clicks: 42, scope: "203.0.113.7", banned: true, bannedUntil: Timestamp.fromDate(until), offence: 2,
+        })
+    }
+
+    function given(cause: BanCause, on: BanEntry["caller"] = {case: "accountId", value: ACCOUNT}) {
+        return new BanEntry({
+            caller: on, at: Timestamp.fromDate(AT), change: BanChange.GIVEN, offence: 2, until: Timestamp.fromDate(until), cause,
+        })
+    }
+
+    function byJury() {
+        return new BanCause({by: {case: "jury", value: new JuryVerdict({
+            clickedBy: RING, ring: [RING, ACCOUNT], warnedBefore: true,
+            readings: [
+                new WatchdogReading({watchdog: "rotator", level: "suspect", evidence: "rotation accounts=2"}),
+                new WatchdogReading({watchdog: "metronome", level: "clear"}),
+            ],
+            clicks: 1541, activeFor: new Duration({seconds: 3264n}), longestGap: new Duration({seconds: 363n}),
+            topCountry: "br", topCountryClicks: 1541,
+        })}})
+    }
+
+    function byClaude(reason: string) {
+        return new BanCause({by: {case: "operator", value: new OperatorAct({operatorAccountId: ACCOUNT, client: "Claude", reason})}})
+    }
+
+    it("says why the jury banned: the readings at the time, the ring, and the warning that lowered the bar", async () => {
+        const admin = new FakeAdmin()
+        admin.inspection = banned()
+        admin.bans = [given(byJury())]
+        render(<Page admin={admin} first={account}/>)
+
+        const panel = await screen.findByRole("region", {name: "Bans"})
+        expect(await within(panel).findByText("Jury")).toBeTruthy()
+        expect(within(panel).getByText("offence 2")).toBeTruthy()
+        expect(within(panel).getByText("7 days ban")).toBeTruthy()
+        expect(within(panel).getByText("rotator")).toBeTruthy()
+        expect(within(panel).queryByText("metronome")).toBeNull()
+        expect(within(panel).getByText("Ring warned before: a suspect reading was enough")).toBeTruthy()
+        expect(within(panel).getByRole("button", {name: `${RING.slice(0, 8)} (clicked)`})).toBeTruthy()
+        expect(within(panel).getByText(/^1541 clicks in /)).toBeTruthy()
+        expect(within(panel).getByText('metronome=clear')).toBeTruthy()
+        expect(admin.askedFor("listBans")).toContainEqual({accountId: ACCOUNT, scope: "203.0.113.7"})
+    })
+
+    it("shows a deleted account of the ring as deleted, with no button", async () => {
+        const admin = new FakeAdmin()
+        admin.inspection = banned()
+        admin.bans = [given(new BanCause({by: {case: "jury", value: new JuryVerdict({
+            ring: ["", ACCOUNT], readings: [new WatchdogReading({watchdog: "rotator", level: "suspect", evidence: "rotation accounts=2"})],
+        })}}))]
+        render(<Page admin={admin} first={account}/>)
+
+        const panel = await screen.findByRole("region", {name: "Bans"})
+        expect(await within(panel).findByText("deleted account")).toBeTruthy()
+        expect(within(panel).getAllByRole("button").some(button => button.textContent === "")).toBe(false)
+    })
+
+    it("says who banned and why, and that the ban reaches the account through its address", async () => {
+        const admin = new FakeAdmin()
+        admin.inspection = banned()
+        admin.bans = [given(byClaude("Spam bots"), {case: "scope", value: "203.0.113.7"})]
+        render(<Page admin={admin} first={account}/>)
+
+        const panel = await screen.findByRole("region", {name: "Bans"})
+        expect(await within(panel).findByText("Claude")).toBeTruthy()
+        expect(within(panel).getByText("Spam bots")).toBeTruthy()
+        expect(within(panel).getByText(/^Banned through its address/)).toBeTruthy()
+    })
+
+    it("says a ban given before reasons were kept has no kept reason, never that it has none", async () => {
+        const admin = new FakeAdmin()
+        admin.inspection = banned()
+        render(<Page admin={admin} first={account}/>)
+
+        const panel = await screen.findByRole("region", {name: "Bans"})
+        expect(await within(panel).findByText("Why: not kept. This ban was given before bans kept their reason.")).toBeTruthy()
+        expect(within(panel).queryByText("No reason given.")).toBeNull()
+    })
+
+    it("lists a lifted ban, who lifted it and why, once the player is free", async () => {
+        const admin = new FakeAdmin()
+        const lift = new BanEntry({
+            caller: {case: "accountId", value: ACCOUNT}, at: Timestamp.fromDate(new Date(AT.getTime() + 3_600_000)),
+            change: BanChange.LIFTED, offence: 2, until: Timestamp.fromDate(until), cause: byClaude("False positive"),
+        })
+        admin.bans = [lift, given(byJury())]
+        render(<Page admin={admin} first={account}/>)
+
+        const panel = await screen.findByRole("region", {name: "Bans"})
+        expect(within(panel).getByRole("heading", {name: "Past bans"})).toBeTruthy()
+        expect(await within(panel).findByText("Lifted offence 2")).toBeTruthy()
+        expect(within(panel).getByText("False positive")).toBeTruthy()
+        expect(within(panel).getByText("Banned 7 days, offence 2, until")).toBeTruthy()
+        expect(within(panel).getByText("Jury")).toBeTruthy()
+    })
+
+    it("sends the reason typed with a ban and with a lift, then reads the bans again", async () => {
+        const admin = new FakeAdmin()
+        render(<Page admin={admin} first={account}/>)
+        await screen.findByText(/^42 in /)
+
+        fireEvent.change(screen.getByRole("textbox", {name: "Reason (optional)"}), {target: {value: "  Ring of alts  "}})
+        confirm("Ban", "Yes, ban")
+        await screen.findByText(/^Banned until .*, offence 2\.$/)
+        expect(admin.askedFor("banPlayer")).toEqual([{accountId: ACCOUNT, duration: undefined, reason: "Ring of alts"}])
+        await waitFor(() => expect(admin.askedFor("listBans")).toHaveLength(2))
+
+        tool("Unban")
+        fireEvent.change(screen.getByRole("textbox", {name: "Reason (optional)"}), {target: {value: "Wrong player"}})
+        confirm("Unban", "Yes, unban")
+        await screen.findByText(/^Lifted offence 2/)
+        expect(admin.askedFor("unbanPlayer")).toEqual([{accountId: ACCOUNT, reason: "Wrong player"}])
     })
 })
