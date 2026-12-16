@@ -41,7 +41,7 @@ func (s *Store) Close(ctx context.Context, room messages.Room, kind rooms.Kind) 
 	return nil
 }
 
-// Held reads an account's writer row locked for the transaction's change: a room's writer facts may come at once.
+// Held locks an existing row only: Keep checks again that its change is newer, since a missing row locks nothing.
 func (s *Store) Held(ctx context.Context, room messages.Room, account messages.AccountID) (rooms.Writer, error) {
 	var writer rooms.Writer
 	var version int64
@@ -62,7 +62,8 @@ func (s *Store) Keep(ctx context.Context, room messages.Room, account messages.A
 	if _, err := s.db.On(ctx).ExecContext(ctx, `
 		INSERT INTO room_writers (room, account_id, version, writes, final) VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT (room, account_id) DO UPDATE SET
-			version = EXCLUDED.version, writes = EXCLUDED.writes, final = EXCLUDED.final
+			version = greatest(EXCLUDED.version, room_writers.version), writes = EXCLUDED.writes, final = EXCLUDED.final
+		WHERE NOT room_writers.final AND (EXCLUDED.final OR EXCLUDED.version > room_writers.version)
 	`, string(room), uuid.UUID(account), int64(writer.Version), writer.Writes, writer.Final); err != nil { //nolint:gosec // a clash's version.
 		return fmt.Errorf("failed to keep whether %s writes in %s: %w", account, room, err)
 	}

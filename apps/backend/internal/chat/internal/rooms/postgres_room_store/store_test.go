@@ -1,6 +1,7 @@
 package postgres_room_store_test
 
 import (
+	"sync"
 	"testing"
 
 	"github.com/google/uuid"
@@ -58,4 +59,28 @@ func TestNobodyWritesInARoomNobodyOpened(t *testing.T) {
 	access, err := flagless.Access(t.Context(), ada, messages.ClashRoom(uuid.New()))
 	require.NoError(t, err)
 	assert.Equal(t, messages.Access{}, access)
+}
+
+func TestTwoFirstFactsAboutAWriterAtOnceKeepTheNewer(t *testing.T) {
+	db := cppgtest.StartServer(t).OpenNewSchema(t, "chat", migrations.FS)
+	store := postgres_room_store.New(db)
+	writers := change_writer_usecase.New(db, store)
+	flagless := messages.NewRooms(messages.FakeFlags{}, store)
+
+	for range 40 {
+		room := messages.ClashRoom(uuid.New())
+		require.NoError(t, open_room_usecase.New(store).Execute(t.Context(), room, rooms.KindClash))
+		var wg sync.WaitGroup
+		for _, apply := range []func(rooms.Writer) (rooms.Writer, bool){
+			change_writer_usecase.Stop(5, false), change_writer_usecase.Allow(3),
+		} {
+			wg.Go(func() {
+				assert.NoError(t, writers.Execute(t.Context(), change_writer_usecase.In{
+					Room: room, Kind: rooms.KindClash, Account: ada, Change: apply,
+				}))
+			})
+		}
+		wg.Wait()
+		require.ErrorIs(t, flagless.SpeakError(t.Context(), ada, room), messages.ErrNotWriter)
+	}
 }

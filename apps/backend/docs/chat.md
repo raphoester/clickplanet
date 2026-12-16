@@ -302,7 +302,7 @@ judge, raid mode and seen marks hold there as in the world. No second chat was w
   read-only for good, as a closed flag's. Its messages stay as every room's do, for reports. A room nobody opened has
   no writer and is not closed.
 - **The writer facts come late, twice and out of order**: each clash fact has its own stream and group. So each change
-  carries the clash's version, and only a newer one changes a writer; a kick is a final stop, never undone, whatever
+  carries the clash's version, and only a newer one changes a writer, checked again in the statement that writes it, since a row nobody wrote yet locks nothing; a kick is a final stop, never undone, whatever
   version comes after it; a closed room never opens again; a writer's fact for a room nobody opened opens it.
 - **The trade-off: a writer is stopped only once its fact arrives.** A kicked player may still write for the moment
   the event takes to reach the chat, usually under a second. The chat no longer waits on the clashes for every
