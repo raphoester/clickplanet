@@ -599,7 +599,8 @@
         grid-area: again;
     }
 
-    .loop-end-more {
+    .loop-end-more,
+    .loop-end-card > .clash-stakes {
         grid-area: more;
         align-self: start;
     }
