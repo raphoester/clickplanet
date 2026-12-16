@@ -3,6 +3,9 @@ import {type Config, NO_TIMEOUT, openStream} from "@clickplanet/net/transport.ts
 import {absent, clientTransport} from "./clientTransport.ts"
 import {MinigameService} from "../gen/grpc/minigames/v1/minigames_connect.ts"
 import {
+    FlagMatch as FlagMatchPb,
+    FlagPickupKind as FlagPickupKindPb,
+    FlagState as FlagStatePb,
     Game as GamePb,
     LoopEvent as LoopEventPb,
     LoopMatch as LoopMatchPb,
@@ -17,6 +20,8 @@ import {
     Practice as PracticePb,
 } from "../gen/grpc/minigames/v1/minigames_pb.ts"
 import {
+    FlagCommand,
+    FlagMatch,
     Game,
     InputsRefused,
     LoopCommand,
@@ -86,6 +91,19 @@ export class ConnectMinigamesBackend implements MinigamesBackend {
     public async sendLoopInputs(matchId: string, commands: LoopCommand[]): Promise<void> {
         try {
             await this.client.sendLoopInputs({matchId, commands}, {headers: await this.headers()})
+        } catch (e) {
+            throw e instanceof ConnectError && e.code === Code.ResourceExhausted ? new InputsRefused() : e
+        }
+    }
+
+    public async sendFlagInputs(matchId: string, commands: FlagCommand[]): Promise<void> {
+        try {
+            await this.client.sendFlagInputs({
+                matchId,
+                commands: commands.map(({seq, want, activate}) => ({
+                    seq, want, activate: activate && activation[activate],
+                })),
+            }, {headers: await this.headers()})
         } catch (e) {
             throw e instanceof ConnectError && e.code === Code.ResourceExhausted ? new InputsRefused() : e
         }
@@ -188,6 +206,12 @@ function eventOf(message: MinigameEventPb): MinigameEvent | undefined {
             return {kind: "match", match: loopMatchOf(event.value)}
         case "loopTick":
             return {kind: "tick", tick: loopTickOf(event.value)}
+        case "flagMatch":
+            return {kind: "match", match: flagMatchOf(event.value)}
+        case "flagTick": {
+            const {time, ack, watchers, state} = event.value
+            return {kind: "tick", tick: {game: "flag", time, ack, watchers, state: flagStateOf(state)}}
+        }
         case "matchOver":
             return {kind: "over", over: overOf(event.value)}
         case "matchCalledOff":
@@ -199,12 +223,12 @@ function eventOf(message: MinigameEventPb): MinigameEvent | undefined {
 }
 
 function gameOf(game: Game): GamePb {
-    return game === "loop" ? GamePb.LOOP : GamePb.PLANE
+    return {plane: GamePb.PLANE, loop: GamePb.LOOP, flag: GamePb.FLAG}[game]
 }
 
 function practiceOf(p: PracticePb): Practice {
     return {
-        game: p.game === GamePb.LOOP ? "loop" : "plane",
+        game: p.game === GamePb.FLAG ? "flag" : p.game === GamePb.LOOP ? "loop" : "plane",
         open: p.open,
         seated: p.seated,
         seats: p.seats.map((s) => ({accountId: s.accountId, country: s.countryId})),
@@ -279,11 +303,61 @@ function pick<T, K extends keyof T>(value: T, ...keys: K[]): Pick<T, K> {
     return out
 }
 
-function gridOf(m: LoopMatchPb | PlaneMatchPb): PlaneMatch["grid"] {
+function gridOf(m: LoopMatchPb | PlaneMatchPb | FlagMatchPb): PlaneMatch["grid"] {
     const g = m.ground
     return {
         centre: {x: g?.centreX ?? 0, y: g?.centreY ?? 0, z: g?.centreZ ?? 1},
         unit: g?.unit ?? 0, cols: g?.cols ?? 0, rows: g?.rows ?? 0, x0: g?.x0 ?? 0, y0: g?.y0 ?? 0, cells: g?.cells ?? [],
+    }
+}
+
+function flagMatchOf(m: FlagMatchPb): FlagMatch {
+    if (!m.rules) throw new Error("Flag Chase started without rules")
+    return {
+        game: "flag",
+        ...pick(m, "matchId", "board", "provinceId", "pilot", "time", "heard", "watching"),
+        grid: gridOf(m),
+        teams: m.teams.map((t) => t.countryId),
+        pilots: m.pilots.map((p) => pick(p, "accountId", "team")),
+        rules: pick(m.rules, "speed", "turnRate", "roundSeconds", "boost", "grace", "spin", "reach"),
+        state: flagStateOf(m.state),
+        trail: m.trail.map((p) => pick(p, "x", "y")),
+    }
+}
+
+const activation = {gust: FlagPickupKindPb.GUST, shield: FlagPickupKindPb.SHIELD, fire: FlagPickupKindPb.FIRE}
+
+const flagPickups = {
+    [FlagPickupKindPb.UNSPECIFIED]: undefined,
+    [FlagPickupKindPb.GUST]: "gust",
+    [FlagPickupKindPb.SHIELD]: "shield",
+    [FlagPickupKindPb.FIRE]: "fire",
+} as const
+
+function flagStateOf(s: FlagStatePb | undefined): FlagMatch["state"] {
+    if (!s?.hook) throw new Error("Flag Chase needs a hook")
+    return {
+        ...pick(s, "carrier", "safeUntil", "streak", "halfWidth", "trailCount"),
+        hook: pick(s.hook, "x", "y"),
+        gust: s.gust && pick(s.gust, "x", "y"),
+        additional: s.additional.map(flag => {
+            if (!flag.hook) throw new Error("Flag Chase needs a hook for every flag")
+            return {
+                ...pick(flag, "carrier", "safeUntil", "streak", "halfWidth", "trailCount"),
+                hook: pick(flag.hook, "x", "y"),
+                gust: flag.gust && pick(flag.gust, "x", "y"),
+                trail: flag.trail.map(p => pick(p, "x", "y")),
+            }
+        }),
+        shields: s.shields.map((p) => pick(p, "x", "y")),
+        volley: s.volley && pick(s.volley, "x", "y"),
+        shots: s.shots.map((shot) => pick(shot, "x", "y", "heading", "owner", "until")),
+        pilots: s.pilots.map((p) => ({
+            ...pick(p, "x", "y", "heading", "want", "boosted", "spinUntil", "shieldUntil", "fireUntil",
+                "gustUntil", "gustCharges", "shieldCharges", "fireCharges", "pickupTick", "interceptions", "steals", "side"),
+            pickupKind: flagPickups[p.pickupKind],
+        })),
+        scores: s.scores.map((score) => pick(score, "ticks", "best", "interceptions")),
     }
 }
 
@@ -339,6 +413,9 @@ function loopEventOf(e: LoopEventPb): LoopEvent | undefined {
 function overOf(o: MatchOverPb): MatchOver {
     return {
         matchId: o.matchId,
-        standings: o.standings.map((s) => ({country: s.countryId, tiles: s.tiles, kills: s.kills, deaths: s.deaths})),
+        standings: o.standings.map((s) => ({
+            country: s.countryId, tiles: s.tiles, kills: s.kills, deaths: s.deaths,
+            ...(s.flagTrail.length ? {flagTrail: s.flagTrail.map((p) => pick(p, "x", "y"))} : {}),
+        })),
     }
 }

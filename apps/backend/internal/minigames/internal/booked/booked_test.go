@@ -380,3 +380,23 @@ func TestAPlayerInAnotherGamesMatchIsAwaited(t *testing.T) {
 	looping.Withdraw(ada)
 	assert.Eventually(t, func() bool { return shelf.written(match) }, 3*time.Second, 10*time.Millisecond)
 }
+
+func TestAFlagBookingReservesItsPilotsEvenBeforeItStarts(t *testing.T) {
+	shelf := &book{kept: map[minigame.MatchID]minigame.Ranking{}}
+	practising := &pilots{flying: cpcolls.NewSet[minigame.AccountID]()}
+	b := booked.New([]booked.Game{
+		{Kind: records.Flags, Minigame: game{}, Matches: practising},
+		{Kind: records.Loops, Minigame: game{}, Matches: practising},
+	}, shelf, practising, cptime.SystemClock{})
+	id := minigame.NewMatchID()
+
+	require.NoError(t, b.Book(t.Context(), records.Flags, setupOf(id)))
+	assert.True(t, b.Playing(ada))
+	assert.True(t, b.Playing(bob))
+	assert.False(t, b.Playing(cleo))
+	require.ErrorIs(t, b.Book(t.Context(), records.Loops, setupOf(minigame.NewMatchID())), booked.ErrBusy)
+
+	b.Stop(id)
+	assert.False(t, b.Playing(ada))
+	assert.False(t, b.Playing(bob))
+}

@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { JoinPracticeRequest, JoinPracticeResponse, LeavePracticeRequest, LeavePracticeResponse, ListenForEventsRequest, MinigameEvent, SendInputsRequest, SendInputsResponse, SendLoopInputsRequest, SendLoopInputsResponse, WatchMatchRequest } from "./minigames_pb.js";
+import { JoinPracticeRequest, JoinPracticeResponse, LeavePracticeRequest, LeavePracticeResponse, ListenForEventsRequest, MinigameEvent, SendFlagInputsRequest, SendFlagInputsResponse, SendInputsRequest, SendInputsResponse, SendLoopInputsRequest, SendLoopInputsResponse, WatchMatchRequest } from "./minigames_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -54,6 +54,17 @@ export const MinigameService = {
       name: "SendLoopInputs",
       I: SendLoopInputsRequest,
       O: SendLoopInputsResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * A heading and an optional bonus per tick in Flag Chase, batched as in Loop.
+     *
+     * @generated from rpc minigames.v1.MinigameService.SendFlagInputs
+     */
+    sendFlagInputs: {
+      name: "SendFlagInputs",
+      I: SendFlagInputsRequest,
+      O: SendFlagInputsResponse,
       kind: MethodKind.Unary,
     },
     /**

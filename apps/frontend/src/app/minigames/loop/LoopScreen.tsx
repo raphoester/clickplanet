@@ -6,6 +6,7 @@ import {t, translator} from "../../../i18n/page.ts"
 import {provinceNamesOf} from "../../../i18n/load.ts"
 import {boardOf} from "../../viewer/boards.ts"
 import {useSoundSettings} from "../../sound/soundSettingsStore.ts"
+import MatchFinish from "../MatchFinish.tsx"
 import {CHOICES} from "./province.ts"
 import {sounds} from "./sounds.ts"
 import {type CutCost, DEFAULT_KNOBS, type Knobs, type Level, LEVELS, loadKnobs, nextRound, roundSoFar, saveKnobs} from "./tuning.ts"
@@ -162,26 +163,16 @@ function Round({knobs, round, paused, onAgain, onMenu, onLeave}: {knobs: Knobs, 
 
 function End({result, round, codes, onAgain, onMenu, onLeave}: {result: RoundResult, round: number, codes: string[], onAgain: () => void, onMenu: () => void, onLeave: () => void}) {
     const order = result.shares.map((share, i) => ({share, i})).sort((a, b) => b.share - a.share)
-    return <div className="loop-end">
-        <div className="loop-end-card panel">
-            <span className="loop-kicker loop-end-kicker">{t("loopTest.round", {round})}</span>
-            <h2 className={result.won ? "loop-end-title loop-end-title--won" : "loop-end-title loop-end-title--lost"}>{t(result.won ? "loopTest.won" : "loopTest.lost")}</h2>
-            <ol className="loop-end-list">
-                {order.map(({share, i}) =>
-                    <li key={i} className={i === 0 ? "loop-end-row loop-end-row--me" : "loop-end-row"}>
-                        <span className="loop-end-flag"><CountryFlag code={codes[i]}/> <span>{translator().country(codes[i])}</span></span>
-                        <span className="loop-end-bar"><span style={{width: `${Math.max(2, share / Math.max(order[0].share, 0.001) * 100)}%`, background: result.colours[i]}}/></span>
-                        <span className="loop-end-share">{percentOf(share)}</span>
-                    </li>)}
-            </ol>
-            <div className="loop-end-stats">{t("loopTest.stats", {cuts: result.kills, crashes: result.deaths})}</div>
-            <button className="button button-action loop-play loop-end-again" type="button" onClick={onAgain}>{t("loopTest.again")}</button>
-            <div className="loop-end-more">
-                <button className="button button-secondary button-mini" type="button" onClick={onMenu}>{t("loopTest.maps")}</button>
-                <button className="button button-secondary button-mini" type="button" onClick={onLeave}>{t("battleTest.back")}</button>
-            </div>
-        </div>
-    </div>
+    const places = order.map(({share, i}) => ({
+        country: codes[i],
+        me: i === 0,
+        colour: result.colours[i],
+        amount: share / Math.max(order[0].share, 0.001),
+        score: percentOf(share),
+    }))
+    return <MatchFinish won={result.won} places={places} armed onDone={onLeave} replay={{again: onAgain, maps: onMenu}}>
+        <p>{t("loopTest.round", {round})} · {t("loopTest.stats", {cuts: result.kills, crashes: result.deaths})}</p>
+    </MatchFinish>
 }
 
 type Slider = {key: keyof Knobs, label: string, min: number, max: number, step: number, show: (value: number) => string}

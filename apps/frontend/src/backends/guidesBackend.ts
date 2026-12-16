@@ -25,6 +25,7 @@ const WIRE: Readonly<Record<Guide, GuidePb>> = {
     flagRow: GuidePb.FLAG_ROW,
     clash: GuidePb.CLASH,
     loopClash: GuidePb.LOOP_CLASH,
+    flagClash: GuidePb.FLAG_CLASH,
 }
 
 const GUIDE_OF = new Map(Object.entries(WIRE).map(([guide, wire]) => [wire, guide as Guide]))

@@ -82,6 +82,8 @@ func gameOf(game clash.Game) minigamesv1.Game {
 		return minigamesv1.Game_GAME_PLANE
 	case clash.GameLoop:
 		return minigamesv1.Game_GAME_LOOP
+	case clash.GameFlag:
+		return minigamesv1.Game_GAME_FLAG
 	}
 	return minigamesv1.Game_GAME_UNSPECIFIED
 }

@@ -4,6 +4,7 @@ import {AnthemPick, followLeader, NO_PICK} from "../../domain/anthemLeader.ts";
 import {CountryOrder} from "../../domain/race.ts";
 import {isAnthemAudible} from "../../domain/soundSettings.ts";
 import {useSoundSettings} from "../sound/soundSettingsStore.ts";
+import {watchWorldAudio} from "../sound/worldAudio.ts";
 import {useFlags} from "../flags/flagsStore.ts";
 import {ANTHEMS} from "./anthemsAsset.ts";
 import {AnthemPlayer, createAnthemPlayer} from "./anthemPlayer.ts";
@@ -54,7 +55,7 @@ export function useAnthem(board: readonly LeaderboardEntry[], order: CountryOrde
     useEffect(() => player.setTrack(url), [player, url])
 
     const audible = isAnthemAudible(settings) && !hidden
-    useEffect(() => player.setAudible(audible), [player, audible])
+    useEffect(() => watchWorldAudio((paused) => player.setAudible(audible && !paused, paused)), [player, audible])
     useEffect(() => player.setVolume(settings.anthem.volume), [player, settings.anthem.volume])
 
     useEffect(() => {

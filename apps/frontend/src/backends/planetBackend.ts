@@ -129,8 +129,10 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     private readonly allegianceCallbacks = new Map<string, (allegiance: Allegiance | undefined) => void>()
     private readonly moveStatusCallbacks = new Map<string, (status: MoveStatus | undefined) => void>()
     private readonly finishCallbacks = new Map<string, (arenaId: string) => void>()
-    private readonly flushTimer: ReturnType<typeof setInterval>
-    private stopListening: () => void
+    private flushTimer?: ReturnType<typeof setInterval>
+    private stopListening?: () => void
+    private world = new AbortController()
+    private closed = false
 
     private streamToken: string | undefined
 
@@ -178,26 +180,43 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     // changes, every answer is drawn whatever board it names.
     constructor(
         private client: PromiseClient<typeof ClickService>,
-        batchUpdateDurationMs: number,
+        private batchUpdateDurationMs: number,
         private session: SessionProvider = new NoSession(),
         private bonuses?: PromiseClient<typeof BonusService>,
         private boards?: BoardChanges,
         private moves?: Pick<PromiseClient<typeof GamemasterService>, "getMoveOffer" | "moveTiles">,
     ) {
-        void this.readBudget()
-        void this.readRules()
-        void this.refreshGrantRules()
-
-        this.stopListening = this.openEventStream()
-        void this.followIdentity()
+        this.startWorld()
         // A kept token the server refuses reads as nobody's: the flag, the charges and the stream wait for the next one.
         this.stopFollowingTokens = session.listenForTokens?.((token) => this.followSession(token)) ?? (() => {})
 
         this.listenForUpdates((update) => {
             this.pendingUpdates.push(update)
         })
+    }
 
-        this.flushTimer = setInterval(() => this.flushUpdates(), batchUpdateDurationMs)
+    // A newly started stream won't report onResumed. Repeat the initial reads
+    // and let the next opening heartbeat reconcile the globe's map versions.
+    private startWorld() {
+        void this.readBudget()
+        void this.readRules()
+        void this.refreshGrantRules()
+        this.stopListening = this.openEventStream()
+        void this.followIdentity()
+        this.flushTimer = setInterval(() => this.flushUpdates(), this.batchUpdateDurationMs)
+    }
+
+    public sleepWorld(asleep: boolean) {
+        if (this.closed || this.world.signal.aborted === asleep) return
+        if (asleep) {
+            this.world.abort()
+            this.stopListening?.()
+            clearInterval(this.flushTimer)
+            this.flushUpdates()
+        } else {
+            this.world = new AbortController()
+            this.startWorld()
+        }
     }
 
     private flushUpdates() {
@@ -208,8 +227,10 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     }
 
     public close() {
+        this.closed = true
+        this.world.abort()
         clearInterval(this.flushTimer)
-        this.stopListening()
+        this.stopListening?.()
         this.stopFollowingTokens()
         this.updateBatchCallbacks.clear()
         this.updateCallbacks.clear()
@@ -278,16 +299,20 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     }
 
     private async readBudget(): Promise<void> {
+        const {signal} = this.world
+        if (signal.aborted) return
         const countryId = this.budgetCountry
 
         const headers = new Headers()
         const token = await this.session.identity()
+        if (signal.aborted) return
         if (token) headers.set(SESSION_HEADER, token)
 
         try {
-            const res = await this.client.getBudget({countryId}, {headers})
-            this.anchorBudget(res.budget, countryId)
+            const res = await this.client.getBudget({countryId}, {headers, signal})
+            if (!signal.aborted) this.anchorBudget(res.budget, countryId)
         } catch (e) {
+            if (signal.aborted) return
             if (e instanceof ConnectError && e.code === Code.Unimplemented) return
             console.error("could not read the click budget", e)
         }
@@ -630,6 +655,8 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     }
 
     public async getMoveStatus(): Promise<MoveStatus | undefined> {
+        const {signal} = this.world
+        if (signal.aborted) return this.moveStatus
         const token = this.session.heldIdentity()
         const moves = this.moves
         if (!token || !moves) return this.holdMoveStatus(undefined)
@@ -637,9 +664,11 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         let status: MoveStatus | undefined
         try {
             const headers = new Headers({[SESSION_HEADER]: token})
-            const res = await moves.getMoveOffer({}, {headers})
+            const res = await moves.getMoveOffer({}, {headers, signal})
+            if (signal.aborted) return this.moveStatus
             status = moveStatusOf(res.status)
         } catch (e) {
+            if (signal.aborted) return this.moveStatus
             if (!(e instanceof ConnectError && (e.code === Code.Unimplemented || e.code === Code.Unauthenticated))) {
                 console.error("could not read move eligibility", e)
             }
@@ -691,13 +720,15 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         const headers = new Headers()
         if (token) headers.set(SESSION_HEADER, token)
 
+        const {signal} = this.world
         try {
-            const res = await retrying(() => this.client.getMines({}, {headers}), "getMines")
+            const res = await retrying(() => this.client.getMines({}, {headers, signal}), "getMines", signal)
+            if (signal.aborted) return
             if (token !== (this.streamToken ?? this.session.heldIdentity())) return
             const mines: Minefield = {countryId: res.countryId, tiles: [...res.tileIds], version: versionOf(res.version)}
             this.bonusCallbacks.forEach(handlers => handlers.onMines(mines))
         } catch (e) {
-            if (e instanceof ConnectError && e.code === Code.Unimplemented) return
+            if (signal.aborted || (e instanceof ConnectError && e.code === Code.Unimplemented)) return
             console.error("could not read the flag's mines", e)
         }
     }
@@ -708,20 +739,24 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         const headers = new Headers()
         if (token) headers.set(SESSION_HEADER, token)
 
+        const {signal} = this.world
         try {
-            const res = await retrying(() => this.client.getTraps({}, {headers}), "getTraps")
+            const res = await retrying(() => this.client.getTraps({}, {headers, signal}), "getTraps", signal)
+            if (signal.aborted) return
             if (token !== (this.streamToken ?? this.session.heldIdentity())) return
             const traps: Trapline = {countryId: res.countryId, tiles: [...res.tileIds], version: versionOf(res.version)}
             this.bonusCallbacks.forEach(handlers => handlers.onTraps(traps))
         } catch (e) {
-            if (e instanceof ConnectError && e.code === Code.Unimplemented) return
+            if (signal.aborted || (e instanceof ConnectError && e.code === Code.Unimplemented)) return
             console.error("could not read the flag's traps", e)
         }
     }
 
     // A returning player is named from load on, with no Turnstile check.
     private async followIdentity(): Promise<void> {
+        const {signal} = this.world
         const token = await this.session.identity()
+        if (signal.aborted) return
         if (token && token !== this.streamToken) {
             this.followSession(token)
             return
@@ -731,11 +766,11 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
 
     private followSession(token: string | undefined): void {
         if (token) this.sessionCallbacks.forEach(callback => callback(token))
-        if (!token || token === this.streamToken) return
+        if (this.world.signal.aborted || !token || token === this.streamToken) return
 
         this.holdMoveStatus(undefined)
         this.streamToken = token
-        this.stopListening()
+        this.stopListening?.()
         this.stopListening = this.openEventStream()
 
         void this.readCharges(token)
@@ -743,8 +778,10 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     }
 
     private async readRules(): Promise<void> {
+        const {signal} = this.world
         try {
-            const res = await retrying(() => this.client.getChargeRules({}), "getChargeRules")
+            const res = await retrying(() => this.client.getChargeRules({}, {signal}), "getChargeRules", signal)
+            if (signal.aborted) return
             const rules: BonusRules = {
                 blastRadius: res.blastRadius,
                 enclosureMaxTiles: res.enclosureMaxTiles,
@@ -781,7 +818,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
             }
             this.holdRules(rules)
         } catch (e) {
-            if (e instanceof ConnectError && e.code === Code.Unimplemented) return
+            if (signal.aborted || (e instanceof ConnectError && e.code === Code.Unimplemented)) return
             console.error("could not read the charge rules", e)
         }
     }
@@ -791,8 +828,10 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         const bonuses = this.bonuses
         if (!bonuses) return
 
+        const {signal} = this.world
         try {
-            const res = await retrying(() => bonuses.getGrantRules({}), "getGrantRules")
+            const res = await retrying(() => bonuses.getGrantRules({}, {signal}), "getGrantRules", signal)
+            if (signal.aborted) return
             this.grant = {
                 signInRefill: res.signInRefill,
                 gatesOn: res.gatesOn,
@@ -800,7 +839,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
             }
             if (this.rules && !sameGrant(this.rules, this.grant)) this.holdRules({...this.rules, ...this.grant})
         } catch (e) {
-            if (e instanceof ConnectError && e.code === Code.Unimplemented) return
+            if (signal.aborted || (e instanceof ConnectError && e.code === Code.Unimplemented)) return
             console.error("could not read the grant rules", e)
         }
     }
@@ -818,12 +857,14 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         const headers = new Headers()
         if (token) headers.set(SESSION_HEADER, token)
 
+        const {signal} = this.world
         try {
-            const res = await retrying(() => this.client.getCharges({}, {headers}), "getCharges")
+            const res = await retrying(() => this.client.getCharges({}, {headers, signal}), "getCharges", signal)
+            if (signal.aborted) return
             if (token !== this.streamToken && token !== this.session.heldIdentity()) return
             this.holdCharges(chargesOfMessage(res.charges))
         } catch (e) {
-            if (e instanceof ConnectError && e.code === Code.Unimplemented) return
+            if (signal.aborted || (e instanceof ConnectError && e.code === Code.Unimplemented)) return
             console.error("could not read the charges held", e)
         }
     }
@@ -838,14 +879,16 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         if (token) headers.set(SESSION_HEADER, token)
         const asked = ++this.allegianceAsked
 
+        const {signal} = this.world
         try {
-            const res = await retrying(() => this.client.getAllegiance({}, {headers}), "getAllegiance")
+            const res = await retrying(() => this.client.getAllegiance({}, {headers, signal}), "getAllegiance", signal)
+            if (signal.aborted) return
             if (token !== this.streamToken && token !== this.session.heldIdentity()) return
             const held = allegianceOfMessage(res.allegiance)
             if (!this.holdAllegiance(held, asked)) return
             if (held && token) this.flagged = {token, ready: Promise.resolve()}
         } catch (e) {
-            if (e instanceof ConnectError && e.code === Code.Unimplemented) return
+            if (signal.aborted || (e instanceof ConnectError && e.code === Code.Unimplemented)) return
             console.error("could not read the flag played for", e)
         }
     }
@@ -1247,14 +1290,16 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
 
     // Every rally still on, of every flag: public, so no token.
     private async readRallies(): Promise<void> {
+        const {signal} = this.world
         try {
-            const res = await retrying(() => this.client.getRallies({}), "getRallies")
+            const res = await retrying(() => this.client.getRallies({}, {signal}), "getRallies", signal)
+            if (signal.aborted) return
             const at = budgetNow()
             const rallies = res.rallies.map((rally) => rallyOf(rally, at))
             this.rallies.replace(rallies)
             this.bonusCallbacks.forEach(handlers => handlers.onRallies(rallies))
         } catch (e) {
-            if (e instanceof ConnectError && e.code === Code.Unimplemented) return
+            if (signal.aborted || (e instanceof ConnectError && e.code === Code.Unimplemented)) return
             console.error("could not read the rallies", e)
         }
     }

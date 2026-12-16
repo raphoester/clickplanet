@@ -1135,23 +1135,27 @@ func TestARestartWhileCancellingGivesTheLocksBack(t *testing.T) {
 	g.assertNothingMoved(id, clash.OperatorCalled)
 }
 
-func TestALoopClashBooksTheLoopMatch(t *testing.T) {
-	g := newGame(t)
-	id, err := g.create.Execute(g.ctx(), create_clash_usecase.Request{
-		Organiser: ada, Province: 173, Game: clash.GameLoop, TeamSize: 1,
-	})
-	require.NoError(t, err)
-	assert.Equal(t, clash.GameLoop, g.clash(id).Game)
-	g.seat(id, bob, clash.Bet{Epicentre: 2004, Count: 0})
-	g.readyAll(id)
-	require.NoError(t, g.lock.Execute(g.ctx(), ada, id))
-	require.NoError(t, g.tick())
-	g.clock.Advance(5 * time.Second)
-	require.NoError(t, g.tick())
+func TestAClashBooksTheGameItsOrganiserPicked(t *testing.T) {
+	for _, picked := range []clash.Game{clash.GamePlane, clash.GameLoop, clash.GameFlag} {
+		t.Run(string(picked), func(t *testing.T) {
+			g := newGame(t)
+			id, err := g.create.Execute(g.ctx(), create_clash_usecase.Request{
+				Organiser: ada, Province: 173, Game: picked, TeamSize: 1,
+			})
+			require.NoError(t, err)
+			assert.Equal(t, picked, g.clash(id).Game)
+			g.seat(id, bob, clash.Bet{Epicentre: 2004, Count: 0})
+			g.readyAll(id)
+			require.NoError(t, g.lock.Execute(g.ctx(), ada, id))
+			require.NoError(t, g.tick())
+			g.clock.Advance(5 * time.Second)
+			require.NoError(t, g.tick())
 
-	_, booked := g.matches.teams(id)
-	require.True(t, booked)
-	assert.Equal(t, clash.GameLoop, g.matches.game(id))
+			_, booked := g.matches.teams(id)
+			require.True(t, booked)
+			assert.Equal(t, picked, g.matches.game(id))
+		})
+	}
 }
 
 func TestAGameTheRulesDoNotOfferIsRefused(t *testing.T) {
@@ -1164,7 +1168,7 @@ func TestAGameTheRulesDoNotOfferIsRefused(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, g.rules.Save(g.ctx(), planeOnly))
 
-	for _, game := range []clash.Game{clash.GameLoop, ""} {
+	for _, game := range []clash.Game{clash.GameLoop, clash.GameFlag, ""} {
 		_, err = g.create.Execute(g.ctx(), create_clash_usecase.Request{Organiser: ada, Province: 173, Game: game, TeamSize: 1})
 		require.ErrorIs(t, err, clash.ErrGameRefused)
 	}

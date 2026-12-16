@@ -4,6 +4,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/flags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/loops"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/minigame"
 	"github.com/raphoester/clickplanet.lol-backend/internal/minigames/internal/planes"
@@ -85,9 +86,33 @@ type LoopTick struct {
 	Watchers int
 }
 
+type FlagStarted struct {
+	Match    minigame.MatchID
+	Province minigame.Province
+	Grid     planes.Grid
+	Cells    []int32
+	Teams    []minigame.Country
+	Pilots   []Pilot
+	Pilot    int
+	Rules    flags.Rules
+	State    flags.State
+	Time     float64
+	Heard    uint32
+	Watching bool
+}
+
+type FlagTick struct {
+	Match    minigame.MatchID
+	Time     float64
+	Ack      uint32
+	State    flags.State
+	Watchers int
+}
+
 type MatchOver struct {
-	Match   minigame.MatchID
-	Ranking minigame.Ranking
+	Match      minigame.MatchID
+	Ranking    minigame.Ranking
+	FlagTrails map[minigame.Country][]flags.Point
 }
 
 type MatchCalledOff struct {
@@ -99,6 +124,8 @@ func (MatchStarted) live()   {}
 func (MatchTick) live()      {}
 func (LoopStarted) live()    {}
 func (LoopTick) live()       {}
+func (FlagStarted) live()    {}
+func (FlagTick) live()       {}
 func (MatchOver) live()      {}
 func (MatchCalledOff) live() {}
 
@@ -155,4 +182,29 @@ func (h *Hub) drop(account minigame.AccountID, l int) {
 	if len(h.listeners[account]) == 0 {
 		delete(h.listeners, account)
 	}
+}
+
+// A listener subscribes before it reads the match. A tick queued in that gap
+// is already in the opening trail, so appending its hook would duplicate it.
+type FlagSnapshot struct {
+	match  minigame.MatchID
+	at     float64
+	active bool
+}
+
+func (e FlagStarted) Snapshot() FlagSnapshot {
+	return FlagSnapshot{match: e.Match, at: e.Time, active: true}
+}
+
+func (s FlagSnapshot) Includes(event Event) bool {
+	if !s.active {
+		return false
+	}
+	switch e := event.(type) {
+	case FlagStarted:
+		return s.match == e.Match && e.Time <= s.at
+	case FlagTick:
+		return s.match == e.Match && e.Time <= s.at
+	}
+	return false
 }

@@ -130,6 +130,13 @@
     --depth-box: inset 0 0 0 1px var(--sheen);
 }
 
+/* The HUD matches the three pickups on the Flag Chase field. */
+.fc-screen {
+    --fc-gust: #30F7EA;
+    --fc-shield: #B36BFF;
+    --fc-fire: #FF762F;
+}
+
 /* Artwork has its own paint, independent of the controls surrounding it. */
 .cosmetic-enamel, .capture-effect {
     --xp: #19E3FF;

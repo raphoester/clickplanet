@@ -1,0 +1,97 @@
+/* The HUD is centred and translated. Anchor the glow to its top centre
+   rather than to the width of the scoreboard or a transformed fixed box. */
+.fc-time-edge {
+    position: absolute;
+    z-index: -1;
+    top: calc(-1 * (env(safe-area-inset-top) + var(--space-2)));
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    pointer-events: none;
+}
+
+.fc-time-edge::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(to right, var(--threat), transparent 10%, transparent 90%, var(--threat)),
+        linear-gradient(to bottom, var(--loss), transparent 9%, transparent 91%, var(--threat));
+    opacity: 0.6;
+}
+
+.fc-clock.fc-dial {
+    --dial-size: clamp(64px, 10vmin, 80px);
+    position: relative;
+    width: var(--dial-size);
+    height: var(--dial-size);
+    padding: 0;
+    background: linear-gradient(160deg, var(--pumpkin), var(--coins) 49%, color-mix(in srgb, var(--coins), var(--threat-shade)) 50%, var(--coins-shade));
+    box-shadow: var(--drop-s), 0 0 20px color-mix(in srgb, var(--danger) 50%, transparent);
+}
+
+.fc-dial[data-critical="true"] {
+    background: linear-gradient(160deg, var(--danger), var(--threat) 49%, color-mix(in srgb, var(--threat) 40%, var(--threat-shade)) 50%, var(--threat-shade));
+    box-shadow: var(--drop-s), 0 0 0 2px var(--gold), 0 0 24px var(--threat);
+}
+
+.fc-dial-face {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.fc-dial-number {
+    position: relative;
+    translate: var(--display-lift-digits);
+    font-size: calc(0.61 * var(--dial-size));
+    padding-top: 0.17em;
+    -webkit-text-stroke-width: var(--stroke-m);
+}
+
+.fc-dial-number[data-double="true"] {
+    font-size: calc(0.46 * var(--dial-size));
+}
+
+.fc-dial[data-critical="true"] .fc-dial-number {
+    font-size: calc(0.7 * var(--dial-size));
+    color: var(--gold);
+}
+
+@media (max-width: 366px), (max-height: 460px) {
+    .fc-clock.fc-dial {
+        --dial-size: 54px;
+    }
+}
+
+@media (max-width: 330px) {
+    .fc-dial-face g {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .fc-dial-number {
+        animation: fc-dial-pop 370ms cubic-bezier(0.2, 0.7, 0.3, 1);
+    }
+
+    .fc-time-edge::before {
+        animation: fc-time-pulse 910ms ease-out;
+    }
+}
+
+@keyframes fc-dial-pop {
+    from { transform: scale(1.33) rotate(-6deg); }
+    46% { transform: scale(0.91) rotate(2deg); }
+    70% { transform: scale(1.07); }
+    to { transform: scale(1); }
+}
+
+@keyframes fc-time-pulse {
+    from { opacity: 1; }
+    60% { opacity: 0.16; }
+    to { opacity: 0.6; }
+}
