@@ -93,6 +93,21 @@
     color: var(--text-muted);
 }
 
+.clash-buy-in {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    color: var(--text-soft);
+    font-weight: var(--weight-body);
+    font-size: var(--text-s);
+    overflow-wrap: anywhere;
+}
+
+.clash-buy-in strong {
+    color: var(--gold);
+    font-weight: var(--weight-text);
+}
+
 .clash-pot-rule {
     display: inline-flex;
     align-items: center;

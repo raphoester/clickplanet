@@ -145,7 +145,7 @@ func (g *game) open(organiser clash.AccountID, teamSize, count uint32) clash.ID 
 
 func (g *game) seat(id clash.ID, account clash.AccountID, bet clash.Bet) {
 	g.t.Helper()
-	require.NoError(g.t, g.join.Execute(g.ctx(), account, id))
+	require.NoError(g.t, g.join.Execute(g.ctx(), account, id, nil))
 	require.NoError(g.t, g.bet.Execute(g.ctx(), account, id, bet))
 }
 
@@ -294,34 +294,80 @@ func TestJoinUsesTheOpeningBetOnceAndOnlyFreeTiles(t *testing.T) {
 	require.NoError(t, g.bet.Execute(g.ctx(), ada, id, clash.Bet{Count: 1}))
 	g.restart()
 
-	require.NoError(t, g.join.Execute(g.ctx(), bob, id))
+	require.ErrorIs(t, g.join.Execute(g.ctx(), bob, id, proto.Uint32(3)), clash.ErrFixedBuyIn)
+	require.NoError(t, g.join.Execute(g.ctx(), bob, id, nil))
 	room := g.clash(id)
 	assert.Equal(t, clash.Bet{Epicentre: room.Centre, Count: 3}, room.Players[1].Bet)
 	assert.Equal(t, []clash.TileID{2000, 2001, 2002}, room.Players[1].Stake)
 
 	custom := clash.Bet{Epicentre: 2004, Count: 1}
 	require.NoError(t, g.bet.Execute(g.ctx(), bob, id, custom))
-	require.NoError(t, g.join.Execute(g.ctx(), bob, id))
+	require.NoError(t, g.join.Execute(g.ctx(), bob, id, nil))
 	assert.Equal(t, custom, g.clash(id).Players[1].Bet)
 
-	require.NoError(t, g.join.Execute(g.ctx(), dan, id))
+	require.NoError(t, g.join.Execute(g.ctx(), dan, id, nil))
 	danSeat := g.clash(id).Players[2]
 	assert.Equal(t, clash.Bet{Epicentre: room.Centre, Count: 2}, danSeat.Bet)
 	assert.Equal(t, []clash.TileID{4000, 4001}, danSeat.Stake)
 	require.NoError(t, g.ready.Execute(g.ctx(), dan, id))
 
-	require.NoError(t, g.join.Execute(g.ctx(), eve, id))
+	require.NoError(t, g.join.Execute(g.ctx(), eve, id, nil))
 	assert.Zero(t, g.clash(id).Players[3].Bet.Count)
 	require.NoError(t, g.ready.Execute(g.ctx(), eve, id))
+}
+
+func TestFixedBuyInSeatsOnlyPlayersWhoCanCoverItAndRechecksAtLock(t *testing.T) {
+	g := newGame(t)
+	request := create_clash_usecase.Request{
+		Organiser: ada, Province: 173, Game: clash.GamePlane, TeamSize: 1, Count: 7, FixedBuyIn: true,
+	}
+	_, err := g.create.Execute(g.ctx(), request)
+	require.ErrorIs(t, err, clash.ErrShortBet)
+	request.Count = 5
+	id, err := g.create.Execute(g.ctx(), request)
+	require.NoError(t, err)
+	g.restart()
+
+	require.ErrorIs(t, g.join.Execute(g.ctx(), bob, id, nil), clash.ErrFixedBuyIn)
+	require.ErrorIs(t, g.join.Execute(g.ctx(), bob, id, proto.Uint32(4)), clash.ErrFixedBuyIn)
+	require.ErrorIs(t, g.join.Execute(g.ctx(), dan, id, &request.Count), clash.ErrShortBet)
+	require.NoError(t, g.join.Execute(g.ctx(), bob, id, &request.Count))
+	room := g.clash(id)
+	require.Len(t, room.Players, 2)
+	assert.Equal(t, []clash.TileID{1000, 1001, 1002, 1003, 1004}, room.Players[0].Stake)
+	assert.Equal(t, []clash.TileID{2000, 2001, 2002, 2003, 2004}, room.Players[1].Stake)
+	for _, player := range room.Players {
+		assert.True(t, player.Ready)
+		assert.Equal(t, clash.Bet{Epicentre: room.Centre, Count: 5}, player.Bet)
+	}
+	require.NoError(t, g.lock.Execute(g.ctx(), ada, id))
+	g.planet.give(eve, "it", 2000)
+	require.NoError(t, g.tick())
+
+	reopened := g.clash(id)
+	require.Equal(t, clash.PhaseOpen, reopened.Phase)
+	assert.True(t, reopened.Players[0].Ready)
+	assert.True(t, reopened.Players[1].Short)
+	assert.False(t, reopened.Players[1].Ready)
+	assert.Zero(t, g.planet.held())
+	require.ErrorIs(t, g.lock.Execute(g.ctx(), ada, id), clash.ErrNotReady)
+	require.ErrorIs(t, g.ready.Execute(g.ctx(), bob, id), clash.ErrShortBet)
+
+	g.planet.give(bob, "de", 1999)
+	require.NoError(t, g.ready.Execute(g.ctx(), bob, id))
+	require.NoError(t, g.lock.Execute(g.ctx(), ada, id))
+	require.NoError(t, g.tick())
+	assert.Equal(t, clash.PhaseLocked, g.phase(id))
+	assert.Equal(t, []clash.TileID{1999, 2001, 2002, 2003, 2004}, g.clash(id).Players[1].Stake)
 }
 
 func TestTheRoomHearsEachSeatChangeAndTheEnd(t *testing.T) {
 	g := newGame(t)
 	id := g.open(ada, 2, 2)
-	require.NoError(t, g.join.Execute(g.ctx(), bob, id))
+	require.NoError(t, g.join.Execute(g.ctx(), bob, id, nil))
 	require.NoError(t, g.bet.Execute(g.ctx(), bob, id, clash.Bet{Epicentre: 2004, Count: 4}))
 	require.NoError(t, g.change.Execute(g.ctx(), ada, id, clash.GamePlane, 3))
-	require.NoError(t, g.join.Execute(g.ctx(), dan, id))
+	require.NoError(t, g.join.Execute(g.ctx(), dan, id, nil))
 	require.NoError(t, g.kick.Execute(g.ctx(), ada, id, dan))
 	require.NoError(t, g.leave.Execute(g.ctx(), bob, id))
 	_, err := g.cancel.Execute(g.ctx(), id)
@@ -505,7 +551,7 @@ func TestABetIsCappedByAllTheTilesItsPlayerHoldsUpToTheMostBet(t *testing.T) {
 		g.planet.give(bob, "de", tile)
 	}
 	id := g.open(ada, 1, 0)
-	require.NoError(t, g.join.Execute(g.ctx(), bob, id))
+	require.NoError(t, g.join.Execute(g.ctx(), bob, id, nil))
 
 	require.NoError(t, g.bet.Execute(g.ctx(), bob, id, clash.Bet{Epicentre: 2000, Count: 500}))
 	seated := g.clash(id).Players[1]
@@ -525,9 +571,9 @@ func TestAPlayerWaitsInOneClashAtATime(t *testing.T) {
 	g := newGame(t)
 	first := g.open(ada, 1, 0)
 	second := g.open(bob, 1, 0)
-	require.NoError(t, g.join.Execute(g.ctx(), eve, first))
+	require.NoError(t, g.join.Execute(g.ctx(), eve, first, nil))
 
-	require.NoError(t, g.join.Execute(g.ctx(), eve, second))
+	require.NoError(t, g.join.Execute(g.ctx(), eve, second, nil))
 
 	assert.Len(t, g.clash(first).Players, 1, "eve left the clash it waited in")
 	assert.Len(t, g.clash(second).Players, 2)
@@ -542,8 +588,8 @@ func TestCrossedJoinsNeverWaitOnEachOther(t *testing.T) {
 	g := newGame(t)
 	g.flags[eve] = "de"
 	first, second := g.open(ada, 3, 0), g.open(bob, 3, 0)
-	require.NoError(t, g.join.Execute(g.ctx(), eve, first))
-	require.NoError(t, g.join.Execute(g.ctx(), dan, second))
+	require.NoError(t, g.join.Execute(g.ctx(), eve, first, nil))
+	require.NoError(t, g.join.Execute(g.ctx(), dan, second, nil))
 
 	for round := range 20 {
 		from, to := first, second
@@ -552,8 +598,8 @@ func TestCrossedJoinsNeverWaitOnEachOther(t *testing.T) {
 		}
 		var wg sync.WaitGroup
 		failed := make([]error, 2)
-		wg.Go(func() { failed[0] = g.join.Execute(g.ctx(), eve, to) })
-		wg.Go(func() { failed[1] = g.join.Execute(g.ctx(), dan, from) })
+		wg.Go(func() { failed[0] = g.join.Execute(g.ctx(), eve, to, nil) })
+		wg.Go(func() { failed[1] = g.join.Execute(g.ctx(), dan, from, nil) })
 		wg.Wait()
 		require.NoError(t, errors.Join(failed...), "round %d", round)
 	}
@@ -567,7 +613,7 @@ func TestAPlayerInALockedClashStaysThere(t *testing.T) {
 	id := g.duel()
 	other := g.open(cleo2(g), 1, 0)
 
-	require.ErrorIs(t, g.join.Execute(g.ctx(), bob, other), clash.ErrBusy)
+	require.ErrorIs(t, g.join.Execute(g.ctx(), bob, other, nil), clash.ErrBusy)
 	_, err := g.create.Execute(g.ctx(), create_clash_usecase.Request{Game: clash.GamePlane, Organiser: ada, Province: 173, TeamSize: 1})
 	require.ErrorIs(t, err, clash.ErrBusy)
 	require.ErrorIs(t, g.leave.Execute(g.ctx(), bob, id), clash.ErrNotOpen)
@@ -576,20 +622,20 @@ func TestAPlayerInALockedClashStaysThere(t *testing.T) {
 func TestAKickedPlayerNeverComesBack(t *testing.T) {
 	g := newGame(t)
 	id := g.open(ada, 1, 0)
-	require.NoError(t, g.join.Execute(g.ctx(), bob, id))
+	require.NoError(t, g.join.Execute(g.ctx(), bob, id, nil))
 	require.ErrorIs(t, g.kick.Execute(g.ctx(), bob, id, ada), clash.ErrNotOrganiser)
 
 	require.NoError(t, g.kick.Execute(g.ctx(), ada, id, bob))
 
-	require.ErrorIs(t, g.join.Execute(g.ctx(), bob, id), clash.ErrKicked)
+	require.ErrorIs(t, g.join.Execute(g.ctx(), bob, id, nil), clash.ErrKicked)
 }
 
 func TestAJoinOrABetClearsEveryReadyMark(t *testing.T) {
 	g := newGame(t)
 	id := g.open(ada, 2, 0)
-	require.NoError(t, g.join.Execute(g.ctx(), bob, id))
+	require.NoError(t, g.join.Execute(g.ctx(), bob, id, nil))
 	g.readyAll(id)
-	require.NoError(t, g.join.Execute(g.ctx(), dan, id))
+	require.NoError(t, g.join.Execute(g.ctx(), dan, id, nil))
 	for _, player := range g.clash(id).Players {
 		assert.False(t, player.Ready)
 	}
@@ -785,7 +831,7 @@ func TestAPlayerWhoPledgedAnotherFlagBeforeTheLockLeaves(t *testing.T) {
 	assert.Contains(t, facts, clash.Fact(clash.LockingStopped{
 		Clash: id, Version: reopened.Version - 1, Reason: clash.StoppedAllegiance,
 	}))
-	require.NoError(t, g.join.Execute(g.ctx(), bob, id), "bob may sit again, for its new flag")
+	require.NoError(t, g.join.Execute(g.ctx(), bob, id, nil), "bob may sit again, for its new flag")
 	assert.Equal(t, clash.Country("it"), g.clash(id).Players[1].Country)
 }
 
@@ -816,7 +862,7 @@ func TestAFlagPledgedAfterTheLockChangesNothingInTheClash(t *testing.T) {
 func TestABetAroundATileOfNoBoardIsRefused(t *testing.T) {
 	g := newGame(t)
 	id := g.open(ada, 1, 3)
-	require.NoError(t, g.join.Execute(g.ctx(), bob, id))
+	require.NoError(t, g.join.Execute(g.ctx(), bob, id, nil))
 
 	err := g.bet.Execute(g.ctx(), bob, id, clash.Bet{Epicentre: 4_000_000_000, Count: 2})
 
@@ -828,7 +874,7 @@ func TestWithTheSwitchOffEveryClashIsCancelledAndItsLocksGivenBack(t *testing.T)
 	g := newGame(t)
 	playing := g.duel()
 	open := g.open(cleo2(g), 1, 0)
-	require.NoError(t, g.join.Execute(g.ctx(), dan, open))
+	require.NoError(t, g.join.Execute(g.ctx(), dan, open, nil))
 
 	for range 3 {
 		require.NoError(t, g.drain.Execute(g.ctx()))
@@ -941,7 +987,7 @@ func TestALockWhoseAnswerWasLostIsKeptOnTheNextTick(t *testing.T) {
 func TestTheOrganiserLeavingCancelsItsClash(t *testing.T) {
 	g := newGame(t)
 	id := g.open(ada, 1, 3)
-	require.NoError(t, g.join.Execute(g.ctx(), bob, id))
+	require.NoError(t, g.join.Execute(g.ctx(), bob, id, nil))
 
 	require.NoError(t, g.leave.Execute(g.ctx(), ada, id))
 
@@ -953,7 +999,7 @@ func TestTheOrganiserLeavingCancelsItsClash(t *testing.T) {
 func TestAnAbandonedClashIsCancelledAfterTheGracePeriodEvenAfterRestart(t *testing.T) {
 	g := newGame(t)
 	id := g.open(ada, 1, 3)
-	require.NoError(t, g.join.Execute(g.ctx(), bob, id))
+	require.NoError(t, g.join.Execute(g.ctx(), bob, id, nil))
 
 	g.clock.Advance(5*time.Minute - time.Second)
 	require.NoError(t, g.advance.Execute(g.ctx()))
@@ -1425,10 +1471,10 @@ func TestTheDaysFreeClashesAreCountedAndACancelGivesThemBack(t *testing.T) {
 	_, err = g.create.Execute(g.ctx(), create_clash_usecase.Request{Game: clash.GamePlane, Organiser: ada, Province: 173, TeamSize: 1})
 	require.ErrorIs(t, err, clash.ErrDailyLimit)
 	other := g.open(cleo2(g), 1, 0)
-	require.ErrorIs(t, g.join.Execute(g.ctx(), bob, other), clash.ErrDailyLimit)
+	require.ErrorIs(t, g.join.Execute(g.ctx(), bob, other, nil), clash.ErrDailyLimit)
 
 	g.clock.Advance(9 * time.Hour)
-	require.NoError(t, g.join.Execute(g.ctx(), bob, other), "a new game day began at 21:00 UTC")
+	require.NoError(t, g.join.Execute(g.ctx(), bob, other, nil), "a new game day began at 21:00 UTC")
 }
 
 func TestACancelledClashIsNotCounted(t *testing.T) {
@@ -1447,7 +1493,7 @@ func TestACancelledClashIsNotCounted(t *testing.T) {
 	require.Equal(t, clash.PhaseCancelled, g.phase(first))
 
 	id := g.open(ada, 1, 0)
-	require.NoError(t, g.join.Execute(g.ctx(), bob, id))
+	require.NoError(t, g.join.Execute(g.ctx(), bob, id, nil))
 }
 
 func cleo2(g *game) clash.AccountID {

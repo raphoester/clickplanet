@@ -18,7 +18,7 @@ func NetworkOf(scope string) Network {
 	return Network(hex.EncodeToString(sum[:]))
 }
 
-func (l *Clash) JoinFrom(account AccountID, country Country, level uint32, network Network, rules Rules) error {
+func (l *Clash) JoinFrom(account AccountID, country Country, level uint32, network Network, held []TileID, rules Rules) error {
 	if network != "" && l.seat(account) < 0 {
 		for _, player := range l.state.Players {
 			if player.Network == network {
@@ -26,7 +26,7 @@ func (l *Clash) JoinFrom(account AccountID, country Country, level uint32, netwo
 			}
 		}
 	}
-	if err := l.Join(account, country, level, rules); err != nil {
+	if err := l.Join(account, country, level, held, rules); err != nil {
 		return err
 	}
 	l.SeatOn(account, network)

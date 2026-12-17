@@ -111,6 +111,27 @@ describe("the clashes store", () => {
         expect(state.flashes[flashKey("l1", "acc-b")]).toBeGreaterThan(0)
     })
 
+    it("keeps other players ready through a fixed buy-in join, failed lock and recovery", () => {
+        const {take, list} = useClashes.getState()
+        list([clash("l1", 1, [seat("acc-org", "fr", true)], {buyIn: 2})])
+        const player = {clashId: "l1", accountId: ME}
+        const bet = {count: 2, epicentre: 40}
+        take({...player, kind: "joined", version: 2, country: "de"})
+        take({...player, kind: "betChanged", version: 3, bet, stake: [3, 4], short: false})
+        take({...player, kind: "readyMarked", version: 4})
+        const ready = () => useClashes.getState().clashes.l1.players.map((p) => p.ready)
+        expect(ready()).toEqual([true, true])
+
+        take({kind: "locking", clashId: "l1", version: 5})
+        take({...player, kind: "short", version: 6, count: 2, held: 1, stake: [3]})
+        take({kind: "reopened", clashId: "l1", version: 7})
+        expect(ready()).toEqual([true, false])
+        take({...player, kind: "betChanged", version: 8, bet, stake: [3, 5], short: false})
+        take({...player, kind: "readyMarked", version: 9})
+        expect(ready()).toEqual([true, true])
+        expect(useClashes.getState().shorts[flashKey("l1", ME)]).toBeUndefined()
+    })
+
     it("marks a short bet, then opens the clash again once every lock is given back", () => {
         const {take, list} = useClashes.getState()
         list([clash("l1", 6, [seat("acc-org", "fr", true), seat("acc-b", "de", true)], {phase: "locking"})])

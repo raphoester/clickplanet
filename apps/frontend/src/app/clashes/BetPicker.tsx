@@ -12,6 +12,7 @@ export type BetPickerProps = {
     mostBet: number
     start: number
     fixed?: boolean
+    buyIn?: boolean
     bet: Bet
     action: string
     note?: ReactNode
@@ -25,7 +26,8 @@ export type BetPickerProps = {
 const READ_AFTER_MS = 400
 const BET_STEPS = [-1, -10, -100, 1, 10, 100]
 
-export default function BetPicker({backend, ground, mostBet, start, fixed, bet, action, note, busy, onBet, onChange, onBack, under}: BetPickerProps) {
+export default function BetPicker({backend, ground, mostBet, start, fixed, buyIn, bet, action, note, busy, onBet, onChange, onBack, under}: BetPickerProps) {
+    const label = t(buyIn ? "clashes.buyIn" : "clashes.yourBet")
     const canvas = useRef<HTMLCanvasElement>(null)
     const foot = useRef<HTMLDivElement>(null)
     const planet = useRef<SmallPlanet>()
@@ -129,8 +131,8 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
     const changed = useRef(onChange)
     changed.current = onChange
     useEffect(() => {
-        changed.current?.({epicentre: placed, count: shown})
-    }, [placed, shown])
+        if (held !== undefined) changed.current?.({epicentre: placed, count: shown})
+    }, [held, placed, shown])
 
     const aim = (tile: number) => {
         if (fixed) return
@@ -146,7 +148,7 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
             <canvas ref={canvas}
                     className="clash-planet"
                     role="img"
-                    aria-label={t("clashes.yourBet")}/>
+                    aria-label={label}/>
         </div>
         <ul className="clash-legend">
             <li><span className="clash-legend-dot clash-legend-dot--bet"/>{t("clashes.legendBet")}</li>
@@ -155,7 +157,7 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
         {!fixed && <p className="clash-hint">{t("clashes.betHint")}</p>}
         <div className="clash-picker-foot" ref={foot}>
         <div className="clash-count">
-            <label id={labelId} htmlFor={rangeId} className="clash-count-label">{t("clashes.yourBet")}</label>
+            <label id={labelId} htmlFor={rangeId} className="clash-count-label">{label}</label>
             <output className="clash-count-value" htmlFor={rangeId} aria-labelledby={labelId}>
                 <span className="clash-tile clash-tile--big" aria-hidden="true"/>{translator().number(shown)}
             </output>
@@ -187,9 +189,13 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
             {onBack && <button type="button" className="button button-secondary" onClick={onBack}>{t("common.back")}</button>}
             <button type="button"
                     className="button button-action display clash-picker-action"
+                    aria-label={buyIn ? `${action} (${t("clashes.tilesBet", {count: shown})})` : undefined}
                     disabled={busy || held === undefined || (shown > 0 && epicentre === undefined)}
                     onClick={() => onBet({epicentre: placed, count: shown})}>
                 {action}
+                {buyIn && <span className="clash-picker-buy-in">
+                    <span className="clash-tile" aria-hidden="true"/>{translator().number(shown)}
+                </span>}
             </button>
         </div>
         </div>

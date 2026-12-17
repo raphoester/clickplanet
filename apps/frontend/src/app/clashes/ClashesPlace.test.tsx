@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
-import type {ReactNode} from "react"
 import {afterEach, beforeAll, describe, expect, it, vi} from "vitest"
-import {act, cleanup, fireEvent, render, screen} from "@testing-library/react"
-import type {ClashesBackend, Clash, ClashPlayer, ClashRules} from "../../backends/clashes.ts"
+import {act, cleanup, fireEvent, render, screen, waitFor} from "@testing-library/react"
+import {type ClashesBackend, type Clash, type ClashPlayer, type ClashRules, ClashRefused} from "../../backends/clashes.ts"
 import {marked, NO_MARKS} from "../../domain/guides.ts"
 import {useGuides} from "../guides/guidesStore.ts"
 import {Room} from "./ClashRoom.tsx"
@@ -12,9 +11,12 @@ import {useClashDoor} from "./clashDoor.ts"
 import {useScreen} from "../hud/screenStore.ts"
 import type {BoardGround} from "../viewer/globe.ts"
 
-vi.mock("./BetPicker.tsx", () => ({
-    default: ({action, note, onBet}: {action: string, note?: ReactNode, onBet: (bet: {epicentre: number, count: number}) => void}) =>
-        <>{note}<button type="button" onClick={() => onBet({epicentre: 1, count: 3})}>{action}</button></>,
+vi.mock("./smallPlanet.ts", () => ({
+    SmallPlanet: class {
+        show() {}
+        fit() {}
+        dispose() {}
+    },
 }))
 
 const player = (accountId: string, country: string, ready = true, count = 10): ClashPlayer =>
@@ -36,6 +38,35 @@ afterEach(() => {
 })
 
 describe("the room", () => {
+    it.each([0, 10])("starts a full simple clash with a %i tile buy-in and no manual setup", (buyIn) => {
+        const players = [player("a-1", "fr", true, buyIn), player("a-2", "de", true, buyIn)]
+        const clash = {...clashOf(players), teamSize: 1, buyIn}
+        const onLock = vi.fn()
+        render(<Room clash={clash} accountId="a-1" onReady={noop} onBet={noop} onChange={noop}
+                     onLeave={noop} onKick={noop} onLock={onLock}/>)
+
+        expect(screen.getByText(`Buy-in · ${buyIn} tiles`)).toBeTruthy()
+        expect(screen.getAllByRole("img", {name: "Ready"})).toHaveLength(2)
+        expect(screen.queryByRole("button", {name: /Ready|Change bet|Change rules|Check tiles/})).toBeNull()
+        fireEvent.click(screen.getByRole("button", {name: "Start"}))
+        expect(onLock).toHaveBeenCalledOnce()
+    })
+
+    it("lets only the short player recheck a fixed stake", () => {
+        const players = [player("a-1", "fr"), {...player("a-2", "de", false), short: true}]
+        const clash = {...clashOf(players), teamSize: 1, buyIn: 10}
+        const onReady = vi.fn()
+        const room = (id: string) => <Room clash={clash} accountId={id} onReady={onReady} onBet={noop}
+                                          onLeave={noop} onKick={noop} onLock={noop}/>
+        const {rerender} = render(room("a-1"))
+        expect(screen.getByRole<HTMLButtonElement>("button", {name: "Start"}).disabled).toBe(true)
+        expect(screen.queryByRole("button", {name: "Check tiles"})).toBeNull()
+        rerender(room("a-2"))
+        expect(screen.queryByRole("button", {name: /Change bet/})).toBeNull()
+        fireEvent.click(screen.getByRole("button", {name: "Check tiles"}))
+        expect(onReady).toHaveBeenCalledOnce()
+    })
+
     it("lets the organiser start once every country is full and every player ready", () => {
         const four = [player("a-1", "fr"), player("a-2", "fr"), player("a-3", "de"), player("a-4", "de")]
         render(<Room clash={clashOf(four)} accountId="a-1" onReady={noop} onBet={noop} onLeave={noop} onKick={noop} onLock={noop}/>)
@@ -144,6 +175,11 @@ describe("the mode card", () => {
         useClashDoor.getState().serve(true, () => ground)
     }
     const at = (backend: ClashesBackend) => <ClashesPlace backend={Promise.resolve(backend)} accountId="a-1" country="fr" level={12}/>
+    const pickBuyIn = async (count: number) => {
+        const slider = await screen.findByRole<HTMLInputElement>("slider", {name: "Buy-in"})
+        await waitFor(() => expect(slider.disabled).toBe(false))
+        fireEvent.change(slider, {target: {value: String(count)}})
+    }
 
     beforeAll(() => import("./ClashModeCard.tsx"))
     afterEach(() => useClashDoor.setState({draft: undefined, ground: () => undefined, modeCard: undefined}))
@@ -161,11 +197,12 @@ describe("the mode card", () => {
         const pick = await screen.findByRole("radio", {name})
         fireEvent.click(pick)
         expect(pick.getAttribute("aria-checked")).toBe("true")
-        fireEvent.click(screen.getByRole("button", {name: "Open the clash"}))
+        await pickBuyIn(3)
+        fireEvent.click(screen.getByRole("button", {name: "Open the clash (3 tiles)"}))
         expect(create).not.toHaveBeenCalled()
         fireEvent.click(await screen.findByRole("button", {name: "Got it"}))
 
-        expect(create).toHaveBeenCalledWith(7, game, 1, 3)
+        expect(create).toHaveBeenCalledWith(7, game, 1, 3, "simple")
         expect(marked(useGuides.getState().marks, guide, "mode")).toBe(true)
         expect(marked(useGuides.getState().marks, "clash", "mode")).toBe(false)
     })
@@ -206,10 +243,46 @@ describe("the mode card", () => {
         render(at(opener(undefined, create)))
 
         fireEvent.click(await screen.findByRole("button", {name: "Open a clash"}))
-        const open = await screen.findByRole("button", {name: "Open the clash"})
+        const open = await screen.findByRole<HTMLButtonElement>("button", {name: "Open the clash (0 tiles)"})
+        await waitFor(() => expect(open.disabled).toBe(false))
         expect(screen.queryByRole("radiogroup", {name: "Game"})).toBeNull()
         fireEvent.click(open)
-        expect(create).toHaveBeenCalledWith(7, "flag", 1, 3)
+        expect(create).toHaveBeenCalledWith(7, "flag", 1, 0, "simple")
+    })
+
+    it("defaults to Simple and preserves Custom through a remount of the open form", async () => {
+        const create = vi.fn(() => Promise.resolve())
+        fresh()
+        useGuides.getState().mark("clash", "mode")
+        const backend = opener(undefined, create)
+        const {unmount} = render(at(backend))
+        fireEvent.click(await screen.findByRole("button", {name: "Open a clash"}))
+        expect(screen.getByRole("radio", {name: "Simple"}).getAttribute("aria-checked")).toBe("true")
+        expect(screen.getByText(/Everyone joins ready/)).toBeTruthy()
+        await pickBuyIn(3)
+        fireEvent.click(screen.getByRole("radio", {name: "Custom"}))
+        unmount()
+
+        render(at(backend))
+        expect((await screen.findByRole("radio", {name: "Custom"})).getAttribute("aria-checked")).toBe("true")
+        expect(screen.getByText("Each player sets their own bet and taps Ready.")).toBeTruthy()
+        await waitFor(() => expect(screen.getByRole<HTMLInputElement>("slider", {name: "Your bet"}).value).toBe("3"))
+        fireEvent.click(screen.getByRole("button", {name: "Open the clash"}))
+        expect(create).toHaveBeenCalledWith(7, "plane", 1, 3, "custom")
+    })
+
+    it("shows the individual buy-in before Join and explains an incomplete stake", async () => {
+        const open = {...clashOf([player("a-4", "de")]), organiser: "a-4", buyIn: 10}
+        fresh({[open.id]: open})
+        useGuides.getState().mark("clash", "mode")
+        const join = vi.fn().mockRejectedValue(new ClashRefused("shortBet"))
+        render(at(opener(join)))
+        const button = await screen.findByRole("button", {name: "Join", description: /Buy-in · 10 tiles.*Everyone joins ready/})
+        fireEvent.click(button)
+
+        expect(join).toHaveBeenCalledWith(open.id, 10)
+        expect(await screen.findByText("You don’t have enough free tiles for this bet.")).toBeTruthy()
+        expect(screen.queryByRole("button", {name: "Ready"})).toBeNull()
     })
 
     it("shows the clash's own game card to a joiner", async () => {
@@ -223,7 +296,7 @@ describe("the mode card", () => {
         expect(join).not.toHaveBeenCalled()
         expect(screen.getByText("Fly loops to take land, cut their trails")).toBeTruthy()
         fireEvent.click(await screen.findByRole("button", {name: "Got it"}))
-        expect(join).toHaveBeenCalledWith("l-4")
+        expect(join).toHaveBeenCalledWith("l-4", undefined)
     })
 
     it("shows a seated player the new game's card at Ready, after the organiser changed the game", async () => {
@@ -252,7 +325,7 @@ describe("the mode card", () => {
         expect(join).not.toHaveBeenCalled()
         fireEvent.click(await screen.findByRole("button", {name: "Got it"}))
 
-        expect(join).toHaveBeenCalledWith("l-4")
+        expect(join).toHaveBeenCalledWith("l-4", undefined)
     })
 
     it("closed another way, carries on with nothing, and lets the next tap through", async () => {
@@ -277,7 +350,7 @@ describe("the mode card", () => {
         expect(useClashDoor.getState().draft).toBeUndefined()
 
         fireEvent.click(screen.getByRole("button", {name: "Join"}))
-        expect(join).toHaveBeenCalledWith("l-4")
+        expect(join).toHaveBeenCalledWith("l-4", undefined)
     })
 
     it("waits for the account's marks", async () => {

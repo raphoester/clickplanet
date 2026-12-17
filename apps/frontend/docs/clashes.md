@@ -69,6 +69,22 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
   player who sees a room close fears first for the tiles. It stays until its OK, then the list shows. A player who
   leaves by choice goes back to the list at once.
 
+## Simple and Custom bets
+
+- **Simple is the default in the open form.** The organiser sets one buy-in for everyone. The Open button
+  shows the selected amount even when the slider is offscreen. The server picks
+  each player's free tiles nearest the region centre and marks them ready on entry, including the organiser.
+  The list and the map pin show the individual buy-in separately from the total at stake before Join. Both
+  send the amount shown, including zero, so the server can check that the player saw the terms. On a short
+  screen the pin's details can scroll above the buy-in and Join.
+- **Simple keeps the buy-in, game and team size fixed.** The room shows ready marks on seats and lets the
+  organiser start when the teams are full. Players can still inspect the tiles at stake. If someone loses
+  too many tiles before the lock, only that player sees Check tiles. It calls `MarkReady` to recheck the full
+  buy-in once they have enough tiles again.
+- **Custom keeps individual bet editing and Ready.** An absent `buyIn` means Custom, including for existing
+  clashes. Joining starts with as much of the opening bet as the player can cover. Players can change the
+  amount, and joiners can move their own epicentre. Roster, bet and rule changes clear ready marks.
+
 ## The bet picker: a planet on a 2D canvas, not a second globe
 
 - **The small planet (`smallPlanet.ts`) is the main globe's camera and controls with a 2D drawing**: a Three.js
@@ -259,7 +275,7 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
 - **The pot is the big number on top** (`ClashRoom.tsx`). Gold is the
   stake, as it is the reward it becomes. A bet that grows sends its tiles flying into the pot, which counts up and
   shakes; the slot flashes. When every seat is taken and set, the room glows and the organiser's start beats.
-- **The organiser changes the game and the team size in the room until the lock** ("Change rules", beside the
+- **In Custom, the organiser can change the game and team size until the lock** ("Change rules", beside the
   room's game tag and "2v2" chip): the open form's game cards and seat choices, with the clash's settings picked.
   The region is not there: it never changes. Every other player sees the tag and the chip flash (the bet's flash) and
   its ready mark clear, so a yes is never for a fight it did not see. A size smaller than a country's seats is refused

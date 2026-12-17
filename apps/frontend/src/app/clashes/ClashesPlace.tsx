@@ -24,6 +24,7 @@ import {freeLeft, leftToday} from "./dayLeft.ts"
 import ClashModeGate from "./ClashModeGate.tsx"
 import ClashGameCards from "./ClashGameCards.tsx"
 import ClashGameTag from "./ClashGameTag.tsx"
+import ClashBuyIn from "./ClashBuyIn.tsx"
 import ClashTestChip from "./ClashTestChip.tsx"
 import ClashChat, {ClashChatButton} from "./ClashChat.tsx"
 import {type ClashChatRooms, useClashChat} from "./useClashChat.ts"
@@ -143,7 +144,7 @@ function List({backend, ground, regions, accountId, country, level, act, reread,
                                                  kicked={accountId !== undefined && clash.kicked.includes(accountId)}
                                                  cost={left && freeLeft(left.joins, rules.freeJoined)}
                                                  onJoin={accountId === undefined || !joinsLeft ? undefined : () => first(clash.game, () => {
-                                                     void act(() => backend.join(clash.id), "clashes.joinsUsed").then((joined) => {
+                                                     void act(() => backend.join(clash.id, clash.buyIn), "clashes.joinsUsed").then((joined) => {
                                                          if (joined) reread()
                                                      })
                                                  })}
@@ -173,6 +174,7 @@ function ListRow({clash, ground, country, mostCountries, shown, kicked, cost, on
     const ownFull = own !== undefined && own.players.length >= clash.teamSize
     const noPlace = own === undefined && teams.length >= mostCountries
     const joining = isOpen(clash) && !kicked && !ownFull && !noPlace && onJoin !== undefined
+    const terms = useId()
 
     return <li className={shown ? "clash-poster panel-box clash-poster--shown" : "clash-poster panel-box"}>
         <div className="clash-poster-top">
@@ -186,6 +188,7 @@ function ListRow({clash, ground, country, mostCountries, shown, kicked, cost, on
             </span>
         </div>
         <ClashStrip clash={clash} own={country} spots={isOpen(clash) ? Math.max(0, mostCountries - teams.length) : 0} seats/>
+        {isOpen(clash) && clash.buyIn !== undefined && <ClashBuyIn count={clash.buyIn} joinDescriptionId={joining ? terms : undefined}/>}
         <div className="clash-poster-foot">
             <span className="clashes-organiser">
                 <CrownIcon/>
@@ -198,7 +201,8 @@ function ListRow({clash, ground, country, mostCountries, shown, kicked, cost, on
                 ? <span className="chip clashes-full">{t("clashes.kickedOut")}</span>
                 : ownFull
                 ? <span className="chip clashes-full"><CountryFlag code={country}/><span className="clashes-full-count">{t("clashes.seatsTaken", {taken: own.players.length, seats: clash.teamSize})}</span></span>
-                : joining && <button type="button" className="button button-action display clash-poster-join" onClick={onJoin}>{t("clashes.join")}</button>}
+                : joining && <button type="button" className="button button-action display clash-poster-join"
+                                     aria-describedby={clash.buyIn !== undefined ? terms : undefined} onClick={onJoin}>{t("clashes.join")}</button>}
         </div>
         {joining && cost && <p className="clash-cost">{cost}</p>}
     </li>
@@ -210,6 +214,7 @@ function Create({backend, ground, regions, level, act, reread, onBack}: Shared &
     const draft = useClashDoor((door) => door.draft) ?? {seats: 1, count: 0}
     const draw = (change: Partial<typeof draft>) => useClashDoor.getState().draw({...draft, ...change})
     const seats = draft.seats
+    const mode = draft.betMode ?? "simple"
     const game = draft.game !== undefined && rules.games.includes(draft.game) ? draft.game : rules.games[0] ?? "plane"
     const [busy, setBusy] = useState(false)
     const region = regions?.find((r) => r.province === draft.province) ?? regions?.[0]
@@ -232,16 +237,24 @@ function Create({backend, ground, regions, level, act, reread, onBack}: Shared &
         <RegionCards regions={regions} picked={region.province} ground={ground}
                      onPick={(province) => draw({province, count: 0})}/>
         <RegionRule rules={rules} level={level}/>
-        <Choices label={t("clashes.playersPerCountry")}
-                 options={Array.from({length: rules.mostTeamSize}, (_, i) => ({value: String(i + 1), label: t("clashes.seatsVs", {count: i + 1})}))}
-                 picked={String(seats)}
-                 onPick={(value) => draw({seats: Number(value)})}/>
+        <div className="clash-options">
+            <Choices label={t("clashes.playersPerCountry")}
+                     options={Array.from({length: rules.mostTeamSize}, (_, i) => ({value: String(i + 1), label: t("clashes.seatsVs", {count: i + 1})}))}
+                     picked={String(seats)}
+                     onPick={(value) => draw({seats: Number(value)})}/>
+            <Choices label={t("clashes.betMode")}
+                     options={[{value: "simple", label: t("clashes.simple")}, {value: "custom", label: t("clashes.custom")}]}
+                     picked={mode}
+                     onPick={(betMode) => draw({betMode})}/>
+            <p className="clash-hint">{t(mode === "simple" ? "clashes.simpleHint" : "clashes.customHint")}</p>
+        </div>
         <BetPicker key={region.province}
                    backend={backend}
                    ground={ground}
                    mostBet={rules.mostBet}
                    start={centre}
                    fixed
+                   buyIn={mode === "simple"}
                    bet={{epicentre: centre, count: draft.count}}
                    action={t("clashes.openIt")}
                    note={<>
@@ -254,7 +267,7 @@ function Create({backend, ground, regions, level, act, reread, onBack}: Shared &
                    }}
                    onBet={(bet) => useClashDoor.getState().first("place", game, () => {
                        setBusy(true)
-                       void act(() => backend.create(region.province, game, seats, bet.count), "clashes.opensUsed").then((made) => {
+                       void act(() => backend.create(region.province, game, seats, bet.count, mode), "clashes.opensUsed").then((made) => {
                            setBusy(false)
                            if (!made) return
                            useClashDoor.getState().draw(undefined)
@@ -309,7 +322,7 @@ function Seated({clash, backend, ground, accountId, country, mostBet, act, rerea
 
     const me = own
     const organising = clash.organiser === accountId
-    if (betting && ground && ground.board === clash.board && me && isOpen(clash)) return <BetPicker
+    if (betting && clash.buyIn === undefined && ground && ground.board === clash.board && me && isOpen(clash)) return <BetPicker
         backend={backend}
         ground={ground}
         mostBet={mostBet}
@@ -328,7 +341,7 @@ function Seated({clash, backend, ground, accountId, country, mostBet, act, rerea
         }}
         onBack={() => setBetting(false)}/>
 
-    if (changing && organising && isOpen(clash)) return <Change clash={clash}
+    if (changing && clash.buyIn === undefined && organising && isOpen(clash)) return <Change clash={clash}
                                                               busy={busy}
                                                               onSave={(game, teamSize) => {
                                                                   setBusy(true)

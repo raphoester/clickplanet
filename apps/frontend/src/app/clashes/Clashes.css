@@ -203,6 +203,13 @@
     gap: var(--space-3);
 }
 
+.clash-options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
 .clash-field {
     display: flex;
     flex-direction: column;
@@ -588,8 +595,17 @@
 
 .clash-picker-actions .clash-picker-action {
     flex: 1 1 auto;
+    height: auto;
+    min-height: 48px;
     white-space: normal;
     overflow-wrap: anywhere;
+}
+
+.clash-picker-buy-in {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    white-space: nowrap;
 }
 
 @media (max-width: 360px) {
@@ -624,7 +640,7 @@
         grid-row: 3;
     }
 
-    .clash-hint {
+    .clash-picker > .clash-hint {
         grid-column: 2;
         grid-row: 1;
         text-align: start;
@@ -694,84 +710,37 @@
 }
 
 @media (min-width: 769px) and (min-height: 601px) {
-    .clash-create {
+    .clash-create:not(.clash-change) {
         display: grid;
         grid-template-columns: 170px minmax(0, 1fr);
-        grid-template-rows: auto auto auto auto;
+        grid-auto-flow: row dense;
         column-gap: var(--space-3);
-        row-gap: var(--space-1);
+        row-gap: var(--space-2);
         align-content: start;
     }
 
-    .clash-create > :first-child {
+    .clash-create .clash-field,
+    .clash-create .clash-hint,
+    .clash-create .clash-cost,
+    .clash-create .clash-picker-actions {
         grid-column: 1 / -1;
     }
 
-    .clash-create > .choices {
+    .clash-options,
+    .clash-create .clash-count {
         grid-column: 2;
-        grid-row: 2;
-    }
-
-    .clash-create .clash-picker,
-    .clash-create .clash-picker-foot {
-        display: contents;
     }
 
     .clash-create .clash-planet-frame {
         grid-column: 1;
-        grid-row: 2;
-        align-self: start;
+        align-self: end;
         min-height: 0;
         height: 170px;
     }
 
-    .clash-create .clash-count {
-        grid-column: 2;
-        grid-row: 3;
-    }
-
     .clash-create .clash-legend {
         grid-column: 1;
-        grid-row: 3;
-        align-self: center;
-    }
-
-    .clash-create .clash-picker-actions {
-        grid-column: 1 / -1;
-        grid-row: 4;
-        position: sticky;
-        bottom: 0;
-        z-index: 1;
-        background: var(--panel);
-        box-shadow: 0 var(--space-4) 0 var(--panel);
-    }
-
-    .clash-create:has(> .clash-field .clash-games) > :nth-child(2) {
-        grid-column: 1 / -1;
-    }
-
-    .clash-create:has(> .clash-field .clash-games) > .choices {
-        grid-row: 3;
-    }
-
-    .clash-create:has(> .clash-field .clash-games) .clash-planet-frame {
-        grid-row: 3;
-    }
-
-    .clash-create:has(> .clash-field .clash-games) .clash-legend {
-        grid-row: 4;
-    }
-
-    .clash-create:has(> .clash-field .clash-games) .clash-count {
-        grid-row: 4;
-    }
-
-    .clash-create:has(> .clash-field .clash-games) .clash-picker-actions {
-        grid-row: 5;
-    }
-
-    .clash-create.clash-change {
-        display: flex;
+        align-self: start;
     }
 }
 
@@ -996,7 +965,7 @@
         width: calc(100vw - var(--rail-room) - var(--space-2));
     }
 
-    .clash-create {
+    .clash-create:not(.clash-change) {
         display: grid;
         grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
         grid-template-rows: repeat(3, auto) 1fr;

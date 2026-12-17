@@ -76,10 +76,12 @@ message Clash {
   int64 opened_at_unix_ms = 10;
   optional int64 starts_at_unix_ms = 11;
   repeated string kicked_account_ids = 12;
-  // The minigame that decides it; the organiser may change it until the lock.
+  // The organiser may change the game until the lock in a custom clash.
   minigames.v1.Game game = 13;
   // A tester's dry run: it moves no tile, so the page shows no tile count at its end.
   bool test = 14;
+  // Present even for a zero-tile buy-in. Absent for custom bets.
+  optional uint32 buy_in = 15;
 }
 
 message Player {
@@ -156,6 +158,9 @@ message CreateClashRequest {
   uint32 count = 3;
   // One of the rules' games, or the call is refused with GAME_NOT_OFFERED.
   minigames.v1.Game game = 4;
+  // Everyone stakes count tiles nearest the region centre and joins ready.
+  // The buy-in, game and team size stay fixed once opened.
+  bool fixed_buy_in = 5;
 }
 
 message CreateClashResponse {
@@ -164,6 +169,8 @@ message CreateClashResponse {
 
 message JoinClashRequest {
   string clash_id = 1;
+  // Echo the buy-in shown at Join, including zero. Omit for custom bets.
+  optional uint32 buy_in = 2;
 }
 
 message JoinClashResponse {}

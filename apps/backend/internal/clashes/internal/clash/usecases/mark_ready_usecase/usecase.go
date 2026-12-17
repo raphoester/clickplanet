@@ -2,6 +2,7 @@ package mark_ready_usecase
 
 import (
 	"context"
+	"errors"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/clashtx"
@@ -30,10 +31,22 @@ func (u *UseCase) Execute(ctx context.Context, account clash.AccountID, id clash
 	if err != nil {
 		return err
 	}
-	if err := u.clashes.Change(ctx, id, func(l *clash.Clash) error { return l.Restake(account, held) }); err != nil {
+	var refused error
+	if err := u.clashes.Change(ctx, id, func(l *clash.Clash) error {
+		if err := l.Restake(account, held); err != nil {
+			return err //nolint:wrapcheck // the clash says why.
+		}
+		err := l.MarkReady(account)
+		if errors.Is(err, clash.ErrShortBet) {
+			// Commit the shorter stake so everyone can see why the player is still waiting.
+			refused = err
+			return nil
+		}
+		return err //nolint:wrapcheck // the clash says why.
+	}); err != nil {
 		return err //nolint:wrapcheck // the clash says why.
 	}
-	return u.clashes.Change(ctx, id, func(l *clash.Clash) error { return l.MarkReady(account) }) //nolint:wrapcheck // the clash says why.
+	return refused
 }
 
 func (u *UseCase) held(ctx context.Context, account clash.AccountID, id clash.ID) ([]clash.TileID, error) {

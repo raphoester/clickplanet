@@ -26,6 +26,7 @@ import {
     type HeldTiles,
     type ClashesBackend,
     type Clash,
+    type ClashBetMode,
     CLASH_GAMES,
     type LeaveReason,
     type ClashFact,
@@ -110,15 +111,17 @@ export class ConnectClashesBackend implements ClashesBackend {
         }, signal)
     }
 
-    public async create(province: number, game: ClashGame, teamSize: number, count: number): Promise<string> {
+    public async create(province: number, game: ClashGame, teamSize: number, count: number, mode: ClashBetMode): Promise<string> {
         return this.refusing(async (headers) => {
-            const {clashId} = await this.clients.clashes.createClash({provinceId: province, game: GAME_PB[game], teamSize, count}, {headers})
+            const {clashId} = await this.clients.clashes.createClash({
+                provinceId: province, game: GAME_PB[game], teamSize, count, fixedBuyIn: mode === "simple",
+            }, {headers})
             return clashId
         })
     }
 
-    public async join(clashId: string): Promise<void> {
-        await this.refusing((headers) => this.clients.clashes.joinClash({clashId}, {headers}))
+    public async join(clashId: string, buyIn: number | undefined): Promise<void> {
+        await this.refusing((headers) => this.clients.clashes.joinClash({clashId, buyIn}, {headers}))
     }
 
     public async leave(clashId: string): Promise<void> {
@@ -290,6 +293,7 @@ export function clashOf(l: ClashPb): Clash {
         board: l.board,
         province: l.provinceId,
         centre: l.centreTileId,
+        buyIn: l.buyIn,
         teamSize: l.teamSize,
         game: gameOf(l.game),
         phase: phaseOf(l.phase),

@@ -43,7 +43,7 @@ type UseCase struct {
 	clock   cptime.Clock
 }
 
-func (u *UseCase) Execute(ctx context.Context, account clash.AccountID, id clash.ID) error {
+func (u *UseCase) Execute(ctx context.Context, account clash.AccountID, id clash.ID, buyIn *uint32) error {
 	rules, err := u.rules.Rules(ctx)
 	if err != nil {
 		return err //nolint:wrapcheck // the store says what it could not read.
@@ -70,7 +70,6 @@ func (u *UseCase) Execute(ctx context.Context, account clash.AccountID, id clash
 		if current != board {
 			held = nil
 		}
-		bet.Count = min(bet.Count, rules.Snapshot().MostBet, uint32(len(held))) //nolint:gosec // bounded by the board.
 	}
 	now := u.clock.Now()
 	return u.clashes.Run(ctx, func(ctx context.Context, tx *clashtx.Tx) error { //nolint:wrapcheck // the transaction says what failed.
@@ -85,19 +84,16 @@ func (u *UseCase) Execute(ctx context.Context, account clash.AccountID, id clash
 		if err != nil {
 			return err //nolint:wrapcheck // the store names the clash.
 		}
-		seated := target.Seats(account)
-		if !seated {
+		if !target.Seats(account) {
+			if err := target.CheckBuyIn(buyIn); err != nil {
+				return err //nolint:wrapcheck // the clash says why.
+			}
 			if err := rules.CheckJoin(day); err != nil {
 				return err //nolint:wrapcheck // the rule says why.
 			}
 		}
-		if err := target.JoinFrom(account, country, level, clash.NetworkOf(cpctx.RateLimitKey(ctx)), rules); err != nil {
+		if err := target.JoinFrom(account, country, level, clash.NetworkOf(cpctx.RateLimitKey(ctx)), held, rules); err != nil {
 			return err //nolint:wrapcheck // the clash says why.
-		}
-		if !seated && bet.Count > 0 {
-			if err := target.SetBet(account, bet, board, held, rules); err != nil {
-				return err //nolint:wrapcheck // the clash says why.
-			}
 		}
 		return tx.Keep(ctx, target) //nolint:wrapcheck // the store names the clash.
 	})

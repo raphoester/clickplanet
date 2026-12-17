@@ -11,8 +11,8 @@ minigame only plays a match. The [frontend](../../frontend/docs/clashes.md) show
   of the board with at least 200 tiles, of which it holds more than half (exactly half is refused). Its bet's
   epicentre is the region's centre. These numbers are the rules document's: the migration seeds it, and
   `GetClashRules` answers it.
-- **The organiser picks the game and the team size at the open, and may change both until the lock**
-  (`ChangeClash`): only while the clash is open, never while it locks, once locked, while it plays or after. Players
+- **The organiser picks the game, team size and betting mode when opening a clash.** In Custom the organiser
+  can change the game and team size while the clash is open (`ChangeClash`). Players
   ask for a change in the clash's chat, and the organiser decides. The checks are the open's: the rules' `games`
   lists what an organiser may pick, and a pick outside it is refused (`GAME_NOT_OFFERED`), so the owner can take a
   game out of new clashes and changes without touching the clashes already open; the team size is 1 to the rules'
@@ -25,7 +25,12 @@ minigame only plays a match. The [frontend](../../frontend/docs/clashes.md) show
   placed against that region. To move, the organiser cancels (which gives everything back) and opens again.
 - **Each country seats the same number of players**, set by the organiser; two to four countries, since the page
   draws four at most (`SaveRules` refuses more). A player plays for its own allegiance.
-- **New players start with the organiser’s opening bet.** The server picks their own free tiles nearest the region’s
+- **Simple fixes the buy-in, game and team size at opening.** Joining accepts these terms, so the organiser and
+  each new player are ready immediately. Everyone stakes exactly the opening count of their own free tiles
+  nearest the region centre. The server refuses to open or join if there are too few (`SHORT_BET`). If the rules
+  lower the maximum below the buy-in, new players cannot join at a discount. A join, leave or kick preserves
+  everyone else's readiness. Only the organiser starts the clash, once at least two countries have full teams.
+- **Custom starts new players with the organiser’s opening bet.** The server picks their own free tiles nearest the region’s
   centre, up to the opening count and the current bet limit. Players can change the amount or epicentre. Changing
   the organiser’s bet later leaves the default unchanged, and retrying a join preserves the player’s choice.
 - **A bet is an epicentre and 0 to 1,000 tiles**: the player's tiles nearest the epicentre, from every tile it holds,
@@ -33,20 +38,19 @@ minigame only plays a match. The [frontend](../../frontend/docs/clashes.md) show
   epicentre must be a tile of the clash's board (read from planet's `GetTiles` at each bet change), or the call is
   `InvalidArgument`: a tile planet does not know would void the clash at the end. The organiser's is the region's
   centre, from planet.
-- **Any join, leave, kick, bet change or change of the game or team size clears every ready mark**, and the stream
+- **In Custom, any join, leave, kick, bet change or change of the game or team size clears every ready mark**, and the stream
   says what changed (`ClashChanged` carries the old and the new game and team size): a yes is for the clash as it
   was, so nobody plays a fight it did not accept, and a clash of three that becomes a duel needs a new one. A change to
   the same game and size changes nothing and tells nothing. A kicked player never comes back
   into that clash. A player waits in one open clash at a time.
 - **One seat per network in a clash.** A join is refused when a seated player of the clash, the organiser included, has the caller's scope (the rate limits' `cpipscope`), so an alt cannot lose on purpose to its main. The seat keeps a SHA-256 of the scope, cleared once the clash is over.
-- **A player short of its bet cannot be ready.** `MarkReady` picks the stake again from the tiles held now, keeps it,
-  then refuses while the stake is smaller than the bet (`SHORT_BET`). Without it, a short player marked ready, the
-  lock fell short, the clash reopened, and the organiser's Start looped. A stake picked again does not clear the other
-  ready marks: the bet did not change, and the short player cannot be ready until it changes its bet.
+- **A player short of its bet cannot be ready.** `MarkReady` checks the player's free tiles again and saves the
+  new stake and readiness together. Even a failed check (`SHORT_BET`) saves the reduced stake for the room.
+  Checking a stake leaves the other players' ready marks alone.
 - **The organiser locks once all are ready**; then no one joins or leaves. The clash starts 5 s after the lock.
 - **Each allegiance is read again while the bets lock.** A player who pledged another flag since it sat leaves, with a
-  `left` event that gives the reason; every ready mark clears and the clash opens again (the organiser leaving
-  cancels it). Once every bet is locked, a seat's country is fixed for the clash and the award.
+  `left` event that gives the reason. The clash reopens and only Custom clears everyone's ready marks. The organiser
+  leaving cancels it. Once every bet is locked, a seat's country is fixed for the clash and the award.
 - **The ranking is strict; the first country takes all.** Winners keep their own bets. The losers' tiles go to the
   winners by bet size with largest remainders, or equally when the winners bet 0 in all, each winner taking the tiles
   nearest its own epicentre. The split is copied from the stakes settlement of commit `60a2446b1`.
@@ -112,8 +116,8 @@ minigame only plays a match. The [frontend](../../frontend/docs/clashes.md) show
 
 The module reads the player's tiles again and decides:
 
-- **It holds fewer tiles than its bet**: the bet is short. Its locks are given back, every ready mark clears and the
-  clash opens again.
+- **It holds fewer tiles than its bet.** The clash releases the locks and reopens. Custom clears every ready mark.
+  Simple clears only the short player's mark. After gaining enough tiles, that player can retry with `MarkReady`.
 - **A picked tile changed hands since the pick**: the refused lock is dropped and the tiles held now are picked, in the
   same round, at the next tick.
 - **The same tiles are refused again**: the map takes no lock for now (an arena plays, or a reset runs). The clash
@@ -164,6 +168,11 @@ stops their matches and releases their locks. A clash already settling completes
 
 ## The wire
 
+- **`Clash.buy_in` is present for Simple, even at zero.** Custom clashes omit it, including clashes created before
+  the choice existed. The server stores `fixed_buy_in` alongside the immutable `opening_bet`. A new seat must echo
+  the same optional amount in `JoinClashRequest` so an older client cannot commit tiles without showing the buy-in.
+  The opening snapshot includes the organiser's ready mark. Each Simple join emits `PlayerJoined`, `BetChanged`
+  and `ReadyMarked` in order. A `BetShort` in Simple also revokes that player's readiness.
 - **One stream (`ListenForEvents`) of the clashes' facts**, each with the clash's version, plus heartbeats. It is
   told after the commit, from the process's own feed (a copy of the minigames' live hub), so a fact never precedes its
   row.

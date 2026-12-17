@@ -321,6 +321,14 @@
     width: var(--space-3);
 }
 
+.clash-pin-card-details {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+}
+
 .clash-pin-card-region {
     font-size: var(--display-s);
     line-height: 1.1;

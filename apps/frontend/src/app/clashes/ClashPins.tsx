@@ -1,5 +1,6 @@
-import {useEffect, useLayoutEffect, useMemo, useRef, useState} from "react"
+import {useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from "react"
 import {createPortal} from "react-dom"
+import ScrollArea from "@clickplanet/ui/ScrollArea.tsx"
 import {type Clash, type ClashesBackend, ClashRefused, isOver, potOf} from "../../backends/clashes.ts"
 import {t, translator} from "../../i18n/page.ts"
 import CountryFlag from "../components/CountryFlag.tsx"
@@ -9,6 +10,7 @@ import {useMinigames} from "../minigames/minigamesStore.ts"
 import {useClashes} from "./clashesStore.ts"
 import {regionName, useClashDoor} from "./clashDoor.ts"
 import ClashGameTag from "./ClashGameTag.tsx"
+import ClashBuyIn from "./ClashBuyIn.tsx"
 import ClashTestChip from "./ClashTestChip.tsx"
 import {BURST_MS, burstPlays, type ClashPin, joinable, type PinLook, pinsOf} from "./clashPins.ts"
 import {teamsOf} from "./clashTeams.ts"
@@ -105,7 +107,7 @@ export default function ClashPins({backend, accountId, country, ground, onWatch}
     const join = (clash: Clash) => {
         setOpen(undefined)
         useClashes.getState().refuse(undefined)
-        void backend.join(clash.id).then(
+        void backend.join(clash.id, clash.buyIn).then(
             () => backend.mine().then(useClashes.getState().setMine),
             (e: unknown) => {
                 if (e instanceof ClashRefused) useClashes.getState().refuse(e.reason)
@@ -251,6 +253,7 @@ type CardProps = {clash: Clash, look: PinLook, region: string, now: number, canJ
 
 function Card({clash, look, region, now, canJoin, cost, onJoin, onWatch}: CardProps) {
     const card = useRef<HTMLDivElement>(null)
+    const terms = useId()
     const [spot, setSpot] = useState<{side: Side, left: number, top: number}>()
     const clock = useClock(now)
     const startDelayMs = useClashes((state) => state.rules?.startDelayMs)
@@ -267,7 +270,9 @@ function Card({clash, look, region, now, canJoin, cost, onJoin, onWatch}: CardPr
             const parent = element?.offsetParent
             if (!element || !pin || !parent) return
             const origin = parent.getBoundingClientRect()
-            const placed = placeCard(pinBoxes(pin), {width: element.offsetWidth, height: element.offsetHeight}, freeArea(element))
+            const free = freeArea(element)
+            element.style.maxHeight = `${Math.max(0, free.bottom - free.top)}px`
+            const placed = placeCard(pinBoxes(pin), {width: element.offsetWidth, height: element.offsetHeight}, free)
             const left = Math.round(placed.x - origin.left)
             const top = Math.round(placed.y - origin.top)
             setSpot((was) => was?.left === left && was.top === top && was.side === placed.side ? was : {side: placed.side, left, top})
@@ -279,28 +284,32 @@ function Card({clash, look, region, now, canJoin, cost, onJoin, onWatch}: CardPr
     return <div ref={card}
                 className={`clash-pin-card clash-pin-card--${spot?.side ?? "above"} panel`}
                 style={{left: `${spot?.left ?? 0}px`, top: `${spot?.top ?? 0}px`, visibility: spot ? undefined : "hidden"}}>
-        <span className="clash-pin-card-region display">{region}</span>
-        <ClashGameTag game={clash.game}/>
-        <ClashTestChip clash={clash}/>
-        <span className={`clash-pin-card-state clash-pin-card-state--${look.kind}`}>
-            {look.kind === "ending" && <WinnerIcon className="clash-pin-card-trophy"/>}
-            {stateLine(look)}
-        </span>
-        <ul className="clash-pin-card-teams">
-            {teams.map((team) => <li key={team.country} className="clash-pin-card-team">
-                <CountryFlag code={team.country}/>
-                <span className="clash-pin-card-names">
-                    {team.players.map((player) => <PlayerName key={player.accountId} accountId={player.accountId} className="clash-pin-card-name" ownDirection/>)}
-                </span>
-            </li>)}
-        </ul>
-        <span className="clash-pin-card-pot">
-            <span className="clash-tile"/>
-            {t("clashes.pin.atStake", {count: pot})}
-        </span>
-        <span className="clash-pin-card-when">{when}</span>
+        <ScrollArea className="clash-pin-card-details">
+            <span className="clash-pin-card-region display">{region}</span>
+            <ClashGameTag game={clash.game}/>
+            <ClashTestChip clash={clash}/>
+            <span className={`clash-pin-card-state clash-pin-card-state--${look.kind}`}>
+                {look.kind === "ending" && <WinnerIcon className="clash-pin-card-trophy"/>}
+                {stateLine(look)}
+            </span>
+            <ul className="clash-pin-card-teams">
+                {teams.map((team) => <li key={team.country} className="clash-pin-card-team">
+                    <CountryFlag code={team.country}/>
+                    <span className="clash-pin-card-names">
+                        {team.players.map((player) => <PlayerName key={player.accountId} accountId={player.accountId} className="clash-pin-card-name" ownDirection/>)}
+                    </span>
+                </li>)}
+            </ul>
+            <span className="clash-pin-card-pot">
+                <span className="clash-tile"/>
+                {t("clashes.pin.atStake", {count: pot})}
+            </span>
+            <span className="clash-pin-card-when">{when}</span>
+        </ScrollArea>
+        {look.kind === "waiting" && clash.buyIn !== undefined && <ClashBuyIn count={clash.buyIn} joinDescriptionId={canJoin ? terms : undefined}/>}
         {(canJoin || onWatch) && <span className="clash-pin-card-foot">
-            {canJoin && <button type="button" className="button button-action button-mini display" onClick={onJoin}>{t("clashes.join")}</button>}
+            {canJoin && <button type="button" className="button button-action button-mini display"
+                               aria-describedby={clash.buyIn !== undefined ? terms : undefined} onClick={onJoin}>{t("clashes.join")}</button>}
             {onWatch && <button type="button" className="button button-secondary button-mini display" onClick={onWatch}>{t("clashes.pin.watch")}</button>}
         </span>}
         {canJoin && cost && <span className="clash-cost">{cost}</span>}

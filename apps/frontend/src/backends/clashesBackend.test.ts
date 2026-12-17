@@ -18,10 +18,26 @@ describe("a clash's game", () => {
         )
 
         expect((await backend.rules()).games).toEqual(["flag", "loop"])
-        await backend.create(173, "flag", 2, 10)
-        expect(createClash.mock.calls[0][0]).toEqual({provinceId: 173, game: Game.FLAG, teamSize: 2, count: 10})
+        await backend.create(173, "flag", 2, 10, "simple")
+        expect(createClash.mock.calls[0][0]).toEqual({provinceId: 173, game: Game.FLAG, teamSize: 2, count: 10, fixedBuyIn: true})
+        await backend.create(173, "flag", 2, 10, "custom")
+        expect(createClash.mock.calls[1][0].fixedBuyIn).toBe(false)
         expect(clashOf(new ClashPb({game: Game.FLAG})).game).toBe("flag")
         expect(clashOf(new ClashPb()).game).toBe("plane")
+    })
+
+    it("echoes the buy-in at Join, keeping zero distinct from custom bets", async () => {
+        const joinClash = vi.fn().mockResolvedValue({})
+        const backend = new ConnectClashesBackend(
+            {clashes: {joinClash}} as unknown as ConstructorParameters<typeof ConnectClashesBackend>[0],
+            {token: async () => "token-1"} as unknown as ConstructorParameters<typeof ConnectClashesBackend>[1],
+        )
+        for (const buyIn of [undefined, 0, 25]) {
+            const clash = clashOf(ClashPb.fromBinary(new ClashPb({clashId: "c1", buyIn}).toBinary()))
+            expect(clash.buyIn).toBe(buyIn)
+            await backend.join(clash.id, clash.buyIn)
+            expect(joinClash.mock.lastCall?.[0]).toEqual({clashId: "c1", buyIn})
+        }
     })
 })
 

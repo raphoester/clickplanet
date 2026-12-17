@@ -64,13 +64,13 @@ func (equator) Position(tile clash.TileID) (clash.Vec3, bool) {
 
 func TestAClashReadsAsItWasKeptInEveryPhase(t *testing.T) {
 	f := newFixture(t)
-	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, 2, []clash.TileID{77, 78}, rules(t), now)
+	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, clash.OpeningBet{Count: 2}, []clash.TileID{77, 78}, rules(t), now)
 	require.NoError(t, err)
 	f.save(t, l)
 	assert.Equal(t, l.Snapshot(), f.read(t, l.Snapshot().ID).Snapshot())
 
-	require.NoError(t, l.Join(bob, "de", 0, rules(t)))
-	require.NoError(t, l.Join(cleo, "it", 0, rules(t)))
+	require.NoError(t, l.Join(bob, "de", 0, nil, rules(t)))
+	require.NoError(t, l.Join(cleo, "it", 0, nil, rules(t)))
 	require.NoError(t, l.Kick(ada, cleo))
 	require.NoError(t, l.SetBet(bob, clash.Bet{Epicentre: 9, Count: 1}, "earth-2", []clash.TileID{9}, rules(t)))
 	require.NoError(t, l.MarkReady(ada))
@@ -109,7 +109,7 @@ func TestAnUnknownClashIsNotFound(t *testing.T) {
 
 func TestAnAccountWaitsInOneClashAtATime(t *testing.T) {
 	f := newFixture(t)
-	first, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, 0, []clash.TileID{}, rules(t), now)
+	first, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, clash.OpeningBet{}, nil, rules(t), now)
 	require.NoError(t, err)
 	f.save(t, first)
 
@@ -118,7 +118,7 @@ func TestAnAccountWaitsInOneClashAtATime(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, first.Snapshot().ID, waiting)
 
-	second, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, 0, []clash.TileID{}, rules(t), now)
+	second, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, clash.OpeningBet{}, nil, rules(t), now)
 	require.NoError(t, err)
 	require.Error(t, f.store.Save(t.Context(), second), "the table refuses a second clash")
 
@@ -135,9 +135,9 @@ func TestAnAccountWaitsInOneClashAtATime(t *testing.T) {
 
 func (f fixture) clash(t *testing.T, at time.Time, cancelled bool) {
 	t.Helper()
-	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, 0, []clash.TileID{}, rules(t), at)
+	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, clash.OpeningBet{}, nil, rules(t), at)
 	require.NoError(t, err)
-	require.NoError(t, l.Join(bob, "de", 0, rules(t)))
+	require.NoError(t, l.Join(bob, "de", 0, nil, rules(t)))
 	require.NoError(t, l.MarkReady(ada))
 	require.NoError(t, l.MarkReady(bob))
 	require.NoError(t, l.Lock(ada))
@@ -171,13 +171,13 @@ func TestTheDaysClashesCountUnlessCancelled(t *testing.T) {
 
 func TestTheReconcilerDrivesTheClashesBetweenTheLockAndTheEnd(t *testing.T) {
 	f := newFixture(t)
-	open, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, 0, []clash.TileID{}, rules(t), now)
+	open, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, clash.OpeningBet{}, nil, rules(t), now)
 	require.NoError(t, err)
 	f.save(t, open)
 	f.clash(t, now, false)
-	locking, err := clash.Open(clash.NewID(), cleo, "it", 12, ohio, clash.GamePlane, 1, 0, []clash.TileID{}, rules(t), now.Add(time.Second))
+	locking, err := clash.Open(clash.NewID(), cleo, "it", 12, ohio, clash.GamePlane, 1, clash.OpeningBet{}, nil, rules(t), now.Add(time.Second))
 	require.NoError(t, err)
-	require.NoError(t, locking.Join(bob, "de", 0, rules(t)))
+	require.NoError(t, locking.Join(bob, "de", 0, nil, rules(t)))
 	require.NoError(t, locking.MarkReady(cleo))
 	require.NoError(t, locking.MarkReady(bob))
 	require.NoError(t, locking.Lock(cleo))
@@ -191,7 +191,7 @@ func TestTheReconcilerDrivesTheClashesBetweenTheLockAndTheEnd(t *testing.T) {
 
 func TestAChangedGameAndTeamSizeAreKept(t *testing.T) {
 	f := newFixture(t)
-	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, 0, []clash.TileID{}, rules(t), now)
+	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, clash.OpeningBet{}, nil, rules(t), now)
 	require.NoError(t, err)
 	f.save(t, l)
 
@@ -206,15 +206,15 @@ func TestAChangedGameAndTeamSizeAreKept(t *testing.T) {
 func TestASeatKeepsItsNetworkUntilTheClashIsOver(t *testing.T) {
 	f := newFixture(t)
 	home, other := clash.NetworkOf("203.0.113.7"), clash.NetworkOf("198.51.100.4")
-	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, 0, []clash.TileID{}, rules(t), now)
+	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, clash.OpeningBet{}, nil, rules(t), now)
 	require.NoError(t, err)
 	l.SeatOn(ada, home)
-	require.NoError(t, l.JoinFrom(bob, "de", 0, other, rules(t)))
+	require.NoError(t, l.JoinFrom(bob, "de", 0, other, nil, rules(t)))
 	f.save(t, l)
 	kept := f.read(t, l.Snapshot().ID)
 	assert.Equal(t, []clash.Network{home, other},
 		[]clash.Network{kept.Snapshot().Players[0].Network, kept.Snapshot().Players[1].Network})
-	require.ErrorIs(t, kept.JoinFrom(cleo, "it", 0, home, rules(t)), clash.ErrSameNetwork)
+	require.ErrorIs(t, kept.JoinFrom(cleo, "it", 0, home, nil, rules(t)), clash.ErrSameNetwork)
 
 	require.NoError(t, l.Cancel(clash.MatchLost, now))
 	f.save(t, l)
