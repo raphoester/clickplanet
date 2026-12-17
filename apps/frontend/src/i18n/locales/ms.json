@@ -1436,6 +1436,8 @@
   "clashes.chat": "Sembang",
   "clashes.chatUnread": "Sembang, {count, plural, other {# mesej baharu}}",
   "clashes.chatTitle": "Sembang clash",
+  "clashes.chatLobby": "Lobi",
+  "clashes.chatLobbyHint": "Clash kamu ada tab Lobi dalam sembang.",
   "clashes.chatClosed": "Clash sudah tamat. Sembang ditutup.",
   "wallet.paymentMethod": "Nak bayar dengan cara apa?",
   "wallet.card": "Kad",

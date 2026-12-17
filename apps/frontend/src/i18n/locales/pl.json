@@ -1436,6 +1436,8 @@
   "clashes.chat": "Czat",
   "clashes.chatUnread": "Czat, {count, plural, one {# nowa wiadomość} few {# nowe wiadomości} many {# nowych wiadomości} other {# wiadomości}}",
   "clashes.chatTitle": "Czat clashu",
+  "clashes.chatLobby": "Poczekalnia",
+  "clashes.chatLobbyHint": "W czacie znajdziesz kartę Poczekalnia dla swojego clashu.",
   "clashes.chatClosed": "Clash się skończył. Czat jest zamknięty.",
   "wallet.paymentMethod": "Jak chcesz zapłacić?",
   "wallet.card": "Karta",

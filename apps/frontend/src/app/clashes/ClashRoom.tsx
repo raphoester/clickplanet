@@ -25,7 +25,7 @@ export type RoomProps = {
     accountId?: string
     play?: PlaySound
     onReady: () => void
-    onBet: () => void
+    onBet?: () => void
     onLeave: () => void
     onKick: (accountId: string) => void
     onLock: () => void
@@ -95,6 +95,7 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
                                           players={team.players}
                                           at={i % 2 === 0 ? "home" : "away"}
                                           accountId={accountId}
+                                          onBet={open ? onBet : undefined}
                                           onKick={organising && open ? onKick : undefined}/>)}
         </div>
         {open && me && <div className="clash-actions">
@@ -105,7 +106,6 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
                 {me.ready && <CheckIcon/>}
                 {t("clashes.ready")}
             </button>
-            <button type="button" className="button button-secondary display" onClick={onBet}>{t("clashes.changeBet")}</button>
             {organising && <button type="button"
                                    className={set ? "button button-gold display clash-start clash-start--set" : "button button-gold display clash-start"}
                                    disabled={!set}
@@ -149,10 +149,11 @@ type SideProps = {
     players: ClashPlayer[]
     at: "home" | "away"
     accountId?: string
+    onBet?: () => void
     onKick?: (accountId: string) => void
 }
 
-function Side({clash, country, players, at, accountId, onKick}: SideProps) {
+function Side({clash, country, players, at, accountId, onBet, onKick}: SideProps) {
     return <section className={`clash-side clash-side--${at}`}>
         <h4 className="clash-side-head">
             <CountryFlag code={country}/>
@@ -163,6 +164,7 @@ function Side({clash, country, players, at, accountId, onKick}: SideProps) {
                                            clash={clash}
                                            player={player}
                                            mine={player.accountId === accountId}
+                                           onBet={player.accountId === accountId ? onBet : undefined}
                                            onKick={onKick && player.accountId !== accountId ? onKick : undefined}/>)}
             {Array.from({length: Math.max(0, clash.teamSize - players.length)}, (_, i) =>
                 <li key={`empty-${i}`} className="clash-slot clash-slot--empty">
@@ -172,13 +174,20 @@ function Side({clash, country, players, at, accountId, onKick}: SideProps) {
     </section>
 }
 
-function Slot({clash, player, mine, onKick}: {clash: Clash, player: ClashPlayer, mine: boolean, onKick?: (accountId: string) => void}) {
+function Slot({clash, player, mine, onBet, onKick}: {
+    clash: Clash, player: ClashPlayer, mine: boolean, onBet?: () => void, onKick?: (accountId: string) => void
+}) {
     const flashed = useClashes((state) => state.flashes[flashKey(clash.id, player.accountId)])
     const flashing = useFlashing(flashed)
     const name = nameOf(useNameplate(player.accountId))
     const [kicking, setKicking] = useState(false)
     const classes = ["clash-slot", mine && "clash-slot--mine", player.ready && "clash-slot--ready", flashing && "clash-slot--flash",
         player.short && "clash-slot--short"]
+    const bet = player.stake.length < player.bet.count
+        ? t("clashes.stakeOfBet", {stake: translator().number(player.stake.length), bet: translator().number(player.bet.count)})
+        : translator().number(player.bet.count)
+    const betAmount = <><span className="clash-tile" aria-hidden="true"/>{bet}</>
+    const betLabel = `${t("clashes.changeBet")} (${t("clashes.tilesBet", {count: player.bet.count})})`
 
     return <li className={classes.filter(Boolean).join(" ")} data-account={player.accountId}>
         <span className="clash-slot-light"
@@ -191,9 +200,16 @@ function Slot({clash, player, mine, onKick}: {clash: Clash, player: ClashPlayer,
         </span>
         <span className="clash-slot-meta">
             {player.level !== undefined && <LevelChip level={player.level}/>}
-            <span className="chip clash-slot-bet"><span className="clash-tile" aria-hidden="true"/>{player.stake.length < player.bet.count
-                ? t("clashes.stakeOfBet", {stake: translator().number(player.stake.length), bet: translator().number(player.bet.count)})
-                : translator().number(player.bet.count)}</span>
+            {onBet
+                ? <button type="button" className="chip clash-slot-bet clash-slot-bet--edit"
+                          aria-label={betLabel} title={betLabel} onClick={onBet}>
+                    {betAmount}
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                         strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="m3 10-.7 3.7L6 13l7.2-7.2a1.2 1.2 0 0 0 0-1.7L11.9 2.8a1.2 1.2 0 0 0-1.7 0L3 10Zm5.6-5.6 3 3"/>
+                    </svg>
+                </button>
+                : <span className="chip clash-slot-bet">{betAmount}</span>}
         </span>
         {player.short && <span className="chip chip-loss clash-slot-short">{t("clashes.short")}</span>}
         {player.bet.count > 0 && <button type="button" className="clash-slot-peek" aria-label={t("clashes.showStake", {player: name})}

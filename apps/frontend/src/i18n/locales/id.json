@@ -1436,6 +1436,8 @@
   "clashes.chat": "Obrolan",
   "clashes.chatUnread": "Obrolan, {count, plural, other {# pesan baru}}",
   "clashes.chatTitle": "Obrolan clash",
+  "clashes.chatLobby": "Lobi",
+  "clashes.chatLobbyHint": "Clash-mu punya tab Lobi di obrolan.",
   "clashes.chatClosed": "Clash sudah selesai. Obrolan ditutup.",
   "wallet.paymentMethod": "Mau bayar pakai apa?",
   "wallet.card": "Kartu",

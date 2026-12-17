@@ -1436,6 +1436,8 @@
   "clashes.chat": "الدردشة",
   "clashes.chatUnread": "الدردشة، {count, plural, zero {لا رسائل جديدة} one {رسالة جديدة واحدة} two {رسالتان جديدتان} few {# رسائل جديدة} many {# رسالة جديدة} other {# رسالة جديدة}}",
   "clashes.chatTitle": "دردشة الـ Clash",
+  "clashes.chatLobby": "الردهة",
+  "clashes.chatLobbyHint": "للـ Clash الخاص بك تبويب «الردهة» في الدردشة.",
   "clashes.chatClosed": "انتهى الـ Clash. الدردشة مغلقة.",
   "wallet.paymentMethod": "كيف تريد الدفع؟",
   "wallet.card": "بطاقة",

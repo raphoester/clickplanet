@@ -1436,6 +1436,8 @@
   "clashes.chat": "チャット",
   "clashes.chatUnread": "チャット，{count, plural, other {#件の新着メッセージ}}",
   "clashes.chatTitle": "Clash チャット",
+  "clashes.chatLobby": "ロビー",
+  "clashes.chatLobbyHint": "チャットに参加中のClashの「ロビー」タブがあるよ。",
   "clashes.chatClosed": "Clash は終わった。チャットは閉じた。",
   "wallet.paymentMethod": "どの方法で払う？",
   "wallet.card": "カード",

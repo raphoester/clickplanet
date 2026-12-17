@@ -1,4 +1,4 @@
-import {ReactNode, useCallback, useEffect, useId, useRef, useState} from "react";
+import {ReactNode, useCallback, useEffect, useId, useLayoutEffect, useRef, useState} from "react";
 import {ChatBackend, ChatMessage, Gif, OutgoingMessage, Reaction} from "../../backends/chat.ts";
 import {GifChoice, GifQuery, GifSearch} from "../../backends/gifs.ts";
 import {PlayerReporter} from "../../backends/support.ts";
@@ -39,10 +39,20 @@ export type FlagRoom = {
     backend: ChatBackend
 }
 
+export type LobbyRoom = {
+    id: string
+    backend: ChatBackend
+    country: string
+    name?: string
+}
+
 export type ChatPanelProps = {
     asleep?: boolean
     backend: ChatBackend
     flagRoom?: FlagRoom
+    lobbyRoom?: LobbyRoom
+    onLobbyChatOpened?: () => void
+    lobbyChatHint?: ReactNode
     onLeftRoom?: () => void
     country: Country
     playSound?: PlaySound
@@ -57,7 +67,7 @@ export type ChatPanelProps = {
     gifs?: GifSearch
 }
 
-type View = "world" | "flag" | "online"
+type View = "world" | "flag" | "lobby" | "online"
 
 const UNREAD_CAP = 99
 
@@ -70,25 +80,42 @@ export default function ChatPanel(props: ChatPanelProps) {
     const isOpen = props.open ?? chosen ?? !small
     const {onOpenChange} = props
     const setOpen = useCallback((open: boolean) => onOpenChange ? onOpenChange(open) : setChosen(open), [onOpenChange, setChosen])
-    const [view, setView] = useState<View>("world")
+    const {lobbyRoom, onLobbyChatOpened} = props
+    const [view, setView] = useState<View>(isOpen && lobbyRoom ? "lobby" : "world")
+    const [wasOpen, setWasOpen] = useState(isOpen)
     const online = useRoster(onlineCount)
     const visible = usePageVisible() && !props.asleep
     const looking = isOpen && visible
 
-    const [replyingTo, setReplyingTo] = useState<ChatMessage>()
+    const [reply, setReply] = useState<{room: string, message: ChatMessage}>()
     const [reporting, setReporting] = useState<ChatMessage>()
     const setUnread = useChat((chat) => chat.setUnread)
     const markReported = useChat((chat) => chat.markReported)
     const bodyId = useId()
     const panel = useRef<HTMLElement>(null)
+    const tabList = useRef<HTMLDivElement>(null)
     const {startResize, resetSize} = useChatSize(panel)
+
+    if (wasOpen !== isOpen) {
+        setWasOpen(isOpen)
+        if (isOpen && lobbyRoom) {
+            setView("lobby")
+            setReply(undefined)
+        }
+    }
 
     const {accountId, username, playSound, flagRoom, onSignIn} = props
     const locked = onSignIn !== undefined
+    const lobby = useChatRoom({
+        asleep: props.asleep,
+        backend: lobbyRoom?.backend, accountId, playSound,
+        seeing: looking && view === "lobby",
+    })
+    const inLobby = lobbyRoom !== undefined && lobby.status !== "unavailable"
     const world = useChatRoom({
         asleep: props.asleep,
         backend: props.backend, accountId, playSound,
-        seeing: looking && (view === "world" || (view === "online" && online === undefined)),
+        seeing: looking && (view === "world" || (view === "online" && online === undefined) || (view === "lobby" && !inLobby)),
     })
     const flag = useChatRoom({
         asleep: props.asleep,
@@ -102,13 +129,42 @@ export default function ChatPanel(props: ChatPanelProps) {
     const flagOpen = flagRoom !== undefined && flag.status !== 'unavailable'
     const flagRead = flagOpen && !locked
     const flagCountry = locked ? flagRoom?.country ?? props.country : flagOpen ? flagRoom.country : undefined
-    const shown: View = view === "flag" && !flagCountry ? "world" : view
+    const shown: View = (view === "flag" && !flagCountry) || (view === "lobby" && !inLobby) ? "world" : view
+    const readingLobby = shown === "lobby"
+    const room: ChatRoomState = shown === "flag" ? flag : readingLobby ? lobby : world
+    const roomKey = readingLobby ? `lobby-${lobbyRoom?.id}` : shown === "flag" ? `flag-${flagRoom?.country.code}` : "world"
+    const activeRoom = useRef(roomKey)
+    activeRoom.current = roomKey
+    const replyingTo = reply?.room === roomKey ? reply.message : undefined
 
     useEffect(() => {
         if (view === "flag" && !flagCountry) setView("world")
-    }, [view, flagCountry])
+        if (view === "lobby" && !lobbyRoom) setView("world")
+    }, [view, flagCountry, lobbyRoom])
 
-    const unread = world.unread + (flagRead ? flag.unread : 0)
+    useEffect(() => {
+        if (isOpen && readingLobby) onLobbyChatOpened?.()
+    }, [isOpen, readingLobby, onLobbyChatOpened])
+
+    useLayoutEffect(() => {
+        if (!isOpen || !inLobby || !tabList.current) return
+        const list = tabList.current
+        const reveal = () => {
+            const tab = list.querySelector('[aria-selected="true"]')
+            if (!tab) return
+            const {left, right} = list.getBoundingClientRect()
+            const selected = tab.getBoundingClientRect()
+            if (selected.left < left) list.scrollLeft += selected.left - left
+            else if (selected.right > right) list.scrollLeft += selected.right - right
+        }
+        reveal()
+        if (typeof ResizeObserver === "undefined") return
+        const resize = new ResizeObserver(reveal)
+        resize.observe(list)
+        return () => resize.disconnect()
+    }, [isOpen, inLobby, shown, props.compact])
+
+    const unread = world.unread + (flagRead ? flag.unread : 0) + (inLobby ? lobby.unread : 0)
 
     useEffect(() => {
         setUnread(unread)
@@ -118,10 +174,10 @@ export default function ChatPanel(props: ChatPanelProps) {
     useEffect(() => () => useChat.setState(useChat.getInitialState(), true), [])
 
     // A copy each time: Reply pressed again on the same message puts the focus back in the box.
-    const onReply = useCallback((message: ChatMessage) => setReplyingTo({...message}), [])
+    const onReply = useCallback((message: ChatMessage) => setReply({room: roomKey, message: {...message}}), [roomKey])
 
     // The same function while the room is the same: a new one draws every line of the log again.
-    const {react} = shown === "flag" ? flag : world
+    const {react} = room
     const onReact = useCallback((messageId: string, reaction: Reaction, on: boolean) =>
         react({messageId, reaction, on}), [react])
 
@@ -129,41 +185,46 @@ export default function ChatPanel(props: ChatPanelProps) {
 
     if (world.status === 'unavailable') return null
 
-    const room: ChatRoomState = shown === "flag" ? flag : world
-
     const choose = (next: View) => {
-        if (next !== shown) setReplyingTo(undefined)
+        if (next !== shown) setReply(undefined)
         setView(next)
     }
 
+    const countryCode = readingLobby && lobbyRoom ? lobbyRoom.country : props.country.code
+    const writes = !readingLobby || (lobby.status === "ready" && lobby.mayWrite && !lobby.closed)
     const send = async (text: string, gif?: Gif) => {
         const target = replyingTo
         const message: OutgoingMessage = {
-            countryCode: props.country.code,
+            countryCode,
             text,
             replyTo: target?.id,
             gif,
         }
 
-        setReplyingTo(undefined)
+        setReply(undefined)
         const failed = await room.send(message)
-        if (failed !== undefined && failed !== 'gone') setReplyingTo(current => current ?? target)
+        if (failed !== undefined && failed !== 'gone' && target && activeRoom.current === roomKey) {
+            setReply(current => current ?? {room: roomKey, message: target})
+        }
         return failed === undefined
     }
 
     const {gifs} = props
-    const gifOffer = gifs && {search: gifs, locale: props.country.code, customer: identity.authorId, onSignIn}
+    const gifOffer = gifs && {search: gifs, locale: countryCode, customer: identity.authorId, onSignIn: readingLobby ? undefined : onSignIn}
     const onSendGif = async (choice: GifChoice, query: GifQuery) => {
         const sent = await send("", choice.gif)
         if (sent) gifs?.markShared(choice, query)
         return sent
     }
 
-    const tabs = (online !== undefined || flagCountry) && <div className="segments chat-tabs" role="tablist" aria-label={t("chat.title")}>
-        <RoomTab on={shown === "world"} name={flagCountry ? t("chat.world") : t("chat.title")} unread={world.unread}
+    const tabs = (online !== undefined || flagCountry || inLobby) &&
+        <div ref={tabList} className={inLobby ? "segments chat-tabs chat-tabs--lobby" : "segments chat-tabs"}
+             role="tablist" aria-label={t("chat.title")}>
+        <RoomTab on={shown === "world"} name={flagCountry || inLobby ? t("chat.world") : t("chat.title")} unread={world.unread}
                  onClick={() => choose("world")}/>
         {flagCountry && <RoomTab on={shown === "flag"} name={translator().country(flagCountry.code)} flag={flagCountry.code}
                                  unread={flag.unread} locked={locked} onClick={() => choose("flag")}/>}
+        {inLobby && <RoomTab on={readingLobby} name={t("clashes.chatLobby")} unread={lobby.unread} onClick={() => choose("lobby")}/>}
         {online !== undefined && <button type="button"
                                          role="tab"
                                          aria-selected={shown === "online"}
@@ -179,9 +240,11 @@ export default function ChatPanel(props: ChatPanelProps) {
         : shown === "flag" && flagCountry && onSignIn
         ? <LockedRoom country={flagCountry} unread={flag.unread} onSignIn={onSignIn}/>
         : <>
-            <DiscordBar discord={props.discord} flagName={translator().country(props.country.code)}/>
+            {readingLobby
+                ? lobbyRoom?.name && <h3 className="chat-lobby-name">{lobbyRoom.name}</h3>
+                : <DiscordBar discord={props.discord} flagName={translator().country(props.country.code)}/>}
 
-            <ChatLog key={shown === "flag" ? `flag-${flagRoom?.country.code}` : "world"}
+            <ChatLog key={roomKey}
                      messages={room.messages}
                      announcements={room.announcements}
                      loading={room.status === 'loading'}
@@ -189,21 +252,23 @@ export default function ChatPanel(props: ChatPanelProps) {
                      onSeen={room.onSeen}
                      watching={visible}
                      flashing={room.flashing}
-                     onReact={onReact}
-                     onReply={onReply}
+                     onReact={writes ? onReact : undefined}
+                     onReply={writes ? onReply : undefined}
                      onReport={setReporting}
                      own={room.own}/>
 
-            <ChatComposer accountId={locked ? undefined : accountId}
-                          username={username}
-                          guestName={username === undefined ? guestName : undefined}
-                          failure={room.failure}
-                          mutedUntil={room.mutedUntil}
-                          replyingTo={replyingTo}
-                          onCancelReply={() => setReplyingTo(undefined)}
-                          onSend={text => send(text)}
-                          gifs={gifOffer}
-                          onSendGif={onSendGif}/>
+            {writes ? <ChatComposer key={readingLobby ? `composer-${roomKey}` : "public"}
+                                    accountId={locked && !readingLobby ? undefined : accountId}
+                                    username={username}
+                                    guestName={username === undefined ? guestName : undefined}
+                                    failure={room.failure}
+                                    mutedUntil={room.mutedUntil}
+                                    replyingTo={replyingTo}
+                                    onCancelReply={() => setReply(undefined)}
+                                    onSend={text => send(text)}
+                                    gifs={gifOffer}
+                                    onSendGif={onSendGif}/>
+                : lobby.closed && <p className="chat-lobby-closed" role="status">{t("clashes.chatClosed")}</p>}
 
             {reporting && <ReportMessageModal key={reporting.id}
                                               message={reporting}
@@ -212,13 +277,13 @@ export default function ChatPanel(props: ChatPanelProps) {
                                               onClose={() => setReporting(undefined)}/>}
         </>
 
-    const toast = newest(world.toast, flagRead ? flag.toast : undefined)
+    const toast = newest(world.toast, flagRead ? flag.toast : undefined, inLobby ? lobby.toast : undefined)
 
     if (props.compact) {
         if (isOpen) {
             return <Sheet title={t("chat.liveChat")}
                           head={tabs ?? <span className="chat-sheet-title">{t("chat.title")}</span>}
-                          className="chat-sheet"
+                          className={readingLobby ? "chat-sheet chat-lobby" : "chat-sheet"}
                           onClose={() => setOpen(false)}>
                 {body}
             </Sheet>
@@ -230,6 +295,7 @@ export default function ChatPanel(props: ChatPanelProps) {
     const latest = newest(
         world.unread > 0 ? world.messages[world.messages.length - 1] : undefined,
         flagRead && flag.unread > 0 ? flag.messages[flag.messages.length - 1] : undefined,
+        inLobby && lobby.unread > 0 ? lobby.messages[lobby.messages.length - 1] : undefined,
     )
     const waiting = !isOpen && unread > 0
 
@@ -242,6 +308,7 @@ export default function ChatPanel(props: ChatPanelProps) {
                  onPointerDown={event => startResize(edge, event)}
                  onDoubleClick={resetSize}/>)}
 
+        {inLobby && (!isOpen || !readingLobby) && props.lobbyChatHint}
         {isOpen
             ? <div className="chat-header chat-header-open">
                 {tabs ?? <span className="chat-header-title">{t("chat.title")}</span>}
@@ -274,7 +341,7 @@ export default function ChatPanel(props: ChatPanelProps) {
                 {waiting && latest && <ChatPeek key={latest.id} message={latest}/>}
             </button>}
 
-        {isOpen && <div className="chat-body" id={bodyId}>{body}</div>}
+        {isOpen && <div className={readingLobby ? "chat-body chat-lobby" : "chat-body"} id={bodyId}>{body}</div>}
     </section>
 }
 

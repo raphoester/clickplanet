@@ -1436,6 +1436,8 @@
   "clashes.chat": "चैट",
   "clashes.chatUnread": "चैट, {count, plural, one {# नया संदेश} other {# नए संदेश}}",
   "clashes.chatTitle": "Clash चैट",
+  "clashes.chatLobby": "लॉबी",
+  "clashes.chatLobbyHint": "चैट में तुम्हारे Clash के लिए लॉबी टैब है।",
   "clashes.chatClosed": "Clash खत्म हो गया। चैट बंद है।",
   "wallet.paymentMethod": "पेमेंट कैसे करना चाहते हो?",
   "wallet.card": "कार्ड",

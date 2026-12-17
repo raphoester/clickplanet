@@ -1,0 +1,70 @@
+.lobby-chat-hint {
+    position: absolute;
+    z-index: 3;
+    inset-block-end: calc(100% + var(--space-2));
+    inset-inline-end: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: max-content;
+    max-width: min(250px, 85vw);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+    border: var(--outline-thin) solid var(--ink);
+    border-radius: var(--radius-m);
+    background: var(--panel-raised);
+    box-shadow: var(--drop-s);
+    color: var(--text);
+    font-size: var(--text-s);
+}
+
+.lobby-chat-hint::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-end: var(--space-4);
+    border: 7px solid transparent;
+    border-block-start-color: var(--panel-raised);
+}
+
+.lobby-chat-hint > .icon-button {
+    flex: none;
+    width: 32px;
+    height: 32px;
+}
+
+.chat-open > .lobby-chat-hint {
+    inset-block: calc(2 * var(--space-2) + 52px) auto;
+    inset-inline-end: var(--space-2);
+}
+
+.chat-open > .lobby-chat-hint::after {
+    inset-block: auto 100%;
+    border-block-start-color: transparent;
+    border-block-end-color: var(--panel-raised);
+}
+
+.tab-bar-chat > .lobby-chat-hint {
+    inset-inline: auto;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.tab-bar-chat > .lobby-chat-hint::after {
+    inset-inline: auto;
+    left: calc(50% - 7px);
+}
+
+@media (min-width: 481px) and (max-height: 600px) and (orientation: landscape) {
+    .tab-bar-chat > .lobby-chat-hint {
+        inset-block: 50% auto;
+        left: calc(100% + var(--space-2));
+        transform: translateY(-50%);
+    }
+
+    .tab-bar-chat > .lobby-chat-hint::after {
+        inset-block-start: calc(50% - 7px);
+        left: -14px;
+        border-color: transparent;
+        border-right-color: var(--panel-raised);
+    }
+}

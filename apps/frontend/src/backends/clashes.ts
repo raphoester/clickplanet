@@ -162,6 +162,10 @@ export function isOpen(clash: Clash): boolean {
     return clash.phase === "open"
 }
 
+export function isLobby(clash: Clash): boolean {
+    return isOpen(clash) || clash.phase === "locking" || clash.phase === "reopening"
+}
+
 export function potOf(clash: Clash): number {
     return clash.players.reduce((sum, player) => sum + player.stake.length, 0)
 }

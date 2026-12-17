@@ -179,6 +179,56 @@ it("pauses both rooms under a match and catches up on return", async () => {
     expect(flag.getHistory).toHaveBeenCalledTimes(2)
 })
 
+describe("Lobby chat", () => {
+    it("opens from the regular Chat button, reads and writes in the lobby, and defaults there on reopen", async () => {
+        const world = stubBackend([message("world", "world line")]).backend
+        const lobby = stubBackend().backend
+        lobby.getHistory.mockResolvedValue({messages: [message("lobby", "lobby line")], announcements: [], mayWrite: true})
+        const onLobbyChatOpened = vi.fn()
+        const user = userEvent.setup()
+        render(<ChatPanel backend={world} reporter={SUPPORT} country={france} accountId={OWN_ACCOUNT}
+                          lobbyRoom={{id: "abc", backend: lobby, country: "hu", name: "Carpathian Basin"}}
+                          onLobbyChatOpened={onLobbyChatOpened}/>)
+
+        expect(await screen.findByText("lobby line")).toBeDefined()
+        expect(screen.getByRole("tab", {name: "Lobby"}).getAttribute("aria-selected")).toBe("true")
+        expect(onLobbyChatOpened).toHaveBeenCalledTimes(1)
+        await send(user, "ready now")
+        expect(lobby.sendMessage).toHaveBeenCalledWith(expect.objectContaining({countryCode: "hu", text: "ready now"}))
+        expect(world.sendMessage).not.toHaveBeenCalled()
+
+        await user.click(screen.getByRole("tab", {name: "World"}))
+        expect(await screen.findByText("world line")).toBeDefined()
+        await user.type(messageBox(), "public draft")
+        await user.click(screen.getByRole("tab", {name: "Lobby"}))
+        expect((messageBox() as HTMLTextAreaElement).value).toBe("")
+        await user.click(screen.getByRole("tab", {name: "World"}))
+        await user.click(screen.getByRole("button", {name: "Fold the chat"}))
+        await user.click(screen.getByRole("button", {name: "Chat"}))
+        expect(screen.getByRole("tab", {name: "Lobby"}).getAttribute("aria-selected")).toBe("true")
+    })
+
+    it("counts lobby unread while compact Chat is closed and drops the tab when the player leaves", async () => {
+        const world = stubBackend([message("world", "world line")]).backend
+        const lobby = stubBackend([message("lobby", "lobby line")], [], 0).backend
+        const chat = (open: boolean, joined: boolean) => <ChatPanel backend={world} reporter={SUPPORT} country={france}
+                                                                   compact open={open}
+                                                                   lobbyRoom={joined ? {id: "abc", backend: lobby, country: "fr"} : undefined}/>
+        const view = render(chat(false, true))
+        await waitFor(() => expect(unreadCount()).toBe(1))
+
+        view.rerender(chat(true, true))
+        expect(await screen.findByText("lobby line")).toBeDefined()
+        expect(screen.getByRole("tab", {name: "Lobby"}).getAttribute("aria-selected")).toBe("true")
+        expect(screen.queryByRole("textbox", {name: "Message"})).toBeNull()
+
+        view.rerender(chat(true, false))
+        expect(screen.queryByRole("tab", {name: "Lobby"})).toBeNull()
+        expect(await screen.findByText("world line")).toBeDefined()
+        expect(unreadCount()).toBe(0)
+    })
+})
+
 describe("ChatPanel sound", () => {
     const withSound = (backend: ChatBackend, username?: string, accountId?: string) => {
         const playSound = vi.fn()

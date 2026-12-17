@@ -1436,6 +1436,8 @@
   "clashes.chat": "Chatt",
   "clashes.chatUnread": "Chatt, {count, plural, one {# nytt meddelande} other {# nya meddelanden}}",
   "clashes.chatTitle": "Clash-chatt",
+  "clashes.chatLobby": "Lobby",
+  "clashes.chatLobbyHint": "Din Clash har en lobbyflik i chatten.",
   "clashes.chatClosed": "Clashen är slut. Chatten är stängd.",
   "wallet.paymentMethod": "Hur vill du betala?",
   "wallet.card": "Kort",

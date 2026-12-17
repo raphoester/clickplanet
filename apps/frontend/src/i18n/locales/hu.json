@@ -1436,6 +1436,8 @@
   "clashes.chat": "Chat",
   "clashes.chatUnread": "Chat, {count, plural, one {# új üzenet} other {# új üzenet}}",
   "clashes.chatTitle": "Clash chat",
+  "clashes.chatLobby": "Lobbi",
+  "clashes.chatLobbyHint": "A clashodhoz tartozik egy Lobbi fül a chatben.",
   "clashes.chatClosed": "A clash véget ért. A chat le van zárva.",
   "wallet.paymentMethod": "Hogyan szeretnél fizetni?",
   "wallet.card": "Bankkártya",
