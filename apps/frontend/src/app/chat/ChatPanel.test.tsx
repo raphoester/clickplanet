@@ -3,7 +3,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, fireEvent, render, screen, waitFor, within} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import {create} from "zustand"
-import ChatPanel from "./ChatPanel.tsx"
+import ChatPanel, {type LobbyRoom} from "./ChatPanel.tsx"
 import {CHAT_IDENTITY_STORAGE_KEY} from "./chatIdentity.ts"
 import {CHAT_SIZE_STORAGE_KEY} from "./chatSize.ts"
 import {WANTED_HEIGHT, WANTED_WIDTH} from "./useChatSize.ts"
@@ -27,6 +27,7 @@ import {NameColor, RosterEntry} from "../../backends/player.ts"
 import {useRoster} from "../players/rosterStore.ts"
 import {useChat} from "./chatStore.ts"
 import {useScreen} from "../hud/screenStore.ts"
+import TabBar from "../hud/TabBar.tsx"
 import {SMALL_FRAME} from "../compact.ts"
 import {AccountNameplate, Nameplate} from "../../backends/nameplates.ts"
 import {useNameplates} from "../nameplates/nameplatesStore.ts"
@@ -180,6 +181,26 @@ it("pauses both rooms under a match and catches up on return", async () => {
 })
 
 describe("Lobby chat", () => {
+    it("selects each new lobby in an open chat and respects tab choices within the same lobby", async () => {
+        const world = stubBackend([message("world", "world line")]).backend
+        const first = {id: "abc", backend: stubBackend([message("one", "first lobby")]).backend, country: "fr"}
+        const second = {id: "def", backend: stubBackend([message("two", "second lobby")]).backend, country: "fr"}
+        const chat = (lobbyRoom?: LobbyRoom) => <ChatPanel backend={world} reporter={SUPPORT} country={france} lobbyRoom={lobbyRoom}/>
+        const user = userEvent.setup()
+        const {rerender} = render(chat())
+        await user.click(await screen.findByRole("button", {name: "Reply to Ana"}))
+
+        rerender(chat(first))
+        expect(await screen.findByText("first lobby")).toBeDefined()
+        await user.click(screen.getByRole("tab", {name: "World"}))
+        rerender(chat({...first}))
+        expect(screen.getByText("world line")).toBeDefined()
+        expect(screen.queryByRole("button", {name: "Cancel the reply"})).toBeNull()
+
+        rerender(chat(second))
+        expect(await screen.findByText("second lobby")).toBeDefined()
+    })
+
     it("opens from the regular Chat button, reads and writes in the lobby, and defaults there on reopen", async () => {
         const world = stubBackend([message("world", "world line")]).backend
         const lobby = stubBackend().backend
@@ -206,6 +227,32 @@ describe("Lobby chat", () => {
         await user.click(screen.getByRole("button", {name: "Fold the chat"}))
         await user.click(screen.getByRole("button", {name: "Chat"}))
         expect(screen.getByRole("tab", {name: "Lobby"}).getAttribute("aria-selected")).toBe("true")
+    })
+
+    it("puts Lobby first and returns to it after switching menus on mobile", async () => {
+        const world = stubBackend([message("world", "world line")]).backend
+        const flagRoom = {backend: stubBackend().backend, country: france}
+        const lobbyRoom = {id: "abc", backend: stubBackend([message("lobby", "lobby line")]).backend, country: "fr"}
+        function Phone() {
+            const open = useScreen(state => state.sheet === "chat")
+            return <>
+                <ChatPanel backend={world} reporter={SUPPORT} country={france} compact open={open}
+                           flagRoom={flagRoom} lobbyRoom={lobbyRoom}/>
+                <TabBar clashes/>
+            </>
+        }
+        const user = userEvent.setup()
+        render(<Phone/>)
+        await user.click(screen.getByRole("button", {name: "Chat"}))
+        await screen.findByText("lobby line")
+        await user.click(screen.getByRole("tab", {name: "World"}))
+        expect(screen.getByText("world line")).toBeDefined()
+
+        await user.click(screen.getByRole("button", {name: "Clash"}))
+        expect(panel()).toBeNull()
+        await user.click(screen.getByRole("button", {name: "Chat"}))
+        expect(screen.getAllByRole("tab")[0]).toBe(screen.getByRole("tab", {name: "Lobby", selected: true}))
+        expect(screen.getByText("lobby line")).toBeDefined()
     })
 
     it("counts lobby unread while compact Chat is closed and drops the tab when the player leaves", async () => {
