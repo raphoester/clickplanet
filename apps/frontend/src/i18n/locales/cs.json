@@ -1436,6 +1436,8 @@
   "clashes.chat": "Chat",
   "clashes.chatUnread": "Chat, {count, plural, one {# nová zpráva} few {# nové zprávy} many {# nové zprávy} other {# nových zpráv}}",
   "clashes.chatTitle": "Clash chat",
+  "clashes.chatLobby": "Lobby",
+  "clashes.chatLobbyHint": "V Chatu najdeš pro svůj Clash záložku Lobby.",
   "clashes.chatClosed": "Clash skončil. Chat je zavřen.",
   "wallet.paymentMethod": "Jak chceš platit?",
   "wallet.card": "Karta",

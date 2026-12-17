@@ -1436,6 +1436,8 @@
   "clashes.chat": "Sohbet",
   "clashes.chatUnread": "Sohbet, {count, plural, one {# yeni mesaj} other {# yeni mesaj}}",
   "clashes.chatTitle": "Clash sohbeti",
+  "clashes.chatLobby": "Lobi",
+  "clashes.chatLobbyHint": "Sohbette Clash’in için bir Lobi sekmesi var.",
   "clashes.chatClosed": "Clash bitti. Sohbet kapandı.",
   "wallet.paymentMethod": "Nasıl ödemek istersin?",
   "wallet.card": "Kart",

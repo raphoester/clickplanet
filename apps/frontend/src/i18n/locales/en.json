@@ -1436,6 +1436,8 @@
   "clashes.chat": "Chat",
   "clashes.chatUnread": "Chat, {count, plural, one {# new message} other {# new messages}}",
   "clashes.chatTitle": "Clash chat",
+  "clashes.chatLobby": "Lobby",
+  "clashes.chatLobbyHint": "Your clash has a Lobby tab in Chat.",
   "clashes.chatClosed": "The clash is over. The chat is closed.",
   "wallet.paymentMethod": "How do you want to pay?",
   "wallet.card": "Card",

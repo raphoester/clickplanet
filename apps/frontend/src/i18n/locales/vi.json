@@ -1436,6 +1436,8 @@
   "clashes.chat": "Trò chuyện",
   "clashes.chatUnread": "Trò chuyện, {count} tin nhắn mới",
   "clashes.chatTitle": "Chat clash",
+  "clashes.chatLobby": "Phòng chờ",
+  "clashes.chatLobbyHint": "Clash của bạn có thẻ Phòng chờ trong phần trò chuyện.",
   "clashes.chatClosed": "Clash đã kết thúc. Chat đã đóng.",
   "wallet.paymentMethod": "Bạn muốn thanh toán bằng cách nào?",
   "wallet.card": "Thẻ",

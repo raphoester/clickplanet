@@ -1436,6 +1436,8 @@
   "clashes.chat": "Чат",
   "clashes.chatUnread": "Чат, {count, plural, one {# новое сообщение} few {# новых сообщения} many {# новых сообщений} other {# новых сообщения}}",
   "clashes.chatTitle": "Чат Clash",
+  "clashes.chatLobby": "Лобби",
+  "clashes.chatLobbyHint": "В чате есть вкладка «Лобби» для твоего Clash.",
   "clashes.chatClosed": "Clash закончился. Чат закрыт.",
   "wallet.paymentMethod": "Как ты хочешь платить?",
   "wallet.card": "Карта",

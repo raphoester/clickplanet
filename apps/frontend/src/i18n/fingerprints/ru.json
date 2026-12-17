@@ -1436,6 +1436,8 @@
   "clashes.chat": "460b3a7da007b7af",
   "clashes.chatUnread": "26ceeb21bb16fb2e",
   "clashes.chatTitle": "cd9b7c4d3c337c38",
+  "clashes.chatLobby": "4c97a9ef95cd02d2",
+  "clashes.chatLobbyHint": "a9aa6d34ab91936c",
   "clashes.chatClosed": "a34232ea583166e2",
   "wallet.paymentMethod": "b8bbf7fae42a205e",
   "wallet.card": "be3702e3f1af559a",

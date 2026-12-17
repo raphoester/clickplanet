@@ -1436,6 +1436,8 @@
   "clashes.chat": "聊天",
   "clashes.chatUnread": "聊天，{count}条新消息",
   "clashes.chatTitle": "Clash 聊天",
+  "clashes.chatLobby": "大厅",
+  "clashes.chatLobbyHint": "你参加的 Clash 在聊天里有一个“大厅”标签页。",
   "clashes.chatClosed": "Clash 已结束，聊天已关闭。",
   "wallet.paymentMethod": "你想怎么付款？",
   "wallet.card": "银行卡",
