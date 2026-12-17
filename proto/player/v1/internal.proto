@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package player.v1;
 
+import "google/protobuf/timestamp.proto";
 import "player/v1/player.proto";
 
 service InternalService {
@@ -36,6 +37,11 @@ service InternalService {
   // PlayerReturned told, read now, for a module that must not write to such an account and may not have heard every
   // leaving. InvalidArgument for an id that is not an account's.
   rpc GetLeaving(GetLeavingRequest) returns (GetLeavingResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // When the account's presence was last recorded, including after a server restart.
+  rpc GetLastSeen(GetLastSeenRequest) returns (GetLastSeenResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 }
@@ -99,4 +105,13 @@ message GetLanguagesResponse {
 message AccountLanguage {
   string account_id = 1;
   Language language = 2;
+}
+
+message GetLastSeenRequest {
+  string account_id = 1;
+}
+
+message GetLastSeenResponse {
+  // Unset when no presence has been recorded for the account.
+  google.protobuf.Timestamp last_seen_at = 1;
 }

@@ -143,6 +143,13 @@ func (s *Storage) Visits() []presence.Visit {
 	return s.held()
 }
 
+func (s *Storage) LastVisitAt(account players.AccountID) time.Time {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return s.visits[account].At()
+}
+
 func (s *Storage) held() []presence.Visit {
 	visits := make([]presence.Visit, 0, len(s.visits))
 	for _, visit := range s.visits {

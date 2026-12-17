@@ -1,12 +1,9 @@
 package last_seen_test
 
 import (
-	"database/sql"
-	"errors"
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/last_seen"
@@ -50,15 +47,9 @@ func (s *testSuite) left(account players.AccountID, when time.Time) {
 }
 
 func (s *testSuite) kept(account players.AccountID) (time.Time, bool) {
-	var seenAt time.Time
-	err := s.db.On(s.T().Context()).QueryRowContext(s.T().Context(), `
-		SELECT seen_at FROM last_seen WHERE account_id = $1
-	`, uuid.UUID(account)).Scan(&seenAt)
-	if errors.Is(err, sql.ErrNoRows) {
-		return time.Time{}, false
-	}
+	seenAt, err := s.projection.LastSeenAt(s.T().Context(), account)
 	s.Require().NoError(err)
-	return seenAt.UTC(), true
+	return seenAt.UTC(), !seenAt.IsZero()
 }
 
 func (s *testSuite) assertKept(account players.AccountID, want time.Time) {

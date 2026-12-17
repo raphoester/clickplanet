@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetAccountsRequest, GetAccountsResponse, GetEmailRequest, GetEmailResponse, GetLanguagesRequest, GetLanguagesResponse, GetLeavingRequest, GetLeavingResponse, GetPlayersRequest, GetPlayersResponse, IntroducePlayerRequest, IntroducePlayerResponse } from "./internal_pb.js";
+import { GetAccountsRequest, GetAccountsResponse, GetEmailRequest, GetEmailResponse, GetLanguagesRequest, GetLanguagesResponse, GetLastSeenRequest, GetLastSeenResponse, GetLeavingRequest, GetLeavingResponse, GetPlayersRequest, GetPlayersResponse, IntroducePlayerRequest, IntroducePlayerResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -86,6 +86,18 @@ export const InternalService = {
       name: "GetLeaving",
       I: GetLeavingRequest,
       O: GetLeavingResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * When the account's presence was last recorded, including after a server restart.
+     *
+     * @generated from rpc player.v1.InternalService.GetLastSeen
+     */
+    getLastSeen: {
+      name: "GetLastSeen",
+      I: GetLastSeenRequest,
+      O: GetLastSeenResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
     },

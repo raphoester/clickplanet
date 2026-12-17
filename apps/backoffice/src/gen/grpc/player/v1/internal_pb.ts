@@ -4,7 +4,7 @@
 // @ts-nocheck
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
-import { Message, proto3, protoInt64 } from "@bufbuild/protobuf";
+import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
 import { Language, Player } from "./player_pb.js";
 
 /**
@@ -544,6 +544,82 @@ export class AccountLanguage extends Message<AccountLanguage> {
 
   static equals(a: AccountLanguage | PlainMessage<AccountLanguage> | undefined, b: AccountLanguage | PlainMessage<AccountLanguage> | undefined): boolean {
     return proto3.util.equals(AccountLanguage, a, b);
+  }
+}
+
+/**
+ * @generated from message player.v1.GetLastSeenRequest
+ */
+export class GetLastSeenRequest extends Message<GetLastSeenRequest> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  constructor(data?: PartialMessage<GetLastSeenRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "player.v1.GetLastSeenRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetLastSeenRequest {
+    return new GetLastSeenRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetLastSeenRequest {
+    return new GetLastSeenRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetLastSeenRequest {
+    return new GetLastSeenRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetLastSeenRequest | PlainMessage<GetLastSeenRequest> | undefined, b: GetLastSeenRequest | PlainMessage<GetLastSeenRequest> | undefined): boolean {
+    return proto3.util.equals(GetLastSeenRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message player.v1.GetLastSeenResponse
+ */
+export class GetLastSeenResponse extends Message<GetLastSeenResponse> {
+  /**
+   * Unset when no presence has been recorded for the account.
+   *
+   * @generated from field: google.protobuf.Timestamp last_seen_at = 1;
+   */
+  lastSeenAt?: Timestamp;
+
+  constructor(data?: PartialMessage<GetLastSeenResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "player.v1.GetLastSeenResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "last_seen_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetLastSeenResponse {
+    return new GetLastSeenResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetLastSeenResponse {
+    return new GetLastSeenResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetLastSeenResponse {
+    return new GetLastSeenResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetLastSeenResponse | PlainMessage<GetLastSeenResponse> | undefined, b: GetLastSeenResponse | PlainMessage<GetLastSeenResponse> | undefined): boolean {
+    return proto3.util.equals(GetLastSeenResponse, a, b);
   }
 }
 

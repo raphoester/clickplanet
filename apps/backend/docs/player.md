@@ -126,10 +126,10 @@ Act on the id, never the name: a rename frees a name, and another account can ta
 - **A stream subscriber 256 changes behind is closed, not skipped.** A skipped change would leave its roster wrong
   for good; a closed stream reconnects and starts from the whole roster. The snapshot and the subscription are taken
   under one lock, so nothing is lost between them.
-- **When a player was last seen is a read projection (`player.last_seen`), with no domain package**: no rule reads it,
-  only the card shows it. An announce writes it only when the time kept is more than a minute old, so a player online
-  costs one write a minute. Only named accounts are written. The visit is recorded before the write and kept if the
-  write fails, so the roster never waits on postgres.
+- **When a player was last seen is a read projection (`player.last_seen`)**. The player card shows it, and the clash
+  reconciler reads it over loopback when there is no current visit. An announce writes it only when the time kept is
+  more than a minute old, so a player online costs one write a minute. Only named accounts are written. The visit is
+  recorded before the write and kept if the write fails, so the roster never waits on postgres.
 
 ## The names a player left
 

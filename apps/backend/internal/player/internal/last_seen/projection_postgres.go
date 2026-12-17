@@ -2,6 +2,8 @@ package last_seen
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
@@ -17,6 +19,18 @@ func NewPostgresProjection(db cppg.Conn) *PostgresProjection {
 
 type PostgresProjection struct {
 	db cppg.Conn
+}
+
+func (p *PostgresProjection) LastSeenAt(ctx context.Context, account players.AccountID) (time.Time, error) {
+	var at time.Time
+	err := p.db.On(ctx).QueryRowContext(ctx, `SELECT seen_at FROM last_seen WHERE account_id = $1`, uuid.UUID(account)).Scan(&at)
+	if errors.Is(err, sql.ErrNoRows) {
+		return time.Time{}, nil
+	}
+	if err != nil {
+		return time.Time{}, fmt.Errorf("failed to read when account %s was last seen: %w", account, err)
+	}
+	return at, nil
 }
 
 func (p *PostgresProjection) Seen(ctx context.Context, account players.AccountID, at time.Time) error {

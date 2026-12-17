@@ -103,6 +103,10 @@ minigame only plays a match. The [frontend](../../frontend/docs/clashes.md) show
   `ClashCancelled` with `CANCEL_REASON_PLANET_REFUSED`, and says why nothing moved. A transfer asked again after its
   tiles moved answers what it moved, even if the flag closed since: planet reads the kept transfer before the flag.
 - **The organiser left** an open clash, or **the operator** called `CancelClash`.
+- **An open clash has had no recorded organiser presence for five minutes.** The reconciler asks Player over
+  loopback for the organiser's current visit or persisted last-seen time. Every lobby gets five minutes from opening.
+  If Player cannot answer, the check is retried.
+  The reconciler rechecks the clash under its row lock before applying the organiser-left cancellation.
 
 ## When planet refuses a lock
 

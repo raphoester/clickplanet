@@ -14,6 +14,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/gamemaster/v1/gamemasterv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1/minigamesv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/player/v1/playerv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/progression/v1/progressionv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/inprocess_clash_feed"
@@ -22,6 +23,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/rpc_planet_allegiance"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/rpc_planet_region"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/rpc_planet_tiles"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/rpc_player_presence"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/rpc_progression_level"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/advance_clashes_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/advance_clashes_usecase/log_advance_clashes"
@@ -97,9 +99,10 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 	internal, baseURL, err := props.Internal.Dial()
 	if err != nil {
-		return fmt.Errorf("the clashes ask planet for regions and lock and move tiles, progression for levels, and minigames for clashes: %w", err)
+		return fmt.Errorf("the clashes ask planet about regions and tiles, player about presence, progression about levels, and minigames about matches: %w", err)
 	}
 	planet := planetv1connect.NewInternalServiceClient(internal, baseURL)
+	player := playerv1connect.NewInternalServiceClient(internal, baseURL)
 	progression := progressionv1connect.NewInternalServiceClient(internal, baseURL)
 	minigames := minigamesv1connect.NewInternalServiceClient(internal, baseURL)
 	gamemaster := gamemasterv1connect.NewInternalServiceClient(internal, baseURL)
@@ -138,7 +141,10 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	levels := rpc_progression_level.New(progression)
 	var advance advance_clashes_usecase.Executor = advance_clashes_usecase.New(clashes,
 		advance_clashes_usecase.Stores{Clashes: store, Rules: rulesStore, Outbox: outbox},
-		advance_clashes_usecase.Ports{Planet: tiles, Matches: rpc_minigames_matches.New(minigames), Allegiances: allegiances},
+		advance_clashes_usecase.Ports{
+			Planet: tiles, Matches: rpc_minigames_matches.New(minigames), Allegiances: allegiances,
+			Presence: rpc_player_presence.New(player),
+		},
 		clock, advance_clashes_usecase.Limits{Step: stepTimeout, Patience: patience})
 	advance = drain_clashes_usecase.New(clashes, store, advance, clock, stepTimeout, config.drained(), battleActive)
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, cpredis.CloseAfter(streams, props.Logger,
