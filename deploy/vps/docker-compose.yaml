@@ -89,10 +89,10 @@ services:
       redis:
         condition: service_healthy
     env_file: .env.backend
-    # The game's process never swaps: a GC that marks a swapped heap froze every call for 190-430 ms. Equal limits
-    # mean no swap for this container; the Go limits keep the heap well under them. See README.md, "Traps".
+    # 2800 MiB plus one 4 KiB page. With equal limits the kernel starts at zero swap
+    # but systemd remembers infinity and can undo the cap on reload. See README.md.
     mem_limit: 2800m
-    memswap_limit: 2800m
+    memswap_limit: 2936016896
     environment:
       GOMEMLIMIT: 2200MiB
       GOGC: "50"
