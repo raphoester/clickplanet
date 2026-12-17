@@ -55,3 +55,9 @@ describe("BannedModal", () => {
         }
     })
 })
+
+it("explains a permanent ban without showing an expiry date", () => {
+    render(<BannedModal/>)
+    banned(Date.parse("9999-12-31T23:59:59Z"))
+    expect(screen.getByText("Your account is permanently banned from playing.")).not.toBeNull()
+})

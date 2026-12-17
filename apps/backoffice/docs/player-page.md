@@ -48,3 +48,6 @@
 - **Only the dry run requested in this panel can enable Revert.** Its id ties the confirmation to the counts. A past
   dry run, even one that finished after the tab reopened, cannot authorize a change. Submitting the real revert spends
   the preview, including when its reply is lost.
+
+**Permanent** is available for account bans and mutes, including both steps of a report verdict.
+A permanent mute always leaves the network alone. Unban and Unmute lift each restriction independently.

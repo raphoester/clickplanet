@@ -1,3 +1,4 @@
+import {permanent} from "./permanent.ts"
 import {useCallback} from "react"
 import {Copyable} from "../components/AccountId.tsx"
 import {Fact} from "../components/Fact.tsx"
@@ -55,7 +56,7 @@ export function Inspection({value, caller, onOpenScope}: InspectionProps) {
             )}
             <Fact label="Banned">
                 {value.banned === true
-                    ? <>yes, offence {value.offence}, until <When at={value.bannedUntil}/></>
+                    ? <>yes, offence {value.offence}, {permanent(value.bannedUntil?.toDate()) ? "permanent" : <>until <When at={value.bannedUntil}/></>}</>
                     : "no"}
             </Fact>
             {value.pardonedUntil !== undefined && <Fact label="Pardoned">until <When at={value.pardonedUntil}/></Fact>}

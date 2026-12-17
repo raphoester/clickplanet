@@ -1,3 +1,4 @@
+import {NEVER, PERMANENT} from "../players/permanent.ts"
 import {textBody, wordsIn} from "../chat/said.ts"
 import {labOf} from "./demoLab.ts"
 import {Duration, PartialMessage, Timestamp} from "@bufbuild/protobuf"
@@ -626,7 +627,7 @@ export class DemoAdmin extends FakeAdmin {
     }
 
     override mute(request: PartialMessage<MuteRequest>): Promise<MuteResponse> {
-        const until = Date.now() + Number(request.duration?.seconds ?? 3600n) * 1000
+        const until = demoExpiry(Number(request.duration?.seconds ?? 3600n))
         this.mutedUntil.set(muteKeyOf(request), until)
         this.acted(request.accountId ?? "", {case: "mute", value: new MuteAction({
             kind: request.kind ?? MuteKind.CHAT, duration: new Duration({seconds: request.duration?.seconds ?? 3600n}),
@@ -967,7 +968,7 @@ export class DemoAdmin extends FakeAdmin {
             const inspection = this.inspectionOf(request)
             const offence = inspection.offence + 1
             const days = [1, 7, 1095][Math.min(offence, 3) - 1]
-            const until = at(Date.now() + (request.duration ? Number(request.duration.seconds) * 1000 : days * 24 * HOUR))
+            const until = at(demoExpiry(request.duration ? Number(request.duration.seconds) : days * 86400))
             inspection.banned = true
             inspection.offence = offence
             inspection.bannedUntil = until
@@ -1188,3 +1189,7 @@ const DEMO_BACKGROUNDS = [
 ].map(([backgroundId, name, url]) => new PromoBackground({
     backgroundId, name, contentType: "image/svg+xml", sizeBytes: BigInt(url.length), keptAt: at(Date.now() - 3 * 24 * HOUR), url,
 }))
+
+function demoExpiry(seconds: number): number {
+    return seconds === PERMANENT ? NEVER : Date.now() + seconds * 1000
+}

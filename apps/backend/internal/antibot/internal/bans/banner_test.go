@@ -411,3 +411,15 @@ func TestTheLastSentenceIsTheLatestBanStillCountedRunningOrEnded(t *testing.T) {
 	require.True(t, found, "an ended ban is still an offence")
 	assert.Equal(t, banned, last)
 }
+
+func TestPermanentBanHoldsUntilLifted(t *testing.T) {
+	clock := newClock()
+	banner := newBanner(t, ladder(), clock)
+	sentence := banner.Ban("bot", cptime.Permanent)
+	assert.Equal(t, "9999-12-31T23:59:59Z", sentence.Until.Format(time.RFC3339))
+	clock.Advance(100 * 365 * 24 * time.Hour)
+	require.True(t, banner.Banned("bot"))
+	assert.Equal(t, sentence.Until, banner.Ban("bot", time.Hour).Until)
+	banner.Unban("bot")
+	assert.False(t, banner.Banned("bot"))
+}

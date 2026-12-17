@@ -15,3 +15,7 @@ export function muteLengthOf(seconds: number): MuteLength {
     const [unit, size] = UNITS.find(([, size]) => seconds >= size && seconds % size === 0) ?? ["second", 1]
     return {unit, count: Math.round(seconds / size)}
 }
+
+// The duration in mute announcements and the expiry in chat and game refusals (cptime.Permanent).
+export const PERMANENT_SECONDS = 2_147_483_647
+export const PERMANENT_UNTIL = Date.parse("9999-12-31T23:59:59Z")

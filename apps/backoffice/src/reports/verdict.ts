@@ -2,9 +2,9 @@ import {Clients} from "../clients.ts"
 import {ReportOutcome} from "../gen/grpc/support/v1/admin_pb.ts"
 import {MuteKind} from "../gen/grpc/chat/v1/chat_pb.ts"
 import {ban, bannedWords, mute, muteWordsOf, refusalOf as playerRefusalOf} from "../players/actions.ts"
-import {BAN_CHOICES, labelOf, MUTE_CHOICES} from "../players/durations.ts"
+import {BAN_CHOICES, termOf, MUTE_CHOICES} from "../players/durations.ts"
 import {countOf, outcomeLabel} from "../support/labels.ts"
-import {timeOf} from "../components/time.ts"
+import {endOf} from "../players/permanent.ts"
 import {decide, refusalOf, removeMessage} from "./actions.ts"
 
 // What the operator does to the reported account before the report closes. A duration is undefined when it does not
@@ -31,9 +31,9 @@ export function actsOf(verdict: Verdict, who: string): string[] {
     return [
         ...(verdict.remove ? ["remove the message"] : []),
         ...(verdict.muteFor !== undefined
-            ? [`mute ${muteWordsOf(verdict.muteKind ?? MuteKind.CHAT).of(who)} for ${labelOf(MUTE_CHOICES, verdict.muteFor)}`]
+            ? [`mute ${muteWordsOf(verdict.muteKind ?? MuteKind.CHAT).of(who)} ${termOf(MUTE_CHOICES, verdict.muteFor)}`]
             : []),
-        ...(verdict.banFor !== undefined ? [`ban ${who} for ${labelOf(BAN_CHOICES, verdict.banFor)}`] : []),
+        ...(verdict.banFor !== undefined ? [`ban ${who} ${termOf(BAN_CHOICES, verdict.banFor)}`] : []),
     ]
 }
 
@@ -67,7 +67,7 @@ export async function close(
     const muteKind = verdict.muteKind ?? MuteKind.CHAT
     if (muteFor !== undefined) {
         await step(() => mute(clients.chat, target.accountId, muteFor, muteKind, reason),
-            muted => `${muteWordsOf(muteKind).muted} until ${timeOf(muted.until)}.`,
+            muted => `${muteWordsOf(muteKind).muted} ${endOf(muted.until)}.`,
             err => playerRefusalOf("mute", err))
     }
     const banFor = verdict.banFor
@@ -100,8 +100,8 @@ function pastOf(verdict: Verdict): string {
     return [
         ...(verdict.remove ? ["Removed the message."] : []),
         ...(verdict.muteFor !== undefined
-            ? [`${muteWordsOf(verdict.muteKind ?? MuteKind.CHAT).muted} for ${labelOf(MUTE_CHOICES, verdict.muteFor)}.`]
+            ? [`${muteWordsOf(verdict.muteKind ?? MuteKind.CHAT).muted} ${termOf(MUTE_CHOICES, verdict.muteFor)}.`]
             : []),
-        ...(verdict.banFor !== undefined ? [`Banned for ${labelOf(BAN_CHOICES, verdict.banFor)}.`] : []),
+        ...(verdict.banFor !== undefined ? [`Banned ${termOf(BAN_CHOICES, verdict.banFor)}.`] : []),
     ].join(" ")
 }

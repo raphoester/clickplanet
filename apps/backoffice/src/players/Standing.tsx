@@ -1,3 +1,4 @@
+import {endOf} from "./permanent.ts"
 import {timeOf} from "../components/time.ts"
 import {Call} from "../useCall.ts"
 import {MuteKind} from "../gen/grpc/chat/v1/chat_pb.ts"
@@ -26,7 +27,7 @@ function Antibot({reading}: {reading: Call<Reading>}) {
             {value.banned === true
                 ? (
                     <span className="status status-bad">
-                        Banned until {timeOf(value.bannedUntil?.toDate() ?? new Date())}, offence {value.offence}
+                        Banned {endOf(value.bannedUntil?.toDate() ?? new Date())}, offence {value.offence}
                     </span>
                 )
                 : <span className="status status-good">Not banned</span>}
@@ -68,7 +69,7 @@ function Mute({muting}: {muting: Call<Mutings>}) {
 function Muted({kind, muting}: {kind: MuteKind, muting: NonNullable<Muting>}) {
     return (
         <span className="status status-bad">
-            {muteWordsOf(kind).muted} until {timeOf(muting.until)}{muting.byNetwork && ", by a mute on its network"}
+            {muteWordsOf(kind).muted} {endOf(muting.until)}{muting.byNetwork && ", by a mute on its network"}
         </span>
     )
 }
