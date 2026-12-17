@@ -1,3 +1,4 @@
+import {endOf, PERMANENT} from "./permanent.ts"
 import {Duration} from "@bufbuild/protobuf"
 import {Code, ConnectError} from "@connectrpc/connect"
 import {AlertsAdmin, AntibotAdmin, ChatAdmin, PlanetAdmin, PlayerAdmin, ProgressionAdmin} from "../clients.ts"
@@ -78,12 +79,13 @@ export function reasonOf(typed: string): string {
     return [...typed.trim()].slice(0, MAX_REASON_LENGTH).join("").trim()
 }
 
-// A mute is an account's: the chat has no scope to mute.
+// Permanent mutes leave other accounts on the network alone.
 export async function mute(
     chat: ChatAdmin, accountId: string, seconds: number, kind = MuteKind.CHAT, reason = "",
 ): Promise<Muted> {
     const answer = await chat.mute({
         accountId, duration: new Duration({seconds: BigInt(seconds)}), kind, reason: reasonOf(reason),
+        ...(seconds === PERMANENT ? {accountOnly: true} : {}),
     })
     return {until: dateOf(answer.mutedUntil)}
 }
@@ -259,7 +261,7 @@ async function identityOf(player: PlayerAdmin, accountId: string, signal?: Abort
 }
 
 export function bannedWords(banned: Banned): string {
-    return `Banned until ${timeOf(banned.until)}, offence ${banned.offence}.`
+    return `Banned ${endOf(banned.until)}, offence ${banned.offence}.`
         + (banned.enforced ? "" : " Not enforced: the antibot only watches on this server.")
 }
 

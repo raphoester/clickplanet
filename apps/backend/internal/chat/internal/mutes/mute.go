@@ -10,6 +10,7 @@ import (
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpipscope"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
 type MuteID uuid.UUID
@@ -103,7 +104,7 @@ type Mute struct {
 }
 
 func NewMute(id MuteID, caller Caller, kind Kind, at time.Time, duration time.Duration) Mute {
-	return Mute{id: id, caller: caller, kind: kind, at: at, until: at.Add(duration)}
+	return Mute{id: id, caller: caller, kind: kind, at: at, until: cptime.Expiry(at, duration)}
 }
 
 func MuteOf(id MuteID, caller Caller, kind Kind, at time.Time, until time.Time) Mute {
@@ -120,7 +121,12 @@ func (m Mute) At() time.Time { return m.at }
 
 func (m Mute) Until() time.Time { return m.until }
 
-func (m Mute) Duration() time.Duration { return m.until.Sub(m.at) }
+func (m Mute) Duration() time.Duration {
+	if m.until.Equal(cptime.Never()) {
+		return cptime.Permanent
+	}
+	return m.until.Sub(m.at)
+}
 
 func (m Mute) Ended(at time.Time) bool { return !at.Before(m.until) }
 

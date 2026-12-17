@@ -394,3 +394,22 @@ describe("ReportDetail", () => {
         expect(seen.opened).toEqual(["report-2"])
     })
 })
+
+it("confirms a permanent mute and game ban together on the reported account", async () => {
+    const admin = new FakeAdmin()
+    const seen = open(admin)
+    await screen.findByText("you all suck", {selector: ".report-quote .line-text"})
+    for (const name of ["Mute for", "Ban for"]) {
+        const picker = verdict().getByRole("combobox", {name})
+        const option = within(picker).getByRole<HTMLOptionElement>("option", {name: "Permanent"})
+        fireEvent.change(picker, {target: {value: option.value}})
+    }
+    fireEvent.click(verdict().getByRole("button", {name: "Act and close"}))
+    expect(verdict().getByText("Mute Ana permanently, ban Ana permanently and close this report as Acted?")).toBeTruthy()
+    fireEvent.click(verdict().getByRole("button", {name: "Yes, act and close"}))
+    await waitFor(() => expect(seen.closed).toHaveLength(1))
+    const target = {accountId: "account-reported", duration: {seconds: 2147483647n}}
+    expect(admin.askedFor("mute")).toMatchObject([{...target, accountOnly: true, kind: MuteKind.CHAT}])
+    expect(admin.askedFor("banPlayer")).toMatchObject([target])
+    expect(seen.closed[0].comment).toBe("Muted permanently. Banned permanently.")
+})

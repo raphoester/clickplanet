@@ -1,3 +1,4 @@
+import {PERMANENT} from "./permanent.ts"
 import {Duration} from "@bufbuild/protobuf"
 import {DEFAULT_MUTE_SECONDS, LADDER} from "./actions.ts"
 
@@ -11,6 +12,7 @@ export const MUTE_CHOICES: Choice[] = [
     {seconds: DEFAULT_MUTE_SECONDS, label: "1 hour"},
     {seconds: DAY, label: "1 day"},
     {seconds: 7 * DAY, label: "1 week"},
+    {seconds: PERMANENT, label: "Permanent"},
 ]
 
 export const BAN_CHOICES: Choice[] = [
@@ -18,10 +20,13 @@ export const BAN_CHOICES: Choice[] = [
     {seconds: DAY, label: "1 day"},
     {seconds: 7 * DAY, label: "1 week"},
     {seconds: 30 * DAY, label: "30 days"},
+    {seconds: PERMANENT, label: "Permanent"},
 ]
 
-export function labelOf(choices: Choice[], seconds: number): string {
-    return choices.find(choice => choice.seconds === seconds)?.label ?? `${seconds} seconds`
+export function termOf(choices: Choice[], seconds: number): string {
+    if (seconds === PERMANENT) return "permanently"
+    const label = choices.find(choice => choice.seconds === seconds)?.label ?? `${seconds} seconds`
+    return `for ${label}`
 }
 
 // A span as the operator reads it: "3h 05m", "12m 40s", "40s".

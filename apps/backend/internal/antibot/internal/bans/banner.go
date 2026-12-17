@@ -143,7 +143,7 @@ func (b *Banner) banned(record Record, now time.Time, duration time.Duration) Re
 		duration = b.duration(record.Offences)
 	}
 
-	return record.extendedTo(now.Add(duration))
+	return record.extendedTo(cptime.Expiry(now, duration))
 }
 
 func (b *Banner) lifted(record Record, now time.Time) Record {

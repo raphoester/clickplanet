@@ -171,3 +171,11 @@ one, never both.
   a ring older than 72 hours.
 - **Every ban, unban, warning and revert is logged at Warn by its audit decorator**, failures and dry runs included: a
   revert's line is the only record that its tiles did not change hands through play.
+
+## Permanent account moderation
+
+The backoffice sends a reserved duration of 2147483647 seconds for a permanent ban or mute.
+This fits the signed integer seconds in chat history and distinguishes permanent actions from defaults
+and earlier 100-year bans. Both services store the last whole protobuf timestamp as the expiry, so the
+same comparisons, outbox, restart recovery and manual lifts apply. A permanent mute always targets
+only the account, even if its last message came from a shared address.

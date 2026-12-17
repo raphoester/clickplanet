@@ -1,3 +1,4 @@
+import {PERMANENT} from "./permanent.ts"
 import {ChatAdmin, PlayerAdmin} from "../clients.ts"
 import {ModerationAction} from "../gen/grpc/chat/v1/admin_pb.ts"
 import {Rename} from "../gen/grpc/player/v1/admin_pb.ts"
@@ -44,7 +45,7 @@ function moderatedOf(action: ModerationAction): Moderated {
     }
     switch (action.action.case) {
     case "mute":
-        return {...base, what: `${muteWordsOf(action.action.value.kind).muted} for ${lengthOf(action.action.value.duration)}`}
+        return {...base, what: `${muteWordsOf(action.action.value.kind).muted} ${lengthOf(action.action.value.duration)}`}
     case "unmute":
         return {...base, what: muteWordsOf(action.action.value.kind).unmuted}
     case "removal": {
@@ -68,7 +69,8 @@ function renamedOf(rename: Rename): Moderated {
 // "1 hour", as the mute tool offers it, or else "2h 30m".
 function lengthOf(duration: Duration | undefined): string {
     const seconds = Number(duration?.seconds ?? 0n)
-    return MUTE_CHOICES.find(choice => choice.seconds === seconds)?.label ?? spanOf(duration)
+    if (seconds === PERMANENT) return "permanently"
+    return `for ${MUTE_CHOICES.find(choice => choice.seconds === seconds)?.label ?? spanOf(duration)}`
 }
 
 // Who, in the page's words.

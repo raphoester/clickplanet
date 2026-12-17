@@ -13,7 +13,7 @@ import {useWorn} from "../cosmetics/wornStore.ts";
 import {useFlags} from "../flags/flagsStore.ts";
 import {useNamed} from "../../i18n/named.ts";
 import SocialName from "../cosmetics/social/SocialName.tsx";
-import {muteLengthOf, MuteUnit} from "../../domain/mute.ts";
+import {muteLengthOf, MuteUnit, PERMANENT_SECONDS} from "../../domain/mute.ts";
 import {authorOf} from "./chatAuthor.ts";
 import {lineOf} from "../nameplates/nameplate.ts";
 import {useNameplates} from "../nameplates/nameplatesStore.ts";
@@ -455,11 +455,14 @@ function RoundLine({announcement}: {announcement: RoundAnnouncement}) {
 
 function MuteLine({announcement}: {announcement: MuteAnnouncement}) {
     const length = muteLengthOf(announcement.seconds)
+    const key = announcement.seconds === PERMANENT_SECONDS
+        ? `mute.${announcement.muteKind}.permanent` as const
+        : MUTE_LINES[announcement.muteKind][length.unit]
 
     return <li className="chat-announcement" data-at={announcement.announcedAt}>
         <span className="chat-announcement-icon" aria-hidden="true"><MutedIcon/></span>
         <span className="chat-announcement-text">
-            {rich(MUTE_LINES[announcement.muteKind][length.unit], {
+            {rich(key, {
                 player: <strong>{announcement.name}</strong>,
                 count: length.count,
             })}

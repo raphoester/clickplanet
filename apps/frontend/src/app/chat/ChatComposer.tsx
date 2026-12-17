@@ -1,3 +1,4 @@
+import {PERMANENT_UNTIL} from "../../domain/mute.ts";
 import {ChatMessage, MAX_TEXT_LENGTH} from "../../backends/chat.ts";
 import {GifChoice, GifQuery} from "../../backends/gifs.ts";
 import {quoteOf} from "../../domain/chatLog.ts";
@@ -92,7 +93,7 @@ export default function ChatComposer(props: ChatComposerProps) {
 }
 
 function noticeOf(failure: ChatSendFailure, mutedUntil: number | undefined): string {
-    if (mutedUntil === undefined) return t(FAILURES[failure])
+    if (mutedUntil === undefined || mutedUntil === PERMANENT_UNTIL) return t(FAILURES[failure])
 
     const time = describeEnd(mutedUntil, Date.now())
     if (failure === 'muted') return t("chat.failure.mutedUntil", {time})

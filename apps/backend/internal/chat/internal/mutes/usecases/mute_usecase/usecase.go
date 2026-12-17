@@ -103,7 +103,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) (mutes.Mute, error) {
 }
 
 func (u *UseCase) callerOf(ctx context.Context, in In) (mutes.Caller, error) {
-	if in.AccountOnly {
+	if in.AccountOnly || in.Duration == cptime.Permanent {
 		return mutes.CallerOf(in.Account, mutes.NoScope), nil
 	}
 	ip, err := u.addresses.LatestAddress(ctx, in.Account)

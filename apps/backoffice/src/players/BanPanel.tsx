@@ -1,3 +1,4 @@
+import {permanent} from "./permanent.ts"
 import {Copyable} from "../components/AccountId.tsx"
 import {FailureNotice} from "../components/FailureNotice.tsx"
 import {When} from "../components/When.tsx"
@@ -51,15 +52,16 @@ type StoryProps = {
 function Story({caller, inspection, lines, names, onOpen}: StoryProps) {
     const running = inspection === undefined ? undefined : runningOf(lines, inspection)
     const past = lines.filter(line => line !== running)
+    const forever = permanent(inspection?.bannedUntil?.toDate())
     return (
         <>
             {inspection?.banned === true && inspection.bannedUntil !== undefined && (
                 <div className="ban-now">
                     <p className="ban-until">
-                        <strong>Until <When at={inspection.bannedUntil}/></strong>
-                        <span>{leftOf(inspection.bannedUntil.toDate())} left</span>
+                        <strong>{forever ? "Permanent ban" : <>Until <When at={inspection.bannedUntil}/></>}</strong>
+                        {!forever && <span>{leftOf(inspection.bannedUntil.toDate())} left</span>}
                         <span>offence {inspection.offence}</span>
-                        {running !== undefined && <span>{lengthOf(startOf(lines, running), running.until)} ban</span>}
+                        {!forever && running !== undefined && <span>{lengthOf(startOf(lines, running), running.until)} ban</span>}
                     </p>
                     {running !== undefined && !sameCaller(running.on, caller) && (
                         <p className="ban-through">
@@ -99,9 +101,10 @@ function PastLine({line, lines, caller, names, onOpen}: PastProps) {
                 <strong>
                     {line.lifted
                         ? `Lifted offence ${line.offence}`
+                        : permanent(line.until) ? `Permanently banned, offence ${line.offence}`
                         : `Banned ${lengthOf(startOf(lines, line), line.until)}, offence ${line.offence}, until`}
                 </strong>
-                {!line.lifted && <When at={line.until}/>}
+                {!line.lifted && !permanent(line.until) && <When at={line.until}/>}
                 {!sameCaller(line.on, caller) && (
                     <button type="button" className="button-small" onClick={() => onOpen(line.on)}>
                         on its {isAccount(line.on) ? "account" : "address"}

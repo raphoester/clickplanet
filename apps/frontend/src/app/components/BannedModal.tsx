@@ -1,3 +1,4 @@
+import {PERMANENT_UNTIL} from "../../domain/mute.ts";
 import Modal from "./Modal.tsx";
 import {describeEnd} from "../endTime.ts";
 import {useRefusedClicks} from "../clicks/refusedClicksStore.ts";
@@ -16,7 +17,7 @@ export default function BannedModal() {
         footer={<button type="button" className="button button-action" onClick={dismiss}>{t("dialog.gotIt")}</button>}
         onClose={dismiss}>
         <div className="banned-text">
-            <p>{t("ban.pausedUntil", {time: describeEnd(until, Date.now())})}</p>
+            <p>{until === PERMANENT_UNTIL ? t("ban.permanent") : t("ban.pausedUntil", {time: describeEnd(until, Date.now())})}</p>
             <p><a href={GAME_RULES} target="_blank" rel="noopener noreferrer">{t("dialog.readRules")}</a></p>
         </div>
     </Modal>

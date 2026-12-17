@@ -1,3 +1,4 @@
+import {endOf, permanent, PERMANENT} from "./permanent.ts"
 import {useState} from "react"
 import {AntibotAdmin, ChatAdmin} from "../clients.ts"
 import {ConfirmAction} from "../components/ConfirmAction.tsx"
@@ -7,12 +8,11 @@ import {
     ban, bannedWords, DEFAULT_MUTE_SECONDS, LADDER, MAX_REASON_LENGTH, mute, MUTE_KINDS, muteWordsOf, refusalOf, unban,
     Unbanned, unmute, warn, warnedWords,
 } from "./actions.ts"
-import {Caller} from "./caller.ts"
-import {BAN_CHOICES, Choice, labelOf, MUTE_CHOICES} from "./durations.ts"
+import {Caller, isAccount} from "./caller.ts"
+import {BAN_CHOICES, Choice, termOf, MUTE_CHOICES} from "./durations.ts"
 
 type MuteProps = {chat: ChatAdmin, accountId: string, who: string, onDone?: () => void}
 
-// A mute is an account's alone: the chat mutes no address.
 export function MuteAction({chat, accountId, who, onDone}: MuteProps) {
     const [kind, setKind] = useState(MuteKind.CHAT)
     const [muteFor, setMuteFor] = useState(DEFAULT_MUTE_SECONDS)
@@ -26,9 +26,9 @@ export function MuteAction({chat, accountId, who, onDone}: MuteProps) {
             <ReasonField value={reason} onChange={setReason}/>
             <ConfirmAction
                 label="Mute"
-                question={`Mute ${words.of(who)} in the chat for ${labelOf(MUTE_CHOICES, muteFor)}?`}
+                question={`Mute ${words.of(who)} in the chat ${termOf(MUTE_CHOICES, muteFor)}?`}
                 run={() => mute(chat, accountId, muteFor, kind, reason)}
-                said={muted => `${words.muted} until ${timeOf(muted.until)}.`}
+                said={muted => `${words.muted} ${endOf(muted.until)}.`}
                 refusal={err => refusalOf("mute", err)}
                 onDone={onDone}
             />
@@ -50,7 +50,7 @@ export function UnmuteAction({chat, accountId, who, onDone}: MuteProps) {
                 label="Unmute"
                 question={`Unmute ${words.of(who)} in the chat now?`}
                 run={() => unmute(chat, accountId, kind, reason)}
-                said={unmuted => `${words.unmuted}. The mute was until ${timeOf(unmuted.until)}.`}
+                said={unmuted => `${words.unmuted}. The mute was ${permanent(unmuted.until) ? "permanent" : endOf(unmuted.until)}.`}
                 refusal={err => refusalOf("unmute", err)}
                 onDone={onDone}
             />
@@ -83,16 +83,17 @@ type BanProps = {antibot: AntibotAdmin, caller: Caller, who: string, onDone?: ()
 
 export function BanAction({antibot, caller, who, onDone}: BanProps) {
     const [banFor, setBanFor] = useState(LADDER)
+    const choices = isAccount(caller) ? BAN_CHOICES : BAN_CHOICES.filter(choice => choice.seconds !== PERMANENT)
     const [reason, setReason] = useState("")
 
     return (
         <div className="act">
-            <DurationPicker label="Ban for" choices={BAN_CHOICES} value={banFor} onChange={setBanFor}/>
+            <DurationPicker label="Ban for" choices={choices} value={banFor} onChange={setBanFor}/>
             <ReasonField value={reason} onChange={setReason}/>
             <ConfirmAction
                 label="Ban"
                 tone="danger"
-                question={`Ban ${who} for ${labelOf(BAN_CHOICES, banFor)}?`}
+                question={`Ban ${who} ${termOf(BAN_CHOICES, banFor)}?`}
                 run={() => ban(antibot, caller, banFor, reason)}
                 said={bannedWords}
                 refusal={err => refusalOf("ban", err)}
@@ -140,7 +141,7 @@ export function WarnAction({antibot, accountId, who, onDone}: WarnProps) {
 }
 
 function unbannedWords(lifted: Unbanned): string {
-    const until = lifted.until === undefined ? "" : `: its ban was until ${timeOf(lifted.until)}`
+    const until = lifted.until === undefined ? "" : `: its ban was ${permanent(lifted.until) ? "permanent" : endOf(lifted.until)}`
     const pardoned = lifted.pardonedUntil === undefined ? "" : ` Pardoned until ${timeOf(lifted.pardonedUntil)}.`
     return `Lifted offence ${lifted.offence}${until}.${pardoned}`
 }

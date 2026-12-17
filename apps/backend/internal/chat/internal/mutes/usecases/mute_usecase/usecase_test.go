@@ -141,3 +141,15 @@ func (s *testSuite) TestAnInvalidDurationIsRefusedAndNothingIsKept() {
 	s.Require().ErrorIs(err, mutes.ErrInvalidDuration)
 	s.Empty(s.mutes.Kept())
 }
+
+func (s *testSuite) TestPermanentMuteHoldsOnlyTheAccountUntilLifted() {
+	s.posted(bully, "203.0.113.7", "latest")
+	mute, err := s.useCase.Execute(context.Background(), mute_usecase.In{Account: bully, Duration: cptime.Permanent})
+	s.Require().NoError(err)
+	s.Equal(mutes.NoScope, mute.Caller().Scope())
+	s.Equal("9999-12-31T23:59:59Z", mute.Until().Format(time.RFC3339))
+	s.Equal(cptime.Permanent, s.history.Kept()[0].Duration)
+	later := now.Add(100 * 365 * 24 * time.Hour)
+	s.False(mute.Ended(later))
+	s.True(mute.Lifted(later).Ended(later))
+}
