@@ -2,7 +2,6 @@ package clashes
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -11,6 +10,8 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1/clashesv1connect"
+	gamemasterv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/gamemaster/v1"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/gamemaster/v1/gamemasterv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1/minigamesv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/progression/v1/progressionv1connect"
@@ -72,19 +73,18 @@ import (
 
 const moduleName = "clashes"
 
-var errOnAndTest = errors.New("clashes.enabled and clashes.test are one switch: on, or test, never both")
-
 const (
 	advanceEvery = time.Second
 	// Longer than planet's transfer timeout of 4 s.
-	stepTimeout = 30 * time.Second
-	patience    = time.Second
+	stepTimeout        = 30 * time.Second
+	patience           = time.Second
+	battleCheckTimeout = 2 * time.Second
 )
 
 func NewModule(config Config) cpbootstrap.Module {
 	return cpbootstrap.Module{
 		Name:    moduleName,
-		Enabled: config.Enabled || config.Test || config.drains(),
+		Enabled: config.Enabled || config.drains(),
 		DiSequence: func(ctx context.Context, props cpbootstrap.Props) error {
 			return build(ctx, config, props)
 		},
@@ -102,6 +102,19 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	planet := planetv1connect.NewInternalServiceClient(internal, baseURL)
 	progression := progressionv1connect.NewInternalServiceClient(internal, baseURL)
 	minigames := minigamesv1connect.NewInternalServiceClient(internal, baseURL)
+	gamemaster := gamemasterv1connect.NewInternalServiceClient(internal, baseURL)
+	var battleActive func(context.Context) (bool, error)
+	if config.Enabled {
+		battleActive = func(ctx context.Context) (bool, error) {
+			ctx, cancel := context.WithTimeout(ctx, battleCheckTimeout)
+			defer cancel()
+			answer, err := gamemaster.GetBattleStatus(ctx, connect.NewRequest(&gamemasterv1.GetBattleStatusRequest{}))
+			if err != nil {
+				return false, fmt.Errorf("could not check whether a Battle is in progress: %w", err)
+			}
+			return answer.Msg.GetActive(), nil
+		}
+	}
 
 	db := cppg.New(config.Database)
 	if err := db.ConnectCtx(ctx); err != nil {
@@ -127,11 +140,11 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		advance_clashes_usecase.Stores{Clashes: store, Rules: rulesStore, Outbox: outbox},
 		advance_clashes_usecase.Ports{Planet: tiles, Matches: rpc_minigames_matches.New(minigames), Allegiances: allegiances},
 		clock, advance_clashes_usecase.Limits{Step: stepTimeout, Patience: patience})
-	advance = drain_clashes_usecase.New(clashes, store, advance, clock, stepTimeout, config.drained())
+	advance = drain_clashes_usecase.New(clashes, store, advance, clock, stepTimeout, config.drained(), battleActive)
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, cpredis.CloseAfter(streams, props.Logger,
 		advance_clashes_usecase.NewRunner(advanceEvery, log_advance_clashes.New(advance, props.Logger)),
 		cpoutbox.NewRelay("clashes-outbox", db, streams, props.Logger))))
-	if !config.Enabled && !config.Test {
+	if !config.Enabled {
 		props.Logger.Info("clashes switched off: every clash is cancelled and its locks given back")
 		return nil
 	}
@@ -153,7 +166,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			create_clash_usecase.Ports{
 				Levels: levels, Allegiances: allegiances, Regions: rpc_planet_region.New(planet),
 				Tiles: tiles,
-			}, clock, config.opens())),
+			}, clock)),
 		JoinClashHandler: join_clash_handler.New(join_clash_usecase.New(clashes, rulesStore, store,
 			join_clash_usecase.Ports{Allegiances: allegiances, Levels: levels, Tiles: tiles}, clock)),
 		LeaveClashHandler:      leave_clash_handler.New(leave_clash_usecase.New(clashes, clock)),
@@ -164,17 +177,10 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		ChangeClashHandler:     change_clash_handler.New(change_clash_usecase.New(clashes, rulesStore)),
 		ListenForEventsHandler: listen_for_events_handler.New(feed, props.Server.StreamHeartbeat),
 	}
-	var interceptors []connect.Interceptor
-	if config.Test {
-		interceptors = append(interceptors, clashesv1controller.NewSessionReader(props.Sessions, clock),
-			clashesv1controller.NewTesterGate(rulesStore))
-		props.Logger.Info("clashes at test: only the rules' testers play, and no tile moves")
-	}
-	interceptors = append(interceptors, clashesv1controller.NewSessionInterceptor(props.Sessions, clock, props.Metrics),
-		clashesv1controller.NewLimitInterceptor(limiter))
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return clashesv1connect.NewClashServiceHandler(service, options...)
-	}, interceptors...); err != nil {
+	}, clashesv1controller.NewSessionInterceptor(props.Sessions, clock, props.Metrics),
+		clashesv1controller.NewLimitInterceptor(limiter), clashesv1controller.NewBattleGate(battleActive)); err != nil {
 		return fmt.Errorf("failed to mount clashes.v1.ClashService: %w", err)
 	}
 
@@ -196,17 +202,13 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 type Config struct {
 	Enabled  bool
-	Test     bool
 	Database cppg.Config
 	Redis    cpredis.Config
 	Calls    cpratelimit.Config
 }
 
 func (c Config) Validate() error {
-	if c.Enabled && c.Test {
-		return errOnAndTest
-	}
-	if !c.Enabled && !c.Test && !c.drains() {
+	if !c.Enabled && !c.drains() {
 		return nil
 	}
 	if err := c.Database.Validate(); err != nil {
@@ -218,21 +220,11 @@ func (c Config) Validate() error {
 	return nil
 }
 
-func (c Config) drains() bool { return !c.Enabled && !c.Test && c.Database.Host != "" }
-
-func (c Config) opens() clash.Kind {
-	if c.Test {
-		return clash.KindTest
-	}
-	return clash.KindReal
-}
+func (c Config) drains() bool { return !c.Enabled && c.Database.Host != "" }
 
 func (c Config) drained() []clash.Kind {
-	switch {
-	case c.Enabled:
+	if c.Enabled {
 		return []clash.Kind{clash.KindTest}
-	case c.Test:
-		return []clash.Kind{clash.KindReal}
 	}
 	return []clash.Kind{clash.KindReal, clash.KindTest}
 }

@@ -132,23 +132,6 @@ func Open(
 	if err := rules.checkRegion(region); err != nil {
 		return nil, err
 	}
-	return open(KindReal, id, organiser, country, level, region, game, teamSize, count, held, rules, now)
-}
-
-func OpenTest(
-	id ID, organiser AccountID, country Country, level uint32, region Region, game Game, teamSize, count uint32,
-	held []TileID, rules Rules, now time.Time,
-) (*Clash, error) {
-	if err := rules.checkRegionSize(region); err != nil {
-		return nil, err
-	}
-	return open(KindTest, id, organiser, country, level, region, game, teamSize, count, held, rules, now)
-}
-
-func open(
-	kind Kind, id ID, organiser AccountID, country Country, level uint32, region Region, game Game, teamSize, count uint32,
-	held []TileID, rules Rules, now time.Time,
-) (*Clash, error) {
 	if err := rules.CheckGame(game); err != nil {
 		return nil, err
 	}
@@ -161,9 +144,9 @@ func open(
 	if country == "" {
 		return nil, ErrNoFlag
 	}
-	tiles, short := stake(kind, held, count)
+	tiles, short := stake(KindReal, held, count)
 	l := &Clash{state: Snapshot{
-		ID: id, Kind: kind, Version: 1, Organiser: organiser, Board: region.Board, Province: region.Province, Centre: region.Centre,
+		ID: id, Kind: KindReal, Version: 1, Organiser: organiser, Board: region.Board, Province: region.Province, Centre: region.Centre,
 		OpeningBet: count, TeamSize: teamSize, Game: game, Phase: PhaseOpen, OpenedAt: now,
 		Players: []Player{{
 			Account: organiser, Country: country, Level: level, Bet: Bet{Epicentre: region.Centre, Count: count},

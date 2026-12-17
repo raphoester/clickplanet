@@ -27,5 +27,7 @@ func (q *PostgresQuery) Rules(ctx context.Context) (*clashesv1.GetRulesResponse,
 	if err := protojson.Unmarshal(kept, &message); err != nil {
 		return nil, fmt.Errorf("the clashes' rules kept are no clashes.v1.Rules: %w", err)
 	}
+	// Older persisted rules may still carry the retired tester allowlist.
+	message.TesterAccountIds = nil
 	return &clashesv1.GetRulesResponse{Rules: &message}, nil
 }

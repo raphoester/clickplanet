@@ -38,7 +38,7 @@ minigame only plays a match. The [frontend](../../frontend/docs/clashes.md) show
   was, so nobody plays a fight it did not accept, and a clash of three that becomes a duel needs a new one. A change to
   the same game and size changes nothing and tells nothing. A kicked player never comes back
   into that clash. A player waits in one open clash at a time.
-- **One seat per network in a clash.** A join is refused when a seated player of the clash, the organiser included, has the caller's scope (the rate limits' `cpipscope`), so an alt cannot lose on purpose to its main. The seat keeps a SHA-256 of the scope, cleared once the clash is over; a test clash skips it.
+- **One seat per network in a clash.** A join is refused when a seated player of the clash, the organiser included, has the caller's scope (the rate limits' `cpipscope`), so an alt cannot lose on purpose to its main. The seat keeps a SHA-256 of the scope, cleared once the clash is over.
 - **A player short of its bet cannot be ready.** `MarkReady` picks the stake again from the tiles held now, keeps it,
   then refuses while the stake is smaller than the bet (`SHORT_BET`). Without it, a short player marked ready, the
   lock fell short, the clash reopened, and the organiser's Start looped. A stake picked again does not clear the other
@@ -55,8 +55,8 @@ minigame only plays a match. The [frontend](../../frontend/docs/clashes.md) show
   the day.
 - **Each game day (to 21:00 UTC), 3 organised and 10 joined clashes are free**; past that the call is refused. A
   clash counts once locked, unless cancelled.
-- **The knobs are one rules document** (`clashes.v1.AdminService/SaveRules`), as the flag missions'. The switch has
-  three states ([The switch](#the-switch-off-test-on)); the droplet's is on.
+- **The knobs are one rules document** (`clashes.v1.AdminService/SaveRules`), as the flag missions'.
+  Production serves clashes to every player with `clashes.enabled: true`.
 
 ## State in postgres, one reconciler
 
@@ -116,46 +116,20 @@ The module reads the player's tiles again and decides:
   opens again with that reason (`STOP_REASON_MAP_BUSY`), and no bet is marked short. A reset that took the tiles
   leaves the player holding fewer, which is short.
 
-## The switch: off, test, on
-
-- **Off** (`clashes.enabled: false`, `clashes.test: false`): no call is served, and the reconciler drains.
-- **Test** (`clashes.test: true`): only the rules' testers (`tester_account_ids`) play, and nothing a clash does
-  reaches the rest of the game. The owner tests clashes in production, on real phones, with no effect on any player.
-- **On** (`clashes.enabled: true`): clashes are real for every player. Both true refuses the boot.
-
-### Test
-
-- **Every other account gets what the switch off gives**: each call of `ClashService`, the stream and
-  `GetClashRules` included, answers `Unimplemented`, as a path no one serves. The page shows no door, no pin and no
-  clash. The gate reads the caller's session on every call, the public ones too, so the page sends its session on
-  `GetClashRules`, `ListCurrentClashes` and the stream. `GetClashRules` never names the testers.
-- **A test clash is a dry run.** Its `kind` is `test`, kept on its row when it opens, so a later switch never turns it
-  into a real one. The reconciler never calls planet's `LockTiles`, `UnlockTiles` or `TransferTiles` for it: no tile
-  freezes or moves, and the ledger gets nothing. Bets, stakes, the match, the ranking, the awards and the gifts are
-  computed and kept as usual, in the clash's own tables, and the testers' pages show them.
-- **The checks that protect real tiles are off**: no organiser level, no region majority, no short bet (a stake is
-  what the player holds, never short). The owner may test with any account. The region's size, the games, the team
-  sizes, the most bet and the daily limits still hold.
-- **A test clash tells every fact, marked `test`**: `ClashOpened` and `ClashEnded` carry `test: true`, so the
-  announcements open, feed and close its chat room as a real clash's, and post no world line and no flag room line.
-  The room's end line names no tiles won. The seated testers write in the room; the others read it.
-- **The reconciler drains the other kind**: at test it cancels every real clash, and on it cancels every test clash;
-  off cancels both. A test clash already settling when the switch changes still ends dry.
-
-### The operator's steps
-
-1. Set `clashes.test: true` (with `enabled: false`) in `deploy/vps/backend.yaml`, and deploy.
-2. Set the testers with `clashes.v1.AdminService/SaveRules`: the rules `GetRules` gives, plus `tester_account_ids`.
-   It takes effect on the next call. No account id goes in the repo.
-3. To end the test, set `test: false` and deploy: every test clash is cancelled.
-
-### Off drains
+## Disabling clashes
 
 **With the switch off and a database set, the module still runs its reconciler, and serves no call.** Each
 tick it cancels every clash not over (`CANCEL_REASON_SWITCHED_OFF`), then steps them as usual, so every lock is given
 back. A clash whose tiles are moving ends as it would. Without it, turning the switch off while a clash is locked
 would freeze its bets' tiles until the switch came back. The cost is the module's two connections to postgres, and
 its schema created on a database that never had a clash.
+
+The reconciler also drains any remaining test clashes from the former rollout. Those records retain their test
+marker so settlement never moves real tiles and their events stay out of public announcements.
+
+Clashes pause for the scheduled window of every Battle, including a season finale. Gameplay calls check the
+gamemaster's schedule and refuse while a Battle is active. The reconciler cancels waiting and playing clashes,
+stops their matches and releases their locks. A clash already settling completes its transfer.
 
 ## Talking to the others
 

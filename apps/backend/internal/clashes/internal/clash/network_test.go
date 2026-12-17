@@ -35,11 +35,4 @@ func TestOneSeatPerNetwork(t *testing.T) {
 		require.NoError(t, l.Leave(bob, now))
 		require.NoError(t, l.JoinFrom(cleo, "it", 3, home, rules(t)))
 	})
-
-	t.Run("a test clash lets a tester in", func(t *testing.T) {
-		l, err := clash.OpenTest(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 2, 0, []clash.TileID{}, rules(t), now)
-		require.NoError(t, err)
-		l.SeatOn(ada, home)
-		require.NoError(t, l.JoinFrom(bob, "de", 3, home, rules(t)))
-	})
 }

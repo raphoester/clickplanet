@@ -10,10 +10,11 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
 
 ## The server opens the door, and out of the main bundle
 
-- **The server alone decides who sees the door.** Every page asks `GetClashRules` once, after it is up, with no URL
-  switch: the switch and the test mode live on the server, so opening clashes to everyone needs no frontend deploy.
-- **A refusal stays quiet** (the switch is off, or test mode and the player is no tester): one call per page load, no
-  retry, no door, no tab, no menu place, no stream, no minigames backend, an info line and no error. Both backends are
+- **The server controls availability with `clashes.enabled`.** The page asks `GetClashRules` once after it loads.
+- **During a Battle, the page hides Clash controls and matches.** It keeps the stream open for cancellations and
+  results, and restores the controls when the gamemaster reports the Battle has ended.
+- **When clashes are disabled, the page logs the refusal at info level.** It skips retries, the Clash UI,
+  the stream and the minigames backend. Both backends are
   `lazily()` promises: nothing loads before the runtime reads the clashes one, and the minigames one waits for a seat or
   a watched clash. The rules are also the page.s numbers: who may organise, the most bet, the seats.
 - **A practice switch (`?planeTest=1`, `?loopTest=1`, `?flagTest=1`) builds no clashes backend**: the practice room

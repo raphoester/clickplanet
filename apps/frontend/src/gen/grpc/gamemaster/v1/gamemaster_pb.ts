@@ -339,6 +339,13 @@ export class Turn extends Message<Turn> {
    */
   endsSeason = false;
 
+  /**
+   * A battle is in progress, even if a plain entry has priority over its rules.
+   *
+   * @generated from field: bool battle_active = 9;
+   */
+  battleActive = false;
+
   constructor(data?: PartialMessage<Turn>) {
     super();
     proto3.util.initPartial(data, this);
@@ -355,6 +362,7 @@ export class Turn extends Message<Turn> {
     { no: 6, name: "round_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 7, name: "times", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 8, name: "ends_season", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 9, name: "battle_active", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Turn {

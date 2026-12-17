@@ -148,6 +148,7 @@ export function turnOf(turn: TurnMessage): Turn {
         roundId: turn.roundId,
         times: turn.times,
         endsSeason: turn.endsSeason,
+        battleActive: turn.battleActive || undefined,
     }
 }
 

@@ -374,7 +374,9 @@ type Turn struct {
 	// The running battle's points' times; 0 when no battle runs.
 	Times uint32 `protobuf:"varint,7,opt,name=times,proto3" json:"times,omitempty"`
 	// The running battle is the season's finale.
-	EndsSeason    bool `protobuf:"varint,8,opt,name=ends_season,json=endsSeason,proto3" json:"ends_season,omitempty"`
+	EndsSeason bool `protobuf:"varint,8,opt,name=ends_season,json=endsSeason,proto3" json:"ends_season,omitempty"`
+	// A battle is in progress, even if a plain entry has priority over its rules.
+	BattleActive  bool `protobuf:"varint,9,opt,name=battle_active,json=battleActive,proto3" json:"battle_active,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -461,6 +463,13 @@ func (x *Turn) GetTimes() uint32 {
 func (x *Turn) GetEndsSeason() bool {
 	if x != nil {
 		return x.EndsSeason
+	}
+	return false
+}
+
+func (x *Turn) GetBattleActive() bool {
+	if x != nil {
+		return x.BattleActive
 	}
 	return false
 }
@@ -1273,7 +1282,7 @@ const file_gamemaster_v1_gamemaster_proto_rawDesc = "" +
 	"\x0fGetTurnResponse\x12'\n" +
 	"\x04turn\x18\x01 \x01(\v2\x13.gamemaster.v1.TurnR\x04turn\x123\n" +
 	"\btimeline\x18\x02 \x01(\v2\x17.gamemaster.v1.TimelineR\btimeline\x120\n" +
-	"\adebrief\x18\x03 \x01(\v2\x16.gamemaster.v1.DebriefR\adebrief\"\xaa\x02\n" +
+	"\adebrief\x18\x03 \x01(\v2\x16.gamemaster.v1.DebriefR\adebrief\"\xcf\x02\n" +
 	"\x04Turn\x12,\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x18.gamemaster.v1.EntryKindR\x04kind\x120\n" +
 	"\x05since\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x123\n" +
@@ -1283,7 +1292,8 @@ const file_gamemaster_v1_gamemaster_proto_rawDesc = "" +
 	"\bround_id\x18\x06 \x01(\tR\aroundId\x12\x14\n" +
 	"\x05times\x18\a \x01(\rR\x05times\x12\x1f\n" +
 	"\vends_season\x18\b \x01(\bR\n" +
-	"endsSeason\"\xee\x01\n" +
+	"endsSeason\x12#\n" +
+	"\rbattle_active\x18\t \x01(\bR\fbattleActive\"\xee\x01\n" +
 	"\bTimeline\x12/\n" +
 	"\abattles\x18\x01 \x03(\v2\x15.gamemaster.v1.BattleR\abattles\x12/\n" +
 	"\acurrent\x18\x02 \x01(\v2\x15.gamemaster.v1.SeasonR\acurrent\x12)\n" +

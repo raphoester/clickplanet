@@ -754,7 +754,6 @@ func TestTheClashesPlayInProduction(t *testing.T) {
 	config := productionConfig(t)
 
 	assert.True(t, config.Clashes.Enabled)
-	assert.False(t, config.Clashes.Test)
 	assert.Equal(t, "clashes", config.Clashes.Database.Schema)
 	require.NoError(t, config.Clashes.Validate())
 }

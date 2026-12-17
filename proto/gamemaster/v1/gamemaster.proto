@@ -91,6 +91,8 @@ message Turn {
   uint32 times = 7;
   // The running battle is the season's finale.
   bool ends_season = 8;
+  // A battle is in progress, even if a plain entry has priority over its rules.
+  bool battle_active = 9;
 }
 
 // What the schedule will play that the players may wait for. An operator may still move or delete an entry to come:
