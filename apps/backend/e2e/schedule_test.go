@@ -17,6 +17,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/bonuses/v1/bonusesv1connect"
 	boxesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/boxes/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/boxes/v1/boxesv1connect"
+	clashesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1"
 	gamemasterv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/gamemaster/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/gamemaster/v1/gamemasterv1connect"
 	missionsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/missions/v1"
@@ -30,7 +31,7 @@ import (
 )
 
 // It runs last, by its name: the battle takes the rest of today, and the other tests need a day.
-func (s *testSuite) TestLastABattleOfTheScheduleIsPlayedByPlanetTheAntibotTheBoxesTheOffersTheQuizzesAndTheMissionsAndScoredByScoring() {
+func (s *testSuite) TestZBattleScheduleAppliesTheRulesAndPausesClashes() {
 	t := s.T()
 	ctx := t.Context()
 	planet := planetv1connect.NewAdminServiceClient(http.DefaultClient, s.game.consoleURL)
@@ -119,6 +120,14 @@ func (s *testSuite) TestLastABattleOfTheScheduleIsPlayedByPlanetTheAntibotTheBox
 	assert.Equal(t, endsAt.UnixMilli(), turn.Msg.GetTurn().GetEndsAt().AsTime().UnixMilli())
 	assert.Equal(t, added.Msg.GetId(), turn.Msg.GetTurn().GetRoundId(), "a battle's round is its entry")
 	assert.Equal(t, uint32(2), turn.Msg.GetTurn().GetTimes())
+	assert.True(t, turn.Msg.GetTurn().GetBattleActive())
+
+	player := s.game.newPlayer(t)
+	create := connect.NewRequest(&clashesv1.CreateClashRequest{})
+	player.send(create.Header())
+	_, err = player.clashes().CreateClash(ctx, create)
+	require.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
+	assert.ErrorContains(t, err, "clashes are paused")
 
 	listening, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
