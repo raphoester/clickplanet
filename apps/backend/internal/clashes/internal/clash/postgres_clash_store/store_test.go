@@ -183,7 +183,7 @@ func TestTheReconcilerDrivesTheClashesBetweenTheLockAndTheEnd(t *testing.T) {
 	require.NoError(t, locking.Lock(cleo))
 	f.save(t, locking)
 
-	driven, err := f.store.Driven(t.Context())
+	driven, err := f.store.Driven(t.Context(), now.Add(-time.Minute))
 
 	require.NoError(t, err)
 	assert.Equal(t, []clash.Moving{{Clash: locking.Snapshot().ID, Phase: clash.PhaseLocking}}, driven)

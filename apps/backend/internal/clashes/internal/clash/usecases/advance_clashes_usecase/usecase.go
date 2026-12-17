@@ -25,7 +25,7 @@ type Executor interface {
 
 type Clashes interface {
 	Clash(ctx context.Context, id clash.ID) (*clash.Clash, error)
-	Driven(ctx context.Context) ([]clash.Moving, error)
+	Driven(ctx context.Context, openBefore time.Time) ([]clash.Moving, error)
 }
 
 type Rules interface {
@@ -60,10 +60,15 @@ type Allegiances interface {
 	CountryOf(ctx context.Context, account clash.AccountID) (clash.Country, error)
 }
 
+type Presence interface {
+	LastSeenAt(ctx context.Context, account clash.AccountID) (time.Time, error)
+}
+
 type Ports struct {
 	Planet      Planet
 	Matches     Matches
 	Allegiances Allegiances
+	Presence    Presence
 }
 
 type Limits struct {
@@ -93,8 +98,9 @@ type UseCase struct {
 }
 
 const (
-	freeRetries = 3
-	longestWait = 15 * time.Second
+	freeRetries   = 3
+	longestWait   = 15 * time.Second
+	organiserIdle = 5 * time.Minute
 )
 
 type retry struct {
@@ -125,7 +131,7 @@ func (u *UseCase) Execute(ctx context.Context) error {
 		return errors.Join(append(u.reported(), ctx.Err())...)
 	}
 	read, cancel := context.WithTimeout(ctx, u.limits.Step)
-	moving, err := u.stores.Clashes.Driven(read)
+	moving, err := u.stores.Clashes.Driven(read, u.clock.Now().Add(-organiserIdle))
 	cancel()
 	if err != nil {
 		return err //nolint:wrapcheck // the store says what it could not read.
@@ -212,7 +218,8 @@ func (u *UseCase) advance(ctx context.Context, id clash.ID) (clash.Phase, error)
 	if err != nil {
 		return "", err //nolint:wrapcheck // the store names the clash.
 	}
-	phase := l.Snapshot().Phase
+	snapshot := l.Snapshot()
+	phase := snapshot.Phase
 	switch phase {
 	case clash.PhaseLocking:
 		return phase, u.lock(ctx, l)
@@ -224,9 +231,39 @@ func (u *UseCase) advance(ctx context.Context, id clash.ID) (clash.Phase, error)
 		return phase, u.plan(ctx, l)
 	case clash.PhaseSettling:
 		return phase, u.settle(ctx, l)
-	case clash.PhaseOpen, clash.PhaseFinished, clash.PhaseCancelled:
+	case clash.PhaseOpen:
+		return phase, u.expire(ctx, snapshot)
+	case clash.PhaseFinished, clash.PhaseCancelled:
 	}
 	return phase, nil
+}
+
+func (u *UseCase) expire(ctx context.Context, snapshot clash.Snapshot) error {
+	cutoff := u.clock.Now().Add(-organiserIdle)
+	if snapshot.Kind != clash.KindReal || snapshot.OpenedAt.After(cutoff) {
+		return nil
+	}
+	at, err := u.ports.Presence.LastSeenAt(ctx, snapshot.Organiser)
+	if err != nil {
+		return err //nolint:wrapcheck // the presence port names the account.
+	}
+	if at.After(cutoff) {
+		return nil
+	}
+	return u.clashes.Run(ctx, func(ctx context.Context, tx *clashtx.Tx) error { //nolint:wrapcheck // the transaction says what failed.
+		l, err := tx.Clash(ctx, snapshot.ID)
+		if err != nil {
+			return err //nolint:wrapcheck // the store names the clash.
+		}
+		current := l.Snapshot()
+		if current.Phase != clash.PhaseOpen || current.Version != snapshot.Version {
+			return nil
+		}
+		if err := l.Cancel(clash.OrganiserLeft, u.clock.Now()); err != nil {
+			return err //nolint:wrapcheck // the clash says why.
+		}
+		return tx.Keep(ctx, l)
+	})
 }
 
 func (u *UseCase) lock(ctx context.Context, l *clash.Clash) error {

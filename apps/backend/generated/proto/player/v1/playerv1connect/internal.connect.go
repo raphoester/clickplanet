@@ -51,6 +51,9 @@ const (
 	// InternalServiceGetLeavingProcedure is the fully-qualified name of the InternalService's
 	// GetLeaving RPC.
 	InternalServiceGetLeavingProcedure = "/player.v1.InternalService/GetLeaving"
+	// InternalServiceGetLastSeenProcedure is the fully-qualified name of the InternalService's
+	// GetLastSeen RPC.
+	InternalServiceGetLastSeenProcedure = "/player.v1.InternalService/GetLastSeen"
 )
 
 // InternalServiceClient is a client for the player.v1.InternalService service.
@@ -73,6 +76,8 @@ type InternalServiceClient interface {
 	// PlayerReturned told, read now, for a module that must not write to such an account and may not have heard every
 	// leaving. InvalidArgument for an id that is not an account's.
 	GetLeaving(context.Context, *connect.Request[v1.GetLeavingRequest]) (*connect.Response[v1.GetLeavingResponse], error)
+	// When the account's presence was last recorded, including after a server restart.
+	GetLastSeen(context.Context, *connect.Request[v1.GetLastSeenRequest]) (*connect.Response[v1.GetLastSeenResponse], error)
 }
 
 // NewInternalServiceClient constructs a client for the player.v1.InternalService service. By
@@ -127,6 +132,13 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		getLastSeen: connect.NewClient[v1.GetLastSeenRequest, v1.GetLastSeenResponse](
+			httpClient,
+			baseURL+InternalServiceGetLastSeenProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("GetLastSeen")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -138,6 +150,7 @@ type internalServiceClient struct {
 	getEmail        *connect.Client[v1.GetEmailRequest, v1.GetEmailResponse]
 	getLanguages    *connect.Client[v1.GetLanguagesRequest, v1.GetLanguagesResponse]
 	getLeaving      *connect.Client[v1.GetLeavingRequest, v1.GetLeavingResponse]
+	getLastSeen     *connect.Client[v1.GetLastSeenRequest, v1.GetLastSeenResponse]
 }
 
 // IntroducePlayer calls player.v1.InternalService.IntroducePlayer.
@@ -170,6 +183,11 @@ func (c *internalServiceClient) GetLeaving(ctx context.Context, req *connect.Req
 	return c.getLeaving.CallUnary(ctx, req)
 }
 
+// GetLastSeen calls player.v1.InternalService.GetLastSeen.
+func (c *internalServiceClient) GetLastSeen(ctx context.Context, req *connect.Request[v1.GetLastSeenRequest]) (*connect.Response[v1.GetLastSeenResponse], error) {
+	return c.getLastSeen.CallUnary(ctx, req)
+}
+
 // InternalServiceHandler is an implementation of the player.v1.InternalService service.
 type InternalServiceHandler interface {
 	// The player an account is, for the chat about to show who posts. Not a pure read: a guest is given its code the
@@ -190,6 +208,8 @@ type InternalServiceHandler interface {
 	// PlayerReturned told, read now, for a module that must not write to such an account and may not have heard every
 	// leaving. InvalidArgument for an id that is not an account's.
 	GetLeaving(context.Context, *connect.Request[v1.GetLeavingRequest]) (*connect.Response[v1.GetLeavingResponse], error)
+	// When the account's presence was last recorded, including after a server restart.
+	GetLastSeen(context.Context, *connect.Request[v1.GetLastSeenRequest]) (*connect.Response[v1.GetLastSeenResponse], error)
 }
 
 // NewInternalServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -240,6 +260,13 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceGetLastSeenHandler := connect.NewUnaryHandler(
+		InternalServiceGetLastSeenProcedure,
+		svc.GetLastSeen,
+		connect.WithSchema(internalServiceMethods.ByName("GetLastSeen")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/player.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InternalServiceIntroducePlayerProcedure:
@@ -254,6 +281,8 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 			internalServiceGetLanguagesHandler.ServeHTTP(w, r)
 		case InternalServiceGetLeavingProcedure:
 			internalServiceGetLeavingHandler.ServeHTTP(w, r)
+		case InternalServiceGetLastSeenProcedure:
+			internalServiceGetLastSeenHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -285,4 +314,8 @@ func (UnimplementedInternalServiceHandler) GetLanguages(context.Context, *connec
 
 func (UnimplementedInternalServiceHandler) GetLeaving(context.Context, *connect.Request[v1.GetLeavingRequest]) (*connect.Response[v1.GetLeavingResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("player.v1.InternalService.GetLeaving is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) GetLastSeen(context.Context, *connect.Request[v1.GetLastSeenRequest]) (*connect.Response[v1.GetLastSeenResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("player.v1.InternalService.GetLastSeen is not implemented"))
 }

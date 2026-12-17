@@ -267,11 +267,13 @@ func (s *Store) Serialize(ctx context.Context, account clash.AccountID) error {
 	return nil
 }
 
-func (s *Store) Driven(ctx context.Context) ([]clash.Moving, error) {
+func (s *Store) Driven(ctx context.Context, openBefore time.Time) ([]clash.Moving, error) {
 	var moving []clash.Moving
 	err := scanAll(ctx, s.db.On(ctx), `
 		SELECT clash_id, phase FROM clashes
-		WHERE phase IN ('locking', 'reopening', 'locked', 'playing', 'settling', 'cancelling') ORDER BY opened_at
+		WHERE phase IN ('locking', 'reopening', 'locked', 'playing', 'settling', 'cancelling')
+		   OR (phase = 'open' AND kind = 'real' AND opened_at <= $1)
+		ORDER BY opened_at
 	`, func(rows *sql.Rows) error {
 		var id uuid.UUID
 		var phase string
@@ -280,7 +282,7 @@ func (s *Store) Driven(ctx context.Context) ([]clash.Moving, error) {
 		}
 		moving = append(moving, clash.Moving{Clash: clash.ID(id), Phase: clash.Phase(phase)})
 		return nil
-	})
+	}, openBefore)
 	return moving, err
 }
 

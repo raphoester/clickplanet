@@ -9,12 +9,19 @@ import (
 	"slices"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 )
 
 var errAway = errors.New("the other module did not answer")
+
+type presenceFunc func(context.Context, clash.AccountID) (time.Time, error)
+
+func (f presenceFunc) LastSeenAt(ctx context.Context, account clash.AccountID) (time.Time, error) {
+	return f(ctx, account)
+}
 
 type planetLock struct {
 	account clash.AccountID

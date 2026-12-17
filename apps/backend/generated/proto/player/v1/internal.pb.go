@@ -9,6 +9,7 @@ package playerv1
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -663,11 +664,100 @@ func (x *AccountLanguage) GetLanguage() *Language {
 	return nil
 }
 
+type GetLastSeenRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetLastSeenRequest) Reset() {
+	*x = GetLastSeenRequest{}
+	mi := &file_player_v1_internal_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetLastSeenRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetLastSeenRequest) ProtoMessage() {}
+
+func (x *GetLastSeenRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_player_v1_internal_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetLastSeenRequest.ProtoReflect.Descriptor instead.
+func (*GetLastSeenRequest) Descriptor() ([]byte, []int) {
+	return file_player_v1_internal_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *GetLastSeenRequest) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+type GetLastSeenResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Unset when no presence has been recorded for the account.
+	LastSeenAt    *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=last_seen_at,json=lastSeenAt,proto3" json:"last_seen_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetLastSeenResponse) Reset() {
+	*x = GetLastSeenResponse{}
+	mi := &file_player_v1_internal_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetLastSeenResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetLastSeenResponse) ProtoMessage() {}
+
+func (x *GetLastSeenResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_player_v1_internal_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetLastSeenResponse.ProtoReflect.Descriptor instead.
+func (*GetLastSeenResponse) Descriptor() ([]byte, []int) {
+	return file_player_v1_internal_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *GetLastSeenResponse) GetLastSeenAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastSeenAt
+	}
+	return nil
+}
+
 var File_player_v1_internal_proto protoreflect.FileDescriptor
 
 const file_player_v1_internal_proto_rawDesc = "" +
 	"\n" +
-	"\x18player/v1/internal.proto\x12\tplayer.v1\x1a\x16player/v1/player.proto\"4\n" +
+	"\x18player/v1/internal.proto\x12\tplayer.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16player/v1/player.proto\"4\n" +
 	"\x11GetLeavingRequest\x12\x1f\n" +
 	"\vaccount_ids\x18\x01 \x03(\tR\n" +
 	"accountIds\"5\n" +
@@ -708,7 +798,13 @@ const file_player_v1_internal_proto_rawDesc = "" +
 	"\x0fAccountLanguage\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x12/\n" +
-	"\blanguage\x18\x02 \x01(\v2\x13.player.v1.LanguageR\blanguage2\xfe\x03\n" +
+	"\blanguage\x18\x02 \x01(\v2\x13.player.v1.LanguageR\blanguage\"3\n" +
+	"\x12GetLastSeenRequest\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\"S\n" +
+	"\x13GetLastSeenResponse\x12<\n" +
+	"\flast_seen_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"lastSeenAt2\xd1\x04\n" +
 	"\x0fInternalService\x12X\n" +
 	"\x0fIntroducePlayer\x12!.player.v1.IntroducePlayerRequest\x1a\".player.v1.IntroducePlayerResponse\x12N\n" +
 	"\n" +
@@ -717,7 +813,8 @@ const file_player_v1_internal_proto_rawDesc = "" +
 	"\bGetEmail\x12\x1a.player.v1.GetEmailRequest\x1a\x1b.player.v1.GetEmailResponse\"\x03\x90\x02\x01\x12T\n" +
 	"\fGetLanguages\x12\x1e.player.v1.GetLanguagesRequest\x1a\x1f.player.v1.GetLanguagesResponse\"\x03\x90\x02\x01\x12N\n" +
 	"\n" +
-	"GetLeaving\x12\x1c.player.v1.GetLeavingRequest\x1a\x1d.player.v1.GetLeavingResponse\"\x03\x90\x02\x01B\xb5\x01\n" +
+	"GetLeaving\x12\x1c.player.v1.GetLeavingRequest\x1a\x1d.player.v1.GetLeavingResponse\"\x03\x90\x02\x01\x12Q\n" +
+	"\vGetLastSeen\x12\x1d.player.v1.GetLastSeenRequest\x1a\x1e.player.v1.GetLastSeenResponse\"\x03\x90\x02\x01B\xb5\x01\n" +
 	"\rcom.player.v1B\rInternalProtoP\x01ZPgithub.com/raphoester/clickplanet.lol-backend/generated/proto/player/v1;playerv1\xa2\x02\x03PXX\xaa\x02\tPlayer.V1\xca\x02\tPlayer\\V1\xe2\x02\x15Player\\V1\\GPBMetadata\xea\x02\n" +
 	"Player::V1b\x06proto3"
 
@@ -733,7 +830,7 @@ func file_player_v1_internal_proto_rawDescGZIP() []byte {
 	return file_player_v1_internal_proto_rawDescData
 }
 
-var file_player_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_player_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_player_v1_internal_proto_goTypes = []any{
 	(*GetLeavingRequest)(nil),       // 0: player.v1.GetLeavingRequest
 	(*GetLeavingResponse)(nil),      // 1: player.v1.GetLeavingResponse
@@ -749,32 +846,38 @@ var file_player_v1_internal_proto_goTypes = []any{
 	(*GetLanguagesRequest)(nil),     // 11: player.v1.GetLanguagesRequest
 	(*GetLanguagesResponse)(nil),    // 12: player.v1.GetLanguagesResponse
 	(*AccountLanguage)(nil),         // 13: player.v1.AccountLanguage
-	(*Player)(nil),                  // 14: player.v1.Player
-	(*Language)(nil),                // 15: player.v1.Language
+	(*GetLastSeenRequest)(nil),      // 14: player.v1.GetLastSeenRequest
+	(*GetLastSeenResponse)(nil),     // 15: player.v1.GetLastSeenResponse
+	(*Player)(nil),                  // 16: player.v1.Player
+	(*Language)(nil),                // 17: player.v1.Language
+	(*timestamppb.Timestamp)(nil),   // 18: google.protobuf.Timestamp
 }
 var file_player_v1_internal_proto_depIdxs = []int32{
-	14, // 0: player.v1.IntroducePlayerResponse.player:type_name -> player.v1.Player
-	14, // 1: player.v1.GetPlayersResponse.players:type_name -> player.v1.Player
+	16, // 0: player.v1.IntroducePlayerResponse.player:type_name -> player.v1.Player
+	16, // 1: player.v1.GetPlayersResponse.players:type_name -> player.v1.Player
 	8,  // 2: player.v1.GetAccountsResponse.accounts:type_name -> player.v1.Account
 	13, // 3: player.v1.GetLanguagesResponse.languages:type_name -> player.v1.AccountLanguage
-	15, // 4: player.v1.AccountLanguage.language:type_name -> player.v1.Language
-	2,  // 5: player.v1.InternalService.IntroducePlayer:input_type -> player.v1.IntroducePlayerRequest
-	4,  // 6: player.v1.InternalService.GetPlayers:input_type -> player.v1.GetPlayersRequest
-	6,  // 7: player.v1.InternalService.GetAccounts:input_type -> player.v1.GetAccountsRequest
-	9,  // 8: player.v1.InternalService.GetEmail:input_type -> player.v1.GetEmailRequest
-	11, // 9: player.v1.InternalService.GetLanguages:input_type -> player.v1.GetLanguagesRequest
-	0,  // 10: player.v1.InternalService.GetLeaving:input_type -> player.v1.GetLeavingRequest
-	3,  // 11: player.v1.InternalService.IntroducePlayer:output_type -> player.v1.IntroducePlayerResponse
-	5,  // 12: player.v1.InternalService.GetPlayers:output_type -> player.v1.GetPlayersResponse
-	7,  // 13: player.v1.InternalService.GetAccounts:output_type -> player.v1.GetAccountsResponse
-	10, // 14: player.v1.InternalService.GetEmail:output_type -> player.v1.GetEmailResponse
-	12, // 15: player.v1.InternalService.GetLanguages:output_type -> player.v1.GetLanguagesResponse
-	1,  // 16: player.v1.InternalService.GetLeaving:output_type -> player.v1.GetLeavingResponse
-	11, // [11:17] is the sub-list for method output_type
-	5,  // [5:11] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	17, // 4: player.v1.AccountLanguage.language:type_name -> player.v1.Language
+	18, // 5: player.v1.GetLastSeenResponse.last_seen_at:type_name -> google.protobuf.Timestamp
+	2,  // 6: player.v1.InternalService.IntroducePlayer:input_type -> player.v1.IntroducePlayerRequest
+	4,  // 7: player.v1.InternalService.GetPlayers:input_type -> player.v1.GetPlayersRequest
+	6,  // 8: player.v1.InternalService.GetAccounts:input_type -> player.v1.GetAccountsRequest
+	9,  // 9: player.v1.InternalService.GetEmail:input_type -> player.v1.GetEmailRequest
+	11, // 10: player.v1.InternalService.GetLanguages:input_type -> player.v1.GetLanguagesRequest
+	0,  // 11: player.v1.InternalService.GetLeaving:input_type -> player.v1.GetLeavingRequest
+	14, // 12: player.v1.InternalService.GetLastSeen:input_type -> player.v1.GetLastSeenRequest
+	3,  // 13: player.v1.InternalService.IntroducePlayer:output_type -> player.v1.IntroducePlayerResponse
+	5,  // 14: player.v1.InternalService.GetPlayers:output_type -> player.v1.GetPlayersResponse
+	7,  // 15: player.v1.InternalService.GetAccounts:output_type -> player.v1.GetAccountsResponse
+	10, // 16: player.v1.InternalService.GetEmail:output_type -> player.v1.GetEmailResponse
+	12, // 17: player.v1.InternalService.GetLanguages:output_type -> player.v1.GetLanguagesResponse
+	1,  // 18: player.v1.InternalService.GetLeaving:output_type -> player.v1.GetLeavingResponse
+	15, // 19: player.v1.InternalService.GetLastSeen:output_type -> player.v1.GetLastSeenResponse
+	13, // [13:20] is the sub-list for method output_type
+	6,  // [6:13] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_player_v1_internal_proto_init() }
@@ -790,7 +893,7 @@ func file_player_v1_internal_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_player_v1_internal_proto_rawDesc), len(file_player_v1_internal_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

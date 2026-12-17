@@ -64,6 +64,7 @@ type game struct {
 	flags        allegiances
 	held         regions
 	heard        <-chan clash.Fact
+	presence     presenceFunc
 	limits       advance_clashes_usecase.Limits
 	drained      []clash.Kind
 	battleActive func(context.Context) (bool, error)
@@ -90,7 +91,8 @@ func newGame(t *testing.T) *game {
 		matches: newMatches(), clock: cptime.NewFixedClock(time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)),
 		levels: levels{ada: 12, bob: 12, cleo: 3}, flags: allegiances{ada: "fr", bob: "de", cleo: "fr", dan: "de", eve: "it"},
 		held: regions{ada: 300, bob: 250}, limits: advance_clashes_usecase.Limits{Step: stepTimeout, Patience: time.Minute},
-		drained: []clash.Kind{clash.KindReal, clash.KindTest},
+		presence: func(context.Context, clash.AccountID) (time.Time, error) { return time.Time{}, nil },
+		drained:  []clash.Kind{clash.KindReal, clash.KindTest},
 	}
 	g.planet.give(ada, "fr", 1000, 1001, 1002, 1003, 1004, 1005)
 	g.planet.give(bob, "de", 2000, 2001, 2002, 2003, 2004)
@@ -121,7 +123,7 @@ func (g *game) boot() {
 	g.cancel = cancel_clash_usecase.New(runner, g.clock)
 	g.advance = advance_clashes_usecase.New(runner,
 		advance_clashes_usecase.Stores{Clashes: g.store, Rules: g.rules, Outbox: cpoutbox.New(g.db)},
-		advance_clashes_usecase.Ports{Planet: g.planet, Matches: g.matches, Allegiances: g.flags}, g.clock, g.limits)
+		advance_clashes_usecase.Ports{Planet: g.planet, Matches: g.matches, Allegiances: g.flags, Presence: g.presence}, g.clock, g.limits)
 	g.drain = drain_clashes_usecase.New(runner, g.store, g.advance, g.clock, stepTimeout, g.drained, g.battleActive)
 }
 
@@ -948,6 +950,69 @@ func TestTheOrganiserLeavingCancelsItsClash(t *testing.T) {
 	assert.Equal(t, clash.PhaseOpen, g.phase(other), "bob was freed from the cancelled clash")
 }
 
+func TestAnAbandonedClashIsCancelledAfterTheGracePeriodEvenAfterRestart(t *testing.T) {
+	g := newGame(t)
+	id := g.open(ada, 1, 3)
+	require.NoError(t, g.join.Execute(g.ctx(), bob, id))
+
+	g.clock.Advance(5*time.Minute - time.Second)
+	require.NoError(t, g.advance.Execute(g.ctx()))
+	require.Equal(t, clash.PhaseOpen, g.phase(id))
+
+	g.clock.Advance(time.Second)
+	g.restart()
+	g.assertNothingMoved(id, clash.OrganiserLeft)
+	assert.Equal(t, 2, g.outbox(), "one opening and one cancellation")
+	assert.Equal(t, clash.PhaseOpen, g.phase(g.open(bob, 1, 0)))
+}
+
+func TestAnOrganiserSeenRecentlyKeepsAnOldClashOpen(t *testing.T) {
+	g := newGame(t)
+	id := g.open(ada, 1, 3)
+	g.clock.Advance(10 * time.Hour)
+	seen := g.clock.Now()
+	g.presence = func(_ context.Context, account clash.AccountID) (time.Time, error) {
+		assert.Equal(t, ada, account)
+		return seen, nil
+	}
+	g.boot()
+
+	require.NoError(t, g.advance.Execute(g.ctx()))
+	require.Equal(t, clash.PhaseOpen, g.phase(id))
+
+	g.clock.Advance(5 * time.Minute)
+	g.assertNothingMoved(id, clash.OrganiserLeft)
+}
+
+func TestAnUnavailablePresenceCheckLeavesTheClashOpen(t *testing.T) {
+	g := newGame(t)
+	id := g.open(ada, 1, 3)
+	g.clock.Advance(5 * time.Minute)
+	g.presence = func(context.Context, clash.AccountID) (time.Time, error) { return time.Time{}, errAway }
+	g.boot()
+
+	require.ErrorIs(t, g.advance.Execute(g.ctx()), errAway)
+	assert.Equal(t, clash.PhaseOpen, g.phase(id))
+	assert.Equal(t, 1, g.outbox())
+}
+
+func TestAnIdleCheckCannotCancelAClashThatStartsLocking(t *testing.T) {
+	g := newGame(t)
+	id := g.open(ada, 1, 3)
+	g.seat(id, bob, clash.Bet{Epicentre: 2000, Count: 2})
+	g.readyAll(id)
+	g.clock.Advance(5 * time.Minute)
+	g.presence = func(ctx context.Context, account clash.AccountID) (time.Time, error) {
+		return time.Time{}, g.lock.Execute(ctx, account, id)
+	}
+	g.boot()
+
+	require.NoError(t, g.advance.Execute(g.ctx()))
+	require.Equal(t, clash.PhaseLocking, g.phase(id))
+	require.NoError(t, g.tick())
+	assert.Equal(t, clash.PhaseLocked, g.phase(id))
+}
+
 func (g *game) assertNothingMoved(id clash.ID, reason clash.CancelReason) {
 	g.t.Helper()
 	require.NoError(g.t, g.tick())
@@ -1236,7 +1301,7 @@ func TestAClashThatCannotBeReadIsTriedLessOften(t *testing.T) {
 	g.duel()
 	advance := advance_clashes_usecase.New(clashtx.New(g.db, g.store, inprocess_clash_feed.New(), cpoutbox.New(g.db), g.clock),
 		advance_clashes_usecase.Stores{Clashes: unreadable{g.store}, Rules: g.rules, Outbox: cpoutbox.New(g.db)},
-		advance_clashes_usecase.Ports{Planet: g.planet, Matches: g.matches, Allegiances: g.flags}, g.clock, g.limits)
+		advance_clashes_usecase.Ports{Planet: g.planet, Matches: g.matches, Allegiances: g.flags, Presence: g.presence}, g.clock, g.limits)
 
 	var step advance_clashes_usecase.StepFailed
 	for range 4 {
