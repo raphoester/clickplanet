@@ -22,6 +22,22 @@ type Store struct {
 	db cppg.Conn
 }
 
+// OpeningBet reads the immutable bet before the join takes any seat locks.
+func (s *Store) OpeningBet(ctx context.Context, id clash.ID) (string, clash.Bet, error) {
+	var board string
+	var bet clash.Bet
+	err := s.db.On(ctx).QueryRowContext(ctx,
+		"SELECT board, centre_tile_id, opening_bet FROM clashes WHERE clash_id = $1", uuid.UUID(id),
+	).Scan(&board, &bet.Epicentre, &bet.Count)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", clash.Bet{}, fmt.Errorf("%w: %s", clash.ErrNotFound, id)
+	}
+	if err != nil {
+		return "", clash.Bet{}, fmt.Errorf("failed to read the opening bet of clash %s: %w", id, err)
+	}
+	return board, bet, nil
+}
+
 func (s *Store) Clash(ctx context.Context, id clash.ID) (*clash.Clash, error) {
 	q := s.db.On(ctx)
 	var (
@@ -36,10 +52,10 @@ func (s *Store) Clash(ctx context.Context, id clash.ID) (*clash.Clash, error) {
 	)
 	err := q.QueryRowContext(ctx, `
 		SELECT version, organiser_id, board, province_id, centre_tile_id, team_size, game, phase, round, opened_at,
-			locked_at, starts_at, ended_at, cancel_reason, stop_match, ranking, kind
+			locked_at, starts_at, ended_at, cancel_reason, stop_match, ranking, kind, opening_bet
 		FROM clashes WHERE clash_id = $1 FOR UPDATE
 	`, uuid.UUID(id)).Scan(&snapshot.Version, &organiser, &snapshot.Board, &province, &centre, &teamSize, &game, &phase, &round,
-		&snapshot.OpenedAt, &lockedAt, &startsAt, &endedAt, &cancel, &snapshot.StopMatch, pq.Array(&ranking), &kind)
+		&snapshot.OpenedAt, &lockedAt, &startsAt, &endedAt, &cancel, &snapshot.StopMatch, pq.Array(&ranking), &kind, &snapshot.OpeningBet)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("%w: %s", clash.ErrNotFound, id)
 	}
@@ -157,15 +173,15 @@ func (s *Store) Save(ctx context.Context, l *clash.Clash) error {
 		}
 		if _, err := q.ExecContext(ctx, `
 			INSERT INTO clashes (clash_id, version, organiser_id, board, province_id, centre_tile_id, team_size, phase, round,
-				opened_at, locked_at, starts_at, ended_at, cancel_reason, stop_match, ranking, game, kind)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+				opened_at, locked_at, starts_at, ended_at, cancel_reason, stop_match, ranking, game, kind, opening_bet)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
 			ON CONFLICT (clash_id) DO UPDATE SET version = EXCLUDED.version, phase = EXCLUDED.phase, round = EXCLUDED.round,
 				team_size = EXCLUDED.team_size, game = EXCLUDED.game,
 				locked_at = EXCLUDED.locked_at, starts_at = EXCLUDED.starts_at, ended_at = EXCLUDED.ended_at,
 				cancel_reason = EXCLUDED.cancel_reason, stop_match = EXCLUDED.stop_match, ranking = EXCLUDED.ranking
 		`, id, snapshot.Version, uuid.UUID(snapshot.Organiser), snapshot.Board, snapshot.Province, snapshot.Centre,
 			snapshot.TeamSize, string(snapshot.Phase), snapshot.Round, snapshot.OpenedAt, snapshot.LockedAt,
-			snapshot.StartsAt, snapshot.EndedAt, cancel, snapshot.StopMatch, pq.Array(ranking), string(snapshot.Game), string(snapshot.Kind)); err != nil {
+			snapshot.StartsAt, snapshot.EndedAt, cancel, snapshot.StopMatch, pq.Array(ranking), string(snapshot.Game), string(snapshot.Kind), snapshot.OpeningBet); err != nil {
 			return fmt.Errorf("failed to keep clash %s: %w", snapshot.ID, err)
 		}
 		for _, table := range []string{"players", "kicks", "bet_locks", "awards", "gifts"} {

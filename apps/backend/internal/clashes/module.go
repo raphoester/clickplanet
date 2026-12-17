@@ -155,7 +155,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 				Tiles: tiles,
 			}, clock, config.opens())),
 		JoinClashHandler: join_clash_handler.New(join_clash_usecase.New(clashes, rulesStore, store,
-			join_clash_usecase.Ports{Allegiances: allegiances, Levels: levels}, clock)),
+			join_clash_usecase.Ports{Allegiances: allegiances, Levels: levels, Tiles: tiles}, clock)),
 		LeaveClashHandler:      leave_clash_handler.New(leave_clash_usecase.New(clashes, clock)),
 		SetBetHandler:          set_bet_handler.New(set_bet_usecase.New(clashes, store, rulesStore, tiles)),
 		MarkReadyHandler:       mark_ready_handler.New(mark_ready_usecase.New(clashes, store, tiles)),

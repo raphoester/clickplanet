@@ -25,6 +25,9 @@ minigame only plays a match. The [frontend](../../frontend/docs/clashes.md) show
   placed against that region. To move, the organiser cancels (which gives everything back) and opens again.
 - **Each country seats the same number of players**, set by the organiser; two to four countries, since the page
   draws four at most (`SaveRules` refuses more). A player plays for its own allegiance.
+- **New players start with the organiser’s opening bet.** The server picks their own free tiles nearest the region’s
+  centre, up to the opening count and the current bet limit. Players can change the amount or epicentre. Changing
+  the organiser’s bet later leaves the default unchanged, and retrying a join preserves the player’s choice.
 - **A bet is an epicentre and 0 to 1,000 tiles**: the player's tiles nearest the epicentre, from every tile it holds,
   not only the region's. A bet of 0 needs none. The
   epicentre must be a tile of the clash's board (read from planet's `GetTiles` at each bet change), or the call is
