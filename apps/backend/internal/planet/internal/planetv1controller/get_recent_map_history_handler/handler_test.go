@@ -51,4 +51,8 @@ func TestAnAnswerPastItsStepIsKeptForTwoMinutes(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, "public, max-age=120, s-maxage=120", res.Header().Get("Cache-Control"))
+
+	res, err = ask(t, stubQuery{history: &planetv1.MapHistory{}}, next.Add(29*time.Minute))
+	require.NoError(t, err)
+	assert.Equal(t, "public, max-age=60, s-maxage=60", res.Header().Get("Cache-Control"))
 }

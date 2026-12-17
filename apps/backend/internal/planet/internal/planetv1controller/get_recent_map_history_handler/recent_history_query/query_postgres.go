@@ -87,7 +87,7 @@ func (q *PostgresQuery) revision(ctx context.Context) (revision, error) {
 func (q *PostgresQuery) RecentHistory(ctx context.Context) (*planetv1.MapHistory, time.Time, error) {
 	current, err := q.revision(ctx)
 	if err != nil {
-		return nil, time.Time{}, fmt.Errorf("%w: %w", ErrUnavailable, err)
+		return nil, time.Time{}, err
 	}
 	recent := ledger.RecentAt(q.clock.Now())
 	q.mu.Lock()
@@ -102,7 +102,9 @@ func (q *PostgresQuery) RecentHistory(ctx context.Context) (*planetv1.MapHistory
 		q.busy = true
 		q.requests <- req
 	}
-	if !safe {
+	// Older checkpoints still shorten the build, but the page could announce
+	// yesterday's loss as today's if it used an arbitrarily old video.
+	if !safe || kept.recent.Next().Before(recent.Until) {
 		return nil, time.Time{}, ErrUnavailable
 	}
 	return kept.history, kept.recent.Next(), nil

@@ -89,7 +89,7 @@ let reading: Promise<Read | undefined> | undefined
 export function readHistory(source: RecentHistorySource): Promise<Read | undefined> {
     reading ??= source.recentHistory()
         .then(async (history) => {
-            const read = history === undefined ? undefined : {history, ground: await groundRead(lastEraOf(history).board)}
+            const read = history.frames.length === 0 ? undefined : {history, ground: await groundRead(lastEraOf(history).board)}
             useVideo.getState().learn(read)
             return read
         })

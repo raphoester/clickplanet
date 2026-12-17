@@ -115,7 +115,7 @@ func TestRecentHistoryAtScale(t *testing.T) {
 	}
 	q := open()
 	h := serve(q)
-	get("empty", h, http.StatusServiceUnavailable)
+	get("empty", h, http.StatusOK)
 	build("cold", q)
 	ready := get("ready", h, http.StatusOK)
 	start := time.Now()

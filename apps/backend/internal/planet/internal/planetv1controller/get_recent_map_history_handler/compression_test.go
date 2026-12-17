@@ -21,9 +21,12 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
-func TestNoAnswerIsUnavailable(t *testing.T) {
-	_, err := ask(t, stubQuery{err: recent_history_query.ErrUnavailable}, next)
-	require.Equal(t, connect.CodeUnavailable, connect.CodeOf(err))
+func TestAColdCacheReturnsAnEmptyDayWithoutCachingIt(t *testing.T) {
+	res, err := ask(t, stubQuery{err: recent_history_query.ErrUnavailable}, next)
+	require.NoError(t, err)
+	require.NotNil(t, res.Msg.GetHistory())
+	assert.Empty(t, res.Msg.GetHistory().GetFrames())
+	assert.Equal(t, "no-store", res.Header().Get("Cache-Control"))
 }
 
 type cached struct {

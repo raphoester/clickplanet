@@ -9,10 +9,11 @@ postgres and have a tick every 33 ms. A page load must never wait for a ledger r
 - **Each call checks one postgres snapshot** of the [forgetting count](revert-erasure.md), the resets and the
   world's latest board and era start. These survive a restart, unlike the live map epoch. The era start matters
   even if the world switches back to a board it played before. Counting resets also catches a late reset.
-- **A matching answer is served immediately**, however many steps old. The browser keeps a current one until the
-  next step and an older one for two minutes. A revert, reset or switch rules out every older revision, including
-  the saved row. Without a safe answer the call gets `Unavailable` and the page offers no video. A copy already
-  in a browser can last to the end of its cache lifetime.
+- **Serve the current or previous half hour immediately.** Older rows help rebuild, but the page could mistake
+  an old loss for today's. The browser keeps a current answer until the next step and the previous one for at
+  most two minutes, up to that boundary. A revert, reset or switch rules out every older revision, including
+  the saved row. Without a safe answer the call returns an empty history with `no-store`, so building a video
+  never counts as a lost connection. A copy already in a browser can last to the end of its cache lifetime.
 - **Only demand starts work.** A miss or an old step signals one worker. Further calls during the build queue
   nothing. A caller leaving cannot stop the worker. Shutdown can, before the pool closes. A failed build leaves
   the last answer in place until another call asks for a build.

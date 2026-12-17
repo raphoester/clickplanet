@@ -61,7 +61,7 @@ func (s *testSuite) TestARestartServesTheStepWithoutABuildAndManyCallersGetItWhi
 	s.False(q.Busy())
 	s.Equal(int32(1), s.tiles.reads.Load())
 
-	s.clock.Advance(2 * time.Hour)
+	s.clock.Advance(30 * time.Minute)
 	stale, next, err := q.RecentHistory(ctx)
 	s.Require().NoError(err)
 	s.Same(kept, stale)
@@ -88,7 +88,7 @@ func (s *testSuite) TestARestartServesTheStepWithoutABuildAndManyCallersGetItWhi
 	answer, at, err := q.RecentHistory(ctx)
 	s.Require().NoError(err)
 	s.NotSame(kept, answer)
-	s.Equal(until.Add(150*time.Minute), at)
+	s.Equal(until.Add(time.Hour), at)
 	s.False(q.Busy())
 }
 
@@ -96,7 +96,7 @@ func (s *testSuite) TestFailedBuildKeepsTheOldAnswerUntilAnotherRequestRetries()
 	ctx := s.T().Context()
 	s.tiles.now = mapOf("fr")
 	q, first := s.ready()
-	s.clock.Advance(time.Hour)
+	s.clock.Advance(30 * time.Minute)
 	s.tiles.err = errors.New("map read failed")
 	old, _, err := q.RecentHistory(ctx)
 	s.Require().NoError(err)
@@ -115,6 +115,32 @@ func (s *testSuite) TestFailedBuildKeepsTheOldAnswerUntilAnotherRequestRetries()
 	s.True(q.Busy())
 	s.Require().NoError(q.Next(ctx))
 	s.Equal(int32(3), s.tiles.reads.Load())
+}
+
+func (s *testSuite) TestAfterTwoStepsTheSavedDayIsRebuiltWithoutOfferingAnOldVideo() {
+	ctx := s.T().Context()
+	s.tiles.now = mapOf("fr")
+	s.ready()
+	s.clock.Advance(time.Hour)
+	q := s.open()
+	answer, _, err := q.RecentHistory(ctx)
+	s.Require().ErrorIs(err, recent_history_query.ErrUnavailable)
+	s.Nil(answer)
+	s.True(q.Busy())
+	s.Require().NoError(q.Next(ctx))
+	_, next, err := q.RecentHistory(ctx)
+	s.Require().NoError(err)
+	s.Equal(until.Add(90*time.Minute), next)
+}
+
+func (s *testSuite) TestARevisionReadFailureIsNotACacheMiss() {
+	q := s.open()
+	ctx, cancel := context.WithCancel(s.T().Context())
+	cancel()
+	_, _, err := q.RecentHistory(ctx)
+	s.Require().ErrorIs(err, context.Canceled)
+	s.NotErrorIs(err, recent_history_query.ErrUnavailable)
+	s.False(q.Busy())
 }
 
 func (s *testSuite) forget() {
@@ -160,7 +186,7 @@ func (s *testSuite) TestARevertDuringTheBuildDiscardsItsResult() {
 	s.tiles.now = mapOf("cn")
 	s.record(map[ledger.Caller]ledger.Span{}, take(eve, 1, "fr", "cn", until.Add(-time.Hour)))
 	q, _ := s.ready()
-	s.clock.Advance(time.Hour)
+	s.clock.Advance(30 * time.Minute)
 	_, _, err := q.RecentHistory(ctx)
 	s.Require().NoError(err)
 	done, release := s.pauseAtMapRead(q)

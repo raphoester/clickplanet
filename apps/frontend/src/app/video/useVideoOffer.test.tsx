@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
-import {Code, ConnectError} from "@connectrpc/connect"
 import {act, cleanup, renderHook} from "@testing-library/react"
 import {afterEach, expect, it, vi} from "vitest"
-import {ConnectRecentHistory} from "../../backends/recentHistory.ts"
 import {dayOf} from "../../domain/video/dots.ts"
 import {acceptedClicks} from "../clicks/acceptedClicks.ts"
 import {useVideoOffer} from "./useVideoOffer.ts"
@@ -19,8 +17,7 @@ afterEach(() => {
 it("offers nothing while history is unavailable and never polls for it", async () => {
     vi.useFakeTimers()
     const errors = vi.spyOn(console, "error")
-    const getRecentMapHistory = vi.fn().mockRejectedValue(new ConnectError("building", Code.Unavailable))
-    const source = new ConnectRecentHistory({getRecentMapHistory} as never)
+    const source = {recentHistory: vi.fn().mockResolvedValue({frames: [], hits: [], eras: []})}
     const {listenForClicks} = acceptedClicks()
     useVideo.getState().clickedOn(dayOf(Date.now()))
     const {result, rerender} = renderHook(() => useVideoOffer({source, ready: true, flag: "pl", allowed: true, listenForClicks}))
@@ -32,15 +29,14 @@ it("offers nothing while history is unavailable and never polls for it", async (
 
     expect(result.current.offered).toBe(false)
     expect(result.current.dot).toBe(false)
-    expect(getRecentMapHistory).toHaveBeenCalledOnce()
+    expect(source.recentHistory).toHaveBeenCalledOnce()
     expect(errors).not.toHaveBeenCalled()
 })
 
 it("drops a previous read when opening the maker finds no safe history", async () => {
     useVideo.getState().learn({history: {frames: [], hits: [], eras: []}, ground: {tiles: 1, groundOf: () => "pl"}})
-    const getRecentMapHistory = vi.fn().mockRejectedValue(new ConnectError("building", Code.Unavailable))
-    const source = new ConnectRecentHistory({getRecentMapHistory} as never)
+    const source = {recentHistory: vi.fn().mockResolvedValue({frames: [], hits: [], eras: []})}
     await expect(readHistory(source)).resolves.toBeUndefined()
     expect(useVideo.getState().read).toBeUndefined()
-    expect(getRecentMapHistory).toHaveBeenCalledOnce()
+    expect(source.recentHistory).toHaveBeenCalledOnce()
 })
