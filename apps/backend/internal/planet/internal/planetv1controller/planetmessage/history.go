@@ -15,16 +15,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
 )
 
-func MapHistory(frames []ledger.Frame, hits map[ledger.EraTile]uint32, covering []eras.Era) *planetv1.MapHistory {
-	answer := HistoryTotals(hits, covering)
-	var previous time.Time
-	for _, frame := range frames {
-		answer.Frames = append(answer.Frames, MapFrame(frame, previous))
-		previous = frame.At
-	}
-	return answer
-}
-
 func MapFrame(frame ledger.Frame, previous time.Time) *planetv1.MapFrame {
 	if frame.Whole {
 		return &planetv1.MapFrame{At: timestamppb.New(frame.At), Whole: Whole(frame.Owners)}

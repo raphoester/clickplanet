@@ -2,6 +2,7 @@ package ledger
 
 import (
 	"encoding/binary"
+	"iter"
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
@@ -77,40 +78,48 @@ func (r *Rewind) frameOf(at time.Time) (int, bool) {
 	return 0, false
 }
 
-func (r *Rewind) Frames(now clicks.DenseBatch) []Frame {
-	opening := r.openingOf(now)
-	shown := make(map[uint32]string)
-	frames := []Frame{{At: r.at[0], Owners: opening, Whole: true}}
-	for frame := 1; frame < len(r.at); frame++ {
-		owners := map[uint32]Owner{}
-		for tile, owner := range r.steps[frame] {
-			was, seen := shown[tile]
-			if !seen {
-				was = opening[tile].Country
+func (r *Rewind) Changes() iter.Seq[Frame] {
+	return func(yield func(Frame) bool) {
+		shown := make(map[uint32]string)
+		for frame := 1; frame < len(r.at); frame++ {
+			owners := map[uint32]Owner{}
+			for tile, owner := range r.steps[frame] {
+				was, seen := shown[tile]
+				if !seen {
+					was = r.previous[tile]
+				}
+				if owner.Country != was {
+					owners[tile] = owner
+					shown[tile] = owner.Country
+				}
 			}
-			if owner.Country != was {
-				owners[tile] = owner
-				shown[tile] = owner.Country
+			if !yield(Frame{At: r.at[frame], Owners: owners}) {
+				return
 			}
 		}
-		frames = append(frames, Frame{At: r.at[frame], Owners: owners})
 	}
-	return frames
 }
 
-func (r *Rewind) openingOf(now clicks.DenseBatch) map[uint32]Owner {
-	owners := make(map[uint32]Owner, len(now.Tiles)/2)
-	for i := 0; i+1 < len(now.Tiles); i += 2 {
-		tile := now.Start + uint32(i/2)
-		country, seen := r.previous[tile]
-		if code := int(binary.LittleEndian.Uint16(now.Tiles[i:])); !seen && code < len(now.Codes) {
-			country = now.Codes[code]
+func (r *Rewind) Opening(now clicks.DenseBatch) iter.Seq2[uint32, string] {
+	return func(yield func(uint32, string) bool) {
+		for i := 0; i+1 < len(now.Tiles); i += 2 {
+			tile := now.Start + uint32(i/2)
+			country, seen := r.previous[tile]
+			if code := int(binary.LittleEndian.Uint16(now.Tiles[i:])); !seen && code < len(now.Codes) {
+				country = now.Codes[code]
+			}
+			if !yield(tile, country) {
+				return
+			}
 		}
-		if country != "" {
-			owners[tile] = Owner{Country: country}
+		// Postgres keeps only held tiles. A bomb may have cleared the last one.
+		end := now.Start + uint32(len(now.Tiles)/2)
+		for tile, country := range r.previous {
+			if tile >= end && !yield(tile, country) {
+				return
+			}
 		}
 	}
-	return owners
 }
 
 func (r *Rewind) Hits() map[uint32]uint32 {

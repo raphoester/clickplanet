@@ -19,11 +19,12 @@ import (
 var next = time.Date(2026, 11, 11, 13, 0, 0, 0, time.UTC)
 
 type stubQuery struct {
+	err     error
 	history *planetv1.MapHistory
 }
 
 func (s stubQuery) RecentHistory(context.Context) (*planetv1.MapHistory, time.Time, error) {
-	return s.history, next, nil
+	return s.history, next, s.err
 }
 
 func ask(t *testing.T, query stubQuery, now time.Time) (*connect.Response[planetv1.GetRecentMapHistoryResponse], error) {
@@ -45,9 +46,13 @@ func TestTheRecentHistoryIsTheQuerysAndIsCachedUntilTheNextStep(t *testing.T) {
 	assert.Equal(t, "public, max-age=754, s-maxage=754", res.Header().Get("Cache-Control"))
 }
 
-func TestAnAnswerPastItsStepIsNotKeptAtAll(t *testing.T) {
+func TestAnAnswerPastItsStepIsKeptForTwoMinutes(t *testing.T) {
 	res, err := ask(t, stubQuery{history: &planetv1.MapHistory{}}, next.Add(time.Second))
 
 	require.NoError(t, err)
-	assert.Equal(t, "public, max-age=0, s-maxage=0", res.Header().Get("Cache-Control"))
+	assert.Equal(t, "public, max-age=120, s-maxage=120", res.Header().Get("Cache-Control"))
+
+	res, err = ask(t, stubQuery{history: &planetv1.MapHistory{}}, next.Add(29*time.Minute))
+	require.NoError(t, err)
+	assert.Equal(t, "public, max-age=60, s-maxage=60", res.Header().Get("Cache-Control"))
 }
