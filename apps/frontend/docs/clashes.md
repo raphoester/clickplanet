@@ -454,9 +454,10 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
 
 - **The room's chat is the live chat's own parts** (`ClashChat.tsx`): the log, the composer, the report modal. Replies,
   reactions, GIFs and reports work as in the world.
-- **A seated player opens it from the room's header, with an unread count; anyone signed in opens it from a poster.**
-  Which clash's chat is open is `clashDoor`'s, not the place's: a phone turned sideways mounts the desktop menu's
-  place instead of the sheet's, and the chat stays open there, with the menu opened on the clashes tab.
+- **While seated in a lobby, the player gets the clash's room as the default tab in [Chat](chat.md#rooms).**
+  Only the chat panel subscribes to that room so switching phone menus keeps its messages and unread count.
+  Outside the lobby, the room header and posters open the separate clash chat. `clashDoor` keeps that chat open
+  across changes between the phone and desktop layouts.
 - **Only a seated player, while the clash runs, gets an input, reactions and replies**: the server refuses a reader's
   reaction, so a reader sees none of them, only Report. After the end the chat stays readable, with a line
   that it is closed: the server keeps its messages for reports. The chat's `closed` closes it, as does the clash's

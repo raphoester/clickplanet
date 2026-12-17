@@ -92,13 +92,13 @@ sheet; a key took up to 200 ms to show.
 - **A guest's flag tab is locked, to sell the sign-in**, though the server lets a guest read and post there. It plays
   no sound, gives no peek, and stays out of the badges: a guest cannot read it, so the badge would never clear. **A
   guest with no flag held gets the tab too**, with no count: that first visitor is who the tab is for.
-- **Both rooms are always mounted**, so the folded badge and the phone's Chat tab count both.
+- **World and the player's flag room stay mounted**, so the folded badge and the phone's Chat tab count both.
 - **`ChatNotInRoomError` stops the room's stream for good** (`openStream`'s `stopsOn`): a reconnect would be refused
   again, and a reconnect loop from old tabs once overloaded the server (2026-10-31). The tab goes, and the page reads
   its flag again.
-- **A clash's room is opened from the clash, not from the panel**: `clashRoom(id)` names the clash on each call, and the
-  room is mounted only while the clash's screen shows (see [Clashes](clashes.md)). It is not in the panel's tabs, its
-  badges or its sound.
+- **Lobby is the first tab while the player has a seat in a [clash lobby](clashes.md#the-clashs-chat).** Joining a lobby
+  selects it if Chat is open. Players can switch rooms, and each return to Chat selects Lobby again, including after
+  switching menus on a phone. Lobby messages count toward the badge and play the usual chat sound.
 - **The input shows only when the history says `mayWrite`.** An old server ignores the clash's field and would answer
   with the world's history and take a message into the world; it never sets `mayWrite`, so the page shows no input.
   A guest, a reader and a clash that ended get no input either; the server refuses their message anyway.

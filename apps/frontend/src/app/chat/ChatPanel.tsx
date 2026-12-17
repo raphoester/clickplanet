@@ -81,8 +81,9 @@ export default function ChatPanel(props: ChatPanelProps) {
     const {onOpenChange} = props
     const setOpen = useCallback((open: boolean) => onOpenChange ? onOpenChange(open) : setChosen(open), [onOpenChange, setChosen])
     const {lobbyRoom, onLobbyChatOpened} = props
-    const [view, setView] = useState<View>(isOpen && lobbyRoom ? "lobby" : "world")
-    const [wasOpen, setWasOpen] = useState(isOpen)
+    const openLobbyId = isOpen ? lobbyRoom?.id : undefined
+    const [previousLobbyId, setPreviousLobbyId] = useState(openLobbyId)
+    const [view, setView] = useState<View>(openLobbyId === undefined ? "world" : "lobby")
     const online = useRoster(onlineCount)
     const visible = usePageVisible() && !props.asleep
     const looking = isOpen && visible
@@ -96,9 +97,9 @@ export default function ChatPanel(props: ChatPanelProps) {
     const tabList = useRef<HTMLDivElement>(null)
     const {startResize, resetSize} = useChatSize(panel)
 
-    if (wasOpen !== isOpen) {
-        setWasOpen(isOpen)
-        if (isOpen && lobbyRoom) {
+    if (previousLobbyId !== openLobbyId) {
+        setPreviousLobbyId(openLobbyId)
+        if (openLobbyId !== undefined) {
             setView("lobby")
             setReply(undefined)
         }
@@ -220,11 +221,11 @@ export default function ChatPanel(props: ChatPanelProps) {
     const tabs = (online !== undefined || flagCountry || inLobby) &&
         <div ref={tabList} className={inLobby ? "segments chat-tabs chat-tabs--lobby" : "segments chat-tabs"}
              role="tablist" aria-label={t("chat.title")}>
+        {inLobby && <RoomTab on={readingLobby} name={t("clashes.chatLobby")} unread={lobby.unread} onClick={() => choose("lobby")}/>}
         <RoomTab on={shown === "world"} name={flagCountry || inLobby ? t("chat.world") : t("chat.title")} unread={world.unread}
                  onClick={() => choose("world")}/>
         {flagCountry && <RoomTab on={shown === "flag"} name={translator().country(flagCountry.code)} flag={flagCountry.code}
                                  unread={flag.unread} locked={locked} onClick={() => choose("flag")}/>}
-        {inLobby && <RoomTab on={readingLobby} name={t("clashes.chatLobby")} unread={lobby.unread} onClick={() => choose("lobby")}/>}
         {online !== undefined && <button type="button"
                                          role="tab"
                                          aria-selected={shown === "online"}
