@@ -243,6 +243,7 @@ function applied(state: ClashesState, clash: Clash, fact: Exclude<ClashFact, {ki
         case "betChanged": {
             const was = clash.players.find((p) => p.accountId === fact.accountId)
             player(fact.accountId, (p) => ({...p, bet: fact.bet, short: fact.short, stake: fact.stake}))
+            if (was?.short) out.shorts = without(state.shorts, flashKey(clash.id, fact.accountId))
             const told = fact.version === clash.version && was?.bet.epicentre === fact.bet.epicentre && was.bet.count === fact.bet.count
             if (!told) out.flashes = {...state.flashes, [flashKey(clash.id, fact.accountId)]: Date.now()}
             break
@@ -274,7 +275,7 @@ function applied(state: ClashesState, clash: Clash, fact: Exclude<ClashFact, {ki
             break
         case "short":
             next.phase = "reopening"
-            player(fact.accountId, (p) => ({...p, short: true, stake: fact.stake}))
+            player(fact.accountId, (p) => ({...p, short: true, stake: fact.stake, ready: clash.buyIn === undefined && p.ready}))
             out.shorts = {...state.shorts, [flashKey(clash.id, fact.accountId)]: {count: fact.count, held: fact.held}}
             break
         case "stopped":

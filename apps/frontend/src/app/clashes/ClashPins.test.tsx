@@ -54,6 +54,21 @@ const tapJoin = () => {
 }
 
 describe("the pin card's Join", () => {
+    it("states the fixed amount and automatic readiness before joining from the map", () => {
+        const join = vi.fn(() => Promise.resolve())
+        fresh()
+        useClashes.setState({clashes: {[open.id]: {...open, buyIn: 10}}})
+        useGuides.getState().mark("clash", "mode")
+        showPins(join)
+
+        fireEvent.click(screen.getByRole("button", {name: /waiting/i}))
+        const button = screen.getByText("Join")
+        const terms = document.getElementById(button.getAttribute("aria-describedby")!)
+        expect(terms?.textContent).toMatch(/Buy-in · 10 tiles.*Everyone joins ready/)
+        fireEvent.click(button)
+        expect(join).toHaveBeenCalledWith(open.id, 10)
+    })
+
     it("explains Flag Chase once even when both earlier games are known and the rules no longer offer it", async () => {
         const join = vi.fn(() => Promise.resolve())
         fresh()
@@ -75,7 +90,7 @@ describe("the pin card's Join", () => {
         expect(marked(useGuides.getState().marks, "flagClash", "mode")).toBe(true)
 
         tapJoin()
-        expect(join).toHaveBeenCalledWith(open.id)
+        expect(join).toHaveBeenCalledWith(open.id, undefined)
     })
 
     it("stands the mode card in front of a first Join, which joins and opens the room after Got it", async () => {
@@ -87,7 +102,7 @@ describe("the pin card's Join", () => {
         expect(join).not.toHaveBeenCalled()
         fireEvent.click(await screen.findByRole("button", {name: "Got it"}))
 
-        expect(join).toHaveBeenCalledWith("l-4")
+        expect(join).toHaveBeenCalledWith("l-4", undefined)
         await waitFor(() => expect(useClashDoor.getState().shown).toBe("l-4"))
         expect(marked(useGuides.getState().marks, "clash", "mode")).toBe(true)
         expect(screen.queryByRole("button", {name: "Got it"})).toBeNull()
@@ -112,7 +127,7 @@ describe("the pin card's Join", () => {
         expect(marked(useGuides.getState().marks, "clash", "mode")).toBe(true)
 
         tapJoin()
-        expect(join).toHaveBeenCalledWith("l-4")
+        expect(join).toHaveBeenCalledWith("l-4", undefined)
         expect(screen.queryByRole("button", {name: "Got it"})).toBeNull()
     })
 
@@ -123,7 +138,7 @@ describe("the pin card's Join", () => {
 
         tapJoin()
 
-        expect(join).toHaveBeenCalledWith("l-4")
+        expect(join).toHaveBeenCalledWith("l-4", undefined)
     })
 
     it("says at Join that it is free and how many joins are left today", () => {

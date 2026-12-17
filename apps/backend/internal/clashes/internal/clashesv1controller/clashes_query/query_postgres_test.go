@@ -46,11 +46,11 @@ func rules(t *testing.T) clash.Rules {
 func TestTheQueryReadsTheClashesAsTheStoreKeptThem(t *testing.T) {
 	db := cppgtest.StartServer(t).OpenNewSchema(t, "clashes", migrations.FS)
 	store, query := postgres_clash_store.New(db), clashes_query.NewPostgresQuery(db)
-	open, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, 2, []clash.TileID{77, 78}, rules(t), now)
+	open, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, clash.OpeningBet{Count: 2}, []clash.TileID{77, 78}, rules(t), now)
 	require.NoError(t, err)
-	require.NoError(t, open.Join(cleo, "de", 0, rules(t)))
+	require.NoError(t, open.Join(cleo, "de", 0, nil, rules(t)))
 	require.NoError(t, open.Kick(ada, cleo))
-	require.NoError(t, open.Join(bob, "de", 0, rules(t)))
+	require.NoError(t, open.Join(bob, "de", 0, nil, rules(t)))
 	require.NoError(t, open.SetBet(bob, clash.Bet{Epicentre: 9, Count: 1}, "earth-2", []clash.TileID{9}, rules(t)))
 	require.NoError(t, open.MarkReady(bob))
 	require.NoError(t, store.Save(t.Context(), open))
@@ -59,6 +59,7 @@ func TestTheQueryReadsTheClashesAsTheStoreKeptThem(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, clashes, 1)
 	assert.True(t, proto.Equal(clashmessage.Clash(open.Snapshot()), clashes[0]), "%v", clashes[0])
+	assert.Nil(t, clashes[0].BuyIn, "a custom opening bet is not a buy-in")
 	assert.Equal(t, []string{cleo.String()}, clashes[0].GetKickedAccountIds())
 	mine, err := query.Mine(t.Context(), bob)
 	require.NoError(t, err)
@@ -116,22 +117,49 @@ func TestTheQueryReadsTheClashesAsTheStoreKeptThem(t *testing.T) {
 	assert.Len(t, unseen, 1, "ada has not seen it")
 }
 
+func TestTheStoreQueryAndOpeningEventKeepAFixedBuyInEvenWhenZero(t *testing.T) {
+	db := cppgtest.StartServer(t).OpenNewSchema(t, "clashes", migrations.FS)
+	store, query := postgres_clash_store.New(db), clashes_query.NewPostgresQuery(db)
+	for _, tc := range []struct {
+		account clash.AccountID
+		count   uint32
+	}{
+		{ada, 0},
+		{bob, 2},
+	} {
+		bet := clash.OpeningBet{Count: tc.count, FixedBuyIn: true}
+		open, err := clash.Open(clash.NewID(), tc.account, "fr", 12, ohio, clash.GamePlane, 1, bet, []clash.TileID{77, 78}, rules(t), now)
+		require.NoError(t, err)
+		require.NoError(t, store.Save(t.Context(), open))
+		kept, err := store.Clash(t.Context(), open.Snapshot().ID)
+		require.NoError(t, err)
+		assert.Equal(t, open.Snapshot(), kept.Snapshot())
+
+		mine, err := query.Mine(t.Context(), tc.account)
+		require.NoError(t, err)
+		require.NotNil(t, mine)
+		assert.Equal(t, proto.Uint32(tc.count), mine.BuyIn)
+		event := clashmessage.Event(open.Facts()[0]).GetOpened().GetClash()
+		assert.True(t, proto.Equal(event, mine), "event %v, query %v", event, mine)
+	}
+}
+
 func TestAPlayerReadsItsNewestTenUnseenResultsWithNoTimeLimit(t *testing.T) {
 	db := cppgtest.StartServer(t).OpenNewSchema(t, "clashes", migrations.FS)
 	store, query := postgres_clash_store.New(db), clashes_query.NewPostgresQuery(db)
 	var newest clash.ID
 	for day := range 12 {
 		at := now.AddDate(0, 0, -30+day)
-		l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, 0, []clash.TileID{}, rules(t), at)
+		l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, clash.OpeningBet{}, nil, rules(t), at)
 		require.NoError(t, err)
-		require.NoError(t, l.Join(bob, "de", 0, rules(t)))
+		require.NoError(t, l.Join(bob, "de", 0, nil, rules(t)))
 		require.NoError(t, l.Cancel(clash.OperatorCalled, at))
 		require.NoError(t, store.Save(t.Context(), l))
 		newest = l.Snapshot().ID
 	}
-	waiting, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, 0, []clash.TileID{}, rules(t), now)
+	waiting, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, clash.OpeningBet{}, nil, rules(t), now)
 	require.NoError(t, err)
-	require.NoError(t, waiting.Join(bob, "de", 0, rules(t)))
+	require.NoError(t, waiting.Join(bob, "de", 0, nil, rules(t)))
 	require.NoError(t, store.Save(t.Context(), waiting))
 
 	unseen, err := query.Unseen(t.Context(), bob)
@@ -146,9 +174,9 @@ func TestAPlayerReadsItsNewestTenUnseenResultsWithNoTimeLimit(t *testing.T) {
 func TestTheQueryCountsTheDaysClashesAsTheStore(t *testing.T) {
 	db := cppgtest.StartServer(t).OpenNewSchema(t, "clashes", migrations.FS)
 	store, query := postgres_clash_store.New(db), clashes_query.NewPostgresQuery(db)
-	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, 0, []clash.TileID{}, rules(t), now)
+	l, err := clash.Open(clash.NewID(), ada, "fr", 12, ohio, clash.GamePlane, 1, clash.OpeningBet{}, nil, rules(t), now)
 	require.NoError(t, err)
-	require.NoError(t, l.Join(bob, "de", 0, rules(t)))
+	require.NoError(t, l.Join(bob, "de", 0, nil, rules(t)))
 	require.NoError(t, l.MarkReady(ada))
 	require.NoError(t, l.MarkReady(bob))
 	require.NoError(t, l.Lock(ada))

@@ -13,6 +13,7 @@ import type {BoardGround} from "../viewer/globe.ts"
 import {flashKey, rulesFlashKey, useClashes} from "./clashesStore.ts"
 import {regionName, useClashDoor} from "./clashDoor.ts"
 import ClashGameTag from "./ClashGameTag.tsx"
+import ClashBuyIn from "./ClashBuyIn.tsx"
 import ClashTestChip from "./ClashTestChip.tsx"
 import {WinnerIcon} from "./ClashIcons.tsx"
 import ClashStrip from "./ClashStrip.tsx"
@@ -41,6 +42,7 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
     const me = clash.players.find((player) => player.accountId === accountId)
     const organising = clash.organiser === accountId
     const open = isOpen(clash)
+    const custom = clash.buyIn === undefined
     const teams = teamsOf(clash, me?.country)
     const allReady = clash.players.length > 0 && clash.players.every((player) => player.ready)
     const full = teams.length >= 2 && teams.every((team) => team.players.length === clash.teamSize)
@@ -64,7 +66,8 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
             <h3 className="clash-pot-region display">{regionName(ground, clash.board, clash.province) ?? t("clashes.name")}</h3>
             <div className="clash-pot-rules">
                 <ClashRules clash={clash}/>
-                {organising && open && onChange &&
+                {clash.buyIn !== undefined && <ClashBuyIn count={clash.buyIn}/>}
+                {custom && organising && open && onChange &&
                     <button type="button" className="button button-secondary clash-rules-edit" onClick={onChange}>{t("clashes.changeRules")}</button>}
             </div>
             <div className="clash-pot-line">
@@ -95,17 +98,20 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
                                           players={team.players}
                                           at={i % 2 === 0 ? "home" : "away"}
                                           accountId={accountId}
-                                          onBet={open ? onBet : undefined}
+                                          onBet={open && custom ? onBet : undefined}
                                           onKick={organising && open ? onKick : undefined}/>)}
         </div>
         {open && me && <div className="clash-actions">
-            <button type="button"
-                    className={me.ready ? "button display clash-ready clash-ready--on" : "button button-action display clash-ready"}
-                    aria-pressed={me.ready}
-                    onClick={me.ready ? undefined : onReady}>
+            {custom && <button type="button"
+                              className={me.ready ? "button display clash-ready clash-ready--on" : "button button-action display clash-ready"}
+                              aria-pressed={me.ready}
+                              onClick={me.ready ? undefined : onReady}>
                 {me.ready && <CheckIcon/>}
                 {t("clashes.ready")}
-            </button>
+            </button>}
+            {!custom && me.short && <button type="button" className="button button-action display" onClick={onReady}>
+                {t("clashes.checkTiles")}
+            </button>}
             {organising && <button type="button"
                                    className={set ? "button button-gold display clash-start clash-start--set" : "button button-gold display clash-start"}
                                    disabled={!set}

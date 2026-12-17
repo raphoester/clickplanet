@@ -49,11 +49,12 @@ type Stores struct {
 }
 
 type Request struct {
-	Organiser clash.AccountID
-	Province  uint32
-	Game      clash.Game
-	TeamSize  uint32
-	Count     uint32
+	Organiser  clash.AccountID
+	Province   uint32
+	Game       clash.Game
+	TeamSize   uint32
+	Count      uint32
+	FixedBuyIn bool
 }
 
 func New(clashes clashtx.Runner, stores Stores, ports Ports, clock cptime.Clock) *UseCase {
@@ -103,7 +104,8 @@ func (u *UseCase) Execute(ctx context.Context, in Request) (clash.ID, error) {
 		if err := rules.CheckOrganise(day); err != nil {
 			return err //nolint:wrapcheck // the rule says why.
 		}
-		opened, err := clash.Open(id, in.Organiser, country, level, region, in.Game, in.TeamSize, in.Count, held, rules, now)
+		opening := clash.OpeningBet{Count: in.Count, FixedBuyIn: in.FixedBuyIn}
+		opened, err := clash.Open(id, in.Organiser, country, level, region, in.Game, in.TeamSize, opening, held, rules, now)
 		if err != nil {
 			return err //nolint:wrapcheck // the clash says why.
 		}

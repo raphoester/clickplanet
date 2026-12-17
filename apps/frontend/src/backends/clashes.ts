@@ -14,6 +14,8 @@ export const CLASH_GAMES = ["plane", "loop", "flag"] as const
 
 export type ClashGame = typeof CLASH_GAMES[number]
 
+export type ClashBetMode = "simple" | "custom"
+
 export type Bet = {epicentre: number, count: number}
 
 export type ClashPlayer = {
@@ -33,6 +35,7 @@ export type Clash = {
     board: string
     province: number
     centre: number
+    buyIn?: number
     teamSize: number
     game: ClashGame
     phase: ClashPhase
@@ -114,9 +117,9 @@ export interface ClashesBackend {
 
     allowance(signal?: AbortSignal): Promise<Allowance>
 
-    create(province: number, game: ClashGame, teamSize: number, count: number): Promise<string>
+    create(province: number, game: ClashGame, teamSize: number, count: number, mode: ClashBetMode): Promise<string>
 
-    join(clashId: string): Promise<void>
+    join(clashId: string, buyIn: number | undefined): Promise<void>
 
     leave(clashId: string): Promise<void>
 

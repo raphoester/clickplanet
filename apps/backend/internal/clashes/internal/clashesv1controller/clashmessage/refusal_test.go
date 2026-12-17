@@ -71,6 +71,11 @@ func TestARefusalItsCodeSaysAloneCarriesNoReason(t *testing.T) {
 	}
 }
 
+func TestChangingAFixedBuyInFailsThePrecondition(t *testing.T) {
+	refused, _ := refusalOf(t, clashmessage.ToConnect(clash.ErrFixedBuyIn))
+	assert.Equal(t, connect.CodeFailedPrecondition, refused.Code())
+}
+
 func TestAnyOtherErrorIsNoRefusal(t *testing.T) {
 	err := errors.New("postgres is down")
 

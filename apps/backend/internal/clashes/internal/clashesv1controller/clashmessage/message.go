@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/proto"
 
 	clashesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1"
 	minigamesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1"
@@ -23,6 +24,9 @@ func Clash(s clash.Snapshot) *clashesv1.Clash {
 		ProvinceId: s.Province, CentreTileId: uint32(s.Centre), TeamSize: s.TeamSize, Game: Game(s.Game), Phase: Phase(s.Phase),
 		Players: players, OpenedAtUnixMs: s.OpenedAt.UnixMilli(), KickedAccountIds: accountIDs(s.Kicked),
 		Test: s.Kind == clash.KindTest,
+	}
+	if s.FixedBuyIn {
+		message.BuyIn = proto.Uint32(s.OpeningBet)
 	}
 	if s.StartsAt != nil {
 		startsAt := s.StartsAt.UnixMilli()
@@ -275,7 +279,7 @@ func ToConnect(err error) error {
 	case errors.Is(err, clash.ErrNotOpen), errors.Is(err, clash.ErrNotSeated), errors.Is(err, clash.ErrOrganiserStays),
 		errors.Is(err, clash.ErrNoFlag), errors.Is(err, clash.ErrTooFewCountries), errors.Is(err, clash.ErrUnevenTeams),
 		errors.Is(err, clash.ErrNotReady), errors.Is(err, clash.ErrShortBet), errors.Is(err, clash.ErrSettling), errors.Is(err, clash.ErrOver), errors.Is(err, clash.ErrNotOver),
-		errors.Is(err, clash.ErrBusy), errors.Is(err, clash.ErrLevel), errors.Is(err, clash.ErrRegion):
+		errors.Is(err, clash.ErrBusy), errors.Is(err, clash.ErrLevel), errors.Is(err, clash.ErrRegion), errors.Is(err, clash.ErrFixedBuyIn):
 		return Refused(connect.CodeFailedPrecondition, err, reasonOf(err))
 	}
 	return err

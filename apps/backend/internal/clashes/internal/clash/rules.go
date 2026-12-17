@@ -115,6 +115,13 @@ func (r Rules) checkTeamSize(teamSize uint32) error {
 	return nil
 }
 
+func (r Rules) checkBet(count uint32) error {
+	if count > r.mostBet {
+		return fmt.Errorf("%w: %d tiles, at most %d", ErrInvalidBet, count, r.mostBet)
+	}
+	return nil
+}
+
 func (r Rules) CheckGame(game Game) error {
 	if !slices.Contains(r.games, game) {
 		return fmt.Errorf("%w: %q", ErrGameRefused, game)

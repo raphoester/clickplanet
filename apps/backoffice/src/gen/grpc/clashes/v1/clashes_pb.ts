@@ -347,7 +347,7 @@ export class Clash extends Message<Clash> {
   kickedAccountIds: string[] = [];
 
   /**
-   * The minigame that decides it; the organiser may change it until the lock.
+   * The organiser may change the game until the lock in a custom clash.
    *
    * @generated from field: minigames.v1.Game game = 13;
    */
@@ -359,6 +359,13 @@ export class Clash extends Message<Clash> {
    * @generated from field: bool test = 14;
    */
   test = false;
+
+  /**
+   * Present even for a zero-tile buy-in. Absent for custom bets.
+   *
+   * @generated from field: optional uint32 buy_in = 15;
+   */
+  buyIn?: number;
 
   constructor(data?: PartialMessage<Clash>) {
     super();
@@ -382,6 +389,7 @@ export class Clash extends Message<Clash> {
     { no: 12, name: "kicked_account_ids", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
     { no: 13, name: "game", kind: "enum", T: proto3.getEnumType(Game) },
     { no: 14, name: "test", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 15, name: "buy_in", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Clash {
@@ -1079,6 +1087,14 @@ export class CreateClashRequest extends Message<CreateClashRequest> {
    */
   game = Game.UNSPECIFIED;
 
+  /**
+   * Everyone stakes count tiles nearest the region centre and joins ready.
+   * The buy-in, game and team size stay fixed once opened.
+   *
+   * @generated from field: bool fixed_buy_in = 5;
+   */
+  fixedBuyIn = false;
+
   constructor(data?: PartialMessage<CreateClashRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1091,6 +1107,7 @@ export class CreateClashRequest extends Message<CreateClashRequest> {
     { no: 2, name: "team_size", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 3, name: "count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 4, name: "game", kind: "enum", T: proto3.getEnumType(Game) },
+    { no: 5, name: "fixed_buy_in", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateClashRequest {
@@ -1156,6 +1173,13 @@ export class JoinClashRequest extends Message<JoinClashRequest> {
    */
   clashId = "";
 
+  /**
+   * Echo the buy-in shown at Join, including zero. Omit for custom bets.
+   *
+   * @generated from field: optional uint32 buy_in = 2;
+   */
+  buyIn?: number;
+
   constructor(data?: PartialMessage<JoinClashRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1165,6 +1189,7 @@ export class JoinClashRequest extends Message<JoinClashRequest> {
   static readonly typeName = "clashes.v1.JoinClashRequest";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "clash_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "buy_in", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): JoinClashRequest {

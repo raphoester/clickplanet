@@ -354,10 +354,12 @@ type Clash struct {
 	OpenedAtUnixMs     int64                  `protobuf:"varint,10,opt,name=opened_at_unix_ms,json=openedAtUnixMs,proto3" json:"opened_at_unix_ms,omitempty"`
 	StartsAtUnixMs     *int64                 `protobuf:"varint,11,opt,name=starts_at_unix_ms,json=startsAtUnixMs,proto3,oneof" json:"starts_at_unix_ms,omitempty"`
 	KickedAccountIds   []string               `protobuf:"bytes,12,rep,name=kicked_account_ids,json=kickedAccountIds,proto3" json:"kicked_account_ids,omitempty"`
-	// The minigame that decides it; the organiser may change it until the lock.
+	// The organiser may change the game until the lock in a custom clash.
 	Game v1.Game `protobuf:"varint,13,opt,name=game,proto3,enum=minigames.v1.Game" json:"game,omitempty"`
 	// A tester's dry run: it moves no tile, so the page shows no tile count at its end.
-	Test          bool `protobuf:"varint,14,opt,name=test,proto3" json:"test,omitempty"`
+	Test bool `protobuf:"varint,14,opt,name=test,proto3" json:"test,omitempty"`
+	// Present even for a zero-tile buy-in. Absent for custom bets.
+	BuyIn         *uint32 `protobuf:"varint,15,opt,name=buy_in,json=buyIn,proto3,oneof" json:"buy_in,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -488,6 +490,13 @@ func (x *Clash) GetTest() bool {
 		return x.Test
 	}
 	return false
+}
+
+func (x *Clash) GetBuyIn() uint32 {
+	if x != nil && x.BuyIn != nil {
+		return *x.BuyIn
+	}
+	return 0
 }
 
 type Player struct {
@@ -1280,7 +1289,10 @@ type CreateClashRequest struct {
 	TeamSize   uint32                 `protobuf:"varint,2,opt,name=team_size,json=teamSize,proto3" json:"team_size,omitempty"`
 	Count      uint32                 `protobuf:"varint,3,opt,name=count,proto3" json:"count,omitempty"`
 	// One of the rules' games, or the call is refused with GAME_NOT_OFFERED.
-	Game          v1.Game `protobuf:"varint,4,opt,name=game,proto3,enum=minigames.v1.Game" json:"game,omitempty"`
+	Game v1.Game `protobuf:"varint,4,opt,name=game,proto3,enum=minigames.v1.Game" json:"game,omitempty"`
+	// Everyone stakes count tiles nearest the region centre and joins ready.
+	// The buy-in, game and team size stay fixed once opened.
+	FixedBuyIn    bool `protobuf:"varint,5,opt,name=fixed_buy_in,json=fixedBuyIn,proto3" json:"fixed_buy_in,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1343,6 +1355,13 @@ func (x *CreateClashRequest) GetGame() v1.Game {
 	return v1.Game(0)
 }
 
+func (x *CreateClashRequest) GetFixedBuyIn() bool {
+	if x != nil {
+		return x.FixedBuyIn
+	}
+	return false
+}
+
 type CreateClashResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
@@ -1388,8 +1407,10 @@ func (x *CreateClashResponse) GetClashId() string {
 }
 
 type JoinClashRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ClashId       string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	ClashId string                 `protobuf:"bytes,1,opt,name=clash_id,json=clashId,proto3" json:"clash_id,omitempty"`
+	// Echo the buy-in shown at Join, including zero. Omit for custom bets.
+	BuyIn         *uint32 `protobuf:"varint,2,opt,name=buy_in,json=buyIn,proto3,oneof" json:"buy_in,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1429,6 +1450,13 @@ func (x *JoinClashRequest) GetClashId() string {
 		return x.ClashId
 	}
 	return ""
+}
+
+func (x *JoinClashRequest) GetBuyIn() uint32 {
+	if x != nil && x.BuyIn != nil {
+		return *x.BuyIn
+	}
+	return 0
 }
 
 type JoinClashResponse struct {
@@ -3788,7 +3816,7 @@ var File_clashes_v1_clashes_proto protoreflect.FileDescriptor
 const file_clashes_v1_clashes_proto_rawDesc = "" +
 	"\n" +
 	"\x18clashes/v1/clashes.proto\x12\n" +
-	"clashes.v1\x1a\x16clashes/v1/rules.proto\x1a\x1cminigames/v1/minigames.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9a\x04\n" +
+	"clashes.v1\x1a\x16clashes/v1/rules.proto\x1a\x1cminigames/v1/minigames.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc1\x04\n" +
 	"\x05Clash\x12\x19\n" +
 	"\bclash_id\x18\x01 \x01(\tR\aclashId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x04R\aversion\x120\n" +
@@ -3805,8 +3833,10 @@ const file_clashes_v1_clashes_proto_rawDesc = "" +
 	"\x11starts_at_unix_ms\x18\v \x01(\x03H\x00R\x0estartsAtUnixMs\x88\x01\x01\x12,\n" +
 	"\x12kicked_account_ids\x18\f \x03(\tR\x10kickedAccountIds\x12&\n" +
 	"\x04game\x18\r \x01(\x0e2\x12.minigames.v1.GameR\x04game\x12\x12\n" +
-	"\x04test\x18\x0e \x01(\bR\x04testB\x14\n" +
-	"\x12_starts_at_unix_ms\"\xd1\x01\n" +
+	"\x04test\x18\x0e \x01(\bR\x04test\x12\x1a\n" +
+	"\x06buy_in\x18\x0f \x01(\rH\x01R\x05buyIn\x88\x01\x01B\x14\n" +
+	"\x12_starts_at_unix_msB\t\n" +
+	"\a_buy_in\"\xd1\x01\n" +
 	"\x06Player\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x12\x1d\n" +
@@ -3853,17 +3883,21 @@ const file_clashes_v1_clashes_proto_rawDesc = "" +
 	"\x16GetMyAllowanceResponse\x12\x1c\n" +
 	"\torganised\x18\x01 \x01(\rR\torganised\x12\x16\n" +
 	"\x06joined\x18\x02 \x01(\rR\x06joined\x12,\n" +
-	"\x13day_ends_at_unix_ms\x18\x03 \x01(\x03R\x0fdayEndsAtUnixMs\"\x90\x01\n" +
+	"\x13day_ends_at_unix_ms\x18\x03 \x01(\x03R\x0fdayEndsAtUnixMs\"\xb2\x01\n" +
 	"\x12CreateClashRequest\x12\x1f\n" +
 	"\vprovince_id\x18\x01 \x01(\rR\n" +
 	"provinceId\x12\x1b\n" +
 	"\tteam_size\x18\x02 \x01(\rR\bteamSize\x12\x14\n" +
 	"\x05count\x18\x03 \x01(\rR\x05count\x12&\n" +
-	"\x04game\x18\x04 \x01(\x0e2\x12.minigames.v1.GameR\x04game\"0\n" +
+	"\x04game\x18\x04 \x01(\x0e2\x12.minigames.v1.GameR\x04game\x12 \n" +
+	"\ffixed_buy_in\x18\x05 \x01(\bR\n" +
+	"fixedBuyIn\"0\n" +
 	"\x13CreateClashResponse\x12\x19\n" +
-	"\bclash_id\x18\x01 \x01(\tR\aclashId\"-\n" +
+	"\bclash_id\x18\x01 \x01(\tR\aclashId\"T\n" +
 	"\x10JoinClashRequest\x12\x19\n" +
-	"\bclash_id\x18\x01 \x01(\tR\aclashId\"\x13\n" +
+	"\bclash_id\x18\x01 \x01(\tR\aclashId\x12\x1a\n" +
+	"\x06buy_in\x18\x02 \x01(\rH\x00R\x05buyIn\x88\x01\x01B\t\n" +
+	"\a_buy_in\"\x13\n" +
 	"\x11JoinClashResponse\".\n" +
 	"\x11LeaveClashRequest\x12\x19\n" +
 	"\bclash_id\x18\x01 \x01(\tR\aclashId\"\x14\n" +
@@ -4268,6 +4302,7 @@ func file_clashes_v1_clashes_proto_init() {
 	file_clashes_v1_rules_proto_init()
 	file_clashes_v1_clashes_proto_msgTypes[0].OneofWrappers = []any{}
 	file_clashes_v1_clashes_proto_msgTypes[8].OneofWrappers = []any{}
+	file_clashes_v1_clashes_proto_msgTypes[19].OneofWrappers = []any{}
 	file_clashes_v1_clashes_proto_msgTypes[34].OneofWrappers = []any{
 		(*ClashEvent_Heartbeat)(nil),
 		(*ClashEvent_Opened)(nil),

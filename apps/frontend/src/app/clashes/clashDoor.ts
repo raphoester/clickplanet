@@ -8,7 +8,7 @@ import {COMPACT} from "../compact.ts"
 import {useScreen} from "../hud/screenStore.ts"
 import {marked} from "../../domain/guides.ts"
 import {useGuides} from "../guides/guidesStore.ts"
-import type {ClashGame} from "../../backends/clashes.ts"
+import type {ClashBetMode, ClashGame} from "../../backends/clashes.ts"
 import type {Guide} from "../../backends/guides.ts"
 
 type ClashDoor = {
@@ -60,7 +60,7 @@ export type Watching = {clashId: string, live: boolean}
 
 export type BetPreview = {epicentre: number, tiles: readonly number[]}
 
-export type Draft = {province?: number, game?: ClashGame, seats: number, count: number}
+export type Draft = {province?: number, game?: ClashGame, seats: number, count: number, betMode?: ClashBetMode}
 
 export type MatchEnd = {Stakes: ComponentType, Watched: ComponentType<{clashId: string}>, close: () => boolean, title?: string}
 

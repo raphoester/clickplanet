@@ -34,7 +34,7 @@ func (h CreateClashHandler) CreateClash(
 	}
 	id, err := h.useCase.Execute(ctx, create_clash_usecase.Request{
 		Organiser: player, Province: req.Msg.GetProvinceId(), Game: clashmessage.GameOf(req.Msg.GetGame()),
-		TeamSize: req.Msg.GetTeamSize(), Count: req.Msg.GetCount(),
+		TeamSize: req.Msg.GetTeamSize(), Count: req.Msg.GetCount(), FixedBuyIn: req.Msg.GetFixedBuyIn(),
 	})
 	if err != nil {
 		return nil, clashmessage.ToConnect(err) //nolint:wrapcheck // a refusal's code, or the error net.

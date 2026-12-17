@@ -34,7 +34,7 @@ type row struct {
 }
 
 const columns = `clash_id, version, organiser_id, board, province_id, centre_tile_id, team_size, game, kind, phase, opened_at,
-	starts_at, ranking, cancel_reason, ended_at`
+	starts_at, ranking, cancel_reason, ended_at, CASE WHEN fixed_buy_in THEN opening_bet END AS buy_in`
 
 func (q *PostgresQuery) Open(ctx context.Context) ([]*clashesv1.Clash, error) {
 	rows, err := q.read(ctx, `SELECT `+columns+` FROM clashes WHERE phase NOT IN ('finished', 'cancelled')
@@ -189,7 +189,7 @@ func (q *PostgresQuery) read(ctx context.Context, query string, args ...any) ([]
 		)
 		l := r.clash
 		if err := found.Scan(&l.ClashId, &l.Version, &l.OrganiserAccountId, &l.Board, &l.ProvinceId, &l.CentreTileId,
-			&l.TeamSize, &game, &kind, &phase, &openedAt, &startsAt, pq.Array(&r.ranking), &r.cancel, &r.endedAt); err != nil {
+			&l.TeamSize, &game, &kind, &phase, &openedAt, &startsAt, pq.Array(&r.ranking), &r.cancel, &r.endedAt, &l.BuyIn); err != nil {
 			return nil, fmt.Errorf("failed to read a clash: %w", err)
 		}
 		l.Phase, l.OpenedAtUnixMs = clashmessage.Phase(clash.Phase(phase)), openedAt.UnixMilli()

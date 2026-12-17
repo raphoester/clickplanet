@@ -12,7 +12,7 @@ import (
 )
 
 type UseCase interface {
-	Execute(ctx context.Context, account clash.AccountID, id clash.ID) error
+	Execute(ctx context.Context, account clash.AccountID, id clash.ID, buyIn *uint32) error
 }
 
 func New(useCase UseCase) JoinClashHandler {
@@ -35,7 +35,7 @@ func (h JoinClashHandler) JoinClash(
 	if err != nil {
 		return nil, err //nolint:wrapcheck // already the connect error the caller reads.
 	}
-	if err := h.useCase.Execute(ctx, player, id); err != nil {
+	if err := h.useCase.Execute(ctx, player, id, req.Msg.BuyIn); err != nil {
 		return nil, clashmessage.ToConnect(err) //nolint:wrapcheck // a refusal's code, or the error net.
 	}
 	return connect.NewResponse(&clashesv1.JoinClashResponse{}), nil

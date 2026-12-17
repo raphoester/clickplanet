@@ -19,13 +19,15 @@ it("keeps the steps and slider in sync and submits the clamped bet", async () =>
     const tiles = Array.from({length: 125}, (_, i) => i + 1)
     const backend = {heldTiles: vi.fn().mockResolvedValue({board: ground.board, tiles})}
     const onBet = vi.fn()
+    const onChange = vi.fn()
     render(<BetPicker backend={backend} ground={ground} mostBet={200} start={5} fixed
-                      bet={{epicentre: 5, count: 60}} action="Place bet" onBet={onBet}/>)
+                      bet={{epicentre: 5, count: 60}} action="Place bet" onBet={onBet} onChange={onChange}/>)
 
     const slider = screen.getByRole<HTMLInputElement>("slider", {name: "Your bet"})
     const plusHundred = screen.getByRole<HTMLButtonElement>("button", {name: "+100"})
     const minusHundred = screen.getByRole<HTMLButtonElement>("button", {name: /^[-−]100$/})
     await waitFor(() => expect(slider.value).toBe("60"))
+    expect(onChange).toHaveBeenNthCalledWith(1, {epicentre: 5, count: 60})
 
     fireEvent.click(plusHundred)
     expect(slider.value).toBe("125")
