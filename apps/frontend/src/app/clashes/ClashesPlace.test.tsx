@@ -60,6 +60,23 @@ describe("the room", () => {
         expect(screen.queryByRole("button", {name: /^Kick/})).toBeNull()
     })
 
+    it("edits only the player's own bet and keeps the separate tile previews", () => {
+        const clash = clashOf([player("a-1", "fr", false, 60), player("a-3", "de")])
+        const onBet = vi.fn()
+        const {rerender} = render(<Room clash={clash} accountId="a-1"
+                                        onReady={noop} onBet={onBet} onLeave={noop} onKick={noop} onLock={noop}/>)
+
+        const edits = screen.getAllByRole("button", {name: /Change bet/})
+        expect(edits.map((button) => button.getAttribute("aria-label"))).toEqual(["Change bet (60 tiles)"])
+        expect(screen.getAllByRole("button", {name: /^Show .+ tiles at stake$/})).toHaveLength(2)
+        fireEvent.click(edits[0])
+        expect(onBet).toHaveBeenCalledOnce()
+
+        rerender(<Room clash={{...clash, phase: "locking"}} accountId="a-1"
+                       onReady={noop} onBet={onBet} onLeave={noop} onKick={noop} onLock={noop}/>)
+        expect(screen.queryByRole("button", {name: /Change bet/})).toBeNull()
+    })
+
     it("flashes a bet that just changed, and marks a short bet with what its player holds", () => {
         vi.useFakeTimers({now: 10_000})
         try {

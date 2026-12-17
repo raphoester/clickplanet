@@ -2,7 +2,7 @@ import {type ReactNode, useEffect, useId, useMemo, useRef, useState} from "react
 import {CloseIcon, CrownIcon} from "@clickplanet/ui/icons.tsx"
 import Choices from "@clickplanet/ui/Choices.tsx"
 import {useShallow} from "zustand/react/shallow"
-import {type Bet, isOpen, type ClashesBackend, type Clash, type ClashGame, type ClashPhase, ClashRefused, potOf} from "../../backends/clashes.ts"
+import {type Bet, isLobby, isOpen, type ClashesBackend, type Clash, type ClashGame, type ClashPhase, ClashRefused, potOf} from "../../backends/clashes.ts"
 import {organisableRegions, type Region, regionCentre} from "../../domain/clashBets.ts"
 import {t, translator} from "../../i18n/page.ts"
 import type {Key} from "../../i18n/translator.ts"
@@ -272,17 +272,18 @@ function Seated({clash, backend, ground, accountId, country, mostBet, act, rerea
     const [betting, setBetting] = useState(false)
     const [changing, setChanging] = useState(false)
     const [busy, setBusy] = useState(false)
-    const chatting = useClashDoor((door) => door.chatting === clash.id)
+    const own = clash.players.find((player) => player.accountId === accountId)
+    const lobby = own !== undefined && result === undefined && closed === undefined && isLobby(clash)
+    const chatting = useClashDoor((door) => !lobby && door.chatting === clash.id)
     const setChatting = (open: boolean) => useClashDoor.getState().chatIn(open ? clash.id : undefined)
-    const room = useClashChat(chat, clash.id, accountId, chatting)
-    const chatButton = chat && <ClashChatButton room={room} onOpen={() => setChatting(true)}/>
+    const room = useClashChat(lobby ? undefined : chat, clash.id, accountId, chatting)
+    const chatButton = !lobby && chat && <ClashChatButton room={room} onOpen={() => setChatting(true)}/>
     const done = () => {
         const payoff = result && payoffOf(clash, result, accountId)
         useClashes.getState().dismiss()
         if (payoff) useClashDoor.getState().payOff(payoff)
     }
 
-    const own = clash.players.find((player) => player.accountId === accountId)
     if (chatting && chat) return <ClashChat room={room}
                                             chat={chat}
                                             seated={own !== undefined}
@@ -306,7 +307,7 @@ function Seated({clash, backend, ground, accountId, country, mostBet, act, rerea
         {chatButton}
     </div>
 
-    const me = clash.players.find((player) => player.accountId === accountId)
+    const me = own
     const organising = clash.organiser === accountId
     if (betting && ground && ground.board === clash.board && me && isOpen(clash)) return <BetPicker
         backend={backend}
@@ -344,7 +345,7 @@ function Seated({clash, backend, ground, accountId, country, mostBet, act, rerea
                  ground={ground}
                  accountId={accountId}
                  onReady={() => useClashDoor.getState().first("place", clash.game, () => void act(() => backend.markReady(clash.id)))}
-                 onBet={() => setBetting(true)}
+                 onBet={ground?.board === clash.board ? () => setBetting(true) : undefined}
                  onLeave={() => void act(() => backend.leave(clash.id)).then((left) => {
                      if (left) reread()
                  })}

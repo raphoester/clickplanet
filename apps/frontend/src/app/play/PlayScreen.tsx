@@ -5,10 +5,13 @@ import type {MinigamesBackend} from "../../backends/minigames.ts";
 import type {MinigameLayerProps} from "../minigames/MinigameLayer.tsx";
 import type {FlagLayerProps} from "../minigames/flag/FlagLayer.tsx";
 import type {LoopLayerProps} from "../minigames/loop/LoopLayer.tsx";
-import type {ClashesBackend} from "../../backends/clashes.ts";
+import {isLobby, type ClashesBackend} from "../../backends/clashes.ts";
 import type {ClashesPlaceProps} from "../clashes/ClashesPlace.tsx";
 import type {ClashesRuntimeProps} from "../clashes/ClashesRuntime.tsx";
-import {useClashDoor} from "../clashes/clashDoor.ts";
+import {regionName, useClashDoor} from "../clashes/clashDoor.ts";
+import {myClash, useClashes} from "../clashes/clashesStore.ts";
+import LobbyChatHint from "../clashes/LobbyChatHint.tsx";
+import {useLobbyChatHint} from "../clashes/useLobbyChatHint.ts"
 import {
     AllegianceSource,
     MoveOfferSource,
@@ -637,6 +640,21 @@ export default function PlayScreen(props: PlayScreenProps) {
 
     const ready = status.state === 'ready'
     const clashesOn = useClashDoor((door) => door.on)
+    const lobby = useClashes((state) => {
+        const clash = myClash(state)
+        return clash && !state.closed[clash.id] && !state.results[clash.id] && isLobby(clash) ? clash : undefined
+    })
+    const lobbySeat = lobby?.players.find((player) => player.accountId === ownAccountId)
+    const lobbyId = ready && clashesOn && lobbySeat ? lobby?.id : undefined
+    const lobbyBackend = useMemo(() => lobbyId === undefined ? undefined : chatBackend.clashRoom(lobbyId), [chatBackend, lobbyId])
+    const lobbyRoom = lobbyId !== undefined && lobbyBackend && lobby && lobbySeat ? {
+        id: lobbyId,
+        backend: lobbyBackend,
+        country: lobbySeat.country,
+        name: regionName(ground(), lobby.board, lobby.province),
+    } : undefined
+    const lobbyHint = useLobbyChatHint(lobbyId)
+    const lobbyChatHint = lobbyHint.show ? <LobbyChatHint onDismiss={lobbyHint.dismiss}/> : undefined
     const clashSeated = useClashDoor((door) => door.seated)
     const matchEnd = useClashDoor((door) => door.matchEnd)
     const watching = useClashDoor((door) => door.watching)
@@ -719,6 +737,9 @@ export default function PlayScreen(props: PlayScreenProps) {
             asleep={asleep}
             backend={backends.chatBackend}
             flagRoom={flagRoom}
+            lobbyRoom={lobbyRoom}
+            onLobbyChatOpened={lobbyHint.dismiss}
+            lobbyChatHint={compact ? undefined : lobbyChatHint}
             onSignIn={linkedMultiplier ? openPitch : undefined}
             onLeftRoom={() => void backends.allegiance.refreshAllegiance().catch((e) => console.error("could not read the flag played for", e))}
             country={countryState}
@@ -757,7 +778,8 @@ export default function PlayScreen(props: PlayScreenProps) {
             <TabBar you={account.kind === 'ready' ? (linked ? "player" : "guest") : undefined}
                     missions={missionsNews}
                     videoDot={video.dot}
-                    clashes={clashesOn}/>
+                    clashes={clashesOn}
+                    lobbyChatHint={lobbyChatHint}/>
         </>}
 
         {shot && <SharePreview shot={shot}

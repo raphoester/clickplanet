@@ -1,4 +1,4 @@
-import {type ReactNode, useEffect, useMemo, useRef, useState} from "react"
+import {type ReactNode, useEffect, useId, useMemo, useRef, useState} from "react"
 import type {Bet, ClashesBackend} from "../../backends/clashes.ts"
 import type {BoardGround} from "../viewer/globe.ts"
 import {betTiles, mostBetOf, nearestFirst} from "../../domain/clashBets.ts"
@@ -23,6 +23,7 @@ export type BetPickerProps = {
 }
 
 const READ_AFTER_MS = 400
+const BET_STEPS = [-1, -10, -100, 1, 10, 100]
 
 export default function BetPicker({backend, ground, mostBet, start, fixed, bet, action, note, busy, onBet, onChange, onBack, under}: BetPickerProps) {
     const canvas = useRef<HTMLCanvasElement>(null)
@@ -32,6 +33,8 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
     const [epicentre, setEpicentre] = useState<number | undefined>(fixed ? start : bet.epicentre || undefined)
     const [nearest, setNearest] = useState<readonly number[]>([])
     const [count, setCount] = useState(bet.count)
+    const rangeId = useId()
+    const labelId = useId()
     const asked = useRef(0)
 
     const first = useRef(fixed ? start : bet.epicentre || start)
@@ -63,6 +66,11 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
     const most = mostBetOf(mostBet, held?.length ?? 0)
     const shown = Math.min(count, most)
     const chosen = useMemo(() => betTiles(nearest, shown), [nearest, shown])
+    const amountDisabled = busy || held === undefined || most === 0
+    const adjust = (amount: number) => setCount((current) => {
+        const next = Math.min(current, most) + amount
+        return Math.max(0, Math.min(most, next))
+    })
 
     // Keyed on the ground's arrays, not the object: a planet built again undoes the player's drag.
     const {positions, cells, chunks, scale} = ground
@@ -132,7 +140,8 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
 
     tapped.current = aim
 
-    return <div className="clash-picker">
+    return <div className={under ? "clash-picker" : "clash-picker clash-picker--edit"}>
+        {!under && <h3 className="clash-picker-title display">{t("clashes.changeBet")}</h3>}
         <div className="clash-planet-frame">
             <canvas ref={canvas}
                     className="clash-planet"
@@ -145,23 +154,34 @@ export default function BetPicker({backend, ground, mostBet, start, fixed, bet, 
         </ul>
         {!fixed && <p className="clash-hint">{t("clashes.betHint")}</p>}
         <div className="clash-picker-foot" ref={foot}>
-        <label className="clash-count">
-            <span className="clash-count-label">{t("clashes.yourBet")}</span>
-            <span className="clash-count-value" aria-hidden="true"><span className="clash-tile clash-tile--big"/>{translator().number(shown)}</span>
+        <div className="clash-count">
+            <label id={labelId} htmlFor={rangeId} className="clash-count-label">{t("clashes.yourBet")}</label>
+            <output className="clash-count-value" htmlFor={rangeId} aria-labelledby={labelId}>
+                <span className="clash-tile clash-tile--big" aria-hidden="true"/>{translator().number(shown)}
+            </output>
+            <div className="clash-count-steps" role="group" aria-labelledby={labelId}>
+                {BET_STEPS.map((amount) => <button key={amount} type="button" className="button clash-count-step"
+                                                  data-decrease={amount < 0 || undefined}
+                                                  disabled={amountDisabled || (amount < 0 ? shown === 0 : shown === most)}
+                                                  onClick={() => adjust(amount)}>
+                    {translator().number(amount, {signDisplay: "always"})}
+                </button>)}
+            </div>
             <input type="range"
+                   id={rangeId}
                    className="clash-range"
                    min={0}
                    max={most}
                    step={1}
                    value={shown}
-                   disabled={held === undefined || most === 0}
+                   disabled={amountDisabled}
                    aria-valuetext={t("clashes.tilesBet", {count: shown})}
                    onChange={(e) => setCount(Number(e.target.value))}/>
             <span className="clash-count-ends" aria-hidden="true">
                 <span>{translator().number(0)}</span>
                 <span>{translator().number(most)}</span>
             </span>
-        </label>
+        </div>
         {note}
         <div className="clash-picker-actions">
             {onBack && <button type="button" className="button button-secondary" onClick={onBack}>{t("common.back")}</button>}

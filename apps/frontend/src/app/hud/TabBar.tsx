@@ -16,10 +16,11 @@ export type TabBarProps = {
     missions?: number
     videoDot?: boolean
     clashes?: boolean
+    lobbyChatHint?: ReactNode
 }
 
 // A tab is its symbol alone: the owner wants no words in the dock. The place's name is for a screen reader and a mouse.
-export default function TabBar({you, missions, videoDot, clashes}: TabBarProps) {
+export default function TabBar({you, missions, videoDot, clashes, lobbyChatHint}: TabBarProps) {
     const unread = useChat((state) => state.unread)
     const open = useScreen((screen) => screen.sheet)
     const toggleSheet = useScreen((screen) => screen.toggleSheet)
@@ -44,11 +45,14 @@ export default function TabBar({you, missions, videoDot, clashes}: TabBarProps) 
             missions > 0 && <span className="chip tab-bar-badge" key={missions} aria-hidden="true">{missions}</span>,
             missions === 0 ? undefined : t("menu.missionsNews", {count: missions}))}
         {clashes && tab("clashes", t("clashes.name"), <Art name="swords" size={ICON}/>)}
-        {tab("chat", t("menu.chat"), <Art name="chat" size={ICON}/>,
-            unread > 0 && <span className="chip tab-bar-badge chip-unread" key={unread} aria-hidden="true">
-                {unread > UNREAD_CAP ? t("hud.overCap", {count: UNREAD_CAP}) : unread}
-            </span>,
-            unread === 0 ? undefined : t("menu.chatNews", {count: unread}))}
+        <div className="tab-bar-chat">
+            {tab("chat", t("menu.chat"), <Art name="chat" size={ICON}/>,
+                unread > 0 && <span className="chip tab-bar-badge chip-unread" key={unread} aria-hidden="true">
+                    {unread > UNREAD_CAP ? t("hud.overCap", {count: UNREAD_CAP}) : unread}
+                </span>,
+                unread === 0 ? undefined : t("menu.chatNews", {count: unread}))}
+            {shown !== "chat" && lobbyChatHint}
+        </div>
         {you && tab("you", you === "guest" ? t("common.signIn") : t("menu.you"), <Art name="person" size={ICON}/>,
             you === "guest" && <span className="tab-bar-dot" aria-hidden="true"/>)}
         {tab("settings", t("menu.settings"), <Art name="gear" size={ICON}/>, videoDot && <VideoDot/>)}

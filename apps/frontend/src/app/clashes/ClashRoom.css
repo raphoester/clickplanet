@@ -319,6 +319,25 @@
     color: var(--gold);
 }
 
+.clash-slot-bet--edit {
+    position: relative;
+    z-index: 1;
+    min-height: 34px;
+    border-color: var(--gold-shade);
+    background: var(--panel-sunk);
+    cursor: pointer;
+}
+
+.clash-slot-bet--edit:hover,
+.clash-slot-bet--edit:focus-visible {
+    border-color: var(--gold);
+    background: var(--panel-raised);
+}
+
+.clash-slot-bet--edit svg {
+    flex-shrink: 0;
+}
+
 .clash-slot-short {
     grid-column: 1 / -1;
     justify-self: start;

@@ -35,6 +35,13 @@
     cursor: pointer;
 }
 
+.tab-bar-chat {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+}
+
 .tab-bar-plate {
     --plate-light: var(--secondary-light);
     --plate-shade: var(--panel-shade);
@@ -142,6 +149,15 @@
     .tab-bar-tab {
         flex: 0 1 60px;
         min-height: 44px;
+    }
+
+    .tab-bar-chat {
+        flex: 0 1 60px;
+        min-height: 44px;
+    }
+
+    .tab-bar-chat > .tab-bar-tab {
+        flex: 1;
     }
 
     .tab-bar-plate {

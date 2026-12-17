@@ -11,6 +11,8 @@ import {useChat} from "../chat/chatStore.ts"
 import {Countries} from "../../domain/countries.ts"
 import {useCountry} from "../countryStore.ts"
 import {useShop} from "../shop/shopStore.ts"
+import LobbyChatHint from "../clashes/LobbyChatHint.tsx"
+import {useLobbyChatHint} from "../clashes/useLobbyChatHint.ts"
 
 afterEach(() => {
     cleanup()
@@ -24,6 +26,37 @@ afterEach(() => {
 
 describe("TabBar", () => {
     const names = () => screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))
+
+    it("anchors the lobby tip to Chat for two lobbies or until dismissed", () => {
+        function Dock({lobbyId}: {lobbyId?: string}) {
+            const hint = useLobbyChatHint(lobbyId)
+            return <TabBar lobbyChatHint={hint.show ? <LobbyChatHint onDismiss={hint.dismiss}/> : undefined}/>
+        }
+
+        const key = "clickplanet-lobby-chat-hint"
+        window.localStorage.removeItem(key)
+        try {
+            const {rerender, unmount} = render(<Dock/>)
+            expect(screen.queryByRole("status")).toBeNull()
+            rerender(<Dock lobbyId="first"/>)
+            const chat = screen.getByRole("button", {name: "Chat"})
+            expect(chat.parentElement?.contains(screen.getByRole("status"))).toBe(true)
+            fireEvent.click(chat)
+            expect(screen.queryByRole("status")).toBeNull()
+            fireEvent.click(chat)
+            rerender(<Dock lobbyId="second"/>)
+            expect(screen.getByRole("status")).toBeTruthy()
+            rerender(<Dock lobbyId="third"/>)
+            expect(screen.queryByRole("status")).toBeNull()
+            rerender(<Dock lobbyId="second"/>)
+            fireEvent.click(screen.getByRole("button", {name: "Close"}))
+            unmount()
+            render(<Dock lobbyId="first"/>)
+            expect(screen.queryByRole("status")).toBeNull()
+        } finally {
+            window.localStorage.removeItem(key)
+        }
+    })
 
     it("shows each place's symbol alone, and names the tab by the place for a reader and a mouse", () => {
         useChat.setState({unread: 0})
