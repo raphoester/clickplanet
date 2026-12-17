@@ -19,10 +19,11 @@ type Clashes interface {
 
 func New(
 	clashes clashtx.Runner, store Clashes, advance advance_clashes_usecase.Executor, clock cptime.Clock,
-	stepTimeout time.Duration, kinds []clash.Kind,
+	stepTimeout time.Duration, kinds []clash.Kind, battleActive func(context.Context) (bool, error),
 ) *UseCase {
 	return &UseCase{
 		clashes: clashes, store: store, advance: advance, clock: clock, stepTimeout: stepTimeout, kinds: slices.Clone(kinds),
+		battleActive: battleActive,
 	}
 }
 
@@ -32,8 +33,9 @@ type UseCase struct {
 	advance advance_clashes_usecase.Executor
 	clock   cptime.Clock
 
-	stepTimeout time.Duration
-	kinds       []clash.Kind
+	stepTimeout  time.Duration
+	kinds        []clash.Kind
+	battleActive func(context.Context) (bool, error)
 }
 
 var _ advance_clashes_usecase.Executor = (*UseCase)(nil)
@@ -43,8 +45,18 @@ func (u *UseCase) Execute(ctx context.Context) error {
 		return u.advance.Execute(ctx) //nolint:wrapcheck // the reconciler's own errors.
 	}
 	read, cancel := context.WithTimeout(ctx, u.stepTimeout)
-	ids, err := u.store.Cancellable(read, u.kinds)
-	cancel()
+	defer cancel()
+	kinds := u.kinds
+	if u.battleActive != nil {
+		active, err := u.battleActive(read)
+		if err != nil {
+			return err //nolint:wrapcheck // the schedule could not be checked.
+		}
+		if active {
+			kinds = []clash.Kind{clash.KindReal, clash.KindTest}
+		}
+	}
+	ids, err := u.store.Cancellable(read, kinds)
 	if err != nil {
 		return err //nolint:wrapcheck // the store says what it could not read.
 	}

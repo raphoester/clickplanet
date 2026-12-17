@@ -639,7 +639,8 @@ export default function PlayScreen(props: PlayScreenProps) {
                                 onSignIn={openPitch}/>
 
     const ready = status.state === 'ready'
-    const clashesOn = useClashDoor((door) => door.on)
+    const clashesPaused = turn?.battleActive === true || battle !== undefined
+    const clashesOn = useClashDoor((door) => door.on) && !clashesPaused
     const lobby = useClashes((state) => {
         const clash = myClash(state)
         return clash && !state.closed[clash.id] && !state.results[clash.id] && isLobby(clash) ? clash : undefined
@@ -658,12 +659,12 @@ export default function PlayScreen(props: PlayScreenProps) {
     const clashSeated = useClashDoor((door) => door.seated)
     const matchEnd = useClashDoor((door) => door.matchEnd)
     const watching = useClashDoor((door) => door.watching)
-    const watched = clashSeated ? undefined : watching
+    const watched = clashSeated || clashesPaused ? undefined : watching
     const clashStage = useClashDoor((door) => door.stage)
     const landscape = useLandscape()
     const picking = useClashDoor((door) => door.picking)
     const tall = useStageTall()
-    const onStage = compact && !landscape && tall && sheet === "clashes" && clashSeated && !picking
+    const onStage = clashesOn && compact && !landscape && tall && sheet === "clashes" && clashSeated && !picking
     const roomLeft = useRoomLeft()
     useEffect(() => {
         setClashStage(clashStage, onStage ? STAGE_COVER : 0)
@@ -887,10 +888,10 @@ export default function PlayScreen(props: PlayScreenProps) {
 
         {ready && backends.clashes && <Suspense fallback={null}>
             <ClashesRuntime backend={backends.clashes} accountId={ownAccountId} country={countryState.code} ground={ground} play={sound.play}
-                            onWatch={clashSeated ? undefined : watchClash}/>
+                            paused={clashesPaused} onWatch={clashSeated ? undefined : watchClash}/>
         </Suspense>}
 
-        {ready && backends.minigames && (!backends.clashes || clashSeated) && <Suspense fallback={null}>
+        {ready && backends.minigames && (!backends.clashes || (clashSeated && !clashesPaused)) && <Suspense fallback={null}>
             <MinigameLayer backend={backends.minigames}
                            board={backends.board}
                            country={countryState.code}

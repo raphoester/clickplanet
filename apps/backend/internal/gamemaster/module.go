@@ -36,6 +36,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/gamemasterv1controller/edit_season_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/gamemasterv1controller/get_battle_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/gamemasterv1controller/get_battle_handler/battle_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/gamemasterv1controller/get_battle_status_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/gamemasterv1controller/get_schedule_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/gamemasterv1controller/get_schedule_handler/schedule_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/gamemaster/internal/gamemasterv1controller/get_season_replay_handler"
@@ -240,8 +241,9 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	internalService := gamemasterv1controller.InternalService{
-		GetBattleHandler:   get_battle_handler.New(battle_query.NewPostgresQuery(db)),
-		GetTimelineHandler: get_timeline_handler.New(turns),
+		GetBattleHandler:       get_battle_handler.New(battle_query.NewPostgresQuery(db)),
+		GetBattleStatusHandler: get_battle_status_handler.New(turns),
+		GetTimelineHandler:     get_timeline_handler.New(turns),
 	}
 	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return gamemasterv1connect.NewInternalServiceHandler(internalService, options...)

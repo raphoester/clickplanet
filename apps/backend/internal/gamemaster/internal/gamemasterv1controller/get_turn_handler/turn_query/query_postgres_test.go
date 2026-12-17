@@ -79,7 +79,7 @@ func TestWhileABattleRunsTheTurnIsItsIdItsKindItsWordsItsEndAndItsRound(t *testi
 
 	assert.True(t, proto.Equal(&gamemasterv1.Turn{
 		Kind: gamemasterv1.EntryKind_ENTRY_KIND_BATTLE, Description: "Double points.", Since: timestamppb.New(earlyAt),
-		EndsAt: timestamppb.New(earlyEnds), EntryId: early, RoundId: early, Times: 2,
+		EndsAt: timestamppb.New(earlyEnds), EntryId: early, RoundId: early, Times: 2, BattleActive: true,
 	}, answer), "%v", answer)
 }
 
@@ -94,8 +94,36 @@ func TestWhileTheFinalePlaysTheTurnIsTheSeasonsAboveAnyEntry(t *testing.T) {
 
 	assert.True(t, proto.Equal(&gamemasterv1.Turn{
 		Kind: gamemasterv1.EntryKind_ENTRY_KIND_BATTLE, Description: "Triple points.", Since: timestamppb.New(finale),
-		EndsAt: timestamppb.New(battleEnds), RoundId: "season-0/finale", Times: 3, EndsSeason: true,
+		EndsAt: timestamppb.New(battleEnds), RoundId: "season-0/finale", Times: 3, EndsSeason: true, BattleActive: true,
 	}, answer), "%v", answer)
+}
+
+func TestBattleStatusFollowsTheScheduledWindowsEvenUnderAPlainEntry(t *testing.T) {
+	db := server.OpenNewSchema(t, "gamemaster", migrations.FS)
+	battle(t, db)
+	save(t, db, schedule.EntrySnapshot{
+		ID: schedule.EntryID(uuid.UUID{15: 2}), Set: "quiet", Kind: schedule.Plain,
+		StartsAt: earlyAt.Add(-time.Hour), EndsAt: earlyEnds.Add(time.Hour), Priority: 9, MadeAt: madeAt,
+	})
+	for _, window := range []struct {
+		name   string
+		at     time.Time
+		active bool
+	}{
+		{"before the Battle", earlyAt.Add(-time.Second), false},
+		{"when the Battle starts under a plain entry", earlyAt, true},
+		{"when the Battle ends", earlyEnds, false},
+		{"when the Final Battle starts", finale, true},
+		{"when the Final Battle ends", battleEnds, false},
+	} {
+		t.Run(window.name, func(t *testing.T) {
+			query := turn_query.NewPostgresQuery(db, cptime.NewFixedClock(window.at), season.Cutoff(21*time.Hour))
+			active, err := query.BattleActive(t.Context())
+			require.NoError(t, err)
+			assert.Equal(t, window.active, active)
+			assert.Equal(t, window.active, turnAt(t, db, window.at).GetBattleActive())
+		})
+	}
 }
 
 func TestWithNoEntryRunningTheTurnIsPlainSinceTheLastEnd(t *testing.T) {

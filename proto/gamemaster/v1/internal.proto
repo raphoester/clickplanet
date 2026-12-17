@@ -17,6 +17,16 @@ service InternalService {
   rpc GetTimeline(GetTimelineRequest) returns (GetTimelineResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // Whether a scheduled battle or season finale is in progress.
+  rpc GetBattleStatus(GetBattleStatusRequest) returns (GetBattleStatusResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message GetBattleStatusRequest {}
+
+message GetBattleStatusResponse {
+  bool active = 1;
 }
 
 message GetBattleRequest {

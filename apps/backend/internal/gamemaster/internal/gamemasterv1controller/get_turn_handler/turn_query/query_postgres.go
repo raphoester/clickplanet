@@ -32,6 +32,18 @@ type PostgresQuery struct {
 	cutoff season.Cutoff
 }
 
+func (q *PostgresQuery) BattleActive(ctx context.Context) (bool, error) {
+	entries, err := q.entries(ctx)
+	if err != nil {
+		return false, err
+	}
+	seasons, err := q.seasons(ctx)
+	if err != nil {
+		return false, err
+	}
+	return schedule.New(entries...).With(seasons.Finales()...).BattleActive(q.clock.Now()), nil
+}
+
 // Now is what plays now, the battles to come, the seasons and the day, and the last moment scoring scored, by
 // schedule.Schedule's, season.Calendar's and moments.Plan's rules, in the players' words: no set's name.
 func (q *PostgresQuery) Now(ctx context.Context) (*gamemasterv1.GetTurnResponse, error) {
@@ -81,7 +93,7 @@ func turnOf(sched schedule.Schedule, plan moments.Plan, now time.Time) (*gamemas
 	if err != nil {
 		return nil, fmt.Errorf("failed to read what plays: %w", err)
 	}
-	answer := &gamemasterv1.Turn{Kind: kind, Description: string(turn.Description)}
+	answer := &gamemasterv1.Turn{Kind: kind, Description: string(turn.Description), BattleActive: sched.BattleActive(now)}
 	if !turn.EndsAt.IsZero() {
 		answer.EndsAt = timestamppb.New(turn.EndsAt)
 	}

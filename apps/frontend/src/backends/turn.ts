@@ -15,6 +15,8 @@ export type Turn = {
     times: number
     // The running battle is the season's finale.
     endsSeason: boolean
+    // A scheduled Battle is in progress, including under a higher-priority plain entry.
+    battleActive?: boolean
 }
 
 export const PLAIN_TURN: Turn = {kind: "plain", description: "", entryId: "", roundId: "", times: 0, endsSeason: false}

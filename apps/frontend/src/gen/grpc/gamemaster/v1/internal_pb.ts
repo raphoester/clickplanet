@@ -8,6 +8,74 @@ import { Message, proto3 } from "@bufbuild/protobuf";
 import { Battle } from "./gamemaster_pb.js";
 
 /**
+ * @generated from message gamemaster.v1.GetBattleStatusRequest
+ */
+export class GetBattleStatusRequest extends Message<GetBattleStatusRequest> {
+  constructor(data?: PartialMessage<GetBattleStatusRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "gamemaster.v1.GetBattleStatusRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetBattleStatusRequest {
+    return new GetBattleStatusRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetBattleStatusRequest {
+    return new GetBattleStatusRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetBattleStatusRequest {
+    return new GetBattleStatusRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetBattleStatusRequest | PlainMessage<GetBattleStatusRequest> | undefined, b: GetBattleStatusRequest | PlainMessage<GetBattleStatusRequest> | undefined): boolean {
+    return proto3.util.equals(GetBattleStatusRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message gamemaster.v1.GetBattleStatusResponse
+ */
+export class GetBattleStatusResponse extends Message<GetBattleStatusResponse> {
+  /**
+   * @generated from field: bool active = 1;
+   */
+  active = false;
+
+  constructor(data?: PartialMessage<GetBattleStatusResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "gamemaster.v1.GetBattleStatusResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "active", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetBattleStatusResponse {
+    return new GetBattleStatusResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetBattleStatusResponse {
+    return new GetBattleStatusResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetBattleStatusResponse {
+    return new GetBattleStatusResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetBattleStatusResponse | PlainMessage<GetBattleStatusResponse> | undefined, b: GetBattleStatusResponse | PlainMessage<GetBattleStatusResponse> | undefined): boolean {
+    return proto3.util.equals(GetBattleStatusResponse, a, b);
+  }
+}
+
+/**
  * @generated from message gamemaster.v1.GetBattleRequest
  */
 export class GetBattleRequest extends Message<GetBattleRequest> {

@@ -21,6 +21,86 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type GetBattleStatusRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetBattleStatusRequest) Reset() {
+	*x = GetBattleStatusRequest{}
+	mi := &file_gamemaster_v1_internal_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetBattleStatusRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetBattleStatusRequest) ProtoMessage() {}
+
+func (x *GetBattleStatusRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gamemaster_v1_internal_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetBattleStatusRequest.ProtoReflect.Descriptor instead.
+func (*GetBattleStatusRequest) Descriptor() ([]byte, []int) {
+	return file_gamemaster_v1_internal_proto_rawDescGZIP(), []int{0}
+}
+
+type GetBattleStatusResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Active        bool                   `protobuf:"varint,1,opt,name=active,proto3" json:"active,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetBattleStatusResponse) Reset() {
+	*x = GetBattleStatusResponse{}
+	mi := &file_gamemaster_v1_internal_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetBattleStatusResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetBattleStatusResponse) ProtoMessage() {}
+
+func (x *GetBattleStatusResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_gamemaster_v1_internal_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetBattleStatusResponse.ProtoReflect.Descriptor instead.
+func (*GetBattleStatusResponse) Descriptor() ([]byte, []int) {
+	return file_gamemaster_v1_internal_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *GetBattleStatusResponse) GetActive() bool {
+	if x != nil {
+		return x.Active
+	}
+	return false
+}
+
 type GetBattleRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	BattleId      string                 `protobuf:"bytes,1,opt,name=battle_id,json=battleId,proto3" json:"battle_id,omitempty"`
@@ -30,7 +110,7 @@ type GetBattleRequest struct {
 
 func (x *GetBattleRequest) Reset() {
 	*x = GetBattleRequest{}
-	mi := &file_gamemaster_v1_internal_proto_msgTypes[0]
+	mi := &file_gamemaster_v1_internal_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42,7 +122,7 @@ func (x *GetBattleRequest) String() string {
 func (*GetBattleRequest) ProtoMessage() {}
 
 func (x *GetBattleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gamemaster_v1_internal_proto_msgTypes[0]
+	mi := &file_gamemaster_v1_internal_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -55,7 +135,7 @@ func (x *GetBattleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBattleRequest.ProtoReflect.Descriptor instead.
 func (*GetBattleRequest) Descriptor() ([]byte, []int) {
-	return file_gamemaster_v1_internal_proto_rawDescGZIP(), []int{0}
+	return file_gamemaster_v1_internal_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *GetBattleRequest) GetBattleId() string {
@@ -76,7 +156,7 @@ type GetBattleResponse struct {
 
 func (x *GetBattleResponse) Reset() {
 	*x = GetBattleResponse{}
-	mi := &file_gamemaster_v1_internal_proto_msgTypes[1]
+	mi := &file_gamemaster_v1_internal_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -88,7 +168,7 @@ func (x *GetBattleResponse) String() string {
 func (*GetBattleResponse) ProtoMessage() {}
 
 func (x *GetBattleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gamemaster_v1_internal_proto_msgTypes[1]
+	mi := &file_gamemaster_v1_internal_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -101,7 +181,7 @@ func (x *GetBattleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBattleResponse.ProtoReflect.Descriptor instead.
 func (*GetBattleResponse) Descriptor() ([]byte, []int) {
-	return file_gamemaster_v1_internal_proto_rawDescGZIP(), []int{1}
+	return file_gamemaster_v1_internal_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *GetBattleResponse) GetRuleSet() string {
@@ -126,7 +206,7 @@ type GetTimelineRequest struct {
 
 func (x *GetTimelineRequest) Reset() {
 	*x = GetTimelineRequest{}
-	mi := &file_gamemaster_v1_internal_proto_msgTypes[2]
+	mi := &file_gamemaster_v1_internal_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -138,7 +218,7 @@ func (x *GetTimelineRequest) String() string {
 func (*GetTimelineRequest) ProtoMessage() {}
 
 func (x *GetTimelineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gamemaster_v1_internal_proto_msgTypes[2]
+	mi := &file_gamemaster_v1_internal_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -151,7 +231,7 @@ func (x *GetTimelineRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTimelineRequest.ProtoReflect.Descriptor instead.
 func (*GetTimelineRequest) Descriptor() ([]byte, []int) {
-	return file_gamemaster_v1_internal_proto_rawDescGZIP(), []int{2}
+	return file_gamemaster_v1_internal_proto_rawDescGZIP(), []int{4}
 }
 
 type GetTimelineResponse struct {
@@ -164,7 +244,7 @@ type GetTimelineResponse struct {
 
 func (x *GetTimelineResponse) Reset() {
 	*x = GetTimelineResponse{}
-	mi := &file_gamemaster_v1_internal_proto_msgTypes[3]
+	mi := &file_gamemaster_v1_internal_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -176,7 +256,7 @@ func (x *GetTimelineResponse) String() string {
 func (*GetTimelineResponse) ProtoMessage() {}
 
 func (x *GetTimelineResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gamemaster_v1_internal_proto_msgTypes[3]
+	mi := &file_gamemaster_v1_internal_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -189,7 +269,7 @@ func (x *GetTimelineResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTimelineResponse.ProtoReflect.Descriptor instead.
 func (*GetTimelineResponse) Descriptor() ([]byte, []int) {
-	return file_gamemaster_v1_internal_proto_rawDescGZIP(), []int{3}
+	return file_gamemaster_v1_internal_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetTimelineResponse) GetBattles() []*Battle {
@@ -203,7 +283,10 @@ var File_gamemaster_v1_internal_proto protoreflect.FileDescriptor
 
 const file_gamemaster_v1_internal_proto_rawDesc = "" +
 	"\n" +
-	"\x1cgamemaster/v1/internal.proto\x12\rgamemaster.v1\x1a\x1egamemaster/v1/gamemaster.proto\"/\n" +
+	"\x1cgamemaster/v1/internal.proto\x12\rgamemaster.v1\x1a\x1egamemaster/v1/gamemaster.proto\"\x18\n" +
+	"\x16GetBattleStatusRequest\"1\n" +
+	"\x17GetBattleStatusResponse\x12\x16\n" +
+	"\x06active\x18\x01 \x01(\bR\x06active\"/\n" +
 	"\x10GetBattleRequest\x12\x1b\n" +
 	"\tbattle_id\x18\x01 \x01(\tR\bbattleId\"D\n" +
 	"\x11GetBattleResponse\x12\x19\n" +
@@ -211,10 +294,11 @@ const file_gamemaster_v1_internal_proto_rawDesc = "" +
 	"\x05times\x18\x02 \x01(\rR\x05times\"\x14\n" +
 	"\x12GetTimelineRequest\"F\n" +
 	"\x13GetTimelineResponse\x12/\n" +
-	"\abattles\x18\x01 \x03(\v2\x15.gamemaster.v1.BattleR\abattles2\xc1\x01\n" +
+	"\abattles\x18\x01 \x03(\v2\x15.gamemaster.v1.BattleR\abattles2\xa8\x02\n" +
 	"\x0fInternalService\x12S\n" +
 	"\tGetBattle\x12\x1f.gamemaster.v1.GetBattleRequest\x1a .gamemaster.v1.GetBattleResponse\"\x03\x90\x02\x01\x12Y\n" +
-	"\vGetTimeline\x12!.gamemaster.v1.GetTimelineRequest\x1a\".gamemaster.v1.GetTimelineResponse\"\x03\x90\x02\x01B\xd1\x01\n" +
+	"\vGetTimeline\x12!.gamemaster.v1.GetTimelineRequest\x1a\".gamemaster.v1.GetTimelineResponse\"\x03\x90\x02\x01\x12e\n" +
+	"\x0fGetBattleStatus\x12%.gamemaster.v1.GetBattleStatusRequest\x1a&.gamemaster.v1.GetBattleStatusResponse\"\x03\x90\x02\x01B\xd1\x01\n" +
 	"\x11com.gamemaster.v1B\rInternalProtoP\x01ZXgithub.com/raphoester/clickplanet.lol-backend/generated/proto/gamemaster/v1;gamemasterv1\xa2\x02\x03GXX\xaa\x02\rGamemaster.V1\xca\x02\rGamemaster\\V1\xe2\x02\x19Gamemaster\\V1\\GPBMetadata\xea\x02\x0eGamemaster::V1b\x06proto3"
 
 var (
@@ -229,22 +313,26 @@ func file_gamemaster_v1_internal_proto_rawDescGZIP() []byte {
 	return file_gamemaster_v1_internal_proto_rawDescData
 }
 
-var file_gamemaster_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_gamemaster_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_gamemaster_v1_internal_proto_goTypes = []any{
-	(*GetBattleRequest)(nil),    // 0: gamemaster.v1.GetBattleRequest
-	(*GetBattleResponse)(nil),   // 1: gamemaster.v1.GetBattleResponse
-	(*GetTimelineRequest)(nil),  // 2: gamemaster.v1.GetTimelineRequest
-	(*GetTimelineResponse)(nil), // 3: gamemaster.v1.GetTimelineResponse
-	(*Battle)(nil),              // 4: gamemaster.v1.Battle
+	(*GetBattleStatusRequest)(nil),  // 0: gamemaster.v1.GetBattleStatusRequest
+	(*GetBattleStatusResponse)(nil), // 1: gamemaster.v1.GetBattleStatusResponse
+	(*GetBattleRequest)(nil),        // 2: gamemaster.v1.GetBattleRequest
+	(*GetBattleResponse)(nil),       // 3: gamemaster.v1.GetBattleResponse
+	(*GetTimelineRequest)(nil),      // 4: gamemaster.v1.GetTimelineRequest
+	(*GetTimelineResponse)(nil),     // 5: gamemaster.v1.GetTimelineResponse
+	(*Battle)(nil),                  // 6: gamemaster.v1.Battle
 }
 var file_gamemaster_v1_internal_proto_depIdxs = []int32{
-	4, // 0: gamemaster.v1.GetTimelineResponse.battles:type_name -> gamemaster.v1.Battle
-	0, // 1: gamemaster.v1.InternalService.GetBattle:input_type -> gamemaster.v1.GetBattleRequest
-	2, // 2: gamemaster.v1.InternalService.GetTimeline:input_type -> gamemaster.v1.GetTimelineRequest
-	1, // 3: gamemaster.v1.InternalService.GetBattle:output_type -> gamemaster.v1.GetBattleResponse
-	3, // 4: gamemaster.v1.InternalService.GetTimeline:output_type -> gamemaster.v1.GetTimelineResponse
-	3, // [3:5] is the sub-list for method output_type
-	1, // [1:3] is the sub-list for method input_type
+	6, // 0: gamemaster.v1.GetTimelineResponse.battles:type_name -> gamemaster.v1.Battle
+	2, // 1: gamemaster.v1.InternalService.GetBattle:input_type -> gamemaster.v1.GetBattleRequest
+	4, // 2: gamemaster.v1.InternalService.GetTimeline:input_type -> gamemaster.v1.GetTimelineRequest
+	0, // 3: gamemaster.v1.InternalService.GetBattleStatus:input_type -> gamemaster.v1.GetBattleStatusRequest
+	3, // 4: gamemaster.v1.InternalService.GetBattle:output_type -> gamemaster.v1.GetBattleResponse
+	5, // 5: gamemaster.v1.InternalService.GetTimeline:output_type -> gamemaster.v1.GetTimelineResponse
+	1, // 6: gamemaster.v1.InternalService.GetBattleStatus:output_type -> gamemaster.v1.GetBattleStatusResponse
+	4, // [4:7] is the sub-list for method output_type
+	1, // [1:4] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
 	1, // [1:1] is the sub-list for extension extendee
 	0, // [0:1] is the sub-list for field type_name
@@ -262,7 +350,7 @@ func file_gamemaster_v1_internal_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_gamemaster_v1_internal_proto_rawDesc), len(file_gamemaster_v1_internal_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

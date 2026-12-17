@@ -19,7 +19,7 @@ func NetworkOf(scope string) Network {
 }
 
 func (l *Clash) JoinFrom(account AccountID, country Country, level uint32, network Network, rules Rules) error {
-	if l.state.Kind != KindTest && network != "" && l.seat(account) < 0 {
+	if network != "" && l.seat(account) < 0 {
 		for _, player := range l.state.Players {
 			if player.Network == network {
 				return ErrSameNetwork

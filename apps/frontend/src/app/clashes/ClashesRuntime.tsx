@@ -1,4 +1,4 @@
-import {useEffect} from "react"
+import {useEffect, useState} from "react"
 import type {ClashesBackend} from "../../backends/clashes.ts"
 import type {BoardGround} from "../viewer/globe.ts"
 import {closeBattle, closedHead, endedAs, myClash, useClashes} from "./clashesStore.ts"
@@ -20,17 +20,19 @@ export type ClashesRuntimeProps = {
     ground: () => BoardGround | undefined
     play?: PlaySound
     onWatch?: (clashId: string) => void
+    paused?: boolean
 }
 
-export default function ClashesRuntime({backend: loading, accountId, country, ground, play, onWatch}: ClashesRuntimeProps) {
+export default function ClashesRuntime({backend: loading, accountId, country, ground, play, onWatch, paused = false}: ClashesRuntimeProps) {
     const backend = useLoaded(loading)
-    const on = useClashDoor((door) => door.on)
+    const [available, setAvailable] = useState<ClashesBackend>()
     const seated = useClashes((state) => state.mine !== undefined)
     const rereads = useClashes((state) => state.rereads)
     const lives = useClashes((state) => state.lives)
     const mine = useClashes(myClash)
-    // The pins need the stream open while the clashes play, not only while the place shows.
-    const following = on
+    // Keep receiving cancellations and results while the Battle hides the Clash UI.
+    const following = backend !== undefined && available === backend
+    const on = following && !paused
 
     useEffect(() => {
         if (!backend) return
@@ -38,15 +40,21 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
         backend.rules().then((rules) => {
             if (stopped) return
             useClashes.getState().setRules(rules)
-            useClashDoor.getState().serve(true, ground)
+            setAvailable(backend)
         }, (e: unknown) => {
             console.info("the clashes are closed", e)
         })
         return () => {
             stopped = true
-            useClashDoor.getState().serve(false, () => undefined)
         }
-    }, [backend, ground])
+    }, [backend])
+
+    useEffect(() => {
+        const door = useClashDoor.getState()
+        door.serve(on, ground)
+        if (paused) door.watch(undefined)
+        return () => useClashDoor.getState().serve(false, () => undefined)
+    }, [on, ground, paused])
 
     useEffect(() => {
         useClashes.getState().setMe(accountId)
@@ -57,12 +65,12 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
     }, [seated])
 
     useEffect(() => {
-        if (!backend || !on || accountId === undefined) return
+        if (!backend || !following || accountId === undefined) return
         backend.mine().then(useClashes.getState().setMine, (e: unknown) => console.error("could not read the caller's clash", e))
-    }, [backend, on, accountId])
+    }, [backend, following, accountId])
 
     useEffect(() => {
-        if (!backend || !on || accountId === undefined) return
+        if (!backend || !following || accountId === undefined) return
         let stopped = false
         backend.ended().then((ended) => {
             if (!stopped) useClashes.getState().arrive(ended)
@@ -70,7 +78,7 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
         return () => {
             stopped = true
         }
-    }, [backend, on, accountId, lives])
+    }, [backend, following, accountId, lives])
 
     useEffect(() => {
         if (!backend || accountId === undefined) return
@@ -126,7 +134,7 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
     useEffect(() => {
         const publish = () => {
             const door = useClashDoor.getState()
-            const stage = stageOf(useClashes.getState(), door.draft, door.preview, country)
+            const stage = door.on ? stageOf(useClashes.getState(), door.draft, door.preview, country) : undefined
             if (!sameStage(stage, door.stage)) door.setStage(stage)
         }
         publish()
@@ -155,11 +163,12 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
         const before = myClash(was)
         const told = state.results[clash.id] !== was.results[clash.id] && useMinigames.getState().match === undefined
         const ended = told || state.closed[clash.id] !== was.closed[clash.id]
-        if (ended || (clash.phase === "locked" && before?.phase !== "locked")) useClashDoor.getState().show()
+        const door = useClashDoor.getState()
+        if (door.on && (ended || (clash.phase === "locked" && before?.phase !== "locked"))) door.show()
     }), [])
 
     const pins = on && backend && <ClashPins backend={backend} accountId={accountId} country={country} ground={ground} onWatch={onWatch}/>
-    if (mine?.startsAt === undefined || (mine.phase !== "locked" && mine.phase !== "playing")) return pins
+    if (!on || mine?.startsAt === undefined || (mine.phase !== "locked" && mine.phase !== "playing")) return pins
     return <>
         {pins}
         <ClashSplash key={mine.id} clash={{...mine, startsAt: mine.startsAt}} ground={ground()} accountId={accountId} play={play}/>

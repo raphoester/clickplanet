@@ -39,6 +39,9 @@ const (
 	// InternalServiceGetTimelineProcedure is the fully-qualified name of the InternalService's
 	// GetTimeline RPC.
 	InternalServiceGetTimelineProcedure = "/gamemaster.v1.InternalService/GetTimeline"
+	// InternalServiceGetBattleStatusProcedure is the fully-qualified name of the InternalService's
+	// GetBattleStatus RPC.
+	InternalServiceGetBattleStatusProcedure = "/gamemaster.v1.InternalService/GetBattleStatus"
 )
 
 // InternalServiceClient is a client for the gamemaster.v1.InternalService service.
@@ -50,6 +53,8 @@ type InternalServiceClient interface {
 	// The battles that have not started, by start, the seasons' finales among them, as the timeline names them: for the
 	// promo module's teasers, which a job posts before each.
 	GetTimeline(context.Context, *connect.Request[v1.GetTimelineRequest]) (*connect.Response[v1.GetTimelineResponse], error)
+	// Whether a scheduled battle or season finale is in progress.
+	GetBattleStatus(context.Context, *connect.Request[v1.GetBattleStatusRequest]) (*connect.Response[v1.GetBattleStatusResponse], error)
 }
 
 // NewInternalServiceClient constructs a client for the gamemaster.v1.InternalService service. By
@@ -77,13 +82,21 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		getBattleStatus: connect.NewClient[v1.GetBattleStatusRequest, v1.GetBattleStatusResponse](
+			httpClient,
+			baseURL+InternalServiceGetBattleStatusProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("GetBattleStatus")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // internalServiceClient implements InternalServiceClient.
 type internalServiceClient struct {
-	getBattle   *connect.Client[v1.GetBattleRequest, v1.GetBattleResponse]
-	getTimeline *connect.Client[v1.GetTimelineRequest, v1.GetTimelineResponse]
+	getBattle       *connect.Client[v1.GetBattleRequest, v1.GetBattleResponse]
+	getTimeline     *connect.Client[v1.GetTimelineRequest, v1.GetTimelineResponse]
+	getBattleStatus *connect.Client[v1.GetBattleStatusRequest, v1.GetBattleStatusResponse]
 }
 
 // GetBattle calls gamemaster.v1.InternalService.GetBattle.
@@ -96,6 +109,11 @@ func (c *internalServiceClient) GetTimeline(ctx context.Context, req *connect.Re
 	return c.getTimeline.CallUnary(ctx, req)
 }
 
+// GetBattleStatus calls gamemaster.v1.InternalService.GetBattleStatus.
+func (c *internalServiceClient) GetBattleStatus(ctx context.Context, req *connect.Request[v1.GetBattleStatusRequest]) (*connect.Response[v1.GetBattleStatusResponse], error) {
+	return c.getBattleStatus.CallUnary(ctx, req)
+}
+
 // InternalServiceHandler is an implementation of the gamemaster.v1.InternalService service.
 type InternalServiceHandler interface {
 	// What a battle plays, by the id the timeline names it by: its entry's id, or `season-N/finale` for a season's
@@ -105,6 +123,8 @@ type InternalServiceHandler interface {
 	// The battles that have not started, by start, the seasons' finales among them, as the timeline names them: for the
 	// promo module's teasers, which a job posts before each.
 	GetTimeline(context.Context, *connect.Request[v1.GetTimelineRequest]) (*connect.Response[v1.GetTimelineResponse], error)
+	// Whether a scheduled battle or season finale is in progress.
+	GetBattleStatus(context.Context, *connect.Request[v1.GetBattleStatusRequest]) (*connect.Response[v1.GetBattleStatusResponse], error)
 }
 
 // NewInternalServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -128,12 +148,21 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceGetBattleStatusHandler := connect.NewUnaryHandler(
+		InternalServiceGetBattleStatusProcedure,
+		svc.GetBattleStatus,
+		connect.WithSchema(internalServiceMethods.ByName("GetBattleStatus")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/gamemaster.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InternalServiceGetBattleProcedure:
 			internalServiceGetBattleHandler.ServeHTTP(w, r)
 		case InternalServiceGetTimelineProcedure:
 			internalServiceGetTimelineHandler.ServeHTTP(w, r)
+		case InternalServiceGetBattleStatusProcedure:
+			internalServiceGetBattleStatusHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -149,4 +178,8 @@ func (UnimplementedInternalServiceHandler) GetBattle(context.Context, *connect.R
 
 func (UnimplementedInternalServiceHandler) GetTimeline(context.Context, *connect.Request[v1.GetTimelineRequest]) (*connect.Response[v1.GetTimelineResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("gamemaster.v1.InternalService.GetTimeline is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) GetBattleStatus(context.Context, *connect.Request[v1.GetBattleStatusRequest]) (*connect.Response[v1.GetBattleStatusResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("gamemaster.v1.InternalService.GetBattleStatus is not implemented"))
 }

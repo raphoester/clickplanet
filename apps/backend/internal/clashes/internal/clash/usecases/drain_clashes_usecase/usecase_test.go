@@ -32,7 +32,7 @@ func (r *reconciler) Execute(context.Context) error {
 func TestADrainWhoseReadHangsIsCut(t *testing.T) {
 	advance := &reconciler{}
 	drain := drain_clashes_usecase.New(clashtx.Runner{}, hungStore{}, advance, cptime.SystemClock{}, 100*time.Millisecond,
-		[]clash.Kind{clash.KindReal, clash.KindTest})
+		[]clash.Kind{clash.KindReal, clash.KindTest}, nil)
 
 	began := time.Now()
 	err := drain.Execute(t.Context())

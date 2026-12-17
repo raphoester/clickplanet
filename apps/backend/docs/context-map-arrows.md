@@ -40,6 +40,7 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `chat → player` | event (Redis Streams) | `PlayerForgotten` |
 | `chat → support` | call (sync Connect) | `InternalService/DecideReport` |
 | `chat → support` | event (Redis Streams) | `PlayerReported` |
+| `clashes → gamemaster` | call (sync Connect) | `InternalService/GetBattleStatus` |
 | `clashes → minigames` | call (sync Connect) | `InternalService/GetMatch`, `InternalService/PlayMatch`, `InternalService/StopMatch` |
 | `clashes → planet` | call (sync Connect) | `InternalService/GetAllegianceOf`, `InternalService/GetHeldTilesOf`, `InternalService/GetProvinceGround`, `InternalService/GetProvinceHolders`, `InternalService/GetTiles`, `InternalService/LockTiles`, `InternalService/TransferTiles`, `InternalService/UnlockTiles` |
 | `clashes → progression` | call (sync Connect) | `InternalService/GetLevel` |

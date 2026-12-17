@@ -170,8 +170,12 @@ func TestTheQueryCountsTheDaysClashesAsTheStore(t *testing.T) {
 func TestTheQueryTellsATestClashAsATest(t *testing.T) {
 	db := cppgtest.StartServer(t).OpenNewSchema(t, "clashes", migrations.FS)
 	store, query := postgres_clash_store.New(db), clashes_query.NewPostgresQuery(db)
-	open, err := clash.OpenTest(clash.NewID(), ada, "fr", 1, ohio, clash.GamePlane, 1, 2, []clash.TileID{77}, rules(t), now)
-	require.NoError(t, err)
+	snapshot := clash.Snapshot{
+		ID: clash.NewID(), Kind: clash.KindTest, Version: 1, Organiser: ada,
+		Board: ohio.Board, Province: ohio.Province, Centre: ohio.Centre, TeamSize: 1,
+		Game: clash.GamePlane, Phase: clash.PhaseOpen, OpenedAt: now,
+	}
+	open := clash.ClashOf(snapshot)
 	require.NoError(t, store.Save(t.Context(), open))
 
 	clashes, err := query.Open(t.Context())

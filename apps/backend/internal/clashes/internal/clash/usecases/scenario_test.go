@@ -53,20 +53,20 @@ var (
 func TestMain(m *testing.M) { server.Run(m) }
 
 type game struct {
-	t       *testing.T
-	db      *cppg.Postgres
-	store   *postgres_clash_store.Store
-	rules   *postgres_rules_store.Store
-	planet  *planet
-	matches *matches
-	clock   *cptime.FixedClock
-	levels  levels
-	flags   allegiances
-	held    regions
-	heard   <-chan clash.Fact
-	limits  advance_clashes_usecase.Limits
-	kind    clash.Kind
-	drained []clash.Kind
+	t            *testing.T
+	db           *cppg.Postgres
+	store        *postgres_clash_store.Store
+	rules        *postgres_rules_store.Store
+	planet       *planet
+	matches      *matches
+	clock        *cptime.FixedClock
+	levels       levels
+	flags        allegiances
+	held         regions
+	heard        <-chan clash.Fact
+	limits       advance_clashes_usecase.Limits
+	drained      []clash.Kind
+	battleActive func(context.Context) (bool, error)
 
 	create  *create_clash_usecase.UseCase
 	join    *join_clash_usecase.UseCase
@@ -90,7 +90,7 @@ func newGame(t *testing.T) *game {
 		matches: newMatches(), clock: cptime.NewFixedClock(time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)),
 		levels: levels{ada: 12, bob: 12, cleo: 3}, flags: allegiances{ada: "fr", bob: "de", cleo: "fr", dan: "de", eve: "it"},
 		held: regions{ada: 300, bob: 250}, limits: advance_clashes_usecase.Limits{Step: stepTimeout, Patience: time.Minute},
-		kind: clash.KindReal, drained: []clash.Kind{clash.KindReal, clash.KindTest},
+		drained: []clash.Kind{clash.KindReal, clash.KindTest},
 	}
 	g.planet.give(ada, "fr", 1000, 1001, 1002, 1003, 1004, 1005)
 	g.planet.give(bob, "de", 2000, 2001, 2002, 2003, 2004)
@@ -108,7 +108,7 @@ func (g *game) boot() {
 	runner := clashtx.New(g.db, g.store, feed, cpoutbox.New(g.db), g.clock)
 	g.create = create_clash_usecase.New(runner,
 		create_clash_usecase.Stores{Rules: g.rules, Allowances: g.store, Outbox: cpoutbox.New(g.db)},
-		create_clash_usecase.Ports{Levels: g.levels, Allegiances: g.flags, Regions: g.held, Tiles: g.planet}, g.clock, g.kind)
+		create_clash_usecase.Ports{Levels: g.levels, Allegiances: g.flags, Regions: g.held, Tiles: g.planet}, g.clock)
 	g.join = join_clash_usecase.New(runner, g.rules, g.store,
 		join_clash_usecase.Ports{Allegiances: g.flags, Levels: g.levels, Tiles: g.planet}, g.clock)
 	g.leave = leave_clash_usecase.New(runner, g.clock)
@@ -122,7 +122,7 @@ func (g *game) boot() {
 	g.advance = advance_clashes_usecase.New(runner,
 		advance_clashes_usecase.Stores{Clashes: g.store, Rules: g.rules, Outbox: cpoutbox.New(g.db)},
 		advance_clashes_usecase.Ports{Planet: g.planet, Matches: g.matches, Allegiances: g.flags}, g.clock, g.limits)
-	g.drain = drain_clashes_usecase.New(runner, g.store, g.advance, g.clock, stepTimeout, g.drained)
+	g.drain = drain_clashes_usecase.New(runner, g.store, g.advance, g.clock, stepTimeout, g.drained, g.battleActive)
 }
 
 func (g *game) restart() {
@@ -852,6 +852,29 @@ func TestWithTheSwitchOffAClashWhoseTilesMoveEnds(t *testing.T) {
 
 	assert.Equal(t, clash.PhaseFinished, g.phase(id))
 	assert.Equal(t, []clash.TileID{1000, 1001, 1002, 2000, 2001, 2002, 2003, 2004}, g.planet.heldBy(bob))
+	assert.Zero(t, g.planet.held())
+}
+
+func TestABattleCancelsWaitingAndPlayingClashesAndReleasesTheirBets(t *testing.T) {
+	g := newGame(t)
+	g.drained = []clash.Kind{clash.KindTest}
+	active := false
+	g.battleActive = func(context.Context) (bool, error) { return active, nil }
+	g.boot()
+	playing := g.duel()
+	waiting := g.open(cleo2(g), 1, 0)
+
+	require.NoError(t, g.drain.Execute(g.ctx()))
+	assert.Equal(t, clash.PhasePlaying, g.phase(playing))
+	assert.Equal(t, clash.PhaseOpen, g.phase(waiting))
+
+	active = true
+	for range 3 {
+		require.NoError(t, g.drain.Execute(g.ctx()))
+	}
+
+	assert.Equal(t, clash.PhaseCancelled, g.phase(playing))
+	assert.Equal(t, clash.PhaseCancelled, g.phase(waiting))
 	assert.Zero(t, g.planet.held())
 }
 

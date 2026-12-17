@@ -30,6 +30,17 @@ func (s Schedule) With(finales ...Finale) Schedule {
 	return Schedule{entries: s.entries, finales: append(slices.Clone(s.finales), finales...)}
 }
 
+func (s Schedule) BattleActive(at time.Time) bool {
+	for _, finale := range s.finales {
+		if !at.Before(finale.StartsAt) && at.Before(finale.EndsAt) {
+			return true
+		}
+	}
+	return slices.ContainsFunc(s.entries, func(entry Entry) bool {
+		return entry.kind == Battle && entry.runs(at)
+	})
+}
+
 // Turn is what the schedule plays at a time: the running entry with the highest priority, a tie going to the entry
 // made last, and default, a plain turn, when none runs.
 type Turn struct {

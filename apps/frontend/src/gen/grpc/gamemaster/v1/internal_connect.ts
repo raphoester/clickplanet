@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetBattleRequest, GetBattleResponse, GetTimelineRequest, GetTimelineResponse } from "./internal_pb.js";
+import { GetBattleRequest, GetBattleResponse, GetBattleStatusRequest, GetBattleStatusResponse, GetTimelineRequest, GetTimelineResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -38,6 +38,18 @@ export const InternalService = {
       name: "GetTimeline",
       I: GetTimelineRequest,
       O: GetTimelineResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Whether a scheduled battle or season finale is in progress.
+     *
+     * @generated from rpc gamemaster.v1.InternalService.GetBattleStatus
+     */
+    getBattleStatus: {
+      name: "GetBattleStatus",
+      I: GetBattleStatusRequest,
+      O: GetBattleStatusResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
     },
