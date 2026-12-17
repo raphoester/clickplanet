@@ -110,7 +110,7 @@ func (g *game) boot() {
 		create_clash_usecase.Stores{Rules: g.rules, Allowances: g.store, Outbox: cpoutbox.New(g.db)},
 		create_clash_usecase.Ports{Levels: g.levels, Allegiances: g.flags, Regions: g.held, Tiles: g.planet}, g.clock, g.kind)
 	g.join = join_clash_usecase.New(runner, g.rules, g.store,
-		join_clash_usecase.Ports{Allegiances: g.flags, Levels: g.levels}, g.clock)
+		join_clash_usecase.Ports{Allegiances: g.flags, Levels: g.levels, Tiles: g.planet}, g.clock)
 	g.leave = leave_clash_usecase.New(runner, g.clock)
 	g.bet = set_bet_usecase.New(runner, g.store, g.rules, g.planet)
 	g.ready = mark_ready_usecase.New(runner, g.store, g.planet)
@@ -286,13 +286,40 @@ func (g *game) roomFacts() []proto.Message {
 	return told
 }
 
-func TestTheRoomHearsEachSeatChangeAndTheEnd(t *testing.T) {
+func TestJoinUsesTheOpeningBetOnceAndOnlyFreeTiles(t *testing.T) {
 	g := newGame(t)
 	id := g.open(ada, 2, 3)
-	g.seat(id, bob, clash.Bet{Epicentre: 2004, Count: 2})
+	require.NoError(t, g.bet.Execute(g.ctx(), ada, id, clash.Bet{Count: 1}))
+	g.restart()
+
+	require.NoError(t, g.join.Execute(g.ctx(), bob, id))
+	room := g.clash(id)
+	assert.Equal(t, clash.Bet{Epicentre: room.Centre, Count: 3}, room.Players[1].Bet)
+	assert.Equal(t, []clash.TileID{2000, 2001, 2002}, room.Players[1].Stake)
+
+	custom := clash.Bet{Epicentre: 2004, Count: 1}
+	require.NoError(t, g.bet.Execute(g.ctx(), bob, id, custom))
+	require.NoError(t, g.join.Execute(g.ctx(), bob, id))
+	assert.Equal(t, custom, g.clash(id).Players[1].Bet)
+
+	require.NoError(t, g.join.Execute(g.ctx(), dan, id))
+	danSeat := g.clash(id).Players[2]
+	assert.Equal(t, clash.Bet{Epicentre: room.Centre, Count: 2}, danSeat.Bet)
+	assert.Equal(t, []clash.TileID{4000, 4001}, danSeat.Stake)
+	require.NoError(t, g.ready.Execute(g.ctx(), dan, id))
+
+	require.NoError(t, g.join.Execute(g.ctx(), eve, id))
+	assert.Zero(t, g.clash(id).Players[3].Bet.Count)
+	require.NoError(t, g.ready.Execute(g.ctx(), eve, id))
+}
+
+func TestTheRoomHearsEachSeatChangeAndTheEnd(t *testing.T) {
+	g := newGame(t)
+	id := g.open(ada, 2, 2)
+	require.NoError(t, g.join.Execute(g.ctx(), bob, id))
 	require.NoError(t, g.bet.Execute(g.ctx(), bob, id, clash.Bet{Epicentre: 2004, Count: 4}))
 	require.NoError(t, g.change.Execute(g.ctx(), ada, id, clash.GamePlane, 3))
-	g.seat(id, dan, clash.Bet{Epicentre: 4000, Count: 0})
+	require.NoError(t, g.join.Execute(g.ctx(), dan, id))
 	require.NoError(t, g.kick.Execute(g.ctx(), ada, id, dan))
 	require.NoError(t, g.leave.Execute(g.ctx(), bob, id))
 	_, err := g.cancel.Execute(g.ctx(), id)
@@ -302,7 +329,7 @@ func TestTheRoomHearsEachSeatChangeAndTheEnd(t *testing.T) {
 	room := id.String()
 	at := timestamppb.New(g.clock.Now())
 	told := g.roomFacts()
-	require.Len(t, told, 8)
+	require.Len(t, told, 9)
 	assertProto(t, &clashesv1.ClashPlayerJoined{ClashId: room, Version: 2, AccountId: bob.String(), CountryId: "de", At: at}, told[0])
 	assertProto(t, &clashesv1.ClashBetChanged{ClashId: room, Version: 3, AccountId: bob.String(), PreviousCount: 0, Count: 2, At: at}, told[1])
 	assertProto(t, &clashesv1.ClashBetChanged{ClashId: room, Version: 4, AccountId: bob.String(), PreviousCount: 2, Count: 4, At: at}, told[2])
@@ -311,9 +338,10 @@ func TestTheRoomHearsEachSeatChangeAndTheEnd(t *testing.T) {
 		WasGame: minigamesv1.Game_GAME_PLANE, WasTeamSize: 2, At: at,
 	}, told[3])
 	assertProto(t, &clashesv1.ClashPlayerJoined{ClashId: room, Version: 6, AccountId: dan.String(), CountryId: "de", At: at}, told[4])
-	assertProto(t, &clashesv1.ClashPlayerKicked{ClashId: room, Version: 8, AccountId: dan.String(), At: at}, told[5])
-	assertProto(t, &clashesv1.ClashPlayerLeft{ClashId: room, Version: 9, AccountId: bob.String(), Reason: clashesv1.LeaveReason_LEAVE_REASON_CHOSE, At: at}, told[6])
-	ended, ok := told[7].(*clashesv1.ClashEnded)
+	assertProto(t, &clashesv1.ClashBetChanged{ClashId: room, Version: 7, AccountId: dan.String(), Count: 2, At: at}, told[5])
+	assertProto(t, &clashesv1.ClashPlayerKicked{ClashId: room, Version: 8, AccountId: dan.String(), At: at}, told[6])
+	assertProto(t, &clashesv1.ClashPlayerLeft{ClashId: room, Version: 9, AccountId: bob.String(), Reason: clashesv1.LeaveReason_LEAVE_REASON_CHOSE, At: at}, told[7])
+	ended, ok := told[8].(*clashesv1.ClashEnded)
 	require.True(t, ok)
 	assert.Equal(t, clashesv1.CancelReason_CANCEL_REASON_OPERATOR, ended.GetCancelReason())
 	assert.Empty(t, ended.GetRanking())
@@ -791,7 +819,7 @@ func TestABetAroundATileOfNoBoardIsRefused(t *testing.T) {
 	err := g.bet.Execute(g.ctx(), bob, id, clash.Bet{Epicentre: 4_000_000_000, Count: 2})
 
 	require.ErrorIs(t, err, clash.ErrInvalidBet)
-	assert.Equal(t, clash.Bet{}, g.clash(id).Players[1].Bet)
+	assert.Equal(t, clash.Bet{Epicentre: 1000, Count: 3}, g.clash(id).Players[1].Bet)
 }
 
 func TestWithTheSwitchOffEveryClashIsCancelledAndItsLocksGivenBack(t *testing.T) {

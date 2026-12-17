@@ -86,29 +86,30 @@ type Team struct {
 }
 
 type Snapshot struct {
-	ID        ID
-	Kind      Kind
-	Version   uint64
-	Organiser AccountID
-	Board     string
-	Province  uint32
-	Centre    TileID
-	TeamSize  uint32
-	Game      Game
-	Phase     Phase
-	Round     uint32
-	Players   []Player
-	Kicked    []AccountID
-	Locks     []BetLock
-	StopMatch bool
-	OpenedAt  time.Time
-	LockedAt  *time.Time
-	StartsAt  *time.Time
-	EndedAt   *time.Time
-	Cancel    CancelReason
-	Ranking   []Country
-	Awards    []Award
-	Gifts     []Gift
+	ID         ID
+	Kind       Kind
+	Version    uint64
+	Organiser  AccountID
+	OpeningBet uint32
+	Board      string
+	Province   uint32
+	Centre     TileID
+	TeamSize   uint32
+	Game       Game
+	Phase      Phase
+	Round      uint32
+	Players    []Player
+	Kicked     []AccountID
+	Locks      []BetLock
+	StopMatch  bool
+	OpenedAt   time.Time
+	LockedAt   *time.Time
+	StartsAt   *time.Time
+	EndedAt    *time.Time
+	Cancel     CancelReason
+	Ranking    []Country
+	Awards     []Award
+	Gifts      []Gift
 }
 
 type Clash struct {
@@ -163,7 +164,7 @@ func open(
 	tiles, short := stake(kind, held, count)
 	l := &Clash{state: Snapshot{
 		ID: id, Kind: kind, Version: 1, Organiser: organiser, Board: region.Board, Province: region.Province, Centre: region.Centre,
-		TeamSize: teamSize, Game: game, Phase: PhaseOpen, OpenedAt: now,
+		OpeningBet: count, TeamSize: teamSize, Game: game, Phase: PhaseOpen, OpenedAt: now,
 		Players: []Player{{
 			Account: organiser, Country: country, Level: level, Bet: Bet{Epicentre: region.Centre, Count: count},
 			Stake: tiles, Short: short,

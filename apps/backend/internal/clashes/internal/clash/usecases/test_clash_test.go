@@ -149,8 +149,8 @@ func TestATestClashTellsItsRoomEveryFact(t *testing.T) {
 	for _, fact := range facts {
 		told = append(told, string(fact.ProtoReflect().Descriptor().Name()))
 	}
-	assert.Equal(t, []string{"ClashPlayerJoined", "ClashBetChanged", "ClashRulesChanged", "ClashBetsLocked", "ClashEnded"}, told)
-	ended, ok := facts[4].(*clashesv1.ClashEnded)
+	assert.Equal(t, []string{"ClashPlayerJoined", "ClashBetChanged", "ClashBetChanged", "ClashRulesChanged", "ClashBetsLocked", "ClashEnded"}, told)
+	ended, ok := facts[5].(*clashesv1.ClashEnded)
 	require.True(t, ok)
 	assert.True(t, ended.GetTest())
 }
