@@ -66,6 +66,8 @@ func TestEveryAdminMethodIsATool(t *testing.T) {
 		"shop_get_commerce_report", "shop_save_commerce_inputs", "shop_get_journey_funnel",
 		"planet_get_replay", "planet_stream_replay", "planet_get_ledger", "planet_get_territories",
 		"clips_keep_snapshot", "clips_make_cast", "clips_stream_cast", "clips_keep_appearance", "arbitration_get_call_picture",
+		"arbitration_get_evaluation", "arbitration_list_evaluations", "arbitration_review_evaluation",
+		"arbitration_start_evaluation_run", "arbitration_get_evaluation_run", "arbitration_get_evaluation_overview",
 	} {
 		assert.NotContains(t, names, hidden)
 	}

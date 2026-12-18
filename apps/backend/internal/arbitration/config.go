@@ -5,12 +5,14 @@ import (
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/calls"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/evals"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 )
 
 type Config struct {
-	Database cppg.Config
+	Evaluations evals.Config
+	Database    cppg.Config
 	// No key: nothing is sent, and each game module does what it did with no judge.
 	Anthropic cpanthropic.Config
 	Tasks     TasksConfig
@@ -47,6 +49,9 @@ func (c TasksConfig) settings() map[calls.Task]calls.Settings {
 }
 
 func (c Config) Validate() error {
+	if err := c.Evaluations.Validate(); err != nil {
+		return fmt.Errorf("arbitration.evaluations: %w", err)
+	}
 	if err := c.Database.Validate(); err != nil {
 		return fmt.Errorf("arbitration.database: %w", err)
 	}

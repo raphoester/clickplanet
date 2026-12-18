@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/get_report_outcomes_handler"
+
 	"connectrpc.com/connect"
 
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/player/v1/playerv1connect"
@@ -243,7 +245,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return supportv1connect.NewInternalServiceHandler(supportv1controller.InternalService{
-			DecideReportHandler: internal_decide_report_handler.New(decideReport),
+			GetReportOutcomesHandler: get_report_outcomes_handler.GetReportOutcomesHandler{DB: db},
+			DecideReportHandler:      internal_decide_report_handler.New(decideReport),
 		}, options...)
 	}); err != nil {
 		return fmt.Errorf("failed to mount support.v1.InternalService: %w", err)

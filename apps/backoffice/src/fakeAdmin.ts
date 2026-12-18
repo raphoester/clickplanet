@@ -185,6 +185,7 @@ import {
 import {Device} from "./gen/grpc/auth/v1/auth_pb.ts"
 import {PushDevice} from "./gen/grpc/alerts/v1/alerts_pb.ts"
 import {PUSH_START} from "./lab/pushAsks.ts"
+import {FakeEvaluations} from "./evaluations/fakeEvaluations.ts"
 import {GetTerritoriesRequest, GetTerritoriesResponse, Territory} from "./gen/grpc/planet/v1/internal_pb.ts"
 import {Graffiti, GraffitiKind, ListGraffitiRequest, ListGraffitiResponse} from "./gen/grpc/vandalsquad/v1/admin_pb.ts"
 import {GetLedgerRequest, GetLedgerResponse, LedgerChange} from "./gen/grpc/planet/v1/ledger_pb.ts"
@@ -347,6 +348,7 @@ function change(minutes: number, by: string, update: PartialMessage<TileUpdate>)
 export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAdmin, ClipsAdmin, AuthAdmin, ShopAdmin {
     readonly kind = "fake admin"
     readonly antibot: FakeAntibot = new FakeAntibot(this)
+    readonly evaluations = new FakeEvaluations(this)
     readonly bonuses: FakeBonuses = new FakeBonuses(this)
     readonly boxes: FakeBoxes = new FakeBoxes(this)
     readonly quizzes: FakeQuizzes = new FakeQuizzes(this)
@@ -689,6 +691,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
 
     clients(): Clients {
         return {
+            evaluations: this.evaluations,
             alerts: this.alerts, antibot: this.antibot, bonuses: this.bonuses, boxes: this.boxes, chat: this, planet: this, player: this, progression: this.progression,
             gamemaster: this.gamemaster, flagMissions: this.flagMissions, support: this, shop: this, clips: this, promo: this.promo,
             publishing: this, quizzes: this.quizzes, missions: this.missions, coins: this.coins, vandalsquad: this.vandalsquad, auth: this, flags: this.flags,

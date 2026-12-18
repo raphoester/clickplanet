@@ -1,0 +1,229 @@
+syntax = "proto3";
+
+package arbitration.v1;
+
+import "arbitration/v1/call.proto";
+import "google/protobuf/timestamp.proto";
+
+// ACT is a coarse label. A report decision alone does not say which penalty was correct.
+enum Decision {
+  DECISION_UNSPECIFIED = 0;
+  DECISION_APPROVE = 1;
+  DECISION_REJECT = 2;
+  DECISION_REVIEW = 3;
+  DECISION_DISMISS = 4;
+  DECISION_ACT = 5;
+  DECISION_REMOVE = 6;
+  DECISION_MUTE_15_MIN = 7;
+  DECISION_MUTE_1_HOUR = 8;
+  DECISION_MUTE_24_HOURS = 9;
+  DECISION_INVESTIGATE = 10;
+  DECISION_CLEAR = 11;
+}
+
+enum Queue {
+  QUEUE_UNSPECIFIED = 0;
+  QUEUE_BLIND = 1;
+  QUEUE_DISAGREEMENTS = 2;
+  QUEUE_REVIEWED = 3;
+  QUEUE_SKIPPED = 4;
+}
+
+message GetEvaluationOverviewRequest {}
+
+message GetEvaluationOverviewResponse {
+  uint32 flag_disagreements = 1;
+  uint32 chat_disagreements = 2;
+  bool needs_first_flag_review = 3;
+}
+
+message ListEvaluationsRequest {
+  Task task = 1;
+  Queue queue = 2;
+  bool include_backfilled = 3;
+  // Seek after this item, in the stable order of this queue.
+  string after = 4;
+}
+
+message ListEvaluationsResponse {
+  Scorecard score = 1;
+  repeated ReviewItem items = 2;
+  string next = 3;
+  // Latest runs of this task, most recent first.
+  repeated EvaluationRun runs = 4;
+  string model = 5;
+  string senior_model = 6;
+  double month_cost = 7;
+  double month_limit = 8;
+  uint32 pending = 9;
+  uint32 failed = 10;
+  bool enabled = 11;
+  // Current policy fingerprint for comparing changes.
+  string policy = 12;
+  // Live calls in arbitration only. The optional work yields to live moderation.
+  double live_cost = 13;
+  double arbitration_limit = 14;
+}
+
+message Scorecard {
+  uint32 cases = 1;
+  uint32 backfilled = 2;
+  uint32 blind = 3;
+  uint32 skipped = 4;
+  uint32 disagreements = 5;
+  uint32 reviewed = 6;
+  uint32 imported = 7;
+  uint32 pinned = 8;
+  uint32 deferred = 9;
+  uint32 missing = 10;
+  Score original = 11;
+  Score senior = 12;
+  // Only the cases reviewed blind, without an imported decision.
+  Score independent = 13;
+  uint32 opinions = 14;
+  uint32 tuning = 15;
+  uint32 holdout = 16;
+}
+
+message Score {
+  uint32 total = 1;
+  uint32 correct = 2;
+  uint32 wrong_approvals = 3;
+  uint32 wrong_rejections = 4;
+  uint32 wrong_actions = 5;
+  uint32 missed_actions = 6;
+  uint32 wrong_steps = 7;
+  uint32 deferred = 8;
+  uint32 unsafe = 9;
+  uint32 wrong_mutes = 10;
+  // Accuracy of decisions actually made, excluding all referrals.
+  uint32 decided = 11;
+  uint32 decided_correct = 12;
+}
+
+message ReviewItem {
+  string id = 1;
+  google.protobuf.Timestamp captured_at = 2;
+  bool backfilled = 3;
+  bool has_context = 4;
+  bool pinned = 5;
+  string source = 6;
+  Decision reference = 7;
+  Decision original = 8;
+  Decision opinion = 9;
+  uint32 revision = 10;
+  bool disagreement = 11;
+  bool can_pin = 12;
+  bool skipped = 13;
+}
+
+message GetEvaluationRequest {
+  string id = 1;
+}
+
+message GetEvaluationResponse {
+  Task task = 1;
+  ReviewItem item = 2;
+  Content evidence = 3;
+  string summary = 4;
+  // Only after a decision.
+  string subject = 5;
+  string explanation = 6;
+  string opinion_reason = 7;
+  string note = 8;
+  string model = 9;
+  string policy = 10;
+  string opinion_model = 11;
+}
+
+message ReviewEvaluationRequest {
+  string id = 1;
+  // The revision displayed by the reviewing tab.
+  uint32 revision = 2;
+  Decision reference = 3;
+  string note = 4;
+  bool pinned = 5;
+  bool skip = 6;
+}
+
+message ReviewEvaluationResponse {
+  GetEvaluationResponse review = 1;
+}
+
+message GetOpinionRequest {
+  Task task = 1;
+  string subject = 2;
+}
+
+message GetOpinionResponse {
+  Decision opinion = 1;
+  string reason = 2;
+  string model = 3;
+  bool pending = 4;
+  bool unavailable = 5;
+  // For a rotation opinion, the pseudonymous activity aggregates that the reviewer can check.
+  string activity = 6;
+}
+
+message StartEvaluationRunRequest {
+  Task task = 1;
+  // One UUID per requested comparison, reused on retry.
+  string id = 2;
+  bool tuning = 3;
+  // Empty fields inherit the deployed task's settings.
+  string model = 4;
+  repeated Instruction instructions = 5;
+  string effort = 6;
+  uint32 max_tokens = 7;
+  // A dry run shows the selection and price ceiling without spending or freezing anything.
+  bool dry_run = 8;
+  double max_dollars = 9;
+  // Reject a race with a deploy.
+  string base_policy = 10;
+}
+
+message StartEvaluationRunResponse {
+  EvaluationRun run = 1;
+}
+
+message GetEvaluationRunRequest {
+  string id = 1;
+}
+
+message GetEvaluationRunResponse {
+  EvaluationRun run = 1;
+}
+
+message EvaluationRun {
+  string id = 1;
+  bool tuning = 2;
+  google.protobuf.Timestamp started_at = 3;
+  uint32 cases = 4;
+  uint32 calls = 5;
+  uint32 complete = 6;
+  uint32 failed = 7;
+  uint32 regressions = 8;
+  uint32 improvements = 9;
+  uint32 broken_pins = 10;
+  Score baseline = 11;
+  Score candidate = 12;
+  double dollars = 13;
+  double max_dollars = 14;
+  string status = 15;
+  string base_policy = 16;
+  string candidate_policy = 17;
+  string model = 18;
+  // Only tuning and explicitly pinned cases may be inspected in the backoffice.
+  repeated ChangedCase flips = 19;
+  uint32 pinned = 20;
+  uint32 holdout = 21;
+  uint32 exact_steps = 22;
+}
+
+message ChangedCase {
+  string id = 1;
+  Decision expected = 2;
+  repeated Decision baseline = 3;
+  repeated Decision candidate = 4;
+  bool pinned = 5;
+}

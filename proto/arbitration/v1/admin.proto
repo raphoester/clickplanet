@@ -3,11 +3,43 @@ syntax = "proto3";
 package arbitration.v1;
 
 import "arbitration/v1/call.proto";
+import "arbitration/v1/evaluation.proto";
 import "google/protobuf/timestamp.proto";
 
 // The record of every call to the judges' model: what was sent, what came back, what it cost. No authentication of
 // its own: served on the console listener, and on the admin listener behind its gate. Never the public router.
 service AdminService {
+  // Counts for the backoffice home page. Never fetches case content.
+  rpc GetEvaluationOverview(GetEvaluationOverviewRequest) returns (GetEvaluationOverviewResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // A task's scorecard and blind review queue. Does not disclose predictions on unlabelled cases.
+  rpc ListEvaluations(ListEvaluationsRequest) returns (ListEvaluationsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // The stored evidence for a blind review. Predictions are revealed only once the case has a reference.
+  rpc GetEvaluation(GetEvaluationRequest) returns (GetEvaluationResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Records an independent reference, or sets a case aside. Never moderates a player.
+  rpc ReviewEvaluation(ReviewEvaluationRequest) returns (ReviewEvaluationResponse);
+
+  // The advisory second opinion, if one is available on an operational case. It cannot change the case.
+  rpc GetOpinion(GetOpinionRequest) returns (GetOpinionResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Freezes a tuning or gate run for a candidate. Only the private console may launch paid comparisons.
+  rpc StartEvaluationRun(StartEvaluationRunRequest) returns (StartEvaluationRunResponse);
+
+  // Aggregate scores for a frozen comparison. No player content is returned to the runner.
+  rpc GetEvaluationRun(GetEvaluationRunRequest) returns (GetEvaluationRunResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
   // The calls recorded for one case, newest first: the task, the model, the effort, the tokens, the cost and the times,
   // with no content. A subject is the game module's id of the case: a flag submission id, a chat report id.
   rpc ListCalls(ListCallsRequest) returns (ListCallsResponse) {

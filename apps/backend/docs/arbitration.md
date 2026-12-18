@@ -1,23 +1,21 @@
 # Arbitration (`internal/arbitration/`)
 
-**One module calls Claude for every game module that has a judge, and records each call.** Today two tasks use it:
-the flags sent (`flag_submission`) and the reports the chat reads (`chat_report`).
+**Arbitration records the live flag and chat judges and runs [evaluations](evaluations.md).**
+The antibot uses the same service for advisory comparisons on reports of account switching.
 
 ## Why one module
 
 - **The call is the same work for each judge**: the model, its settings, the cap, the API's errors, the cost and the
   record. Before, each judge did it alone, and only its own way. One module does it once.
-- **The record is the base for what comes next**: eval sets made of real cases, a runner that replays them against a
-  new model or prompt, and a gate that stops a change that judges worse. None of these is built. They need every call
-  kept the same way for every task, with exactly what was sent.
+- The [review inbox](../../backoffice/docs/evaluations.md) pairs each saved request with the outcome in the
+  game. Shadow trials reference the same evidence. Their answers never enter the live call log.
 
 ## Upstream of the game modules
 
-- **Flags and chat call arbitration (`arbitration.v1.InternalService/Arbitrate`); arbitration calls no module.** It
-  imports no game module and has no word about flags or reports. `cmd/api/modules_test.go` holds this.
-- **The task is the one word arbitration knows about a caller**: a closed set, named once in the proto (`Task`), the
-  Postgres enum `task`, and `arbitration.tasks` in the config. A new task is a migration, an enum value and a config
-  entry.
+- Flags and chat use `InternalService/Arbitrate`. They and the antibot publish review facts through
+  `InternalService/SyncEvaluations`. Arbitration calls no game module. `cmd/api/modules_test.go` holds this.
+- Only the two live tasks belong in the Postgres `task` enum and `arbitration.tasks`. The advisory task has
+  a number in `arbitration.v1.Task` and settings in `arbitration.evaluations`. It cannot be called through `Arbitrate`.
 - **Three things stay in the game module**, as they change for the game's reasons:
   - the case: what is gathered and how it is rendered (text, pictures, links to pictures);
   - the policy: the instructions file and the answer schema;
@@ -51,7 +49,8 @@ the flags sent (`flag_submission`) and the reports the chat reads (`chat_report`
   the chat's labels (`REPORTED`, `REPORTER`, `P1`) and the players' words, or the name a player typed for a flag and
   its picture.
 - **`EraseCall` removes a call's content and answer for good**, for a takedown or a person's request. The row, its
-  facts, its instructions and its schema stay, with `erased_at`.
+  facts, its instructions and its schema stay, with `erased_at`. The same transaction removes the step inputs,
+  evaluation notes and derived text, and invalidates affected comparisons.
 - **A game module keeps its own judgement rows**: what the answer did is the game's fact. Its own count of calls and
   spend went: the record has them.
 

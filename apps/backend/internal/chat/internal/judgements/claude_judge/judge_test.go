@@ -89,7 +89,7 @@ func TestTheModelsAnswerIsTheJudgement(t *testing.T) {
 	api := &fake{answer: answered(
 		`{"category":"offence","severe":true,"offending":["m-2"],"what":"a racial slur","why":"A slur aimed at a player."}`)}
 
-	answer, err := judge(api).Judge(t.Context(), report, conversation())
+	answer, err := judge(api).Judge(t.Context(), report, conversation(), nil, at)
 
 	require.NoError(t, err)
 	assert.Equal(t, judgements.CategoryOffence, answer.Category)
@@ -133,7 +133,7 @@ func TestAReportOfAPlayerSaysItNamesNoMessage(t *testing.T) {
 func TestARefusalIsNoAnswer(t *testing.T) {
 	_, err := judge(&fake{answer: &arbitrationv1.ArbitrateResponse{Outcome: &arbitrationv1.ArbitrateResponse_Refused{
 		Refused: &arbitrationv1.Refused{Category: "general_harms"},
-	}}}).Judge(t.Context(), report, conversation())
+	}}}).Judge(t.Context(), report, conversation(), nil, at)
 
 	require.ErrorIs(t, err, judgements.ErrRefused)
 	assert.Contains(t, err.Error(), "general_harms")
@@ -142,7 +142,7 @@ func TestARefusalIsNoAnswer(t *testing.T) {
 func TestARequestTheAPIRefusesIsRejected(t *testing.T) {
 	_, err := judge(&fake{answer: &arbitrationv1.ArbitrateResponse{Outcome: &arbitrationv1.ArbitrateResponse_Rejected{
 		Rejected: &arbitrationv1.Rejected{Why: "HTTP 400: could not fetch the image"},
-	}}}).Judge(t.Context(), report, conversation())
+	}}}).Judge(t.Context(), report, conversation(), nil, at)
 
 	require.ErrorIs(t, err, judgements.ErrRejected)
 	assert.Contains(t, err.Error(), "could not fetch the image")
@@ -150,7 +150,7 @@ func TestARequestTheAPIRefusesIsRejected(t *testing.T) {
 
 func TestAnUnavailableAPIIsAFailureTheBusTriesAgain(t *testing.T) {
 	_, err := judge(&fake{err: connect.NewError(connect.CodeUnavailable, errors.New("HTTP 529: overloaded_error"))}).
-		Judge(t.Context(), report, conversation())
+		Judge(t.Context(), report, conversation(), nil, at)
 
 	require.Error(t, err)
 	assert.NotErrorIs(t, err, judgements.ErrRejected)
@@ -165,7 +165,7 @@ func TestWhatTheJudgeCannotReadIsNoAnswer(t *testing.T) {
 			Stopped: &arbitrationv1.Stopped{StopReason: "max_tokens"},
 		}},
 	} {
-		_, err := judge(&fake{answer: answer}).Judge(t.Context(), report, conversation())
+		_, err := judge(&fake{answer: answer}).Judge(t.Context(), report, conversation(), nil, at)
 
 		require.ErrorIs(t, err, judgements.ErrNoAnswer, name)
 	}
@@ -174,7 +174,7 @@ func TestWhatTheJudgeCannotReadIsNoAnswer(t *testing.T) {
 func TestWithNoKeyThereIsNoJudge(t *testing.T) {
 	_, err := judge(&fake{answer: &arbitrationv1.ArbitrateResponse{
 		Outcome: &arbitrationv1.ArbitrateResponse_NoKey{NoKey: &arbitrationv1.NoKey{}},
-	}}).Judge(t.Context(), report, conversation())
+	}}).Judge(t.Context(), report, conversation(), nil, at)
 
 	require.ErrorIs(t, err, judgements.ErrNoJudge)
 }
@@ -182,7 +182,7 @@ func TestWithNoKeyThereIsNoJudge(t *testing.T) {
 func TestASpentCapIsTold(t *testing.T) {
 	_, err := judge(&fake{answer: &arbitrationv1.ArbitrateResponse{
 		Outcome: &arbitrationv1.ArbitrateResponse_Capped{Capped: &arbitrationv1.Capped{}},
-	}}).Judge(t.Context(), report, conversation())
+	}}).Judge(t.Context(), report, conversation(), nil, at)
 
 	require.ErrorIs(t, err, judgements.ErrCapped)
 }

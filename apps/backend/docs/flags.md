@@ -180,6 +180,8 @@ and the operator reviews every flag.
 
 - **The model is called through [arbitration](arbitration.md)** (task `flag_submission`), which keeps the settings and a
   record of each call. The flags keep the case (`judgements.Cases`), the policy (`claude_flag_judge`) and the effect.
+- [Evaluations](evaluations.md) import answered appeals and decisions on uncertain submissions. A pending
+  paid submission can get a second opinion. Only an operator answers an appeal.
 - **It judges every waiting submission, paid or not**, so a flag paid a minute later is decided already.
 - **The review rule is in `judgements/claude_flag_judge/instructions.md`.** In short: the picture looks like a flag; it
   is not too political (no flag of an ideology or a movement, and no separatist state in a war going on now, which puts

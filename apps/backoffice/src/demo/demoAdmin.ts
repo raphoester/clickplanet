@@ -193,6 +193,7 @@ export class DemoAdmin extends FakeAdmin {
 
     constructor() {
         super()
+        this.evaluations.seed(NOW)
         this.commerce.set(lastMonth(new Date()), new GetCommerceReportResponse({
             payers: 8, repeatBuyers: 3, excluded: {test: 3, unknown: 2},
             currencies: [

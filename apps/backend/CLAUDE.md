@@ -98,6 +98,7 @@ only an index (see the root [Docs rule](../../CLAUDE.md#docs-rule)). Read the do
 - [Shekels](docs/wallet.md) — funding modes, buyer locks, spend delivery, reversals and recovery limits.
 - [Permanent cosmetics](docs/cosmetics.md) — one-time sales, bundle reservations, public appearance and reversals.
 - [Arbitration](docs/arbitration.md) — one module calls Claude for the judges and records each call; upstream of them.
+- [Judge evaluations](docs/evaluations.md) — sources, blind reviews, second opinions, spend limits and the release check.
 - [Chat](docs/chat.md) — account-only identity, banned phrases, mutes, removals as evidence, the judge, retention.
 - [Announcements](docs/announcements.md) — the chat knows no game; each line keyed by its fact.
 - [Discord pings](docs/alerts.md) — one connection, the token never kept, roles follow the pledge, attack caps.

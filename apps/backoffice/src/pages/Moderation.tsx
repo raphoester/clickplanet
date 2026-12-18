@@ -1,5 +1,6 @@
 import {ReactElement, useMemo} from "react"
 import {GraffitiView} from "../graffiti/GraffitiView.tsx"
+import {EvaluationsView} from "../evaluations/EvaluationsView.tsx"
 import {ModerationPage, Opened, Route} from "../navigation.ts"
 import {callerOf, idOf} from "../players/caller.ts"
 import {PlayersPage} from "../players/PlayersPage.tsx"
@@ -35,5 +36,7 @@ export default function Moderation({page, item, setRoute, known, openPlayer}: Pr
         return <GraffitiView opened={item} onOpen={open}/>
     case "submissions":
         return <SubmissionsView opened={item} onOpen={open}/>
+    case "evals":
+        return <EvaluationsView opened={item} onOpen={open}/>
     }
 }

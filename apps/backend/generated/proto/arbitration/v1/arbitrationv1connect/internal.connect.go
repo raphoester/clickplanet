@@ -36,6 +36,9 @@ const (
 	// InternalServiceArbitrateProcedure is the fully-qualified name of the InternalService's Arbitrate
 	// RPC.
 	InternalServiceArbitrateProcedure = "/arbitration.v1.InternalService/Arbitrate"
+	// InternalServiceSyncEvaluationsProcedure is the fully-qualified name of the InternalService's
+	// SyncEvaluations RPC.
+	InternalServiceSyncEvaluationsProcedure = "/arbitration.v1.InternalService/SyncEvaluations"
 )
 
 // InternalServiceClient is a client for the arbitration.v1.InternalService service.
@@ -44,6 +47,9 @@ type InternalServiceClient interface {
 	// or why it said nothing. Unavailable when the API could not be asked: try again later. InvalidArgument for no task,
 	// no subject, no content or a schema that is not JSON.
 	Arbitrate(context.Context, *connect.Request[v1.ArbitrateRequest]) (*connect.Response[v1.ArbitrateResponse], error)
+	// Exchanges facts with the task's owner. Only the game module knows how a model answer translates into a
+	// decision. A replay has no path to the live use cases that apply that decision.
+	SyncEvaluations(context.Context, *connect.Request[v1.SyncEvaluationsRequest]) (*connect.Response[v1.SyncEvaluationsResponse], error)
 }
 
 // NewInternalServiceClient constructs a client for the arbitration.v1.InternalService service. By
@@ -63,17 +69,29 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(internalServiceMethods.ByName("Arbitrate")),
 			connect.WithClientOptions(opts...),
 		),
+		syncEvaluations: connect.NewClient[v1.SyncEvaluationsRequest, v1.SyncEvaluationsResponse](
+			httpClient,
+			baseURL+InternalServiceSyncEvaluationsProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("SyncEvaluations")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // internalServiceClient implements InternalServiceClient.
 type internalServiceClient struct {
-	arbitrate *connect.Client[v1.ArbitrateRequest, v1.ArbitrateResponse]
+	arbitrate       *connect.Client[v1.ArbitrateRequest, v1.ArbitrateResponse]
+	syncEvaluations *connect.Client[v1.SyncEvaluationsRequest, v1.SyncEvaluationsResponse]
 }
 
 // Arbitrate calls arbitration.v1.InternalService.Arbitrate.
 func (c *internalServiceClient) Arbitrate(ctx context.Context, req *connect.Request[v1.ArbitrateRequest]) (*connect.Response[v1.ArbitrateResponse], error) {
 	return c.arbitrate.CallUnary(ctx, req)
+}
+
+// SyncEvaluations calls arbitration.v1.InternalService.SyncEvaluations.
+func (c *internalServiceClient) SyncEvaluations(ctx context.Context, req *connect.Request[v1.SyncEvaluationsRequest]) (*connect.Response[v1.SyncEvaluationsResponse], error) {
+	return c.syncEvaluations.CallUnary(ctx, req)
 }
 
 // InternalServiceHandler is an implementation of the arbitration.v1.InternalService service.
@@ -82,6 +100,9 @@ type InternalServiceHandler interface {
 	// or why it said nothing. Unavailable when the API could not be asked: try again later. InvalidArgument for no task,
 	// no subject, no content or a schema that is not JSON.
 	Arbitrate(context.Context, *connect.Request[v1.ArbitrateRequest]) (*connect.Response[v1.ArbitrateResponse], error)
+	// Exchanges facts with the task's owner. Only the game module knows how a model answer translates into a
+	// decision. A replay has no path to the live use cases that apply that decision.
+	SyncEvaluations(context.Context, *connect.Request[v1.SyncEvaluationsRequest]) (*connect.Response[v1.SyncEvaluationsResponse], error)
 }
 
 // NewInternalServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -97,10 +118,18 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithSchema(internalServiceMethods.ByName("Arbitrate")),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceSyncEvaluationsHandler := connect.NewUnaryHandler(
+		InternalServiceSyncEvaluationsProcedure,
+		svc.SyncEvaluations,
+		connect.WithSchema(internalServiceMethods.ByName("SyncEvaluations")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/arbitration.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InternalServiceArbitrateProcedure:
 			internalServiceArbitrateHandler.ServeHTTP(w, r)
+		case InternalServiceSyncEvaluationsProcedure:
+			internalServiceSyncEvaluationsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -112,4 +141,8 @@ type UnimplementedInternalServiceHandler struct{}
 
 func (UnimplementedInternalServiceHandler) Arbitrate(context.Context, *connect.Request[v1.ArbitrateRequest]) (*connect.Response[v1.ArbitrateResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("arbitration.v1.InternalService.Arbitrate is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) SyncEvaluations(context.Context, *connect.Request[v1.SyncEvaluationsRequest]) (*connect.Response[v1.SyncEvaluationsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("arbitration.v1.InternalService.SyncEvaluations is not implemented"))
 }

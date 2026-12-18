@@ -33,6 +33,9 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// InternalServiceGetReportOutcomesProcedure is the fully-qualified name of the InternalService's
+	// GetReportOutcomes RPC.
+	InternalServiceGetReportOutcomesProcedure = "/support.v1.InternalService/GetReportOutcomes"
 	// InternalServiceDecideReportProcedure is the fully-qualified name of the InternalService's
 	// DecideReport RPC.
 	InternalServiceDecideReportProcedure = "/support.v1.InternalService/DecideReport"
@@ -40,6 +43,9 @@ const (
 
 // InternalServiceClient is a client for the support.v1.InternalService service.
 type InternalServiceClient interface {
+	// The outcomes of at most 100 reports, for the judges' review of decisions left to a person.
+	// Unknown and open reports have no entry. No names, accounts or comments leave support.
+	GetReportOutcomes(context.Context, *connect.Request[v1.GetReportOutcomesRequest]) (*connect.Response[v1.GetReportOutcomesResponse], error)
 	// Closes a report, as AdminService/DecideReport does, once: report_id is the call's key, so a report decided already,
 	// by the operator or by this call made again, keeps its decision. FailedPrecondition for a report no longer kept;
 	// InvalidArgument for a bad id or no outcome.
@@ -57,6 +63,13 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 	baseURL = strings.TrimRight(baseURL, "/")
 	internalServiceMethods := v1.File_support_v1_internal_proto.Services().ByName("InternalService").Methods()
 	return &internalServiceClient{
+		getReportOutcomes: connect.NewClient[v1.GetReportOutcomesRequest, v1.GetReportOutcomesResponse](
+			httpClient,
+			baseURL+InternalServiceGetReportOutcomesProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("GetReportOutcomes")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 		decideReport: connect.NewClient[v1.InternalDecideReportRequest, v1.InternalDecideReportResponse](
 			httpClient,
 			baseURL+InternalServiceDecideReportProcedure,
@@ -69,7 +82,13 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 
 // internalServiceClient implements InternalServiceClient.
 type internalServiceClient struct {
-	decideReport *connect.Client[v1.InternalDecideReportRequest, v1.InternalDecideReportResponse]
+	getReportOutcomes *connect.Client[v1.GetReportOutcomesRequest, v1.GetReportOutcomesResponse]
+	decideReport      *connect.Client[v1.InternalDecideReportRequest, v1.InternalDecideReportResponse]
+}
+
+// GetReportOutcomes calls support.v1.InternalService.GetReportOutcomes.
+func (c *internalServiceClient) GetReportOutcomes(ctx context.Context, req *connect.Request[v1.GetReportOutcomesRequest]) (*connect.Response[v1.GetReportOutcomesResponse], error) {
+	return c.getReportOutcomes.CallUnary(ctx, req)
 }
 
 // DecideReport calls support.v1.InternalService.DecideReport.
@@ -79,6 +98,9 @@ func (c *internalServiceClient) DecideReport(ctx context.Context, req *connect.R
 
 // InternalServiceHandler is an implementation of the support.v1.InternalService service.
 type InternalServiceHandler interface {
+	// The outcomes of at most 100 reports, for the judges' review of decisions left to a person.
+	// Unknown and open reports have no entry. No names, accounts or comments leave support.
+	GetReportOutcomes(context.Context, *connect.Request[v1.GetReportOutcomesRequest]) (*connect.Response[v1.GetReportOutcomesResponse], error)
 	// Closes a report, as AdminService/DecideReport does, once: report_id is the call's key, so a report decided already,
 	// by the operator or by this call made again, keeps its decision. FailedPrecondition for a report no longer kept;
 	// InvalidArgument for a bad id or no outcome.
@@ -92,6 +114,13 @@ type InternalServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	internalServiceMethods := v1.File_support_v1_internal_proto.Services().ByName("InternalService").Methods()
+	internalServiceGetReportOutcomesHandler := connect.NewUnaryHandler(
+		InternalServiceGetReportOutcomesProcedure,
+		svc.GetReportOutcomes,
+		connect.WithSchema(internalServiceMethods.ByName("GetReportOutcomes")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	internalServiceDecideReportHandler := connect.NewUnaryHandler(
 		InternalServiceDecideReportProcedure,
 		svc.DecideReport,
@@ -101,6 +130,8 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 	)
 	return "/support.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case InternalServiceGetReportOutcomesProcedure:
+			internalServiceGetReportOutcomesHandler.ServeHTTP(w, r)
 		case InternalServiceDecideReportProcedure:
 			internalServiceDecideReportHandler.ServeHTTP(w, r)
 		default:
@@ -111,6 +142,10 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 
 // UnimplementedInternalServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedInternalServiceHandler struct{}
+
+func (UnimplementedInternalServiceHandler) GetReportOutcomes(context.Context, *connect.Request[v1.GetReportOutcomesRequest]) (*connect.Response[v1.GetReportOutcomesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("support.v1.InternalService.GetReportOutcomes is not implemented"))
+}
 
 func (UnimplementedInternalServiceHandler) DecideReport(context.Context, *connect.Request[v1.InternalDecideReportRequest]) (*connect.Response[v1.InternalDecideReportResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("support.v1.InternalService.DecideReport is not implemented"))

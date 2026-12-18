@@ -34,6 +34,12 @@ func Decided(report Report, verdict Verdict, judged, flagged bool, reason string
 // The policy's steps, applied to what the model answered: the model says what was said, and this says what it costs.
 // history is the reported account's, from SlateWindow ago.
 func Decide(report Report, conversation Conversation, answer Answer, history []moderation.Snapshot, now time.Time) Decision {
+	return decide(report, conversation, answer, now, func(kind mutes.Kind) Slate {
+		return SlateOf(history, kind, now.Add(-SlateWindow))
+	})
+}
+
+func decide(report Report, conversation Conversation, answer Answer, now time.Time, prior func(mutes.Kind) Slate) Decision {
 	why := whyOf(answer.Why)
 	switch answer.Category {
 	case CategoryNone:
@@ -50,7 +56,7 @@ func Decide(report Report, conversation Conversation, answer Answer, history []m
 		return Decided(report, LeftOpen, true, true, joined("unsure: no message of the player's to remove", why), now)
 	}
 	kind := kindOf(lines)
-	slate := SlateOf(history, kind, now.Add(-SlateWindow))
+	slate := prior(kind)
 	what := whatOf(answer.What)
 	removed := idsOf(lines)
 

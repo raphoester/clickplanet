@@ -30,12 +30,20 @@ export enum Task {
    * @generated from enum value: TASK_CHAT_REPORT = 2;
    */
   CHAT_REPORT = 2,
+
+  /**
+   * An advisory opinion on a frozen cheating report. Never a live sanction.
+   *
+   * @generated from enum value: TASK_CHEATING_REPORT = 3;
+   */
+  CHEATING_REPORT = 3,
 }
 // Retrieve enum metadata with: proto3.getEnumType(Task)
 proto3.util.setEnumType(Task, "arbitration.v1.Task", [
   { no: 0, name: "TASK_UNSPECIFIED" },
   { no: 1, name: "TASK_FLAG_SUBMISSION" },
   { no: 2, name: "TASK_CHAT_REPORT" },
+  { no: 3, name: "TASK_CHEATING_REPORT" },
 ]);
 
 /**

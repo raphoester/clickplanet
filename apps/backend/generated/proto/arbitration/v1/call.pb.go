@@ -30,6 +30,8 @@ const (
 	Task_TASK_FLAG_SUBMISSION Task = 1
 	// A report of a player in the chat.
 	Task_TASK_CHAT_REPORT Task = 2
+	// An advisory opinion on a frozen cheating report. Never a live sanction.
+	Task_TASK_CHEATING_REPORT Task = 3
 )
 
 // Enum value maps for Task.
@@ -38,11 +40,13 @@ var (
 		0: "TASK_UNSPECIFIED",
 		1: "TASK_FLAG_SUBMISSION",
 		2: "TASK_CHAT_REPORT",
+		3: "TASK_CHEATING_REPORT",
 	}
 	Task_value = map[string]int32{
 		"TASK_UNSPECIFIED":     0,
 		"TASK_FLAG_SUBMISSION": 1,
 		"TASK_CHAT_REPORT":     2,
+		"TASK_CHEATING_REPORT": 3,
 	}
 )
 
@@ -389,11 +393,12 @@ const file_arbitration_v1_call_proto_rawDesc = "" +
 	"media_type\x18\x01 \x01(\tR\tmediaType\x12\x12\n" +
 	"\x04data\x18\x02 \x01(\fR\x04data\"\x1f\n" +
 	"\vPictureLink\x12\x10\n" +
-	"\x03url\x18\x01 \x01(\tR\x03url*L\n" +
+	"\x03url\x18\x01 \x01(\tR\x03url*f\n" +
 	"\x04Task\x12\x14\n" +
 	"\x10TASK_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14TASK_FLAG_SUBMISSION\x10\x01\x12\x14\n" +
-	"\x10TASK_CHAT_REPORT\x10\x02B\xd4\x01\n" +
+	"\x10TASK_CHAT_REPORT\x10\x02\x12\x18\n" +
+	"\x14TASK_CHEATING_REPORT\x10\x03B\xd4\x01\n" +
 	"\x12com.arbitration.v1B\tCallProtoP\x01ZZgithub.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1;arbitrationv1\xa2\x02\x03AXX\xaa\x02\x0eArbitration.V1\xca\x02\x0eArbitration\\V1\xe2\x02\x1aArbitration\\V1\\GPBMetadata\xea\x02\x0fArbitration::V1b\x06proto3"
 
 var (

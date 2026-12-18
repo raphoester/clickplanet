@@ -36,7 +36,7 @@ func (h ArbitrateHandler) Arbitrate(
 	}
 	out, err := h.useCase.Execute(ctx, calls.Question{
 		Task: task, Subject: calls.Subject(req.Msg.GetSubject()), Instructions: instructions,
-		Content: req.Msg.GetContent(), Schema: req.Msg.GetAnswerSchema(),
+		Content: req.Msg.GetContent(), Schema: req.Msg.GetAnswerSchema(), ReplayContext: req.Msg.GetReplayContext(),
 	})
 	switch {
 	case errors.Is(err, cpanthropic.ErrNoKey):

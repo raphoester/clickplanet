@@ -3,8 +3,9 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { EraseCallRequest, EraseCallResponse, GetCallPictureRequest, GetCallPictureResponse, GetCallRequest, GetCallResponse, ListCallsRequest, ListCallsResponse } from "./admin_pb.js";
+import { GetEvaluationOverviewRequest, GetEvaluationOverviewResponse, GetEvaluationRequest, GetEvaluationResponse, GetEvaluationRunRequest, GetEvaluationRunResponse, GetOpinionRequest, GetOpinionResponse, ListEvaluationsRequest, ListEvaluationsResponse, ReviewEvaluationRequest, ReviewEvaluationResponse, StartEvaluationRunRequest, StartEvaluationRunResponse } from "./evaluation_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
+import { EraseCallRequest, EraseCallResponse, GetCallPictureRequest, GetCallPictureResponse, GetCallRequest, GetCallResponse, ListCallsRequest, ListCallsResponse } from "./admin_pb.js";
 
 /**
  * The record of every call to the judges' model: what was sent, what came back, what it cost. No authentication of
@@ -15,6 +16,88 @@ import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 export const AdminService = {
   typeName: "arbitration.v1.AdminService",
   methods: {
+    /**
+     * Counts for the backoffice home page. Never fetches case content.
+     *
+     * @generated from rpc arbitration.v1.AdminService.GetEvaluationOverview
+     */
+    getEvaluationOverview: {
+      name: "GetEvaluationOverview",
+      I: GetEvaluationOverviewRequest,
+      O: GetEvaluationOverviewResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * A task's scorecard and blind review queue. Does not disclose predictions on unlabelled cases.
+     *
+     * @generated from rpc arbitration.v1.AdminService.ListEvaluations
+     */
+    listEvaluations: {
+      name: "ListEvaluations",
+      I: ListEvaluationsRequest,
+      O: ListEvaluationsResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * The stored evidence for a blind review. Predictions are revealed only once the case has a reference.
+     *
+     * @generated from rpc arbitration.v1.AdminService.GetEvaluation
+     */
+    getEvaluation: {
+      name: "GetEvaluation",
+      I: GetEvaluationRequest,
+      O: GetEvaluationResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Records an independent reference, or sets a case aside. Never moderates a player.
+     *
+     * @generated from rpc arbitration.v1.AdminService.ReviewEvaluation
+     */
+    reviewEvaluation: {
+      name: "ReviewEvaluation",
+      I: ReviewEvaluationRequest,
+      O: ReviewEvaluationResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * The advisory second opinion, if one is available on an operational case. It cannot change the case.
+     *
+     * @generated from rpc arbitration.v1.AdminService.GetOpinion
+     */
+    getOpinion: {
+      name: "GetOpinion",
+      I: GetOpinionRequest,
+      O: GetOpinionResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Freezes a tuning or gate run for a candidate. Only the private console may launch paid comparisons.
+     *
+     * @generated from rpc arbitration.v1.AdminService.StartEvaluationRun
+     */
+    startEvaluationRun: {
+      name: "StartEvaluationRun",
+      I: StartEvaluationRunRequest,
+      O: StartEvaluationRunResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Aggregate scores for a frozen comparison. No player content is returned to the runner.
+     *
+     * @generated from rpc arbitration.v1.AdminService.GetEvaluationRun
+     */
+    getEvaluationRun: {
+      name: "GetEvaluationRun",
+      I: GetEvaluationRunRequest,
+      O: GetEvaluationRunResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
     /**
      * The calls recorded for one case, newest first: the task, the model, the effort, the tokens, the cost and the times,
      * with no content. A subject is the game module's id of the case: a flag submission id, a chat report id.

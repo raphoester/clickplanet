@@ -259,6 +259,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 	// Not closers: closers run before the runners stop, and the runners use both.
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, prune_usecase.NewRunner(storage.PruneInterval, prune),
+		judge.Evaluations(arbitration, db, support, props.Logger),
 		cpredis.CloseAfter(streams, props.Logger, deletions, forgottenMessages, forgottenWriters, forgottenModeration, mutings, departures, reports,
 			closings, cpoutbox.NewRelay("chat-outbox", db, streams, props.Logger))))
 

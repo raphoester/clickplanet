@@ -143,6 +143,7 @@ function CurrentPage({route, setRoute, known, openPlayer}: CurrentPageProps) {
     case "players":
     case "graffiti":
     case "submissions":
+    case "evals":
         return <Moderation page={page} item={item} setRoute={setRoute} known={known} openPlayer={openPlayer}/>
     case "clips":
     case "lab":

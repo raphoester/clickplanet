@@ -4,8 +4,9 @@
 // @ts-nocheck
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
-import { Message, proto3 } from "@bufbuild/protobuf";
+import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
 import { Content, Instruction, Task } from "./call_pb.js";
+import { Decision } from "./evaluation_pb.js";
 
 /**
  * @generated from message arbitration.v1.ArbitrateRequest
@@ -42,6 +43,13 @@ export class ArbitrateRequest extends Message<ArbitrateRequest> {
    */
   answerSchema = "";
 
+  /**
+   * Anonymized facts needed by the game's decision rule, never sent to the model.
+   *
+   * @generated from field: bytes replay_context = 6;
+   */
+  replayContext = new Uint8Array(0);
+
   constructor(data?: PartialMessage<ArbitrateRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -55,6 +63,7 @@ export class ArbitrateRequest extends Message<ArbitrateRequest> {
     { no: 3, name: "instructions", kind: "message", T: Instruction, repeated: true },
     { no: 4, name: "content", kind: "message", T: Content },
     { no: 5, name: "answer_schema", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "replay_context", kind: "scalar", T: 12 /* ScalarType.BYTES */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ArbitrateRequest {
@@ -375,6 +384,311 @@ export class Rejected extends Message<Rejected> {
 
   static equals(a: Rejected | PlainMessage<Rejected> | undefined, b: Rejected | PlainMessage<Rejected> | undefined): boolean {
     return proto3.util.equals(Rejected, a, b);
+  }
+}
+
+/**
+ * @generated from message arbitration.v1.SyncEvaluationsRequest
+ */
+export class SyncEvaluationsRequest extends Message<SyncEvaluationsRequest> {
+  /**
+   * @generated from field: arbitration.v1.Task task = 1;
+   */
+  task = Task.UNSPECIFIED;
+
+  /**
+   * The prompt and answer contract deployed for this task.
+   *
+   * @generated from field: repeated arbitration.v1.Instruction instructions = 2;
+   */
+  instructions: Instruction[] = [];
+
+  /**
+   * @generated from field: string answer_schema = 3;
+   */
+  answerSchema = "";
+
+  /**
+   * @generated from field: repeated arbitration.v1.Observation observations = 4;
+   */
+  observations: Observation[] = [];
+
+  /**
+   * @generated from field: repeated arbitration.v1.Projection projections = 5;
+   */
+  projections: Projection[] = [];
+
+  constructor(data?: PartialMessage<SyncEvaluationsRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "arbitration.v1.SyncEvaluationsRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "task", kind: "enum", T: proto3.getEnumType(Task) },
+    { no: 2, name: "instructions", kind: "message", T: Instruction, repeated: true },
+    { no: 3, name: "answer_schema", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "observations", kind: "message", T: Observation, repeated: true },
+    { no: 5, name: "projections", kind: "message", T: Projection, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SyncEvaluationsRequest {
+    return new SyncEvaluationsRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SyncEvaluationsRequest {
+    return new SyncEvaluationsRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SyncEvaluationsRequest {
+    return new SyncEvaluationsRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SyncEvaluationsRequest | PlainMessage<SyncEvaluationsRequest> | undefined, b: SyncEvaluationsRequest | PlainMessage<SyncEvaluationsRequest> | undefined): boolean {
+    return proto3.util.equals(SyncEvaluationsRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message arbitration.v1.Observation
+ */
+export class Observation extends Message<Observation> {
+  /**
+   * @generated from field: string subject = 1;
+   */
+  subject = "";
+
+  /**
+   * What the game did. Unset if there is no recorded judgement.
+   *
+   * @generated from field: arbitration.v1.Decision original = 2;
+   */
+  original = Decision.UNSPECIFIED;
+
+  /**
+   * Only for a resolved appeal or an operator decision on a deferred case.
+   *
+   * @generated from field: arbitration.v1.Decision resolved = 3;
+   */
+  resolved = Decision.UNSPECIFIED;
+
+  /**
+   * @generated from field: bool needs_opinion = 4;
+   */
+  needsOpinion = false;
+
+  /**
+   * @generated from field: bool sensitive = 5;
+   */
+  sensitive = false;
+
+  /**
+   * Only for the advisory task, which has no first model call.
+   *
+   * @generated from field: string evidence = 6;
+   */
+  evidence = "";
+
+  /**
+   * @generated from field: google.protobuf.Timestamp captured_at = 7;
+   */
+  capturedAt?: Timestamp;
+
+  /**
+   * @generated from field: string summary = 8;
+   */
+  summary = "";
+
+  constructor(data?: PartialMessage<Observation>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "arbitration.v1.Observation";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "subject", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "original", kind: "enum", T: proto3.getEnumType(Decision) },
+    { no: 3, name: "resolved", kind: "enum", T: proto3.getEnumType(Decision) },
+    { no: 4, name: "needs_opinion", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "sensitive", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "evidence", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "captured_at", kind: "message", T: Timestamp },
+    { no: 8, name: "summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Observation {
+    return new Observation().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): Observation {
+    return new Observation().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): Observation {
+    return new Observation().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: Observation | PlainMessage<Observation> | undefined, b: Observation | PlainMessage<Observation> | undefined): boolean {
+    return proto3.util.equals(Observation, a, b);
+  }
+}
+
+/**
+ * @generated from message arbitration.v1.Projection
+ */
+export class Projection extends Message<Projection> {
+  /**
+   * @generated from field: string attempt_id = 1;
+   */
+  attemptId = "";
+
+  /**
+   * @generated from field: arbitration.v1.Decision decision = 2;
+   */
+  decision = Decision.UNSPECIFIED;
+
+  /**
+   * @generated from field: string reason = 3;
+   */
+  reason = "";
+
+  constructor(data?: PartialMessage<Projection>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "arbitration.v1.Projection";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "attempt_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "decision", kind: "enum", T: proto3.getEnumType(Decision) },
+    { no: 3, name: "reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Projection {
+    return new Projection().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): Projection {
+    return new Projection().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): Projection {
+    return new Projection().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: Projection | PlainMessage<Projection> | undefined, b: Projection | PlainMessage<Projection> | undefined): boolean {
+    return proto3.util.equals(Projection, a, b);
+  }
+}
+
+/**
+ * @generated from message arbitration.v1.ToProject
+ */
+export class ToProject extends Message<ToProject> {
+  /**
+   * @generated from field: string attempt_id = 1;
+   */
+  attemptId = "";
+
+  /**
+   * @generated from field: string answer = 2;
+   */
+  answer = "";
+
+  /**
+   * @generated from field: bytes replay_context = 3;
+   */
+  replayContext = new Uint8Array(0);
+
+  constructor(data?: PartialMessage<ToProject>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "arbitration.v1.ToProject";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "attempt_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "answer", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "replay_context", kind: "scalar", T: 12 /* ScalarType.BYTES */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ToProject {
+    return new ToProject().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ToProject {
+    return new ToProject().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ToProject {
+    return new ToProject().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ToProject | PlainMessage<ToProject> | undefined, b: ToProject | PlainMessage<ToProject> | undefined): boolean {
+    return proto3.util.equals(ToProject, a, b);
+  }
+}
+
+/**
+ * @generated from message arbitration.v1.SyncEvaluationsResponse
+ */
+export class SyncEvaluationsResponse extends Message<SyncEvaluationsResponse> {
+  /**
+   * A bounded page of the task's own case ids to check for decisions.
+   *
+   * @generated from field: repeated string subjects = 1;
+   */
+  subjects: string[] = [];
+
+  /**
+   * @generated from field: repeated arbitration.v1.ToProject answers = 2;
+   */
+  answers: ToProject[] = [];
+
+  /**
+   * The next page of frozen reports starts after this pair.
+   *
+   * @generated from field: google.protobuf.Timestamp captured_at = 3;
+   */
+  capturedAt?: Timestamp;
+
+  /**
+   * @generated from field: string last_subject = 4;
+   */
+  lastSubject = "";
+
+  constructor(data?: PartialMessage<SyncEvaluationsResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "arbitration.v1.SyncEvaluationsResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "subjects", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 2, name: "answers", kind: "message", T: ToProject, repeated: true },
+    { no: 3, name: "captured_at", kind: "message", T: Timestamp },
+    { no: 4, name: "last_subject", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SyncEvaluationsResponse {
+    return new SyncEvaluationsResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SyncEvaluationsResponse {
+    return new SyncEvaluationsResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SyncEvaluationsResponse {
+    return new SyncEvaluationsResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SyncEvaluationsResponse | PlainMessage<SyncEvaluationsResponse> | undefined, b: SyncEvaluationsResponse | PlainMessage<SyncEvaluationsResponse> | undefined): boolean {
+    return proto3.util.equals(SyncEvaluationsResponse, a, b);
   }
 }
 

@@ -22,6 +22,8 @@ listener, outside the gate's middlewares** (`props.AdminHTTP`): Caddy sends `/mc
   - the shop’s commerce report, journey funnel and manual financial entries, which require the operator’s backoffice session,
   - reads too big for a tool's answer: `GetReplay`, `GetLedger` (a 24-hour poll of it once pushed the box into swap) and
     `GetTerritories`; and bytes a text answer cannot show: arbitration's `GetCallPicture`;
+  - the [evaluation inbox and comparisons](evaluations.md). The backoffice records reviews and only the
+    private console can buy a comparison. `GetOpinion` can read advice on an open moderation case.
   - what only a job calls over ssh: the clips job's writes, a video's upload, a public post (`SchedulePost`) and a
     teaser's post (`PostTeaser`).
 - **A new `auth.v1.AdminService` method is a choice.** The gate refuses a token every auth admin call but the reads in

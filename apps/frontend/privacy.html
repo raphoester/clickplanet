@@ -213,7 +213,9 @@
                 played from the same IP address (or /64) in the 72 hours before, each with when it was made and the
                 time, tile and flag of each move. We keep which accounts shared an address, never the address itself.
             </td>
-            <td>Deciding the report, and checking how well we decide reports of cheating</td>
+            <td>Deciding the report and checking how well we handle reports of cheating. Claude may give a
+                moderator a second opinion on possible switching between accounts. It receives a summary of
+                activity under labels such as A1 and A2. A person decides the report.</td>
             <td>With no end date. When an account is deleted, it is taken off these copies.</td>
         </tr>
         <tr>
@@ -307,18 +309,20 @@
             </td>
             <td>Moderating the game. Claude, an AI made by Anthropic, reads a report of the chat with the messages
                 around it and the reported player's latest messages, and by our moderation rules may remove the
-                message and mute its author for 24 hours at most. A person checks its decisions every day. A report
+                message and mute its author for 24 hours at most. We sample decisions for review. A report
                 of cheating, and anything about a child's safety or self-harm, is left to a person.
             </td>
             <td>Until one of the two accounts is deleted. Claude's decision on a report of the chat stays after
                 that, with no account.</td>
         </tr>
         <tr>
-            <td>Only if Claude judges a flag you submit or a chat report: a copy of what we sent it (the flag's
-                name, pin and picture; or the report, the reporter's words and the chat messages around it, with no
-                account ids or IP addresses) and its answer
+            <td>For a flag submission or a chat report reviewed by Claude, we keep the material we sent it
+                (the flag’s name, pin and picture, or the report and nearby chat), its answer, the result and
+                any review notes. For chat we also keep which messages could be removed and a summary of prior
+                offences and mutes. For account switching we keep the activity summary, suggestions and reviews.
             </td>
-            <td>Checking and improving how Claude judges</td>
+            <td>Checking decisions and comparing versions of Claude and its instructions. We may send the same
+                material to Claude again for a second opinion or a test. These checks cannot penalize a player.</td>
             <td>With no end date. We delete it when the law asks us to.</td>
         </tr>
         <tr>
@@ -472,9 +476,10 @@
         <li><strong>Anthropic</strong> runs Claude, which reads the chat for us when a player reports another: the
             message reported, the messages around it, the reported player's latest messages and the text of the
             report. Each player is named only as the reporter, the reported player or another player, never by
-            their name, account or IP address. Claude also checks our moderation once a day, and reviews each
-            regional flag sent: its name, its picture and its capital, never the account or IP address that sent
-            it. See
+            their name, account or IP address. Claude also reviews the name, picture and capital of a regional
+            flag. We may repeat these checks to test the quality of decisions. For reports of account switching,
+            Claude may receive activity counts, account ages, network counts, overlap and time gaps under labels
+            local to the report. That summary omits account identifiers, addresses and the reporter’s words. See
             <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener noreferrer">Anthropic's
                 privacy policy</a>.
         </li>

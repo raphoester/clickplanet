@@ -810,7 +810,7 @@ var File_arbitration_v1_admin_proto protoreflect.FileDescriptor
 
 const file_arbitration_v1_admin_proto_rawDesc = "" +
 	"\n" +
-	"\x1aarbitration/v1/admin.proto\x12\x0earbitration.v1\x1a\x19arbitration/v1/call.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd0\x04\n" +
+	"\x1aarbitration/v1/admin.proto\x12\x0earbitration.v1\x1a\x19arbitration/v1/call.proto\x1a\x1farbitration/v1/evaluation.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd0\x04\n" +
 	"\tCallFacts\x12\x17\n" +
 	"\acall_id\x18\x01 \x01(\tR\x06callId\x12(\n" +
 	"\x04task\x18\x02 \x01(\x0e2\x14.arbitration.v1.TaskR\x04task\x12\x18\n" +
@@ -868,8 +868,16 @@ const file_arbitration_v1_admin_proto_rawDesc = "" +
 	"\x06Origin\x12\x16\n" +
 	"\x12ORIGIN_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vORIGIN_LIVE\x10\x01\x12\x15\n" +
-	"\x11ORIGIN_BACKFILLED\x10\x022\xf3\x02\n" +
-	"\fAdminService\x12U\n" +
+	"\x11ORIGIN_BACKFILLED\x10\x022\xd4\b\n" +
+	"\fAdminService\x12y\n" +
+	"\x15GetEvaluationOverview\x12,.arbitration.v1.GetEvaluationOverviewRequest\x1a-.arbitration.v1.GetEvaluationOverviewResponse\"\x03\x90\x02\x01\x12g\n" +
+	"\x0fListEvaluations\x12&.arbitration.v1.ListEvaluationsRequest\x1a'.arbitration.v1.ListEvaluationsResponse\"\x03\x90\x02\x01\x12a\n" +
+	"\rGetEvaluation\x12$.arbitration.v1.GetEvaluationRequest\x1a%.arbitration.v1.GetEvaluationResponse\"\x03\x90\x02\x01\x12e\n" +
+	"\x10ReviewEvaluation\x12'.arbitration.v1.ReviewEvaluationRequest\x1a(.arbitration.v1.ReviewEvaluationResponse\x12X\n" +
+	"\n" +
+	"GetOpinion\x12!.arbitration.v1.GetOpinionRequest\x1a\".arbitration.v1.GetOpinionResponse\"\x03\x90\x02\x01\x12k\n" +
+	"\x12StartEvaluationRun\x12).arbitration.v1.StartEvaluationRunRequest\x1a*.arbitration.v1.StartEvaluationRunResponse\x12j\n" +
+	"\x10GetEvaluationRun\x12'.arbitration.v1.GetEvaluationRunRequest\x1a(.arbitration.v1.GetEvaluationRunResponse\"\x03\x90\x02\x01\x12U\n" +
 	"\tListCalls\x12 .arbitration.v1.ListCallsRequest\x1a!.arbitration.v1.ListCallsResponse\"\x03\x90\x02\x01\x12O\n" +
 	"\aGetCall\x12\x1e.arbitration.v1.GetCallRequest\x1a\x1f.arbitration.v1.GetCallResponse\"\x03\x90\x02\x01\x12d\n" +
 	"\x0eGetCallPicture\x12%.arbitration.v1.GetCallPictureRequest\x1a&.arbitration.v1.GetCallPictureResponse\"\x03\x90\x02\x01\x12U\n" +
@@ -892,23 +900,37 @@ func file_arbitration_v1_admin_proto_rawDescGZIP() []byte {
 var file_arbitration_v1_admin_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_arbitration_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_arbitration_v1_admin_proto_goTypes = []any{
-	(Origin)(0),                    // 0: arbitration.v1.Origin
-	(*CallFacts)(nil),              // 1: arbitration.v1.CallFacts
-	(*ListCallsRequest)(nil),       // 2: arbitration.v1.ListCallsRequest
-	(*ListCallsResponse)(nil),      // 3: arbitration.v1.ListCallsResponse
-	(*GetCallRequest)(nil),         // 4: arbitration.v1.GetCallRequest
-	(*GetCallResponse)(nil),        // 5: arbitration.v1.GetCallResponse
-	(*ShownBlock)(nil),             // 6: arbitration.v1.ShownBlock
-	(*PictureShown)(nil),           // 7: arbitration.v1.PictureShown
-	(*GetCallPictureRequest)(nil),  // 8: arbitration.v1.GetCallPictureRequest
-	(*GetCallPictureResponse)(nil), // 9: arbitration.v1.GetCallPictureResponse
-	(*EraseCallRequest)(nil),       // 10: arbitration.v1.EraseCallRequest
-	(*EraseCallResponse)(nil),      // 11: arbitration.v1.EraseCallResponse
-	(Task)(0),                      // 12: arbitration.v1.Task
-	(*timestamppb.Timestamp)(nil),  // 13: google.protobuf.Timestamp
-	(*Instruction)(nil),            // 14: arbitration.v1.Instruction
-	(*PictureLink)(nil),            // 15: arbitration.v1.PictureLink
-	(*Picture)(nil),                // 16: arbitration.v1.Picture
+	(Origin)(0),                           // 0: arbitration.v1.Origin
+	(*CallFacts)(nil),                     // 1: arbitration.v1.CallFacts
+	(*ListCallsRequest)(nil),              // 2: arbitration.v1.ListCallsRequest
+	(*ListCallsResponse)(nil),             // 3: arbitration.v1.ListCallsResponse
+	(*GetCallRequest)(nil),                // 4: arbitration.v1.GetCallRequest
+	(*GetCallResponse)(nil),               // 5: arbitration.v1.GetCallResponse
+	(*ShownBlock)(nil),                    // 6: arbitration.v1.ShownBlock
+	(*PictureShown)(nil),                  // 7: arbitration.v1.PictureShown
+	(*GetCallPictureRequest)(nil),         // 8: arbitration.v1.GetCallPictureRequest
+	(*GetCallPictureResponse)(nil),        // 9: arbitration.v1.GetCallPictureResponse
+	(*EraseCallRequest)(nil),              // 10: arbitration.v1.EraseCallRequest
+	(*EraseCallResponse)(nil),             // 11: arbitration.v1.EraseCallResponse
+	(Task)(0),                             // 12: arbitration.v1.Task
+	(*timestamppb.Timestamp)(nil),         // 13: google.protobuf.Timestamp
+	(*Instruction)(nil),                   // 14: arbitration.v1.Instruction
+	(*PictureLink)(nil),                   // 15: arbitration.v1.PictureLink
+	(*Picture)(nil),                       // 16: arbitration.v1.Picture
+	(*GetEvaluationOverviewRequest)(nil),  // 17: arbitration.v1.GetEvaluationOverviewRequest
+	(*ListEvaluationsRequest)(nil),        // 18: arbitration.v1.ListEvaluationsRequest
+	(*GetEvaluationRequest)(nil),          // 19: arbitration.v1.GetEvaluationRequest
+	(*ReviewEvaluationRequest)(nil),       // 20: arbitration.v1.ReviewEvaluationRequest
+	(*GetOpinionRequest)(nil),             // 21: arbitration.v1.GetOpinionRequest
+	(*StartEvaluationRunRequest)(nil),     // 22: arbitration.v1.StartEvaluationRunRequest
+	(*GetEvaluationRunRequest)(nil),       // 23: arbitration.v1.GetEvaluationRunRequest
+	(*GetEvaluationOverviewResponse)(nil), // 24: arbitration.v1.GetEvaluationOverviewResponse
+	(*ListEvaluationsResponse)(nil),       // 25: arbitration.v1.ListEvaluationsResponse
+	(*GetEvaluationResponse)(nil),         // 26: arbitration.v1.GetEvaluationResponse
+	(*ReviewEvaluationResponse)(nil),      // 27: arbitration.v1.ReviewEvaluationResponse
+	(*GetOpinionResponse)(nil),            // 28: arbitration.v1.GetOpinionResponse
+	(*StartEvaluationRunResponse)(nil),    // 29: arbitration.v1.StartEvaluationRunResponse
+	(*GetEvaluationRunResponse)(nil),      // 30: arbitration.v1.GetEvaluationRunResponse
 }
 var file_arbitration_v1_admin_proto_depIdxs = []int32{
 	12, // 0: arbitration.v1.CallFacts.task:type_name -> arbitration.v1.Task
@@ -925,16 +947,30 @@ var file_arbitration_v1_admin_proto_depIdxs = []int32{
 	15, // 11: arbitration.v1.ShownBlock.picture_link:type_name -> arbitration.v1.PictureLink
 	16, // 12: arbitration.v1.GetCallPictureResponse.picture:type_name -> arbitration.v1.Picture
 	1,  // 13: arbitration.v1.EraseCallResponse.facts:type_name -> arbitration.v1.CallFacts
-	2,  // 14: arbitration.v1.AdminService.ListCalls:input_type -> arbitration.v1.ListCallsRequest
-	4,  // 15: arbitration.v1.AdminService.GetCall:input_type -> arbitration.v1.GetCallRequest
-	8,  // 16: arbitration.v1.AdminService.GetCallPicture:input_type -> arbitration.v1.GetCallPictureRequest
-	10, // 17: arbitration.v1.AdminService.EraseCall:input_type -> arbitration.v1.EraseCallRequest
-	3,  // 18: arbitration.v1.AdminService.ListCalls:output_type -> arbitration.v1.ListCallsResponse
-	5,  // 19: arbitration.v1.AdminService.GetCall:output_type -> arbitration.v1.GetCallResponse
-	9,  // 20: arbitration.v1.AdminService.GetCallPicture:output_type -> arbitration.v1.GetCallPictureResponse
-	11, // 21: arbitration.v1.AdminService.EraseCall:output_type -> arbitration.v1.EraseCallResponse
-	18, // [18:22] is the sub-list for method output_type
-	14, // [14:18] is the sub-list for method input_type
+	17, // 14: arbitration.v1.AdminService.GetEvaluationOverview:input_type -> arbitration.v1.GetEvaluationOverviewRequest
+	18, // 15: arbitration.v1.AdminService.ListEvaluations:input_type -> arbitration.v1.ListEvaluationsRequest
+	19, // 16: arbitration.v1.AdminService.GetEvaluation:input_type -> arbitration.v1.GetEvaluationRequest
+	20, // 17: arbitration.v1.AdminService.ReviewEvaluation:input_type -> arbitration.v1.ReviewEvaluationRequest
+	21, // 18: arbitration.v1.AdminService.GetOpinion:input_type -> arbitration.v1.GetOpinionRequest
+	22, // 19: arbitration.v1.AdminService.StartEvaluationRun:input_type -> arbitration.v1.StartEvaluationRunRequest
+	23, // 20: arbitration.v1.AdminService.GetEvaluationRun:input_type -> arbitration.v1.GetEvaluationRunRequest
+	2,  // 21: arbitration.v1.AdminService.ListCalls:input_type -> arbitration.v1.ListCallsRequest
+	4,  // 22: arbitration.v1.AdminService.GetCall:input_type -> arbitration.v1.GetCallRequest
+	8,  // 23: arbitration.v1.AdminService.GetCallPicture:input_type -> arbitration.v1.GetCallPictureRequest
+	10, // 24: arbitration.v1.AdminService.EraseCall:input_type -> arbitration.v1.EraseCallRequest
+	24, // 25: arbitration.v1.AdminService.GetEvaluationOverview:output_type -> arbitration.v1.GetEvaluationOverviewResponse
+	25, // 26: arbitration.v1.AdminService.ListEvaluations:output_type -> arbitration.v1.ListEvaluationsResponse
+	26, // 27: arbitration.v1.AdminService.GetEvaluation:output_type -> arbitration.v1.GetEvaluationResponse
+	27, // 28: arbitration.v1.AdminService.ReviewEvaluation:output_type -> arbitration.v1.ReviewEvaluationResponse
+	28, // 29: arbitration.v1.AdminService.GetOpinion:output_type -> arbitration.v1.GetOpinionResponse
+	29, // 30: arbitration.v1.AdminService.StartEvaluationRun:output_type -> arbitration.v1.StartEvaluationRunResponse
+	30, // 31: arbitration.v1.AdminService.GetEvaluationRun:output_type -> arbitration.v1.GetEvaluationRunResponse
+	3,  // 32: arbitration.v1.AdminService.ListCalls:output_type -> arbitration.v1.ListCallsResponse
+	5,  // 33: arbitration.v1.AdminService.GetCall:output_type -> arbitration.v1.GetCallResponse
+	9,  // 34: arbitration.v1.AdminService.GetCallPicture:output_type -> arbitration.v1.GetCallPictureResponse
+	11, // 35: arbitration.v1.AdminService.EraseCall:output_type -> arbitration.v1.EraseCallResponse
+	25, // [25:36] is the sub-list for method output_type
+	14, // [14:25] is the sub-list for method input_type
 	14, // [14:14] is the sub-list for extension type_name
 	14, // [14:14] is the sub-list for extension extendee
 	0,  // [0:14] is the sub-list for field type_name
@@ -946,6 +982,7 @@ func file_arbitration_v1_admin_proto_init() {
 		return
 	}
 	file_arbitration_v1_call_proto_init()
+	file_arbitration_v1_evaluation_proto_init()
 	file_arbitration_v1_admin_proto_msgTypes[5].OneofWrappers = []any{
 		(*ShownBlock_Text)(nil),
 		(*ShownBlock_Picture)(nil),

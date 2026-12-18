@@ -151,6 +151,11 @@ func startGame(t *testing.T) gameStack {
 		},
 	}
 
+	// All calls stay on the local stand-in. Only an explicit comparison needs a second model.
+	evals := &arbitrationConfig.Evaluations
+	evals.Enabled, evals.MonthlyDollars, evals.MaxRunDollars, evals.ArbitrationDollars, evals.AdvicePerHour = true, 2, 1, 10, 2
+	evals.FlagSubmission.Model, evals.ChatReport.Model, evals.CheatingReport.Model = comparisonModel, comparisonModel, comparisonModel
+
 	chatConfig := chat.Config{Database: postgres.ConfigFor("chat"), Redis: redis}
 	chatConfig.RateLimiter.PerSecond = 100
 	chatConfig.RateLimiter.Burst = 100

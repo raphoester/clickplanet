@@ -40,6 +40,7 @@ func TestTheExampleConfigStillReachesTheStructs(t *testing.T) {
 
 	assert.False(t, config.Auth.Connector.Enabled, "the example connects nothing")
 	assert.False(t, config.MCP.Enabled, "the example connects nothing")
+	assert.False(t, config.Arbitration.Evaluations.Enabled, "local reviews never schedule paid calls by default")
 
 	assert.Equal(t, 72*time.Hour, config.Planet.Ledger.Retention)
 	assert.Equal(t, 5*time.Minute, config.Planet.Ledger.SweepInterval)
@@ -817,6 +818,25 @@ func TestTheProductionConfigConnectsClaudeOnTheAPIsDomain(t *testing.T) {
 	require.NoError(t, config.Auth.Validate())
 	require.NoError(t, config.MCP.Validate())
 	assert.NotEmpty(t, config.HTTPServer.AdminBindAddress, "the connector is served on the admin listener")
+}
+
+func TestProductionEvaluationsFitTheArbitrationBudget(t *testing.T) {
+	file := loadYAML(t, "../../../../deploy/vps/backend.yaml")
+	var config arbitration.Config
+	require.NoError(t, file.UnmarshalWithConf("arbitration.evaluations", &config.Evaluations, koanf.UnmarshalConf{
+		DecoderConfig: &mapstructure.DecoderConfig{ErrorUnused: true, Result: &config.Evaluations},
+	}))
+	c := config.Evaluations
+	require.True(t, c.Enabled)
+	require.NoError(t, c.Validate())
+	assert.InDelta(t, 2, c.MonthlyDollars, 0.0001)
+	assert.InDelta(t, 10, c.ArbitrationDollars, 0.0001)
+	assert.InDelta(t, 1, c.MaxRunDollars, 0.0001)
+	assert.Equal(t, 2, c.AdvicePerHour)
+	assert.Equal(t, 1, c.FlagSubmission.DailySample)
+	assert.Equal(t, 1, c.ChatReport.DailySample)
+	assert.Zero(t, c.CheatingReport.DailySample)
+	assert.Equal(t, 3, c.CheatingReport.CalibrationLimit)
 }
 
 // The judges' tests prove that arbitration sends the API what the judges sent before it, with these settings: the

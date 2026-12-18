@@ -1,10 +1,12 @@
 import {PromiseClient} from "@connectrpc/connect"
 import {
+    arbitrationAdmin,
     alertsAdmin, antibotAdmin, authAdmin, bonusesAdmin, boxesAdmin, chatAdmin, clipsAdmin, coinsAdmin, flagsAdmin, gamemasterAdmin, flagMissionsAdmin, planetAdmin, playerAdmin,
     progressionAdmin, promoAdmin, publishingAdmin, quizzesAdmin, missionsAdmin, shopAdmin, supportAdmin, vandalsquadAdmin,
 } from "./api.ts"
 import {AdminService as AlertsAdminService} from "./gen/grpc/alerts/v1/admin_connect.ts"
 import {AdminService as AntibotAdminService} from "./gen/grpc/antibot/v1/admin_connect.ts"
+import {AdminService as ArbitrationAdminService} from "./gen/grpc/arbitration/v1/admin_connect.ts"
 import {AdminService as AuthAdminService} from "./gen/grpc/auth/v1/admin_connect.ts"
 import {AdminService as BonusesAdminService} from "./gen/grpc/bonuses/v1/admin_connect.ts"
 import {AdminService as BoxesAdminService} from "./gen/grpc/boxes/v1/admin_connect.ts"
@@ -31,6 +33,8 @@ export type ChatAdmin = Pick<
     "getMessage" | "listMessages" | "removeMessage" | "mute" | "unmute" | "getMute" | "listModeration"
 >
 export type AntibotAdmin = PromiseClient<typeof AntibotAdminService>
+export type Evaluations = Pick<PromiseClient<typeof ArbitrationAdminService>,
+    "getEvaluationOverview" | "listEvaluations" | "getEvaluation" | "reviewEvaluation" | "getOpinion">
 export type AlertsAdmin = PromiseClient<typeof AlertsAdminService>
 // The rule sets of what a box caught or a right answer grants, and the sign-in refill.
 export type BonusesAdmin = PromiseClient<typeof BonusesAdminService>
@@ -78,12 +82,14 @@ export type VandalsquadAdmin = PromiseClient<typeof VandalsquadAdminService>
 export type FlagsAdmin = PromiseClient<typeof FlagsAdminService>
 
 export type Clients = {
+    evaluations: Evaluations,
     alerts: AlertsAdmin, antibot: AntibotAdmin, auth: AuthAdmin, bonuses: BonusesAdmin, boxes: BoxesAdmin, chat: ChatAdmin, coins: CoinsAdmin, planet: PlanetAdmin, player: PlayerAdmin,
     progression: ProgressionAdmin, gamemaster: GamemasterAdmin, flagMissions: FlagMissionsAdmin, shop: ShopAdmin, support: SupportAdmin, clips: ClipsAdmin,
     promo: PromoAdmin, publishing: PublishingAdmin, quizzes: QuizzesAdmin, missions: MissionsAdmin, vandalsquad: VandalsquadAdmin, flags: FlagsAdmin,
 }
 
 export const CLIENTS: Clients = {
+    evaluations: arbitrationAdmin,
     alerts: alertsAdmin, antibot: antibotAdmin, auth: authAdmin, bonuses: bonusesAdmin, boxes: boxesAdmin, chat: chatAdmin, coins: coinsAdmin, planet: planetAdmin, player: playerAdmin,
     progression: progressionAdmin, gamemaster: gamemasterAdmin, flagMissions: flagMissionsAdmin, shop: shopAdmin, support: supportAdmin, clips: clipsAdmin,
     promo: promoAdmin, publishing: publishingAdmin, quizzes: quizzesAdmin, missions: missionsAdmin, vandalsquad: vandalsquadAdmin, flags: flagsAdmin,

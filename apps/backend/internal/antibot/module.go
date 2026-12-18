@@ -7,6 +7,10 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1/arbitrationv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/support/v1/supportv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/cheating_cases/rotation"
+
 	"connectrpc.com/connect"
 
 	antibotv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/antibot/v1"
@@ -191,7 +195,9 @@ func NewModule(config Config) cpbootstrap.Module {
 				prune_ban_history_usecase.New(banHistoryRetention, clock, history), props.Logger))
 
 			// Not closers: the evidence and the outbox keep being written until the last fact is handled.
-			props.Runners.Add(cppg.CloseAfter(db, props.Logger, prune, cpredis.CloseAfter(streams, props.Logger,
+			opinions := rotation.Evaluations(arbitrationv1connect.NewInternalServiceClient(internal, baseURL),
+				db, supportv1connect.NewInternalServiceClient(internal, baseURL), props.Logger)
+			props.Runners.Add(cppg.CloseAfter(db, props.Logger, prune, opinions, cpredis.CloseAfter(streams, props.Logger,
 				watchdogs.Hearing(feeds...), bansChanged, cpoutbox.NewRelay(moduleName, db, streams, props.Logger),
 				reports, forgotten, forgottenBans)))
 
