@@ -259,7 +259,7 @@ func TestArbitrationSpeaksNoModuleAndOnlyTheJudgesSpeakIt(t *testing.T) {
 			speakers = append(speakers, module)
 		}
 	}
-	assert.ElementsMatch(t, []string{"chat", "flags"}, speakers)
+	assert.ElementsMatch(t, []string{"chat", "flags", "antibot"}, speakers)
 }
 
 func TestTheClipsSpeakPlanetsPlayersAndPublishingsLanguageAlone(t *testing.T) {

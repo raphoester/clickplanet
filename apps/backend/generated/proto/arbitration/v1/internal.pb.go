@@ -9,6 +9,7 @@ package arbitrationv1
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -30,7 +31,9 @@ type ArbitrateRequest struct {
 	Instructions []*Instruction `protobuf:"bytes,3,rep,name=instructions,proto3" json:"instructions,omitempty"`
 	Content      *Content       `protobuf:"bytes,4,opt,name=content,proto3" json:"content,omitempty"`
 	// The JSON schema the model's answer is held to.
-	AnswerSchema  string `protobuf:"bytes,5,opt,name=answer_schema,json=answerSchema,proto3" json:"answer_schema,omitempty"`
+	AnswerSchema string `protobuf:"bytes,5,opt,name=answer_schema,json=answerSchema,proto3" json:"answer_schema,omitempty"`
+	// Anonymized facts needed by the game's decision rule, never sent to the model.
+	ReplayContext []byte `protobuf:"bytes,6,opt,name=replay_context,json=replayContext,proto3" json:"replay_context,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -98,6 +101,13 @@ func (x *ArbitrateRequest) GetAnswerSchema() string {
 		return x.AnswerSchema
 	}
 	return ""
+}
+
+func (x *ArbitrateRequest) GetReplayContext() []byte {
+	if x != nil {
+		return x.ReplayContext
+	}
+	return nil
 }
 
 type ArbitrateResponse struct {
@@ -502,17 +512,388 @@ func (x *Rejected) GetWhy() string {
 	return ""
 }
 
+type SyncEvaluationsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Task  Task                   `protobuf:"varint,1,opt,name=task,proto3,enum=arbitration.v1.Task" json:"task,omitempty"`
+	// The prompt and answer contract deployed for this task.
+	Instructions  []*Instruction `protobuf:"bytes,2,rep,name=instructions,proto3" json:"instructions,omitempty"`
+	AnswerSchema  string         `protobuf:"bytes,3,opt,name=answer_schema,json=answerSchema,proto3" json:"answer_schema,omitempty"`
+	Observations  []*Observation `protobuf:"bytes,4,rep,name=observations,proto3" json:"observations,omitempty"`
+	Projections   []*Projection  `protobuf:"bytes,5,rep,name=projections,proto3" json:"projections,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SyncEvaluationsRequest) Reset() {
+	*x = SyncEvaluationsRequest{}
+	mi := &file_arbitration_v1_internal_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SyncEvaluationsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SyncEvaluationsRequest) ProtoMessage() {}
+
+func (x *SyncEvaluationsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_arbitration_v1_internal_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SyncEvaluationsRequest.ProtoReflect.Descriptor instead.
+func (*SyncEvaluationsRequest) Descriptor() ([]byte, []int) {
+	return file_arbitration_v1_internal_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *SyncEvaluationsRequest) GetTask() Task {
+	if x != nil {
+		return x.Task
+	}
+	return Task_TASK_UNSPECIFIED
+}
+
+func (x *SyncEvaluationsRequest) GetInstructions() []*Instruction {
+	if x != nil {
+		return x.Instructions
+	}
+	return nil
+}
+
+func (x *SyncEvaluationsRequest) GetAnswerSchema() string {
+	if x != nil {
+		return x.AnswerSchema
+	}
+	return ""
+}
+
+func (x *SyncEvaluationsRequest) GetObservations() []*Observation {
+	if x != nil {
+		return x.Observations
+	}
+	return nil
+}
+
+func (x *SyncEvaluationsRequest) GetProjections() []*Projection {
+	if x != nil {
+		return x.Projections
+	}
+	return nil
+}
+
+type Observation struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Subject string                 `protobuf:"bytes,1,opt,name=subject,proto3" json:"subject,omitempty"`
+	// What the game did. Unset if there is no recorded judgement.
+	Original Decision `protobuf:"varint,2,opt,name=original,proto3,enum=arbitration.v1.Decision" json:"original,omitempty"`
+	// Only for a resolved appeal or an operator decision on a deferred case.
+	Resolved     Decision `protobuf:"varint,3,opt,name=resolved,proto3,enum=arbitration.v1.Decision" json:"resolved,omitempty"`
+	NeedsOpinion bool     `protobuf:"varint,4,opt,name=needs_opinion,json=needsOpinion,proto3" json:"needs_opinion,omitempty"`
+	Sensitive    bool     `protobuf:"varint,5,opt,name=sensitive,proto3" json:"sensitive,omitempty"`
+	// Only for the advisory task, which has no first model call.
+	Evidence      string                 `protobuf:"bytes,6,opt,name=evidence,proto3" json:"evidence,omitempty"`
+	CapturedAt    *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=captured_at,json=capturedAt,proto3" json:"captured_at,omitempty"`
+	Summary       string                 `protobuf:"bytes,8,opt,name=summary,proto3" json:"summary,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Observation) Reset() {
+	*x = Observation{}
+	mi := &file_arbitration_v1_internal_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Observation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Observation) ProtoMessage() {}
+
+func (x *Observation) ProtoReflect() protoreflect.Message {
+	mi := &file_arbitration_v1_internal_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Observation.ProtoReflect.Descriptor instead.
+func (*Observation) Descriptor() ([]byte, []int) {
+	return file_arbitration_v1_internal_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *Observation) GetSubject() string {
+	if x != nil {
+		return x.Subject
+	}
+	return ""
+}
+
+func (x *Observation) GetOriginal() Decision {
+	if x != nil {
+		return x.Original
+	}
+	return Decision_DECISION_UNSPECIFIED
+}
+
+func (x *Observation) GetResolved() Decision {
+	if x != nil {
+		return x.Resolved
+	}
+	return Decision_DECISION_UNSPECIFIED
+}
+
+func (x *Observation) GetNeedsOpinion() bool {
+	if x != nil {
+		return x.NeedsOpinion
+	}
+	return false
+}
+
+func (x *Observation) GetSensitive() bool {
+	if x != nil {
+		return x.Sensitive
+	}
+	return false
+}
+
+func (x *Observation) GetEvidence() string {
+	if x != nil {
+		return x.Evidence
+	}
+	return ""
+}
+
+func (x *Observation) GetCapturedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CapturedAt
+	}
+	return nil
+}
+
+func (x *Observation) GetSummary() string {
+	if x != nil {
+		return x.Summary
+	}
+	return ""
+}
+
+type Projection struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AttemptId     string                 `protobuf:"bytes,1,opt,name=attempt_id,json=attemptId,proto3" json:"attempt_id,omitempty"`
+	Decision      Decision               `protobuf:"varint,2,opt,name=decision,proto3,enum=arbitration.v1.Decision" json:"decision,omitempty"`
+	Reason        string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Projection) Reset() {
+	*x = Projection{}
+	mi := &file_arbitration_v1_internal_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Projection) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Projection) ProtoMessage() {}
+
+func (x *Projection) ProtoReflect() protoreflect.Message {
+	mi := &file_arbitration_v1_internal_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Projection.ProtoReflect.Descriptor instead.
+func (*Projection) Descriptor() ([]byte, []int) {
+	return file_arbitration_v1_internal_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *Projection) GetAttemptId() string {
+	if x != nil {
+		return x.AttemptId
+	}
+	return ""
+}
+
+func (x *Projection) GetDecision() Decision {
+	if x != nil {
+		return x.Decision
+	}
+	return Decision_DECISION_UNSPECIFIED
+}
+
+func (x *Projection) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+type ToProject struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AttemptId     string                 `protobuf:"bytes,1,opt,name=attempt_id,json=attemptId,proto3" json:"attempt_id,omitempty"`
+	Answer        string                 `protobuf:"bytes,2,opt,name=answer,proto3" json:"answer,omitempty"`
+	ReplayContext []byte                 `protobuf:"bytes,3,opt,name=replay_context,json=replayContext,proto3" json:"replay_context,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ToProject) Reset() {
+	*x = ToProject{}
+	mi := &file_arbitration_v1_internal_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ToProject) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ToProject) ProtoMessage() {}
+
+func (x *ToProject) ProtoReflect() protoreflect.Message {
+	mi := &file_arbitration_v1_internal_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ToProject.ProtoReflect.Descriptor instead.
+func (*ToProject) Descriptor() ([]byte, []int) {
+	return file_arbitration_v1_internal_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *ToProject) GetAttemptId() string {
+	if x != nil {
+		return x.AttemptId
+	}
+	return ""
+}
+
+func (x *ToProject) GetAnswer() string {
+	if x != nil {
+		return x.Answer
+	}
+	return ""
+}
+
+func (x *ToProject) GetReplayContext() []byte {
+	if x != nil {
+		return x.ReplayContext
+	}
+	return nil
+}
+
+type SyncEvaluationsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A bounded page of the task's own case ids to check for decisions.
+	Subjects []string     `protobuf:"bytes,1,rep,name=subjects,proto3" json:"subjects,omitempty"`
+	Answers  []*ToProject `protobuf:"bytes,2,rep,name=answers,proto3" json:"answers,omitempty"`
+	// The next page of frozen reports starts after this pair.
+	CapturedAt    *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=captured_at,json=capturedAt,proto3" json:"captured_at,omitempty"`
+	LastSubject   string                 `protobuf:"bytes,4,opt,name=last_subject,json=lastSubject,proto3" json:"last_subject,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SyncEvaluationsResponse) Reset() {
+	*x = SyncEvaluationsResponse{}
+	mi := &file_arbitration_v1_internal_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SyncEvaluationsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SyncEvaluationsResponse) ProtoMessage() {}
+
+func (x *SyncEvaluationsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_arbitration_v1_internal_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SyncEvaluationsResponse.ProtoReflect.Descriptor instead.
+func (*SyncEvaluationsResponse) Descriptor() ([]byte, []int) {
+	return file_arbitration_v1_internal_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *SyncEvaluationsResponse) GetSubjects() []string {
+	if x != nil {
+		return x.Subjects
+	}
+	return nil
+}
+
+func (x *SyncEvaluationsResponse) GetAnswers() []*ToProject {
+	if x != nil {
+		return x.Answers
+	}
+	return nil
+}
+
+func (x *SyncEvaluationsResponse) GetCapturedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CapturedAt
+	}
+	return nil
+}
+
+func (x *SyncEvaluationsResponse) GetLastSubject() string {
+	if x != nil {
+		return x.LastSubject
+	}
+	return ""
+}
+
 var File_arbitration_v1_internal_proto protoreflect.FileDescriptor
 
 const file_arbitration_v1_internal_proto_rawDesc = "" +
 	"\n" +
-	"\x1darbitration/v1/internal.proto\x12\x0earbitration.v1\x1a\x19arbitration/v1/call.proto\"\xef\x01\n" +
+	"\x1darbitration/v1/internal.proto\x12\x0earbitration.v1\x1a\x19arbitration/v1/call.proto\x1a\x1farbitration/v1/evaluation.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x96\x02\n" +
 	"\x10ArbitrateRequest\x12(\n" +
 	"\x04task\x18\x01 \x01(\x0e2\x14.arbitration.v1.TaskR\x04task\x12\x18\n" +
 	"\asubject\x18\x02 \x01(\tR\asubject\x12?\n" +
 	"\finstructions\x18\x03 \x03(\v2\x1b.arbitration.v1.InstructionR\finstructions\x121\n" +
 	"\acontent\x18\x04 \x01(\v2\x17.arbitration.v1.ContentR\acontent\x12#\n" +
-	"\ranswer_schema\x18\x05 \x01(\tR\fanswerSchema\"\xda\x02\n" +
+	"\ranswer_schema\x18\x05 \x01(\tR\fanswerSchema\x12%\n" +
+	"\x0ereplay_context\x18\x06 \x01(\fR\rreplayContext\"\xda\x02\n" +
 	"\x11ArbitrateResponse\x126\n" +
 	"\banswered\x18\x01 \x01(\v2\x18.arbitration.v1.AnsweredH\x00R\banswered\x123\n" +
 	"\arefused\x18\x02 \x01(\v2\x17.arbitration.v1.RefusedH\x00R\arefused\x123\n" +
@@ -532,9 +913,43 @@ const file_arbitration_v1_internal_proto_rawDesc = "" +
 	"\x05NoKey\"\b\n" +
 	"\x06Capped\"\x1c\n" +
 	"\bRejected\x12\x10\n" +
-	"\x03why\x18\x01 \x01(\tR\x03why2c\n" +
+	"\x03why\x18\x01 \x01(\tR\x03why\"\xa7\x02\n" +
+	"\x16SyncEvaluationsRequest\x12(\n" +
+	"\x04task\x18\x01 \x01(\x0e2\x14.arbitration.v1.TaskR\x04task\x12?\n" +
+	"\finstructions\x18\x02 \x03(\v2\x1b.arbitration.v1.InstructionR\finstructions\x12#\n" +
+	"\ranswer_schema\x18\x03 \x01(\tR\fanswerSchema\x12?\n" +
+	"\fobservations\x18\x04 \x03(\v2\x1b.arbitration.v1.ObservationR\fobservations\x12<\n" +
+	"\vprojections\x18\x05 \x03(\v2\x1a.arbitration.v1.ProjectionR\vprojections\"\xc9\x02\n" +
+	"\vObservation\x12\x18\n" +
+	"\asubject\x18\x01 \x01(\tR\asubject\x124\n" +
+	"\boriginal\x18\x02 \x01(\x0e2\x18.arbitration.v1.DecisionR\boriginal\x124\n" +
+	"\bresolved\x18\x03 \x01(\x0e2\x18.arbitration.v1.DecisionR\bresolved\x12#\n" +
+	"\rneeds_opinion\x18\x04 \x01(\bR\fneedsOpinion\x12\x1c\n" +
+	"\tsensitive\x18\x05 \x01(\bR\tsensitive\x12\x1a\n" +
+	"\bevidence\x18\x06 \x01(\tR\bevidence\x12;\n" +
+	"\vcaptured_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"capturedAt\x12\x18\n" +
+	"\asummary\x18\b \x01(\tR\asummary\"y\n" +
+	"\n" +
+	"Projection\x12\x1d\n" +
+	"\n" +
+	"attempt_id\x18\x01 \x01(\tR\tattemptId\x124\n" +
+	"\bdecision\x18\x02 \x01(\x0e2\x18.arbitration.v1.DecisionR\bdecision\x12\x16\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\"i\n" +
+	"\tToProject\x12\x1d\n" +
+	"\n" +
+	"attempt_id\x18\x01 \x01(\tR\tattemptId\x12\x16\n" +
+	"\x06answer\x18\x02 \x01(\tR\x06answer\x12%\n" +
+	"\x0ereplay_context\x18\x03 \x01(\fR\rreplayContext\"\xca\x01\n" +
+	"\x17SyncEvaluationsResponse\x12\x1a\n" +
+	"\bsubjects\x18\x01 \x03(\tR\bsubjects\x123\n" +
+	"\aanswers\x18\x02 \x03(\v2\x19.arbitration.v1.ToProjectR\aanswers\x12;\n" +
+	"\vcaptured_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"capturedAt\x12!\n" +
+	"\flast_subject\x18\x04 \x01(\tR\vlastSubject2\xc7\x01\n" +
 	"\x0fInternalService\x12P\n" +
-	"\tArbitrate\x12 .arbitration.v1.ArbitrateRequest\x1a!.arbitration.v1.ArbitrateResponseB\xd8\x01\n" +
+	"\tArbitrate\x12 .arbitration.v1.ArbitrateRequest\x1a!.arbitration.v1.ArbitrateResponse\x12b\n" +
+	"\x0fSyncEvaluations\x12&.arbitration.v1.SyncEvaluationsRequest\x1a'.arbitration.v1.SyncEvaluationsResponseB\xd8\x01\n" +
 	"\x12com.arbitration.v1B\rInternalProtoP\x01ZZgithub.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1;arbitrationv1\xa2\x02\x03AXX\xaa\x02\x0eArbitration.V1\xca\x02\x0eArbitration\\V1\xe2\x02\x1aArbitration\\V1\\GPBMetadata\xea\x02\x0fArbitration::V1b\x06proto3"
 
 var (
@@ -549,37 +964,56 @@ func file_arbitration_v1_internal_proto_rawDescGZIP() []byte {
 	return file_arbitration_v1_internal_proto_rawDescData
 }
 
-var file_arbitration_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_arbitration_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_arbitration_v1_internal_proto_goTypes = []any{
-	(*ArbitrateRequest)(nil),  // 0: arbitration.v1.ArbitrateRequest
-	(*ArbitrateResponse)(nil), // 1: arbitration.v1.ArbitrateResponse
-	(*Answered)(nil),          // 2: arbitration.v1.Answered
-	(*Refused)(nil),           // 3: arbitration.v1.Refused
-	(*Stopped)(nil),           // 4: arbitration.v1.Stopped
-	(*NoKey)(nil),             // 5: arbitration.v1.NoKey
-	(*Capped)(nil),            // 6: arbitration.v1.Capped
-	(*Rejected)(nil),          // 7: arbitration.v1.Rejected
-	(Task)(0),                 // 8: arbitration.v1.Task
-	(*Instruction)(nil),       // 9: arbitration.v1.Instruction
-	(*Content)(nil),           // 10: arbitration.v1.Content
+	(*ArbitrateRequest)(nil),        // 0: arbitration.v1.ArbitrateRequest
+	(*ArbitrateResponse)(nil),       // 1: arbitration.v1.ArbitrateResponse
+	(*Answered)(nil),                // 2: arbitration.v1.Answered
+	(*Refused)(nil),                 // 3: arbitration.v1.Refused
+	(*Stopped)(nil),                 // 4: arbitration.v1.Stopped
+	(*NoKey)(nil),                   // 5: arbitration.v1.NoKey
+	(*Capped)(nil),                  // 6: arbitration.v1.Capped
+	(*Rejected)(nil),                // 7: arbitration.v1.Rejected
+	(*SyncEvaluationsRequest)(nil),  // 8: arbitration.v1.SyncEvaluationsRequest
+	(*Observation)(nil),             // 9: arbitration.v1.Observation
+	(*Projection)(nil),              // 10: arbitration.v1.Projection
+	(*ToProject)(nil),               // 11: arbitration.v1.ToProject
+	(*SyncEvaluationsResponse)(nil), // 12: arbitration.v1.SyncEvaluationsResponse
+	(Task)(0),                       // 13: arbitration.v1.Task
+	(*Instruction)(nil),             // 14: arbitration.v1.Instruction
+	(*Content)(nil),                 // 15: arbitration.v1.Content
+	(Decision)(0),                   // 16: arbitration.v1.Decision
+	(*timestamppb.Timestamp)(nil),   // 17: google.protobuf.Timestamp
 }
 var file_arbitration_v1_internal_proto_depIdxs = []int32{
-	8,  // 0: arbitration.v1.ArbitrateRequest.task:type_name -> arbitration.v1.Task
-	9,  // 1: arbitration.v1.ArbitrateRequest.instructions:type_name -> arbitration.v1.Instruction
-	10, // 2: arbitration.v1.ArbitrateRequest.content:type_name -> arbitration.v1.Content
+	13, // 0: arbitration.v1.ArbitrateRequest.task:type_name -> arbitration.v1.Task
+	14, // 1: arbitration.v1.ArbitrateRequest.instructions:type_name -> arbitration.v1.Instruction
+	15, // 2: arbitration.v1.ArbitrateRequest.content:type_name -> arbitration.v1.Content
 	2,  // 3: arbitration.v1.ArbitrateResponse.answered:type_name -> arbitration.v1.Answered
 	3,  // 4: arbitration.v1.ArbitrateResponse.refused:type_name -> arbitration.v1.Refused
 	4,  // 5: arbitration.v1.ArbitrateResponse.stopped:type_name -> arbitration.v1.Stopped
 	5,  // 6: arbitration.v1.ArbitrateResponse.no_key:type_name -> arbitration.v1.NoKey
 	6,  // 7: arbitration.v1.ArbitrateResponse.capped:type_name -> arbitration.v1.Capped
 	7,  // 8: arbitration.v1.ArbitrateResponse.rejected:type_name -> arbitration.v1.Rejected
-	0,  // 9: arbitration.v1.InternalService.Arbitrate:input_type -> arbitration.v1.ArbitrateRequest
-	1,  // 10: arbitration.v1.InternalService.Arbitrate:output_type -> arbitration.v1.ArbitrateResponse
-	10, // [10:11] is the sub-list for method output_type
-	9,  // [9:10] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	13, // 9: arbitration.v1.SyncEvaluationsRequest.task:type_name -> arbitration.v1.Task
+	14, // 10: arbitration.v1.SyncEvaluationsRequest.instructions:type_name -> arbitration.v1.Instruction
+	9,  // 11: arbitration.v1.SyncEvaluationsRequest.observations:type_name -> arbitration.v1.Observation
+	10, // 12: arbitration.v1.SyncEvaluationsRequest.projections:type_name -> arbitration.v1.Projection
+	16, // 13: arbitration.v1.Observation.original:type_name -> arbitration.v1.Decision
+	16, // 14: arbitration.v1.Observation.resolved:type_name -> arbitration.v1.Decision
+	17, // 15: arbitration.v1.Observation.captured_at:type_name -> google.protobuf.Timestamp
+	16, // 16: arbitration.v1.Projection.decision:type_name -> arbitration.v1.Decision
+	11, // 17: arbitration.v1.SyncEvaluationsResponse.answers:type_name -> arbitration.v1.ToProject
+	17, // 18: arbitration.v1.SyncEvaluationsResponse.captured_at:type_name -> google.protobuf.Timestamp
+	0,  // 19: arbitration.v1.InternalService.Arbitrate:input_type -> arbitration.v1.ArbitrateRequest
+	8,  // 20: arbitration.v1.InternalService.SyncEvaluations:input_type -> arbitration.v1.SyncEvaluationsRequest
+	1,  // 21: arbitration.v1.InternalService.Arbitrate:output_type -> arbitration.v1.ArbitrateResponse
+	12, // 22: arbitration.v1.InternalService.SyncEvaluations:output_type -> arbitration.v1.SyncEvaluationsResponse
+	21, // [21:23] is the sub-list for method output_type
+	19, // [19:21] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_arbitration_v1_internal_proto_init() }
@@ -588,6 +1022,7 @@ func file_arbitration_v1_internal_proto_init() {
 		return
 	}
 	file_arbitration_v1_call_proto_init()
+	file_arbitration_v1_evaluation_proto_init()
 	file_arbitration_v1_internal_proto_msgTypes[1].OneofWrappers = []any{
 		(*ArbitrateResponse_Answered)(nil),
 		(*ArbitrateResponse_Refused)(nil),
@@ -603,7 +1038,7 @@ func file_arbitration_v1_internal_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_arbitration_v1_internal_proto_rawDesc), len(file_arbitration_v1_internal_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

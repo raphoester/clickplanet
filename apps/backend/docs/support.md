@@ -2,8 +2,9 @@
 
 What a player sends the operator (a suggestion, a bug report, a report of another player), the operator's answers by
 email, the player's replies, and the letters the operator writes first. It tells one event, `PlayerReported`, and
-answers one call from another module, `DecideReport`, which closes a report. It asks player for names and addresses,
-never auth.
+answers `DecideReport` to close a report. The internal `GetReportOutcomes` read lets chat and the antibot
+import decisions for [evaluations](evaluations.md). Only the outcome leaves support, with the live chat
+judge’s own closures excluded. Support asks player for names and addresses, never auth.
 
 ## Notes
 

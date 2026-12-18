@@ -10,6 +10,9 @@ import {Fold} from "../components/Fold.tsx"
 import {Ago, When} from "../components/When.tsx"
 import {GetMessageResponse, KeptMessage} from "../gen/grpc/chat/v1/admin_pb.ts"
 import {Report} from "../gen/grpc/support/v1/admin_pb.ts"
+import {ReportReason} from "../gen/grpc/support/v1/support_pb.ts"
+import {Task} from "../gen/grpc/arbitration/v1/call_pb.ts"
+import {Opinion} from "../evaluations/Opinion.tsx"
 import {useOpenPlayer} from "../navigation.ts"
 import {mutingsOf, readingOf, UNMUTED} from "../players/actions.ts"
 import {whoOf} from "../players/caller.ts"
@@ -90,6 +93,10 @@ export function ReportDetail({report, related = [], clients = CLIENTS, onBack, o
                 {related.length > 0 && <Related reports={related} onOpen={onOpen}/>}
                 {report.decision !== undefined && <DecisionLine decision={report.decision}/>}
             </article>
+            {report.decision === undefined && report.reason !== ReportReason.BAD_NAME && (
+                <Opinion key={`opinion-${report.id}`} evaluations={clients.evaluations} subject={report.id}
+                    task={report.reason === ReportReason.CHEATING ? Task.CHEATING_REPORT : Task.CHAT_REPORT}/>
+            )}
             <VerdictPanel
                 key={report.id}
                 clients={clients}

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -55,6 +56,8 @@ type Question struct {
 	Instructions []Instruction
 	Content      *arbitrationv1.Content
 	Schema       string
+	// The game’s anonymized decision inputs. Never part of the model request.
+	ReplayContext []byte
 }
 
 func (q Question) Validate() error {
@@ -105,22 +108,23 @@ type Call struct {
 }
 
 type Snapshot struct {
-	ID           CallID
-	Task         Task
-	Subject      Subject
-	Origin       Origin
-	Model        string
-	Effort       string
-	MaxTokens    int64
-	Instructions []Instruction
-	Content      *arbitrationv1.Content
-	Schema       string
-	Answer       string
-	StopReason   string
-	Usage        Usage
-	Dollars      float64
-	AskedAt      time.Time
-	AnsweredAt   time.Time
+	ID            CallID
+	Task          Task
+	Subject       Subject
+	Origin        Origin
+	Model         string
+	Effort        string
+	MaxTokens     int64
+	Instructions  []Instruction
+	Content       *arbitrationv1.Content
+	Schema        string
+	Answer        string
+	ReplayContext []byte
+	StopReason    string
+	Usage         Usage
+	Dollars       float64
+	AskedAt       time.Time
+	AnsweredAt    time.Time
 	// Zero while the content is kept.
 	ErasedAt time.Time
 }
@@ -136,7 +140,7 @@ func Answered(id CallID, asked Question, settings Settings, reply Reply, askedAt
 		Model: settings.Model, Effort: settings.Effort, MaxTokens: settings.MaxTokens,
 		Instructions: asked.Instructions, Content: asked.Content, Schema: asked.Schema,
 		Answer: reply.Raw, StopReason: reply.StopReason, Usage: reply.Usage, Dollars: price.Dollars(reply.Usage),
-		AskedAt: askedAt, AnsweredAt: answeredAt,
+		AskedAt: askedAt, AnsweredAt: answeredAt, ReplayContext: asked.ReplayContext,
 	}.Restore()
 }
 
@@ -146,12 +150,15 @@ func (c Call) Erased(at time.Time) Call {
 		return c
 	}
 	c.snapshot.Content, c.snapshot.Answer, c.snapshot.ErasedAt = &arbitrationv1.Content{}, "", at
+	c.snapshot.ReplayContext = nil
 	return c
 }
 
 func (c Call) TakeSnapshot() Snapshot {
 	kept := c.snapshot
 	kept.Content = proto.CloneOf(c.snapshot.Content)
+	kept.ReplayContext = slices.Clone(c.snapshot.ReplayContext)
+	kept.Instructions = slices.Clone(c.snapshot.Instructions)
 	return kept
 }
 
@@ -173,6 +180,8 @@ func (s Snapshot) Restore() (Call, error) {
 		return Call{}, fmt.Errorf("%w: %w", ErrInvalidCall, ErrNoContent)
 	}
 	s.Content = proto.CloneOf(s.Content)
+	s.ReplayContext = slices.Clone(s.ReplayContext)
+	s.Instructions = slices.Clone(s.Instructions)
 	return Call{snapshot: s}, nil
 }
 

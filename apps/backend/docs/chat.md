@@ -148,8 +148,9 @@ policy's.
 ## The moderation history
 
 **Every mute, unmute and removal is kept per account, with its reason and who made it, and never deleted by age**
-(`chat.moderation`). The judge counts the steps from its last 7 days, the daily audit reads it, and the operator audits
-Claude by it.
+(`chat.moderation`). The judge counts the steps from the last 7 days. [Evaluations](evaluations.md) save
+the counts, prior spam and day-mute flags, and removable message ids with the call. Replays use the same
+step code with those frozen inputs. The operator can inspect the complete history separately.
 
 - **It is written in the action's transaction**: never an action without its record, nor a record without its action.
 - **A removal keeps a copy of what the message said** (its text or GIF address, never the sender's address), on purpose

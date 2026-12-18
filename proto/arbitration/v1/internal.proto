@@ -3,6 +3,8 @@ syntax = "proto3";
 package arbitration.v1;
 
 import "arbitration/v1/call.proto";
+import "arbitration/v1/evaluation.proto";
+import "google/protobuf/timestamp.proto";
 
 // What a game module asks of arbitration. Never the public router.
 service InternalService {
@@ -10,6 +12,10 @@ service InternalService {
   // or why it said nothing. Unavailable when the API could not be asked: try again later. InvalidArgument for no task,
   // no subject, no content or a schema that is not JSON.
   rpc Arbitrate(ArbitrateRequest) returns (ArbitrateResponse);
+
+  // Exchanges facts with the task's owner. Only the game module knows how a model answer translates into a
+  // decision. A replay has no path to the live use cases that apply that decision.
+  rpc SyncEvaluations(SyncEvaluationsRequest) returns (SyncEvaluationsResponse);
 }
 
 message ArbitrateRequest {
@@ -21,6 +27,8 @@ message ArbitrateRequest {
   Content content = 4;
   // The JSON schema the model's answer is held to.
   string answer_schema = 5;
+  // Anonymized facts needed by the game's decision rule, never sent to the model.
+  bytes replay_context = 6;
 }
 
 message ArbitrateResponse {
@@ -60,4 +68,48 @@ message Capped {}
 message Rejected {
   // The status and the API's error type, never the request.
   string why = 1;
+}
+
+message SyncEvaluationsRequest {
+  Task task = 1;
+  // The prompt and answer contract deployed for this task.
+  repeated Instruction instructions = 2;
+  string answer_schema = 3;
+  repeated Observation observations = 4;
+  repeated Projection projections = 5;
+}
+
+message Observation {
+  string subject = 1;
+  // What the game did. Unset if there is no recorded judgement.
+  Decision original = 2;
+  // Only for a resolved appeal or an operator decision on a deferred case.
+  Decision resolved = 3;
+  bool needs_opinion = 4;
+  bool sensitive = 5;
+  // Only for the advisory task, which has no first model call.
+  string evidence = 6;
+  google.protobuf.Timestamp captured_at = 7;
+  string summary = 8;
+}
+
+message Projection {
+  string attempt_id = 1;
+  Decision decision = 2;
+  string reason = 3;
+}
+
+message ToProject {
+  string attempt_id = 1;
+  string answer = 2;
+  bytes replay_context = 3;
+}
+
+message SyncEvaluationsResponse {
+  // A bounded page of the task's own case ids to check for decisions.
+  repeated string subjects = 1;
+  repeated ToProject answers = 2;
+  // The next page of frozen reports starts after this pair.
+  google.protobuf.Timestamp captured_at = 3;
+  string last_subject = 4;
 }

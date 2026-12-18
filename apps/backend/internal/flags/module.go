@@ -250,6 +250,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	// Not a closer: closers run before the runners stop, and the relay uses the pool.
 	runners := []cpbootstrap.Runner{
 		judging,
+		claude_flag_judge.Evaluations(arbitration, db, props.Logger),
 		expire_flags_usecase.NewRunner(expiryInterval, expire_flags_usecase.New(clock, db, store, cpoutbox.New(db)),
 			props.Logger),
 		cpredis.CloseAfter(redis, props.Logger, opened, closed, renamed, anthems, released, answeredYes, answeredNo,

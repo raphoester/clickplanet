@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ArbitrateRequest, ArbitrateResponse } from "./internal_pb.js";
+import { ArbitrateRequest, ArbitrateResponse, SyncEvaluationsRequest, SyncEvaluationsResponse } from "./internal_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -25,6 +25,18 @@ export const InternalService = {
       name: "Arbitrate",
       I: ArbitrateRequest,
       O: ArbitrateResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Exchanges facts with the task's owner. Only the game module knows how a model answer translates into a
+     * decision. A replay has no path to the live use cases that apply that decision.
+     *
+     * @generated from rpc arbitration.v1.InternalService.SyncEvaluations
+     */
+    syncEvaluations: {
+      name: "SyncEvaluations",
+      I: SyncEvaluationsRequest,
+      O: SyncEvaluationsResponse,
       kind: MethodKind.Unary,
     },
   }

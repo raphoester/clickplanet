@@ -63,8 +63,8 @@ func write(ctx context.Context, tx cppg.Querier, kept calls.Snapshot) error {
 	erased := sql.NullTime{Time: kept.ErasedAt.UTC(), Valid: !kept.ErasedAt.IsZero()}
 	if _, err := tx.ExecContext(ctx, `
 		INSERT INTO calls (id, task, subject, origin, model, effort, max_tokens, schema_hash, content, answer, stop_reason,
-			input_tokens, cache_write_tokens, cache_read_tokens, output_tokens, dollars, asked_at, answered_at, erased_at)
-		VALUES ($1, $2::task, $3, $4::call_origin, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
+			input_tokens, cache_write_tokens, cache_read_tokens, output_tokens, dollars, asked_at, answered_at, erased_at, replay_context)
+		VALUES ($1, $2::task, $3, $4::call_origin, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
 		ON CONFLICT (id) DO UPDATE SET
 			task = EXCLUDED.task, subject = EXCLUDED.subject, origin = EXCLUDED.origin, model = EXCLUDED.model,
 			effort = EXCLUDED.effort, max_tokens = EXCLUDED.max_tokens, schema_hash = EXCLUDED.schema_hash,
@@ -72,11 +72,11 @@ func write(ctx context.Context, tx cppg.Querier, kept calls.Snapshot) error {
 			input_tokens = EXCLUDED.input_tokens, cache_write_tokens = EXCLUDED.cache_write_tokens,
 			cache_read_tokens = EXCLUDED.cache_read_tokens, output_tokens = EXCLUDED.output_tokens,
 			dollars = EXCLUDED.dollars, asked_at = EXCLUDED.asked_at, answered_at = EXCLUDED.answered_at,
-			erased_at = EXCLUDED.erased_at
+			erased_at = EXCLUDED.erased_at, replay_context = EXCLUDED.replay_context
 	`,
 		uuid.UUID(kept.ID), string(kept.Task), string(kept.Subject), string(kept.Origin), kept.Model, kept.Effort,
 		kept.MaxTokens, schema, content, kept.Answer, kept.StopReason, kept.Usage.Input, kept.Usage.CacheWrite,
-		kept.Usage.CacheRead, kept.Usage.Output, kept.Dollars, kept.AskedAt.UTC(), kept.AnsweredAt.UTC(), erased,
+		kept.Usage.CacheRead, kept.Usage.Output, kept.Dollars, kept.AskedAt.UTC(), kept.AnsweredAt.UTC(), erased, kept.ReplayContext,
 	); err != nil {
 		return fmt.Errorf("failed to upsert a call: %w", err)
 	}
@@ -114,7 +114,7 @@ func (s *Store) restored(ctx context.Context, where string, args ...any) ([]call
 	rows, err := s.db.On(ctx).QueryContext(ctx, `
 		SELECT c.id, c.task, c.subject, c.origin, c.model, c.effort, c.max_tokens, t.text, c.content, c.answer,
 			c.stop_reason, c.input_tokens, c.cache_write_tokens, c.cache_read_tokens, c.output_tokens, c.dollars,
-			c.asked_at, c.answered_at, c.erased_at
+			c.asked_at, c.answered_at, c.erased_at, c.replay_context
 		FROM calls c JOIN texts t ON t.hash = c.schema_hash
 		`+where+` ORDER BY c.asked_at DESC, c.id`, args...)
 	if err != nil {
@@ -133,7 +133,7 @@ func (s *Store) restored(ctx context.Context, where string, args ...any) ([]call
 		)
 		if err := rows.Scan(&id, &task, &subject, &origin, &kept.Model, &kept.Effort, &kept.MaxTokens, &kept.Schema,
 			&content, &kept.Answer, &kept.StopReason, &kept.Usage.Input, &kept.Usage.CacheWrite, &kept.Usage.CacheRead,
-			&kept.Usage.Output, &kept.Dollars, &askedAt, &answeredAt, &erasedAt); err != nil {
+			&kept.Usage.Output, &kept.Dollars, &askedAt, &answeredAt, &erasedAt, &kept.ReplayContext); err != nil {
 			return nil, fmt.Errorf("failed to read a call: %w", err)
 		}
 		kept.Content = &arbitrationv1.Content{}

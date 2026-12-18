@@ -7,6 +7,9 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/evaluation_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/evals"
+
 	"connectrpc.com/connect"
 
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1/arbitrationv1connect"
@@ -76,10 +79,19 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		caps[task] = limiter
 		runners = append(runners, limiter)
 	}
+	evaluationConfig := config.Evaluations
+	if config.Anthropic.APIKey == "" {
+		evaluationConfig.Enabled = false
+	}
+	evaluations := evals.New(db, model, clock, evaluationConfig, settings)
+	if evaluationConfig.Enabled {
+		runners = append(runners, evals.Worker{Service: evaluations, Logger: props.Logger})
+	}
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, runners...))
 
 	store := postgres_call_store.New(db)
 	internal := arbitrationv1controller.InternalService{
+		Internal: evaluation_handler.Internal{Service: evaluations},
 		ArbitrateHandler: arbitrate_handler.New(log_arbitrate.New(
 			arbitrate_usecase.New(calls.NewDesk(settings, caps), model, store, clock), props.Logger)),
 	}
@@ -90,6 +102,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	admin := arbitrationv1controller.AdminService{
+		Admin:                 evaluation_handler.Admin{Service: evaluations},
 		ListCallsHandler:      list_calls_handler.New(calls_query.NewPostgresQuery(db)),
 		GetCallHandler:        get_call_handler.New(call_query.NewPostgresQuery(db)),
 		GetCallPictureHandler: get_call_picture_handler.New(picture_query.NewPostgresQuery(db)),

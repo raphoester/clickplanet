@@ -5,6 +5,9 @@ the graffiti: it is an inbox of what players send. The rules are the backend's [
 
 ## The inbox
 
+An uncertain paid submission can show an [AI second opinion](evaluations.md). A suggestion changes
+neither the submission nor the form. Appeals always wait for the operator.
+
 - **The same pattern as the reports** ([Acting on a report](reports.md)): the list, one submission open, the open one in
   the address bar, and after a verdict the next waiting one opens.
 - **A row is marked "Appeal" when its player asked a person** to look again at Claude's rejection. It waits for the

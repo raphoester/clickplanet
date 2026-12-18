@@ -8,12 +8,14 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect"
 
 	arbitrationv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/moderation"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
 )
 
@@ -44,8 +46,11 @@ var errUnknownOutcome = errors.New("an outcome the judge does not know")
 
 func (j *Judge) Judge(
 	ctx context.Context, report judgements.Report, conversation judgements.Conversation,
+	history []moderation.Snapshot, at time.Time,
 ) (judgements.Answer, error) {
-	response, err := j.arbitration.Arbitrate(ctx, connect.NewRequest(j.RequestOf(report, conversation)))
+	request := j.RequestOf(report, conversation)
+	request.ReplayContext = judgements.ReplayContext(report, conversation, history, at)
+	response, err := j.arbitration.Arbitrate(ctx, connect.NewRequest(request))
 	if err != nil {
 		return judgements.Answer{}, fmt.Errorf("the model could not be asked: %w", err)
 	}

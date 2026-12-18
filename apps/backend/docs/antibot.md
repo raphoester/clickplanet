@@ -204,6 +204,12 @@ A cheating report is judged by a person, days later, and the ledger in memory ke
 cheating (`support.v1.PlayerReported`, reason `CHEATING`) freezes what the ledger holds of it then, in a typed read
 projection (`cheating_cases`, no domain package: no rule reads it). `GetCheatingCase` reads it.
 
+[Evaluation](evaluations.md) sends a bounded numerical summary of a live freeze to a second judge.
+Only the reported account and up to 19 neighbours qualify. Account labels, age in hours, activity,
+network counts and overlap or switches involving A1 suffice. The model sees no account identifiers,
+addresses, tiles or reporter text. Reconstructed windows, a missing reported account and larger groups
+stay with the operator. Nothing in this path can ban an account or decide a report.
+
 - **The antibot owns it.** It already judges behaviour from planet's facts and asks planet in planet's words. Support
   stays a mailbox, and the chat judge still leaves cheating reports to a person.
 - **The ring is the reported account and every account that played from one of its scopes** in the window, with all

@@ -46,6 +46,13 @@ var Hidden = []protoreflect.FullName{
 	"promo.v1.AdminService.PostTeaser",
 	// A picture's bytes: the connector answers in text alone, so the console's listener serves them.
 	"arbitration.v1.AdminService.GetCallPicture",
+	// Blind reviews belong to a person. Paid experiments are private-console operations.
+	"arbitration.v1.AdminService.GetEvaluation",
+	"arbitration.v1.AdminService.GetEvaluationOverview",
+	"arbitration.v1.AdminService.ListEvaluations",
+	"arbitration.v1.AdminService.ReviewEvaluation",
+	"arbitration.v1.AdminService.StartEvaluationRun",
+	"arbitration.v1.AdminService.GetEvaluationRun",
 }
 
 type Tool struct {

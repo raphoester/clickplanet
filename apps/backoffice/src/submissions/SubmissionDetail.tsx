@@ -8,6 +8,8 @@ import {When} from "../components/When.tsx"
 import {countryLabel} from "../countries.ts"
 import {globeLinkOf, kmWords, Place, placeWords} from "../flags/pin.ts"
 import {KeptSubmission} from "../gen/grpc/flags/v1/admin_pb.ts"
+import {Task} from "../gen/grpc/arbitration/v1/call_pb.ts"
+import {Opinion} from "../evaluations/Opinion.tsx"
 import {Flag, RejectionReason, SubmissionState} from "../gen/grpc/flags/v1/flags_pb.ts"
 import {useOpenPlayer} from "../navigation.ts"
 import {LetterPanel} from "../support/LetterPanel.tsx"
@@ -171,6 +173,9 @@ export function SubmissionDetail({
                     subject={`Your flag ${submission.name}`}
                     onChanged={onLettersChanged}
                 />
+            )}
+            {waiting(submission) && (
+                <Opinion key={`opinion-${submission.id}`} evaluations={clients.evaluations} subject={submission.id} task={Task.FLAG_SUBMISSION}/>
             )}
             {waiting(submission) && (
                 <SubmissionVerdict

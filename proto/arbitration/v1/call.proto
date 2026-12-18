@@ -9,6 +9,8 @@ enum Task {
   TASK_FLAG_SUBMISSION = 1;
   // A report of a player in the chat.
   TASK_CHAT_REPORT = 2;
+  // An advisory opinion on a frozen cheating report. Never a live sanction.
+  TASK_CHEATING_REPORT = 3;
 }
 
 // A system block, in the order sent.
