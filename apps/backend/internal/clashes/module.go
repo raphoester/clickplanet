@@ -10,7 +10,6 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1/clashesv1connect"
-	gamemasterv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/gamemaster/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/gamemaster/v1/gamemasterv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/minigames/v1/minigamesv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
@@ -23,6 +22,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/rpc_planet_allegiance"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/rpc_planet_region"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/rpc_planet_tiles"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/rpc_play_pause"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/rpc_player_presence"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/rpc_progression_level"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clash/usecases/advance_clashes_usecase"
@@ -78,9 +78,9 @@ const moduleName = "clashes"
 const (
 	advanceEvery = time.Second
 	// Longer than planet's transfer timeout of 4 s.
-	stepTimeout        = 30 * time.Second
-	patience           = time.Second
-	battleCheckTimeout = 2 * time.Second
+	stepTimeout       = 30 * time.Second
+	patience          = time.Second
+	pauseCheckTimeout = 2 * time.Second
 )
 
 func NewModule(config Config) cpbootstrap.Module {
@@ -105,18 +105,10 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	player := playerv1connect.NewInternalServiceClient(internal, baseURL)
 	progression := progressionv1connect.NewInternalServiceClient(internal, baseURL)
 	minigames := minigamesv1connect.NewInternalServiceClient(internal, baseURL)
-	gamemaster := gamemasterv1connect.NewInternalServiceClient(internal, baseURL)
-	var battleActive func(context.Context) (bool, error)
+	var playPaused func(context.Context) (bool, error)
 	if config.Enabled {
-		battleActive = func(ctx context.Context) (bool, error) {
-			ctx, cancel := context.WithTimeout(ctx, battleCheckTimeout)
-			defer cancel()
-			answer, err := gamemaster.GetBattleStatus(ctx, connect.NewRequest(&gamemasterv1.GetBattleStatusRequest{}))
-			if err != nil {
-				return false, fmt.Errorf("could not check whether a Battle is in progress: %w", err)
-			}
-			return answer.Msg.GetActive(), nil
-		}
+		gamemaster := gamemasterv1connect.NewInternalServiceClient(internal, baseURL)
+		playPaused = rpc_play_pause.New(planet, gamemaster, pauseCheckTimeout).Paused
 	}
 
 	db := cppg.New(config.Database)
@@ -146,7 +138,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			Presence: rpc_player_presence.New(player),
 		},
 		clock, advance_clashes_usecase.Limits{Step: stepTimeout, Patience: patience})
-	advance = drain_clashes_usecase.New(clashes, store, advance, clock, stepTimeout, config.drained(), battleActive)
+	advance = drain_clashes_usecase.New(clashes, store, advance, clock, stepTimeout, config.drained(), playPaused)
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, cpredis.CloseAfter(streams, props.Logger,
 		advance_clashes_usecase.NewRunner(advanceEvery, log_advance_clashes.New(advance, props.Logger)),
 		cpoutbox.NewRelay("clashes-outbox", db, streams, props.Logger))))
@@ -186,7 +178,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return clashesv1connect.NewClashServiceHandler(service, options...)
 	}, clashesv1controller.NewSessionInterceptor(props.Sessions, clock, props.Metrics),
-		clashesv1controller.NewLimitInterceptor(limiter), clashesv1controller.NewBattleGate(battleActive)); err != nil {
+		clashesv1controller.NewLimitInterceptor(limiter), clashesv1controller.NewPauseGate(playPaused)); err != nil {
 		return fmt.Errorf("failed to mount clashes.v1.ClashService: %w", err)
 	}
 

@@ -14,34 +14,34 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/clashes/internal/clashesv1controller"
 )
 
-type battleGateService struct {
+type pauseGateService struct {
 	clashesv1connect.UnimplementedClashServiceHandler
 }
 
-func (battleGateService) CreateClash(context.Context, *connect.Request[clashesv1.CreateClashRequest]) (*connect.Response[clashesv1.CreateClashResponse], error) {
+func (pauseGateService) CreateClash(context.Context, *connect.Request[clashesv1.CreateClashRequest]) (*connect.Response[clashesv1.CreateClashResponse], error) {
 	return connect.NewResponse(&clashesv1.CreateClashResponse{}), nil
 }
 
-func (battleGateService) GetClashRules(context.Context, *connect.Request[clashesv1.GetClashRulesRequest]) (*connect.Response[clashesv1.GetClashRulesResponse], error) {
+func (pauseGateService) GetClashRules(context.Context, *connect.Request[clashesv1.GetClashRulesRequest]) (*connect.Response[clashesv1.GetClashRulesResponse], error) {
 	return connect.NewResponse(&clashesv1.GetClashRulesResponse{}), nil
 }
 
-func TestBattleGatePausesPlayAndLeavesRulesReadable(t *testing.T) {
+func TestPauseGateBlocksPlayAndLeavesRulesReadable(t *testing.T) {
 	for _, state := range []struct {
 		name   string
-		active bool
+		paused bool
 		err    error
 		code   connect.Code
 	}{
-		{name: "before or after the Battle"},
-		{name: "during the Battle", active: true, code: connect.CodeFailedPrecondition},
-		{name: "when the schedule cannot be read", err: errors.New("schedule unavailable"), code: connect.CodeUnavailable},
+		{name: "play is open"},
+		{name: "during a Battle or map freeze", paused: true, code: connect.CodeFailedPrecondition},
+		{name: "when the pause cannot be checked", err: errors.New("planet unavailable"), code: connect.CodeUnavailable},
 	} {
 		t.Run(state.name, func(t *testing.T) {
-			gate := clashesv1controller.NewBattleGate(func(context.Context) (bool, error) {
-				return state.active, state.err
+			gate := clashesv1controller.NewPauseGate(func(context.Context) (bool, error) {
+				return state.paused, state.err
 			})
-			_, handler := clashesv1connect.NewClashServiceHandler(battleGateService{}, connect.WithInterceptors(gate))
+			_, handler := clashesv1connect.NewClashServiceHandler(pauseGateService{}, connect.WithInterceptors(gate))
 			server := httptest.NewServer(handler)
 			t.Cleanup(server.Close)
 			client := clashesv1connect.NewClashServiceClient(server.Client(), server.URL)

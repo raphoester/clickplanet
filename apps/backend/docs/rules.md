@@ -67,6 +67,8 @@ A value read where it is used applies from the next use. A value that carries st
   on `rules_changed`.
 - **The boxes and the quizzes refuse their own calls** while their own set is frozen, or while planet's `GetFreeze`
   answers frozen. A box offered while planet alone is frozen is refused when taken, and lapses.
+- **[Clashes](clashes.md) follow planet's freeze automatically.** A freeze blocks new play and cancels waiting
+  and playing clashes. The server releases their bets and finishes any transfer already underway.
 
 ## The operator
 

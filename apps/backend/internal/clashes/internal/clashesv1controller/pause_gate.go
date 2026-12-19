@@ -9,9 +9,9 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/clashes/v1/clashesv1connect"
 )
 
-var errBattleActive = errors.New("clashes are paused while a Battle is in progress")
+var errPlayPaused = errors.New("clashes are paused during Battles and map freezes")
 
-func NewBattleGate(battleActive func(context.Context) (bool, error)) connect.Interceptor {
+func NewPauseGate(playPaused func(context.Context) (bool, error)) connect.Interceptor {
 	return connect.UnaryInterceptorFunc(func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 			switch req.Spec().Procedure {
@@ -22,12 +22,12 @@ func NewBattleGate(battleActive func(context.Context) (bool, error)) connect.Int
 				clashesv1connect.ClashServiceKickPlayerProcedure,
 				clashesv1connect.ClashServiceLockClashProcedure,
 				clashesv1connect.ClashServiceChangeClashProcedure:
-				active, err := battleActive(ctx)
+				paused, err := playPaused(ctx)
 				if err != nil {
 					return nil, connect.NewError(connect.CodeUnavailable, err)
 				}
-				if active {
-					return nil, connect.NewError(connect.CodeFailedPrecondition, errBattleActive)
+				if paused {
+					return nil, connect.NewError(connect.CodeFailedPrecondition, errPlayPaused)
 				}
 			}
 			return next(ctx, req)
