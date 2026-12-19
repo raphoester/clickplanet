@@ -30,7 +30,13 @@ describe("the rules", () => {
     })
 
     it("edits every value of a set", () => {
-        const edited = new Set([...GROUPS.flatMap(group => group.fields.map(field => field.path)), "charges.enclose.unlimited", "charges.spread.unlimited", "toll.steps", "frozen", "allegianceLocked", "arena.on", "reach", "capitals.knockOut", "capitals.fixedShields", "capitals.cutOff", "charges.bomb.off", "charges.enclose.off", "charges.spread.off", "charges.rally.off", "arena.board", "arena.endsWhen"])
+        const edited = new Set([
+            ...GROUPS.flatMap(group => group.fields.map(field => field.path)),
+            "charges.enclose.unlimited", "charges.spread.unlimited", "toll.steps", "frozen", "allegianceLocked",
+            "arena.on", "reach", "capitals.knockOut", "capitals.fixedShields", "capitals.cutOff", "arena.board", "arena.endsWhen",
+            "charges.bomb.off", "charges.enclose.off", "charges.spread.off", "charges.rally.off", "charges.refill.off",
+            "charges.shield.off", "charges.virus.off", "charges.mine.off", "charges.trap.off",
+        ])
 
         const values = leaves(played().rules!.toJson({emitDefaultValues: true}))
 
@@ -118,6 +124,14 @@ describe("the rules", () => {
         expect(changesOf(before, after)).toEqual([{label: "Bombs off", before: "no", after: "yes"}])
     })
 
+    it("preserves a bomb's wave settings when editing charge switches", () => {
+        const tsunami = {rings: 12, depth: 3, bombs: 1.5, off: false}
+        const set = new RuleSet({name: "default", rules: Rules.fromJson({charges: {bomb: {rings: 4, tsunami}}})})
+        const draft = draftOf(set)
+        expect(ruleSetOf(draft).equals(set)).toBe(true)
+        expect(ruleSetOf({...draft, bombsOff: true}).rules?.charges?.bomb?.toJson()).toEqual({rings: 4, tsunami, off: true})
+    })
+
     it("sends enclose switched off, and says it changed", () => {
         const before = draftOf(played())
         const after = {...before, enclosuresOff: true}
@@ -143,6 +157,21 @@ describe("the rules", () => {
         expect(before.ralliesOff).toBe(false)
         expect(ruleSetOf(after).rules?.charges?.rally?.off).toBe(true)
         expect(changesOf(before, after)).toEqual([{label: "Rally off", before: "no", after: "yes"}])
+    })
+
+    it("keeps explicit charge switches separate from inherited values when editing a battle", () => {
+        const set = new RuleSet({name: "urf", rules: Rules.fromJson({charges: {
+            refill: {off: true}, shield: {off: true}, virus: {off: false}, mine: {off: true}, trap: {off: true},
+        }})})
+        const before = draftOf(set)
+        expect(ruleSetOf(before).equals(set)).toBe(true)
+        const after = {...before, virusesOff: true, trapsOff: undefined}
+        expect(changesOf(before, after)).toEqual([
+            {label: "Viruses off", before: "no", after: "yes"},
+            {label: "Traps off", before: "yes", after: "default"},
+        ])
+        expect(ruleSetOf(after).rules?.charges?.trap).toBeUndefined()
+        expect(playedOf(ruleSetOf(after), played()).rules?.charges?.trap?.off).toBe(false)
     })
 
     it("sends unlimited enclosures switched on, and says it changed", () => {

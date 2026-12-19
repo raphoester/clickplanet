@@ -34,9 +34,9 @@ aimed and drawn.
   whenever no other switch is on and nothing is aimed. The player can still turn it off, and it stays off until they
   turn it on or the set changes. When the set stops, the switch goes off, so a click never spends a held charge by
   surprise.
-- **A kind the rules turn off hides its slot, held or not** (bomb, enclose, spread, rally): its switch goes off or its
-  aim is put away as the rules arrive, and what is held shows again when the set stops. A click that still went out
-  with spread on takes nothing off the count, as the server spends none.
+- **Every kind can be disabled while the player holds it.** A rule change hides the slot and the corresponding
+  coin offers, cancels an active aim or switch and stops automatic use of a sign-in refill. The held count stays
+  intact and shows again when the kind returns.
 
 ## The inventory
 

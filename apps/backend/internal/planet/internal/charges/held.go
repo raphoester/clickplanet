@@ -176,63 +176,27 @@ func (h Held) back(kind Kind) Held {
 	return h
 }
 
-func (h Held) AfterRefill() (Held, bool) {
-	return h.spent(KindRefill)
-}
-
-func (h Held) AfterBomb() (Held, bool) {
-	return h.spent(KindBomb)
-}
-
-func (h Held) AfterVirus() (Held, bool) {
-	return h.spent(KindVirus)
-}
-
-// WithVirusBack undoes AfterVirus, for a virus the map refused.
+// WithVirusBack returns a virus the map refused.
 func (h Held) WithVirusBack() Held {
 	return h.back(KindVirus)
 }
 
-func (h Held) AfterMine() (Held, bool) {
-	return h.spent(KindMine)
-}
-
-// WithMineBack undoes AfterMine, for a mine the map refused.
+// WithMineBack returns a mine the map refused.
 func (h Held) WithMineBack() Held {
 	return h.back(KindMine)
 }
 
-func (h Held) AfterTrap() (Held, bool) {
-	return h.spent(KindTrap)
-}
-
-// WithTrapBack undoes AfterTrap, for a trap the map refused.
+// WithTrapBack returns a trap the map refused.
 func (h Held) WithTrapBack() Held {
 	return h.back(KindTrap)
 }
 
-func (h Held) AfterRally() (Held, bool) {
-	return h.spent(KindRally)
-}
-
-// WithRallyBack undoes AfterRally, for a rally refused once spent.
+// WithRallyBack returns a rally refused once spent.
 func (h Held) WithRallyBack() Held {
 	return h.back(KindRally)
 }
 
-func (h Held) AfterEnclose() (Held, bool) {
-	return h.spent(KindEncloseClicks)
-}
-
-func (h Held) AfterSpreadClick() (Held, bool) {
-	return h.spent(KindSpreadClicks)
-}
-
-func (h Held) AfterShield() (Held, bool) {
-	return h.spent(KindShields)
-}
-
-// WithShieldBack undoes AfterShield.
+// WithShieldBack returns a shield the map refused.
 func (h Held) WithShieldBack() Held {
 	return h.back(KindShields)
 }

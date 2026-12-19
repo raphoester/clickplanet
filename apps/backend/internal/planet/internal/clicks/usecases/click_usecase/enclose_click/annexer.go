@@ -16,7 +16,7 @@ type Encloser interface {
 }
 
 type Spender interface {
-	Spend(ctx context.Context, holder charges.Holder, after func(charges.Held) (charges.Held, bool)) error
+	Spend(ctx context.Context, holder charges.Holder, kind charges.Kind) error
 }
 
 type Annexer struct {
@@ -36,8 +36,8 @@ func (a Annexer) Annex(ctx context.Context, holder charges.Holder, closing click
 		return nil, nil
 	}
 	if !rules.Unlimited {
-		if err := a.spender.Spend(ctx, holder, charges.Held.AfterEnclose); err != nil {
-			if errors.Is(err, charges.ErrNotHeld) {
+		if err := a.spender.Spend(ctx, holder, charges.KindEncloseClicks); err != nil {
+			if errors.Is(err, charges.ErrNotHeld) || errors.Is(err, charges.ErrOff) {
 				return nil, nil
 			}
 			return nil, err

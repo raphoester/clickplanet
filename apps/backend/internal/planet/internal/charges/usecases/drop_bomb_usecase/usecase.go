@@ -13,7 +13,7 @@ import (
 var ErrNoBomb = errors.New("no bomb to drop")
 
 type Bombs interface {
-	Spend(ctx context.Context, holder charges.Holder, after func(charges.Held) (charges.Held, bool)) error
+	Spend(ctx context.Context, holder charges.Holder, kind charges.Kind) error
 }
 
 type Map interface {
@@ -74,7 +74,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) (clicks.Blast, error) {
 		return clicks.Blast{}, fmt.Errorf("%w: a target with no direction", clicks.ErrTileOutOfRange)
 	}
 
-	if err := u.bombs.Spend(ctx, charges.HolderOf(clicks.PayerOf(ctx)), charges.Held.AfterBomb); err != nil {
+	if err := u.bombs.Spend(ctx, charges.HolderOf(clicks.PayerOf(ctx)), charges.KindBomb); err != nil {
 		if errors.Is(err, charges.ErrNotHeld) {
 			return clicks.Blast{}, ErrNoBomb
 		}

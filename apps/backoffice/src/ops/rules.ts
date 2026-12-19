@@ -2,7 +2,7 @@ import {JsonObject} from "@bufbuild/protobuf"
 import {PlanetAdmin} from "../clients.ts"
 import {Change} from "../components/Changes.tsx"
 import {RuleSet} from "../gen/grpc/planet/v1/admin_pb.ts"
-import {ArenaEnd, ClickRules, Rules} from "../gen/grpc/planet/v1/rules_pb.ts"
+import {ArenaEnd, ClickRules, Rules, TsunamiRules} from "../gen/grpc/planet/v1/rules_pb.ts"
 import {overlay} from "./overlay.ts"
 import {Field, jsonOf, numbersTyped, put, sameNumber, shownOf, typedOf, valueAt, yesOf} from "./ruleValues.ts"
 
@@ -68,32 +68,47 @@ export const GROUPS: {title: string, fields: Field[]}[] = [
 
 const FIELDS = GROUPS.flatMap(group => group.fields)
 
+export const CHARGE_SWITCHES = [
+    {kind: "refill", key: "refillsOff", label: "Refills off"},
+    {kind: "bomb", key: "bombsOff", label: "Bombs off"},
+    {kind: "enclose", key: "enclosuresOff", label: "Enclose off"},
+    {kind: "spread", key: "spreadOff", label: "Spread off"},
+    {kind: "shield", key: "shieldsOff", label: "Shields off"},
+    {kind: "virus", key: "virusesOff", label: "Viruses off"},
+    {kind: "mine", key: "minesOff", label: "Mines off"},
+    {kind: "rally", key: "ralliesOff", label: "Rally off"},
+    {kind: "trap", key: "trapsOff", label: "Traps off"},
+] as const
+
+type ChargeSwitches = Partial<Record<typeof CHARGE_SWITCHES[number]["key"], boolean>>
+
 // A toll step as the form edits it: the share in percent.
 export type TollStep = {share: string, slowdown: string}
 
 // A set as the form edits it: every value as typed. Outside default, "" and undefined are default's value. `board` is
 // the board an arena's fresh map plays, by name: undefined holds none (default's, or in default the world's), "" the
 // world's.
-export type Draft = {
+export type Draft = ChargeSwitches & {
     name: string, values: Record<string, string>, frozen?: boolean, allegianceLocked?: boolean, arena?: boolean,
     enclosuresUnlimited?: boolean, spreadUnlimited?: boolean, toll?: TollStep[], reach?: boolean, knockOut?: boolean,
-    fixedShields?: boolean, cutOff?: boolean, bombsOff?: boolean, enclosuresOff?: boolean, spreadOff?: boolean, ralliesOff?: boolean, board?: string,
-    lastFlagStanding?: boolean
+    fixedShields?: boolean, cutOff?: boolean, board?: string, lastFlagStanding?: boolean
+    // Saving replaces the whole set, including the wave settings the form does not edit.
+    tsunami?: TsunamiRules
 }
 
 export function draftOf(set: RuleSet): Draft {
     const rules = set.rules ?? new Rules()
     const json = rules.toJson() as JsonObject
+    const switches: ChargeSwitches = {}
+    for (const {kind, key} of CHARGE_SWITCHES) switches[key] = rules.charges?.[kind]?.off
 
     return {
         name: set.name,
         values: Object.fromEntries(FIELDS.map(field => [field.path, typedOf(valueAt(json, field.path))])),
         enclosuresUnlimited: rules.charges?.enclose?.unlimited,
         spreadUnlimited: rules.charges?.spread?.unlimited,
-        bombsOff: rules.charges?.bomb?.off,
-        enclosuresOff: rules.charges?.enclose?.off,
-        spreadOff: rules.charges?.spread?.off,
-        ralliesOff: rules.charges?.rally?.off,
+        tsunami: rules.charges?.bomb?.tsunami,
+        ...switches,
         frozen: rules.frozen,
         allegianceLocked: rules.allegianceLocked,
         arena: rules.arena?.on,
@@ -141,10 +156,7 @@ export const SWITCHES = [
     {key: "cutOff", label: "Cut-off"},
     {key: "enclosuresUnlimited", label: "Enclosures unlimited"},
     {key: "spreadUnlimited", label: "Spread unlimited"},
-    {key: "bombsOff", label: "Bombs off"},
-    {key: "enclosuresOff", label: "Enclose off"},
-    {key: "spreadOff", label: "Spread off"},
-    {key: "ralliesOff", label: "Rally off"},
+    ...CHARGE_SWITCHES,
 ] as const
 
 // Every value the draft holds otherwise than `before`, the set it started from.
@@ -192,13 +204,12 @@ export function tollOf(steps: TollStep[] | undefined): string {
 // The values the set holds, and none of default's.
 export function ruleSetOf(draft: Draft): RuleSet {
     const json: JsonObject = {}
-    const switches = {
+    const switches: Record<string, boolean | undefined> = {
         "frozen": draft.frozen, "allegianceLocked": draft.allegianceLocked, "arena.on": draft.arena, "reach": draft.reach,
         "capitals.knockOut": draft.knockOut, "capitals.fixedShields": draft.fixedShields, "capitals.cutOff": draft.cutOff,
         "charges.enclose.unlimited": draft.enclosuresUnlimited, "charges.spread.unlimited": draft.spreadUnlimited,
-        "charges.bomb.off": draft.bombsOff, "charges.enclose.off": draft.enclosuresOff, "charges.spread.off": draft.spreadOff,
-        "charges.rally.off": draft.ralliesOff,
     }
+    for (const {kind, key} of CHARGE_SWITCHES) switches[`charges.${kind}.off`] = draft[key]
     for (const [path, on] of Object.entries(switches)) {
         if (on !== undefined) put(json, path, on)
     }
@@ -206,6 +217,7 @@ export function ruleSetOf(draft: Draft): RuleSet {
         const typed = (draft.values[field.path] ?? "").trim()
         if (typed !== "") put(json, field.path, jsonOf(Number(typed), field))
     }
+    if (draft.tsunami !== undefined) put(json, "charges.bomb.tsunami", draft.tsunami.toJson())
     if (draft.board !== undefined) put(json, "arena.board", draft.board)
     if (draft.lastFlagStanding !== undefined) {
         put(json, "arena.endsWhen", draft.lastFlagStanding ? "ARENA_END_LAST_FLAG_STANDING" : "ARENA_END_TIME")

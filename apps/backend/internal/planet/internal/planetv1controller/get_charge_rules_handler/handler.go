@@ -66,6 +66,11 @@ func (h GetChargeRulesHandler) GetChargeRules(
 		EnclosuresOff:   rules.Enclose.Off,
 		SpreadOff:       rules.Spread.Off,
 		RalliesOff:      rules.Rally.Off,
+		RefillsOff:      rules.Refill.Off,
+		ShieldsOff:      rules.Shield.Off,
+		VirusesOff:      rules.Virus.Off,
+		MinesOff:        rules.Mine.Off,
+		TrapsOff:        rules.Trap.Off,
 
 		VirusInfections: uint32(rules.Virus.Infections),
 		VirusEveryMs:    uint32(rules.Virus.Every.Milliseconds()),

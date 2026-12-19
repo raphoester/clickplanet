@@ -19,6 +19,10 @@
 .quiz-kind--bomb { --bonus-accent: var(--bomb-light); --bonus-box: var(--bomb); }
 .quiz-kind--encloseClicks { --bonus-accent: var(--enclose-light); --bonus-box: var(--enclose); }
 .quiz-kind--shields { --bonus-accent: var(--shield-light); --bonus-box: var(--shield); }
+.quiz-kind--virus { --bonus-accent: var(--virus-light); --bonus-box: var(--virus); }
+.quiz-kind--mine { --bonus-accent: var(--mine-light); --bonus-box: var(--mine); }
+.quiz-kind--rally { --bonus-accent: var(--rally-light); --bonus-box: var(--rally); }
+.quiz-kind--trap { --bonus-accent: var(--trap-light); --bonus-box: var(--trap); }
 
 .quiz-banner {
     position: relative;
@@ -133,23 +137,21 @@
     box-shadow: var(--depth-box);
 }
 
+.quiz-prize-reel {
+    display: block;
+    height: 100%;
+    animation: quiz-reel calc(var(--faces) * 750ms) steps(var(--faces)) infinite var(--endless, running);
+}
+
 .quiz-prize-face {
-    position: absolute;
-    inset: 0 0 var(--lip-s);
+    height: 100%;
     display: grid;
     place-items: center;
     background: radial-gradient(var(--bonus-box), transparent 72%);
-    animation: quiz-reel 4.5s cubic-bezier(0.3, 1.4, 0.5, 1) calc(var(--face) * 750ms) infinite backwards var(--endless, running);
 }
 
-/* A reel paused where it stands may show an empty window: a page nobody watches rests it on the "?" instead. */
-:root[data-unwatched] .quiz-prize:not(.quiz-prize--won) .quiz-prize-face {
+:root[data-unwatched] .quiz-prize-reel {
     animation: none;
-    opacity: 0;
-}
-
-:root[data-unwatched] .quiz-prize:not(.quiz-prize--won) .quiz-prize-ask {
-    opacity: 1;
 }
 
 .quiz-prize-face .bonus-icon {
@@ -554,14 +556,7 @@
 }
 
 @keyframes quiz-reel {
-    0% { transform: translateY(110%); }
-    3%, 16.7% { transform: translateY(0); }
-    20%, 100% { transform: translateY(-110%); }
-}
-
-@keyframes quiz-reel-still {
-    0%, 16.6% { opacity: 1; }
-    16.7%, 100% { opacity: 0; }
+    to { transform: translateY(calc(-100% * var(--faces))); }
 }
 
 @keyframes quiz-bob {
@@ -667,17 +662,6 @@
 
     .quiz-confetti {
         display: none;
-    }
-
-    .quiz-prize-face {
-        opacity: 0;
-        animation-name: quiz-reel-still;
-        animation-timing-function: linear;
-        animation-fill-mode: none;
-    }
-
-    .quiz-prize--won .quiz-prize-face {
-        opacity: 1;
     }
 
     .quiz-card--hurry::after {

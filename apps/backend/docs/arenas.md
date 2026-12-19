@@ -129,8 +129,8 @@ bomb, enclosure, spread or rally. Read its values with `planet_get_rules` and `b
 - **`SaveRuleSet` replaces every value of the set and has no dry run**: every change carries the whole set. A save
   changes nothing on the map between battles, and a set that cannot play is refused with every reason, which is the
   check.
-- A virus or a mine a player brought from the world still plays in the battle: neither has an `off` knob, and the
-  bonuses weigh both 0.
+- A virus or a mine a player brought from the world can still be played when its weight is zero. Set
+  `charges.virus.off` or `charges.mine.off` to prevent spending it during the battle.
 
 ## The ledger's readers
 

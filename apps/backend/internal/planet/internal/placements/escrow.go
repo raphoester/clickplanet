@@ -12,7 +12,7 @@ import (
 )
 
 type Charges interface {
-	Spend(ctx context.Context, holder charges.Holder, after func(charges.Held) (charges.Held, bool)) error
+	Spend(ctx context.Context, holder charges.Holder, kind charges.Kind) error
 	Return(ctx context.Context, holder charges.Holder, back func(charges.Held) charges.Held) error
 	Held(ctx context.Context, holder charges.Holder) (charges.Held, error)
 }
@@ -39,7 +39,7 @@ func (e Escrow) Take(ctx context.Context, holder charges.Holder) (charges.Held, 
 
 	var held charges.Held
 	if err := e.transactioner.InTx(ctx, func(ctx context.Context) error {
-		if err := e.charges.Spend(ctx, holder, charges.Held.AfterShield); err != nil {
+		if err := e.charges.Spend(ctx, holder, charges.KindShields); err != nil {
 			return err //nolint:wrapcheck // the charges name it, and the caller reads charges.ErrNotHeld.
 		}
 		placement, err := New(id, holder, e.clock.Now())

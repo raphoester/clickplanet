@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest"
 import {ALL_OFF, atRest, CHARGE_KINDS, inUnlockOrder, lockedAt, NEVER, NO_CHARGES, NO_GATES, NO_LEVEL, restingSwitch, switched, switchesHeld} from "./bonus.ts"
 
-const PAID = {spreadUnlimited: false, enclosuresUnlimited: false, enclosuresOff: false, spreadOff: false}
+const PAID = {spreadUnlimited: false, enclosuresUnlimited: false, enclosuresOff: false, spreadOff: false, shieldsOff: false}
 
 describe("switchesHeld", () => {
     const spread = {...ALL_OFF, spread: true}
@@ -49,6 +49,10 @@ describe("switchesHeld", () => {
         expect(switchesHeld(spread, {...NO_CHARGES, spreadClicksLeft: 5}, off)).toEqual(ALL_OFF)
         expect(switchesHeld(spread, NO_CHARGES, {...off, spreadUnlimited: true})).toEqual(ALL_OFF)
         expect(switchesHeld(enclose, {...NO_CHARGES, enclosures: 2}, off)).toBe(enclose)
+    })
+
+    it("turns off an active shield when a rule disables it even with shields held", () => {
+        expect(switchesHeld(shield, {...NO_CHARGES, shields: 3}, {...PAID, shieldsOff: true})).toEqual(ALL_OFF)
     })
 
     it("never turns a switch on", () => {

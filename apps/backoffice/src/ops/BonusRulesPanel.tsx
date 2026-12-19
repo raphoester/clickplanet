@@ -51,7 +51,7 @@ export function BonusRulesPanel({bonuses, boxes, quizzes}: {bonuses: BonusesAdmi
             {shown("bonuses") && (
                 <RuleSetsPanel
                     title="What a box or a right answer holds"
-                    hint="What a hand holds and what a charge does are the Game rules' Charges."
+                    hint="Check Charges in Game rules for the same set. Give every disabled or unlimited charge a weight of 0."
                     book={bonusRules.BOOK}
                     columns={BONUS_COLUMNS}
                     read={readBonuses}

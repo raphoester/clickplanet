@@ -23,7 +23,7 @@ type Gate interface {
 }
 
 type Hands interface {
-	Spend(ctx context.Context, holder charges.Holder, after func(charges.Held) (charges.Held, bool)) error
+	Spend(ctx context.Context, holder charges.Holder, kind charges.Kind) error
 	Return(ctx context.Context, holder charges.Holder, back func(charges.Held) charges.Held) error
 }
 
@@ -62,7 +62,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) error {
 	}
 
 	holder := charges.HolderOf(payer)
-	if err := u.hands.Spend(ctx, holder, charges.Held.AfterTrap); err != nil {
+	if err := u.hands.Spend(ctx, holder, charges.KindTrap); err != nil {
 		if errors.Is(err, charges.ErrNotHeld) {
 			return ErrNoTrap
 		}

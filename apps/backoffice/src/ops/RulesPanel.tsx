@@ -10,7 +10,7 @@ import {changesWord} from "../support/labels.ts"
 import {useCall} from "../useCall.ts"
 import {BoardField, SwitchField, ValueField} from "./RuleFields.tsx"
 import {
-    BOARD_LABEL, changesOf, clicksOf, complete, copyOf, DEFAULT_SET, Draft, draftOf, GROUPS, playedOf, playOf, saveRuleSet,
+    BOARD_LABEL, changesOf, CHARGE_SWITCHES, clicksOf, complete, copyOf, DEFAULT_SET, Draft, draftOf, GROUPS, playedOf, playOf, saveRuleSet,
     tempoOf, tollOf, TollStep,
 } from "./rules.ts"
 import {changedAt} from "./ruleValues.ts"
@@ -159,18 +159,14 @@ function SetForm({planet, editing, onCancel, onSaved}: {
                             <SwitchField label="Spread unlimited: spread spends no charge" on={draft.spreadUnlimited}
                                          defaults={defaults?.spreadUnlimited} inherits={defaults !== undefined}
                                          onChange={spreadUnlimited => change({spreadUnlimited})}/>
-                            <SwitchField label="Bombs off: no hand takes one, and none is dropped" on={draft.bombsOff}
-                                         defaults={defaults?.bombsOff} inherits={defaults !== undefined}
-                                         onChange={bombsOff => change({bombsOff})}/>
-                            <SwitchField label="Enclose off: no hand takes one, and none is used" on={draft.enclosuresOff}
-                                         defaults={defaults?.enclosuresOff} inherits={defaults !== undefined}
-                                         onChange={enclosuresOff => change({enclosuresOff})}/>
-                            <SwitchField label="Spread off: no hand takes one, and no click spreads" on={draft.spreadOff}
-                                         defaults={defaults?.spreadOff} inherits={defaults !== undefined}
-                                         onChange={spreadOff => change({spreadOff})}/>
-                            <SwitchField label="Rally off: no hand takes one, and none is called" on={draft.ralliesOff}
-                                         defaults={defaults?.ralliesOff} inherits={defaults !== undefined}
-                                         onChange={ralliesOff => change({ralliesOff})}/>
+                            <p className="hint">
+                                Players keep disabled charges but cannot receive or use them. In Box &amp; quiz rules,
+                                set the weight of each disabled or unlimited charge to 0 for the same set.
+                            </p>
+                            {CHARGE_SWITCHES.map(({key, label}) => (
+                                <SwitchField key={key} label={label} on={draft[key]} defaults={defaults?.[key]}
+                                             inherits={defaults !== undefined} onChange={on => change({[key]: on})}/>
+                            ))}
                         </>}
                         {group.title === "Arena" && (
                             <BoardField label={BOARD_LABEL} board={draft.board} defaults={defaults?.board}

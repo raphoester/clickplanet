@@ -4,7 +4,9 @@ import {act, cleanup, fireEvent, render, screen} from "@testing-library/react"
 
 import {BonusLostError, QuizMaster} from "../../backends/backend.ts"
 import {PlaySound} from "../sound/soundPlayer.ts"
-import {BonusReward} from "../../domain/bonus.ts"
+import {BonusReward, CHARGE_KINDS} from "../../domain/bonus.ts"
+import {useBonus} from "../bonus/bonusStore.ts"
+import {BASIC_BONUSES} from "../../testdata/bonusRules.ts"
 import {QuizOffer, QuizOutcome, QuizQuestion} from "../../domain/quiz.ts"
 import Quiz, {QUIZ_BOTTOM} from "./Quiz.tsx"
 import {RESULT_MS, REWARD_WAIT_MS, useQuiz} from "./quizStore.ts"
@@ -99,6 +101,7 @@ describe("Quiz", () => {
     afterEach(() => {
         cleanup()
         useQuiz.setState({state: {phase: "idle"}, link: undefined})
+        useBonus.setState(useBonus.getInitialState(), true)
         vi.useRealTimers()
     })
 
@@ -166,11 +169,20 @@ describe("Quiz", () => {
         expect(master.answered).toEqual([{token: "t1", choice: 1, countryId: "bg"}])
     })
 
+    it("updates the prize reel as soon as the battle turns off bonus kinds", () => {
+        const {container} = render(<Harness master={master}/>)
+        act(() => master.offer())
+        expect(container.querySelector(".quiz-kind--rally")).toBeTruthy()
+        act(() => useBonus.getState().setRules(BASIC_BONUSES))
+        expect(container.querySelectorAll(".quiz-prize-face img")).toHaveLength(3)
+        for (const kind of ["bomb", "spreadClicks", "encloseClicks"]) expect(container.querySelector(`.quiz-kind--${kind}`)).toBeTruthy()
+    })
+
     it("says what a right answer won once planet tells the grant", async () => {
         const {container} = render(<Harness master={master}/>)
         act(() => master.offer())
         const reel = container.querySelectorAll(".quiz-prize-face img")
-        expect(reel).toHaveLength(5)
+        expect(reel).toHaveLength(CHARGE_KINDS.length)
         const refill = container.querySelector(".quiz-kind--refill img")!.getAttribute("src")
         expect(refill).toContain("refill.svg")
         fireEvent.click(screen.getByRole("button"))

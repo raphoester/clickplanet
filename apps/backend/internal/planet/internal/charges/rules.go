@@ -59,7 +59,16 @@ func (r Rules) Off(kind Kind) bool {
 		return r.Spread.Off
 	case KindRally:
 		return r.Rally.Off
-	case KindRefill, KindShields, KindVirus, KindMine, KindTrap:
+	case KindRefill:
+		return r.Refill.Off
+	case KindShields:
+		return r.Shield.Off
+	case KindVirus:
+		return r.Virus.Off
+	case KindMine:
+		return r.Mine.Off
+	case KindTrap:
+		return r.Trap.Off
 	}
 
 	return false
@@ -130,6 +139,7 @@ func (r Rules) Validate() error {
 
 // RefillRules: a hand holds Held refills at most.
 type RefillRules struct {
+	Off  bool
 	Held int
 }
 
@@ -198,6 +208,7 @@ func (r EncloseRules) validate() error {
 // VirusRules: a hand holds Held viruses at most. A virus makes Infections at most, a tile taken or a shield struck each,
 // its first included, one spread every Every.
 type VirusRules struct {
+	Off        bool
 	Infections int
 	Every      time.Duration
 	Held       int
@@ -205,6 +216,7 @@ type VirusRules struct {
 
 // MineRules: a hand holds Held mines at most, and a mine's blast takes Rings rings of tiles around its own.
 type MineRules struct {
+	Off   bool
 	Held  int
 	Rings int
 }
@@ -212,6 +224,7 @@ type MineRules struct {
 // TrapRules: a hand holds Held traps at most, and a trap sprung takes Clicks from the bank of the player whose take
 // sprang it, to nobody, down to minus one bank.
 type TrapRules struct {
+	Off    bool
 	Held   int
 	Clicks int
 }
@@ -227,6 +240,7 @@ type RallyRules struct {
 }
 
 type ShieldRules struct {
+	Off     bool
 	Held    int
 	PerTile int
 }

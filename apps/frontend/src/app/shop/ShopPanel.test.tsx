@@ -5,6 +5,8 @@ import {act, cleanup, fireEvent, render, screen, within} from "@testing-library/
 import userEvent from "@testing-library/user-event"
 import {CoinsRead, Offer, Purchase, PurchaseRefusedError} from "../../backends/coins.ts"
 import {ChargeKind} from "../../domain/bonus.ts"
+import {useBonus} from "../bonus/bonusStore.ts"
+import {BASIC_BONUSES} from "../../testdata/bonusRules.ts"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import {useLevel} from "../level/levelStore.ts"
 import {useMoveOffer} from "../moveOffer/moveOfferStore.ts"
@@ -59,6 +61,7 @@ afterEach(() => {
     useCoins.getState().forget()
     useCoins.setState({offers: undefined})
     useLevel.setState(useLevel.getInitialState(), true)
+    useBonus.setState(useBonus.getInitialState(), true)
     useWallet.setState(useWallet.getInitialState(), true)
     useMoveOffer.getState().serve(undefined)
     useFlagSubmissions.setState(useFlagSubmissions.getInitialState(), true)
@@ -130,6 +133,14 @@ describe("ShopPanel", () => {
         expect(screen.getByRole("dialog", {name: "Shop"})).toBeTruthy()
         expect(balanceShown()).toBe("75 coins")
         expect(buyIn(/Bomb/).getAttribute("aria-label")).toBe("Buy Bomb ×1 for 50 coins")
+    })
+
+    it("removes offers for disabled charges when the rules change with the shop open", async () => {
+        signedIn(100)
+        render(<ShopPanel backend={shop()} onClose={() => {}}/>)
+        const bonuses = await screen.findByRole("region", {name: "Bonuses"})
+        act(() => useBonus.getState().setRules(BASIC_BONUSES))
+        expect(within(bonuses).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["×1Bomb50"])
     })
 
     it("turns Buy off for an offer that costs more than the balance", async () => {

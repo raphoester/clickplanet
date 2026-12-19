@@ -5,6 +5,7 @@ import {
     BonusRules,
     CHARGE_KINDS,
     ChargeKind,
+    chargeOff,
     Charges,
     gatesOf,
     inUnlockOrder,
@@ -139,6 +140,7 @@ export default function Inventory(
     const gates = gatesOf(rules, ladder)
 
     const shownOf = (kind: ChargeKind): Omit<Shown, "lockedAt"> | undefined => {
+        if (chargeOff(kind, rules)) return undefined
         switch (kind) {
             case "refill":
                 return {
@@ -154,7 +156,6 @@ export default function Inventory(
                     }),
                 }
             case "bomb":
-                if (rules?.bombsOff) return undefined
                 return {
                     kind,
                     name: t("bonus.bomb"),
@@ -169,7 +170,6 @@ export default function Inventory(
                     }),
                 }
             case "spreadClicks":
-                if (rules?.spreadOff) return undefined
                 return {
                     kind,
                     name: t("bonus.spread"),
@@ -185,7 +185,6 @@ export default function Inventory(
                     }),
                 }
             case "encloseClicks":
-                if (rules?.enclosuresOff) return undefined
                 return {
                     kind,
                     name: t("bonus.enclose"),
@@ -251,7 +250,6 @@ export default function Inventory(
                     }),
                 }
             case "rally":
-                if (rules?.ralliesOff) return undefined
                 return {
                     kind,
                     name: t("bonus.rally"),

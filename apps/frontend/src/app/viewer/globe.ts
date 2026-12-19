@@ -1484,7 +1484,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     }
 
     const aimMine = () => {
-        if (mineAimed || charges.mines === 0 || !miner) return
+        if (mineAimed || charges.mines === 0 || !miner || rules?.minesOff) return
         disarm()
         stopAimingPin()
         stopAimingVirus()
@@ -1497,7 +1497,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     }
 
     const aimTrap = () => {
-        if (trapAimed || charges.traps === 0 || !trapper) return
+        if (trapAimed || charges.traps === 0 || !trapper || rules?.trapsOff) return
         disarm()
         stopAimingPin()
         stopAimingVirus()
@@ -1510,7 +1510,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     }
 
     const aimVirus = () => {
-        if (virusAimed || charges.viruses === 0 || !infector) return
+        if (virusAimed || charges.viruses === 0 || !infector || rules?.virusesOff) return
         disarm()
         stopAimingPin()
         stopAimingMine()
@@ -1668,15 +1668,16 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             const encloseChanged = read.enclosuresUnlimited !== enclosuresUnlimited() ||
                 read.enclosuresOff !== (rules?.enclosuresOff ?? false)
             rules = read
-            if (spreadChanged || encloseChanged) {
-                restSwitchedOff = false
-                const held = {...switches, spread: switches.spread && !spreadChanged, enclose: switches.enclose && !encloseChanged}
-                switchTo(switchesHeld(held, charges, read))
-            }
+            if (spreadChanged || encloseChanged) restSwitchedOff = false
             drawMarks(marksFor(shielded.most()))
             followRules(read)
             if (read.bombsOff) disarm()
-            if (read.ralliesOff) putRallyAway()
+            if (read.virusesOff) stopAimingVirus()
+            if (read.minesOff) stopAimingMine()
+            if (read.trapsOff) stopAimingTrap()
+            if (read.ralliesOff) stopAimingRally()
+            const held = {...switches, spread: switches.spread && !spreadChanged, enclose: switches.enclose && !encloseChanged}
+            switchTo(switchesHeld(held, charges, read))
             invalidate()
             onRules(read)
         },

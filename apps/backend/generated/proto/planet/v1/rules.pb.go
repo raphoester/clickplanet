@@ -712,7 +712,9 @@ func (x *ChargeRules) GetTrap() *TrapRules {
 type RefillRules struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// How many refills a hand holds at most.
-	Held          *uint32 `protobuf:"varint,1,opt,name=held,proto3,oneof" json:"held,omitempty"`
+	Held *uint32 `protobuf:"varint,1,opt,name=held,proto3,oneof" json:"held,omitempty"`
+	// Refuse grants and use, preserving refills already held.
+	Off           *bool `protobuf:"varint,2,opt,name=off,proto3,oneof" json:"off,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -752,6 +754,13 @@ func (x *RefillRules) GetHeld() uint32 {
 		return *x.Held
 	}
 	return 0
+}
+
+func (x *RefillRules) GetOff() bool {
+	if x != nil && x.Off != nil {
+		return *x.Off
+	}
+	return false
 }
 
 type SpreadRules struct {
@@ -1052,7 +1061,9 @@ type ShieldRules struct {
 	// The stack a hand holds at most.
 	Held *uint32 `protobuf:"varint,1,opt,name=held,proto3,oneof" json:"held,omitempty"`
 	// At most 255.
-	PerTile       *uint32 `protobuf:"varint,4,opt,name=per_tile,json=perTile,proto3,oneof" json:"per_tile,omitempty"`
+	PerTile *uint32 `protobuf:"varint,4,opt,name=per_tile,json=perTile,proto3,oneof" json:"per_tile,omitempty"`
+	// Refuse grants and manual placement. Shields on the map stay in place.
+	Off           *bool `protobuf:"varint,5,opt,name=off,proto3,oneof" json:"off,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1101,6 +1112,13 @@ func (x *ShieldRules) GetPerTile() uint32 {
 	return 0
 }
 
+func (x *ShieldRules) GetOff() bool {
+	if x != nil && x.Off != nil {
+		return *x.Off
+	}
+	return false
+}
+
 type VirusRules struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// How many infections a virus makes at most, a tile taken or a shield struck each, its first included. 1 to 1024.
@@ -1108,7 +1126,9 @@ type VirusRules struct {
 	// How long a virus waits between two spreads. 1 s to 10 min.
 	Every *durationpb.Duration `protobuf:"bytes,2,opt,name=every,proto3" json:"every,omitempty"`
 	// How many viruses a hand holds at most.
-	Held          *uint32 `protobuf:"varint,3,opt,name=held,proto3,oneof" json:"held,omitempty"`
+	Held *uint32 `protobuf:"varint,3,opt,name=held,proto3,oneof" json:"held,omitempty"`
+	// Refuse grants and new infections by players. Existing viruses continue.
+	Off           *bool `protobuf:"varint,4,opt,name=off,proto3,oneof" json:"off,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1164,12 +1184,21 @@ func (x *VirusRules) GetHeld() uint32 {
 	return 0
 }
 
+func (x *VirusRules) GetOff() bool {
+	if x != nil && x.Off != nil {
+		return *x.Off
+	}
+	return false
+}
+
 type MineRules struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// How many mines a hand holds at most.
 	Held *uint32 `protobuf:"varint,1,opt,name=held,proto3,oneof" json:"held,omitempty"`
 	// How many rings of tiles around its own a mine's blast takes. 1 to 3.
-	Rings         *uint32 `protobuf:"varint,2,opt,name=rings,proto3,oneof" json:"rings,omitempty"`
+	Rings *uint32 `protobuf:"varint,2,opt,name=rings,proto3,oneof" json:"rings,omitempty"`
+	// Refuse grants and placement. Mines already on the map remain armed.
+	Off           *bool `protobuf:"varint,3,opt,name=off,proto3,oneof" json:"off,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1218,13 +1247,22 @@ func (x *MineRules) GetRings() uint32 {
 	return 0
 }
 
+func (x *MineRules) GetOff() bool {
+	if x != nil && x.Off != nil {
+		return *x.Off
+	}
+	return false
+}
+
 type TrapRules struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// How many traps a hand holds at most.
 	Held *uint32 `protobuf:"varint,1,opt,name=held,proto3,oneof" json:"held,omitempty"`
 	// How many clicks a trap takes from the bank of the player whose take sprang it, to nobody. The bank goes down to minus
 	// one bank at most. At least 1.
-	Clicks        *uint32 `protobuf:"varint,2,opt,name=clicks,proto3,oneof" json:"clicks,omitempty"`
+	Clicks *uint32 `protobuf:"varint,2,opt,name=clicks,proto3,oneof" json:"clicks,omitempty"`
+	// Refuse grants and placement. Traps already on the map remain armed.
+	Off           *bool `protobuf:"varint,3,opt,name=off,proto3,oneof" json:"off,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1271,6 +1309,13 @@ func (x *TrapRules) GetClicks() uint32 {
 		return *x.Clicks
 	}
 	return 0
+}
+
+func (x *TrapRules) GetOff() bool {
+	if x != nil && x.Off != nil {
+		return *x.Off
+	}
+	return false
 }
 
 type RallyRules struct {
@@ -1432,10 +1477,12 @@ const file_planet_v1_rules_proto_rawDesc = "" +
 	"\x04mine\x18\x06 \x01(\v2\x14.planet.v1.MineRulesR\x04mine\x12+\n" +
 	"\x05rally\x18\a \x01(\v2\x15.planet.v1.RallyRulesR\x05rally\x12.\n" +
 	"\x06refill\x18\b \x01(\v2\x16.planet.v1.RefillRulesR\x06refill\x12(\n" +
-	"\x04trap\x18\t \x01(\v2\x14.planet.v1.TrapRulesR\x04trap\"/\n" +
+	"\x04trap\x18\t \x01(\v2\x14.planet.v1.TrapRulesR\x04trap\"N\n" +
 	"\vRefillRules\x12\x17\n" +
-	"\x04held\x18\x01 \x01(\rH\x00R\x04held\x88\x01\x01B\a\n" +
-	"\x05_held\"\xbd\x01\n" +
+	"\x04held\x18\x01 \x01(\rH\x00R\x04held\x88\x01\x01\x12\x15\n" +
+	"\x03off\x18\x02 \x01(\bH\x01R\x03off\x88\x01\x01B\a\n" +
+	"\x05_heldB\x06\n" +
+	"\x04_off\"\xbd\x01\n" +
 	"\vSpreadRules\x12\x1b\n" +
 	"\x06clicks\x18\x01 \x01(\rH\x00R\x06clicks\x88\x01\x01\x12\x19\n" +
 	"\x05rings\x18\x03 \x01(\rH\x01R\x05rings\x88\x01\x01\x12!\n" +
@@ -1473,31 +1520,39 @@ const file_planet_v1_rules_proto_rawDesc = "" +
 	"\x05_heldB\f\n" +
 	"\n" +
 	"_unlimitedB\x06\n" +
-	"\x04_offJ\x04\b\x03\x10\x04R\vmax_per_box\"\x82\x01\n" +
+	"\x04_offJ\x04\b\x03\x10\x04R\vmax_per_box\"\xa1\x01\n" +
 	"\vShieldRules\x12\x17\n" +
 	"\x04held\x18\x01 \x01(\rH\x00R\x04held\x88\x01\x01\x12\x1e\n" +
-	"\bper_tile\x18\x04 \x01(\rH\x01R\aperTile\x88\x01\x01B\a\n" +
+	"\bper_tile\x18\x04 \x01(\rH\x01R\aperTile\x88\x01\x01\x12\x15\n" +
+	"\x03off\x18\x05 \x01(\bH\x02R\x03off\x88\x01\x01B\a\n" +
 	"\x05_heldB\v\n" +
-	"\t_per_tileJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\vmin_per_boxR\vmax_per_box\"\x93\x01\n" +
+	"\t_per_tileB\x06\n" +
+	"\x04_offJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\vmin_per_boxR\vmax_per_box\"\xb2\x01\n" +
 	"\n" +
 	"VirusRules\x12#\n" +
 	"\n" +
 	"infections\x18\x01 \x01(\rH\x00R\n" +
 	"infections\x88\x01\x01\x12/\n" +
 	"\x05every\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\x05every\x12\x17\n" +
-	"\x04held\x18\x03 \x01(\rH\x01R\x04held\x88\x01\x01B\r\n" +
+	"\x04held\x18\x03 \x01(\rH\x01R\x04held\x88\x01\x01\x12\x15\n" +
+	"\x03off\x18\x04 \x01(\bH\x02R\x03off\x88\x01\x01B\r\n" +
 	"\v_infectionsB\a\n" +
-	"\x05_held\"R\n" +
+	"\x05_heldB\x06\n" +
+	"\x04_off\"q\n" +
 	"\tMineRules\x12\x17\n" +
 	"\x04held\x18\x01 \x01(\rH\x00R\x04held\x88\x01\x01\x12\x19\n" +
-	"\x05rings\x18\x02 \x01(\rH\x01R\x05rings\x88\x01\x01B\a\n" +
+	"\x05rings\x18\x02 \x01(\rH\x01R\x05rings\x88\x01\x01\x12\x15\n" +
+	"\x03off\x18\x03 \x01(\bH\x02R\x03off\x88\x01\x01B\a\n" +
 	"\x05_heldB\b\n" +
-	"\x06_rings\"U\n" +
+	"\x06_ringsB\x06\n" +
+	"\x04_off\"t\n" +
 	"\tTrapRules\x12\x17\n" +
 	"\x04held\x18\x01 \x01(\rH\x00R\x04held\x88\x01\x01\x12\x1b\n" +
-	"\x06clicks\x18\x02 \x01(\rH\x01R\x06clicks\x88\x01\x01B\a\n" +
+	"\x06clicks\x18\x02 \x01(\rH\x01R\x06clicks\x88\x01\x01\x12\x15\n" +
+	"\x03off\x18\x03 \x01(\bH\x02R\x03off\x88\x01\x01B\a\n" +
 	"\x05_heldB\t\n" +
-	"\a_clicks\"\xc5\x01\n" +
+	"\a_clicksB\x06\n" +
+	"\x04_off\"\xc5\x01\n" +
 	"\n" +
 	"RallyRules\x12\x17\n" +
 	"\x04held\x18\x01 \x01(\rH\x00R\x04held\x88\x01\x01\x12\x19\n" +

@@ -60,6 +60,12 @@ func TestNoRefillIsNotFound(t *testing.T) {
 	assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
 }
 
+func TestADisabledRefillIsAFailedPrecondition(t *testing.T) {
+	_, err := use(t, &stubUseCase{err: charges.ErrOff})
+
+	assert.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
+}
+
 func TestAFullBankIsAFailedPrecondition(t *testing.T) {
 	_, err := use(t, &stubUseCase{err: use_refill_usecase.ErrBankFull})
 

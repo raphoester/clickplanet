@@ -4318,6 +4318,33 @@ export class GetChargeRulesResponse extends Message<GetChargeRulesResponse> {
    */
   waveDepth = 0;
 
+  /**
+   * Hide these slots while grants and spending are disabled. Held charges are preserved.
+   *
+   * @generated from field: bool refills_off = 36;
+   */
+  refillsOff = false;
+
+  /**
+   * @generated from field: bool shields_off = 37;
+   */
+  shieldsOff = false;
+
+  /**
+   * @generated from field: bool viruses_off = 38;
+   */
+  virusesOff = false;
+
+  /**
+   * @generated from field: bool mines_off = 39;
+   */
+  minesOff = false;
+
+  /**
+   * @generated from field: bool traps_off = 40;
+   */
+  trapsOff = false;
+
   constructor(data?: PartialMessage<GetChargeRulesResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -4358,6 +4385,11 @@ export class GetChargeRulesResponse extends Message<GetChargeRulesResponse> {
     { no: 33, name: "waves_off", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 34, name: "wave_reach", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
     { no: 35, name: "wave_depth", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 36, name: "refills_off", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 37, name: "shields_off", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 38, name: "viruses_off", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 39, name: "mines_off", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 40, name: "traps_off", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetChargeRulesResponse {

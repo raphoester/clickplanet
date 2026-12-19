@@ -26,6 +26,7 @@ freeze. Players cannot buy Coins or turn a paid purchase into bonus charges.
 - Coin availability and the days-played requirement do not determine the wallet price.
 - **A kind shows locked by the ladder alone, not by the bonus gates**: the server's shop refuses what the account has
   not unlocked, gates on or off.
+- **The shelf hides disabled kinds** as soon as the current charge rules change, even while the shop is open.
 - **The server decides freeze capacity.** Progression returns the current limit with the number held.
   The page can use this to avoid an unnecessary purchase. A concurrent grant can still fill the last
   place, so a refused purchase returns the same currency the player spent.

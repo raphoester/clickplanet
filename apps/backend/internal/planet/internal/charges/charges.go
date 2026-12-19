@@ -7,7 +7,10 @@ import (
 	"slices"
 )
 
-var ErrNotHeld = errors.New("no such charge held")
+var (
+	ErrNotHeld = errors.New("no such charge held")
+	ErrOff     = errors.New("this charge is disabled by the current rules")
+)
 
 type Store interface {
 	// Change runs under a lock on the holder, and keeps what it answers when that differs: an empty hand as no row.
@@ -86,13 +89,17 @@ func (c Charges) Fill(ctx context.Context, holder Holder, kinds []Kind) (Gain, e
 	return gain, nil
 }
 
-func (c Charges) Spend(ctx context.Context, holder Holder, after func(Held) (Held, bool)) error {
+// Spend checks the current switch under the holder lock, including for charges kept from another rule set.
+func (c Charges) Spend(ctx context.Context, holder Holder, kind Kind) error {
 	if holder == NoHolder {
 		return ErrNotHeld
 	}
 
 	if err := c.store.Change(ctx, holder, func(held Held) (Held, error) {
-		spent, ok := after(held)
+		if c.rules().Off(kind) {
+			return held, ErrOff
+		}
+		spent, ok := held.spent(kind)
 		if !ok {
 			return held, ErrNotHeld
 		}

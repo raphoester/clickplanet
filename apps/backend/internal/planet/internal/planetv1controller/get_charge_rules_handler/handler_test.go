@@ -124,6 +124,25 @@ func TestThePageIsToldRalliesAreOff(t *testing.T) {
 	assert.True(t, off.GetRalliesOff())
 }
 
+func TestThePageTracksChargeSwitchesWhilePlaying(t *testing.T) {
+	rules := charges.TestRules()
+	inForce := func() charges.Rules { return rules }
+	handler := get_charge_rules_handler.New(inForce, charges.NewBombing(inForce, clicks.Spacing(0.004), fish.Even(1)), ringOf(inForce), toll{}, noReach, noCapitalRule)
+	for _, off := range []bool{false, true, false} {
+		rules.Refill.Off, rules.Shield.Off, rules.Virus.Off = off, off, off
+		rules.Mine.Off, rules.Trap.Off = off, off
+		got := answered(t, handler)
+		assert.Equal(t, off, got.GetRefillsOff())
+		assert.Equal(t, off, got.GetShieldsOff())
+		assert.Equal(t, off, got.GetVirusesOff())
+		assert.Equal(t, off, got.GetMinesOff())
+		assert.Equal(t, off, got.GetTrapsOff())
+		assert.False(t, got.GetBombsOff())
+		assert.False(t, got.GetSpreadOff())
+		assert.False(t, got.GetEnclosuresOff())
+	}
+}
+
 func TestTheClientIsToldEveryTollStepInOrder(t *testing.T) {
 	steps := toll{{Share: 0.1, Slowdown: 1.5}, {Share: 0.2, Slowdown: 2.5}, {Share: 0.3, Slowdown: 4}}
 	got := answered(t, get_charge_rules_handler.New(charges.TestRules, charges.NewBombing(charges.TestRules, clicks.Spacing(0.004), fish.Even(1)),
