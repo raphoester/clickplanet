@@ -44,7 +44,7 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `chat → support` | event (Redis Streams) | `PlayerReported` |
 | `clashes → gamemaster` | call (sync Connect) | `InternalService/GetBattleStatus` |
 | `clashes → minigames` | call (sync Connect) | `InternalService/GetMatch`, `InternalService/PlayMatch`, `InternalService/StopMatch` |
-| `clashes → planet` | call (sync Connect) | `InternalService/GetAllegianceOf`, `InternalService/GetHeldTilesOf`, `InternalService/GetProvinceGround`, `InternalService/GetProvinceHolders`, `InternalService/GetTiles`, `InternalService/LockTiles`, `InternalService/TransferTiles`, `InternalService/UnlockTiles` |
+| `clashes → planet` | call (sync Connect) | `InternalService/GetAllegianceOf`, `InternalService/GetFreeze`, `InternalService/GetHeldTilesOf`, `InternalService/GetProvinceGround`, `InternalService/GetProvinceHolders`, `InternalService/GetTiles`, `InternalService/LockTiles`, `InternalService/TransferTiles`, `InternalService/UnlockTiles` |
 | `clashes → player` | call (sync Connect) | `InternalService/GetLastSeen` |
 | `clashes → progression` | call (sync Connect) | `InternalService/GetLevel` |
 | `clips → planet` | call (sync Connect) | `InternalService/GetLedger` |

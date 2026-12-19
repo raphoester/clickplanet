@@ -19,11 +19,11 @@ type Clashes interface {
 
 func New(
 	clashes clashtx.Runner, store Clashes, advance advance_clashes_usecase.Executor, clock cptime.Clock,
-	stepTimeout time.Duration, kinds []clash.Kind, battleActive func(context.Context) (bool, error),
+	stepTimeout time.Duration, kinds []clash.Kind, playPaused func(context.Context) (bool, error),
 ) *UseCase {
 	return &UseCase{
 		clashes: clashes, store: store, advance: advance, clock: clock, stepTimeout: stepTimeout, kinds: slices.Clone(kinds),
-		battleActive: battleActive,
+		playPaused: playPaused,
 	}
 }
 
@@ -33,9 +33,9 @@ type UseCase struct {
 	advance advance_clashes_usecase.Executor
 	clock   cptime.Clock
 
-	stepTimeout  time.Duration
-	kinds        []clash.Kind
-	battleActive func(context.Context) (bool, error)
+	stepTimeout time.Duration
+	kinds       []clash.Kind
+	playPaused  func(context.Context) (bool, error)
 }
 
 var _ advance_clashes_usecase.Executor = (*UseCase)(nil)
@@ -47,12 +47,12 @@ func (u *UseCase) Execute(ctx context.Context) error {
 	read, cancel := context.WithTimeout(ctx, u.stepTimeout)
 	defer cancel()
 	kinds := u.kinds
-	if u.battleActive != nil {
-		active, err := u.battleActive(read)
+	if u.playPaused != nil {
+		paused, err := u.playPaused(read)
 		if err != nil {
-			return err //nolint:wrapcheck // the schedule could not be checked.
+			return err //nolint:wrapcheck // the pause check identifies the unavailable service.
 		}
-		if active {
+		if paused {
 			kinds = []clash.Kind{clash.KindReal, clash.KindTest}
 		}
 	}
