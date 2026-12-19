@@ -13,8 +13,8 @@ The page's side of the backend's [Quizzes](../../backend/docs/quizzes-module.md)
 - **A banner arrives only into an empty screen**: a stale one mid-question would take the clock from under a player
   reaching for a choice.
 - **The banner gives nothing away**, not even the subject (the backend says why). What makes it worth pressing is the
-  charge behind it, teased as a reel of every kind after a "?", since the server picks the kind only after a right
-  answer.
+  charge behind it. The reel shows the enabled, unlocked kinds after a "?" and skips unlimited kinds.
+  It does not know the draw weights. The server picks the reward after a right answer.
 - **A banner on a page nobody watches rests its prize reel on the "?"**: paused where it stood, the reel could stop
   between two faces and show an empty box.
 - **The reward comes from planet's stream a moment after the answer**: the first grant after it (`charges_granted`) is

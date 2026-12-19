@@ -577,6 +577,13 @@ export class RefillRules extends Message<RefillRules> {
    */
   held?: number;
 
+  /**
+   * Refuse grants and use, preserving refills already held.
+   *
+   * @generated from field: optional bool off = 2;
+   */
+  off?: boolean;
+
   constructor(data?: PartialMessage<RefillRules>) {
     super();
     proto3.util.initPartial(data, this);
@@ -586,6 +593,7 @@ export class RefillRules extends Message<RefillRules> {
   static readonly typeName = "planet.v1.RefillRules";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "held", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
+    { no: 2, name: "off", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RefillRules {
@@ -880,6 +888,13 @@ export class ShieldRules extends Message<ShieldRules> {
    */
   perTile?: number;
 
+  /**
+   * Refuse grants and manual placement. Shields on the map stay in place.
+   *
+   * @generated from field: optional bool off = 5;
+   */
+  off?: boolean;
+
   constructor(data?: PartialMessage<ShieldRules>) {
     super();
     proto3.util.initPartial(data, this);
@@ -890,6 +905,7 @@ export class ShieldRules extends Message<ShieldRules> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "held", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
     { no: 4, name: "per_tile", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
+    { no: 5, name: "off", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ShieldRules {
@@ -934,6 +950,13 @@ export class VirusRules extends Message<VirusRules> {
    */
   held?: number;
 
+  /**
+   * Refuse grants and new infections by players. Existing viruses continue.
+   *
+   * @generated from field: optional bool off = 4;
+   */
+  off?: boolean;
+
   constructor(data?: PartialMessage<VirusRules>) {
     super();
     proto3.util.initPartial(data, this);
@@ -945,6 +968,7 @@ export class VirusRules extends Message<VirusRules> {
     { no: 1, name: "infections", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
     { no: 2, name: "every", kind: "message", T: Duration },
     { no: 3, name: "held", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
+    { no: 4, name: "off", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): VirusRules {
@@ -982,6 +1006,13 @@ export class MineRules extends Message<MineRules> {
    */
   rings?: number;
 
+  /**
+   * Refuse grants and placement. Mines already on the map remain armed.
+   *
+   * @generated from field: optional bool off = 3;
+   */
+  off?: boolean;
+
   constructor(data?: PartialMessage<MineRules>) {
     super();
     proto3.util.initPartial(data, this);
@@ -992,6 +1023,7 @@ export class MineRules extends Message<MineRules> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "held", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
     { no: 2, name: "rings", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
+    { no: 3, name: "off", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MineRules {
@@ -1030,6 +1062,13 @@ export class TrapRules extends Message<TrapRules> {
    */
   clicks?: number;
 
+  /**
+   * Refuse grants and placement. Traps already on the map remain armed.
+   *
+   * @generated from field: optional bool off = 3;
+   */
+  off?: boolean;
+
   constructor(data?: PartialMessage<TrapRules>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1040,6 +1079,7 @@ export class TrapRules extends Message<TrapRules> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "held", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
     { no: 2, name: "clicks", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
+    { no: 3, name: "off", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TrapRules {

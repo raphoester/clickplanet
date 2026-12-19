@@ -1,6 +1,7 @@
 import {type ReactNode, useEffect, useId, useMemo, useState} from "react"
 import {Offer, sameItem, ShopItem} from "../../backends/coins.ts"
-import {ladderLockedAt, Ladder, NO_LEVEL} from "../../domain/bonus.ts"
+import {chargeOff, ladderLockedAt, Ladder, NO_LEVEL} from "../../domain/bonus.ts"
+import {useBonus} from "../bonus/bonusStore.ts"
 import {t, translator} from "../../i18n/page.ts"
 import {kindName} from "../bonus/kindName.ts"
 import {CoinAmount} from "../coins/Coins.tsx"
@@ -15,20 +16,10 @@ import {useWallet} from "../wallet/walletStore.ts"
 import {nameFit} from "./nameFit.ts"
 import {REFUSALS} from "./refusals.ts"
 
-type Shelf = "bonuses" | "streakFreezes"
-
-function shelfOf(item: ShopItem): Shelf {
-    switch (item.kind) {
-        case "charges":
-            return "bonuses"
-        case "streakFreezes":
-            return "streakFreezes"
-    }
-}
-
 // The one-freeze offer can have two prices. Larger packs and all gameplay bonuses stay coin-only.
 export default function OfferShelf({backend}: {backend: CoinsBackend}) {
     const balance = useCoins((coins) => coins.balance)
+    const rules = useBonus((bonus) => bonus.rules)
     const offers = useCoins((coins) => coins.offers)
     const buying = useCoins((coins) => coins.buying)
     const refused = useCoins((coins) => coins.refused)
@@ -89,8 +80,8 @@ export default function OfferShelf({backend}: {backend: CoinsBackend}) {
                                              lockedAt={lockedAt(offer.item, ladder)} bought={wasBought(offer)}>
         {coinButton(offer)}
     </OfferCard>
-    const bonuses = offers?.filter((offer) => shelfOf(offer.item) === "bonuses") ?? []
-    const freezes = offers?.filter((offer) => shelfOf(offer.item) === "streakFreezes") ?? []
+    const bonuses = offers?.filter(({item}) => item.kind === "charges" && !chargeOff(item.charge, rules)) ?? []
+    const freezes = offers?.filter(({item}) => item.kind === "streakFreezes") ?? []
     const single = walletFreeze ? freezes.find(offer => offer.item.quantity === 1) : undefined
 
     return <>

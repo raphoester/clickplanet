@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/planetrefusal"
 )
@@ -33,6 +34,13 @@ func TestARefusedCallerIsDeniedAndToldUntilWhen(t *testing.T) {
 func TestAnyOtherErrorIsNoRefusal(t *testing.T) {
 	_, ok := planetrefusal.Refusal(clicks.ErrThrottled)
 	assert.False(t, ok)
+}
+
+func TestADisabledChargeIsAFailedPrecondition(t *testing.T) {
+	refused, ok := planetrefusal.Refusal(fmt.Errorf("wallet: %w", charges.ErrOff))
+	require.True(t, ok)
+	assert.Equal(t, connect.CodeFailedPrecondition, refused.Code())
+	assert.Equal(t, charges.ErrOff.Error(), refused.Message())
 }
 
 func TestALockedTileIsAFailedPreconditionThatSaysSo(t *testing.T) {

@@ -13,6 +13,7 @@ import {useScreen} from "../hud/screenStore.ts"
 import {useLevel} from "../level/levelStore.ts"
 import ClickBudgetMeter from "../components/ClickBudgetMeter.tsx"
 import {COMPACT, NARROW_PHONE} from "../compact.ts"
+import {BASIC_BONUSES, RULES} from "../../testdata/bonusRules.ts"
 
 afterEach(() => {
     cleanup()
@@ -27,15 +28,6 @@ beforeEach(() => {
     window.localStorage.clear()
     useGuides.setState({known: true, marks: NO_MARKS, unsent: []})
 })
-
-const RULES = {
-    blastRadius: 0.03, enclosureMaxTiles: 25, spreadClicks: 8, enclosures: 3, shields: 12, tileShields: 10, toll: [],
-    signInRefill: false, enclosuresUnlimited: false, spreadUnlimited: false,
-    reach: false, knockOut: false, capitalShieldsFixed: false, bombsOff: false, enclosuresOff: false, spreadOff: false, ralliesOff: false, virusInfections: 128,
-    gatesOn: false, openKinds: [], refills: 1, bombs: 1, viruses: 1, mines: 3, mineRings: 2,
-    rallies: 3, rallyRadius: 0.072, rallyLastsMs: 180_000, rallyCost: 0.5, traps: 3, trapClicks: 10,
-    wavesOff: false, waveReach: 0.064, waveDepth: 4,
-}
 
 type Held = {
     guide?: BonusGuide
@@ -232,6 +224,18 @@ describe("Inventory", () => {
 
         expect(screen.queryByRole("button", {name: /^Rally/})).toBeNull()
         expect(inTray(/^Spread/)).toBeDefined()
+    })
+
+    it("hides disabled stacks during battle and restores them on the next rule change", () => {
+        const charges = {...EVERY, viruses: 1, mines: 1, traps: 1, rallies: 1}
+        render(inventory({rules: BASIC_BONUSES, charges}))
+        fireEvent.click(all())
+        expect(within(tray()!).getAllByRole("button")).toHaveLength(3)
+        for (const name of [/^Bomb/, /^Enclose/, /^Spread/]) expect(inTray(name)).toBeDefined()
+
+        act(() => useBonus.getState().setRules(RULES))
+        for (const name of [/^Refill/, /^Shield/, /^Virus/, /^Mine/, /^Trap/, /^Rally/]) expect(inTray(name)).toBeDefined()
+        expect(useBonus.getState().charges).toEqual(charges)
     })
 
     it("counts the pools against how many can be held", () => {

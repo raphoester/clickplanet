@@ -1,11 +1,13 @@
 import {CSSProperties, ReactNode, useEffect, useRef, useState} from 'react'
-import {BonusReward} from '../../domain/bonus.ts'
+import {BonusReward, CHARGE_KINDS, chargeOff, gatesOf, lockedAt, NO_LEVEL} from '../../domain/bonus.ts'
 import {QuizOutcome, QuizQuestion, secondsLeft, timeLeft, untilNextSecond} from '../../domain/quiz.ts'
 import {now as budgetNow} from '../../backends/clickBudget.ts'
 import {t, translator} from '../../i18n/page.ts'
 import {rich} from '../../i18n/rich.tsx'
 import {Key} from '../../i18n/translator.ts'
 import {describeReward} from '../bonus/describeReward.ts'
+import {useBonus} from '../bonus/bonusStore.ts'
+import {useLevel} from '../level/levelStore.ts'
 import BonusIcon from '@clickplanet/ui/BonusIcon.tsx'
 import {CloseIcon, PlayIcon} from '@clickplanet/ui/icons.tsx'
 import {useEdge} from '../components/useEdge.ts'
@@ -15,8 +17,6 @@ import './Quiz.css'
 export const QUIZ_BOTTOM = "--quiz-bottom"
 
 type Frame = (element: HTMLDivElement | null) => void
-
-const PRIZES: BonusReward["kind"][] = ["refill", "bomb", "spreadClicks", "encloseClicks", "shields"]
 
 const KEYS = ["A", "B", "C", "D", "E"]
 
@@ -243,13 +243,21 @@ function choiceLine(mark: "right" | "wrong" | "other", choice: string): ReactNod
 
 // The charge a right answer wins, teased: a "?" then each kind in turn, in a tilted box.
 function PrizeReel() {
+    const rules = useBonus((bonus) => bonus.rules)
+    const level = useLevel((store) => store.own?.level ?? NO_LEVEL)
+    const unlocks = useLevel((store) => store.unlocks)
+    const gates = gatesOf(rules, {level, unlocks})
+    const prizes = CHARGE_KINDS.filter((kind) => !chargeOff(kind, rules) && lockedAt(kind, gates, level) === undefined &&
+        !(kind === "spreadClicks" && rules?.spreadUnlimited) && !(kind === "encloseClicks" && rules?.enclosuresUnlimited))
     return <span className="quiz-prize" aria-hidden="true">
         <span className="quiz-prize-window">
-            <span className="quiz-prize-face quiz-prize-ask" style={{"--face": 0} as CSSProperties}>?</span>
-            {PRIZES.map((kind, index) =>
-                <span key={kind} className={`quiz-prize-face quiz-kind--${kind}`} style={{"--face": index + 1} as CSSProperties}>
-                    <BonusIcon kind={kind}/>
-                </span>)}
+            <span className="quiz-prize-reel" style={{"--faces": prizes.length + 1} as CSSProperties}>
+                <span className="quiz-prize-face quiz-prize-ask">?</span>
+                {prizes.map((kind) =>
+                    <span key={kind} className={`quiz-prize-face quiz-kind--${kind}`}>
+                        <BonusIcon kind={kind}/>
+                    </span>)}
+            </span>
         </span>
     </span>
 }

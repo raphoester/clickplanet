@@ -20,6 +20,9 @@ The Ops pages: the Timeline, the rule sets of each module, the rule schedule, th
   kind of value it has no field for (an enum, a map, a string) fails loud.
 - **Each module keeps its own sets.** Planet keeps what a hand holds and what a charge does; the boxes, the bonuses and
   the quizzes keep theirs. The bonuses have no frozen switch: the boxes' and the quizzes' sets freeze them.
+- **Disabling a charge in Game rules preserves existing stock and blocks use and grants.** Set its weight to 0 in the
+  matching Box & quiz rules set as well. Both sources share the same draw, and the draw cannot see the Game rules.
+  A disabled charge would leave a win empty. Give unlimited charges zero weight too.
 - **A set a battle plays needs a set of that name in each module the schedule plays**, or that module plays its own
   default. The schedule page says which. A set no module keeps is the one red warning.
 - **The flag missions' numbers and the coins are one document each, with no sets.** The gamemaster plays no coin set: no

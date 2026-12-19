@@ -15,7 +15,10 @@ var Part = cprules.PartOf[*planetv1.Rules, Rules]{Key: "charges", Read: func(m *
 
 func RulesOf(m *planetv1.ChargeRules) Rules {
 	return Rules{
-		Refill: RefillRules{Held: int(m.GetRefill().GetHeld())},
+		Refill: RefillRules{
+			Off:  m.GetRefill().GetOff(),
+			Held: int(m.GetRefill().GetHeld()),
+		},
 		Spread: SpreadRules{
 			Clicks:    int(m.GetSpread().GetClicks()),
 			Rings:     int(m.GetSpread().GetRings()),
@@ -39,13 +42,22 @@ func RulesOf(m *planetv1.ChargeRules) Rules {
 			Unlimited: m.GetEnclose().GetUnlimited(),
 			Off:       m.GetEnclose().GetOff(),
 		},
-		Shield: ShieldRules{Held: int(m.GetShield().GetHeld()), PerTile: int(m.GetShield().GetPerTile())},
+		Shield: ShieldRules{
+			Off:     m.GetShield().GetOff(),
+			Held:    int(m.GetShield().GetHeld()),
+			PerTile: int(m.GetShield().GetPerTile()),
+		},
 		Virus: VirusRules{
+			Off:        m.GetVirus().GetOff(),
 			Infections: int(m.GetVirus().GetInfections()),
 			Every:      m.GetVirus().GetEvery().AsDuration(),
 			Held:       int(m.GetVirus().GetHeld()),
 		},
-		Mine: MineRules{Held: int(m.GetMine().GetHeld()), Rings: int(m.GetMine().GetRings())},
+		Mine: MineRules{
+			Off:   m.GetMine().GetOff(),
+			Held:  int(m.GetMine().GetHeld()),
+			Rings: int(m.GetMine().GetRings()),
+		},
 		Rally: RallyRules{
 			Held:  int(m.GetRally().GetHeld()),
 			Rings: m.GetRally().GetRings(),
@@ -53,7 +65,11 @@ func RulesOf(m *planetv1.ChargeRules) Rules {
 			Cost:  m.GetRally().GetCost(),
 			Off:   m.GetRally().GetOff(),
 		},
-		Trap: TrapRules{Held: int(m.GetTrap().GetHeld()), Clicks: int(m.GetTrap().GetClicks())},
+		Trap: TrapRules{
+			Off:    m.GetTrap().GetOff(),
+			Held:   int(m.GetTrap().GetHeld()),
+			Clicks: int(m.GetTrap().GetClicks()),
+		},
 	}
 }
 

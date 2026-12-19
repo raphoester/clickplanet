@@ -24,8 +24,8 @@ func TestBombsAndRefillsStackToWhatAHandHolds(t *testing.T) {
 		Granted(KindRefill, 1, more).Granted(KindRefill, 1, more).Granted(KindRefill, 1, more)
 	require.Equal(t, Held{Bombs: 3, Refills: 2}, held)
 
-	held, bomb := held.AfterBomb()
-	held, refill := held.AfterRefill()
+	held, bomb := held.spent(KindBomb)
+	held, refill := held.spent(KindRefill)
 	require.True(t, bomb && refill)
 	assert.Equal(t, Held{Bombs: 2, Refills: 1}, held, "each is spent alone")
 }
@@ -163,10 +163,10 @@ func TestAVirusIsKeptUntilItIsUsedAndAHandHoldsWhatTheRulesSay(t *testing.T) {
 	require.Equal(t, Held{Viruses: 1}, held)
 	assert.Equal(t, held, held.Granted(KindVirus, 1, chargeRules), "a hand of one takes no second one")
 
-	used, ok := held.AfterVirus()
+	used, ok := held.spent(KindVirus)
 	require.True(t, ok)
 	assert.True(t, used.Empty())
-	_, again := used.AfterVirus()
+	_, again := used.spent(KindVirus)
 	assert.False(t, again)
 	assert.Equal(t, held, used.WithVirusBack(), "a virus the map refused comes back")
 }
@@ -176,10 +176,10 @@ func TestMinesStackToWhatAHandHoldsAndEachIsSpentAlone(t *testing.T) {
 	require.Equal(t, Held{Mines: 3}, held, "a hand holds 3")
 	assert.Equal(t, 3, held.Count(KindMine))
 
-	used, ok := held.AfterMine()
+	used, ok := held.spent(KindMine)
 	require.True(t, ok)
 	assert.Equal(t, Held{Mines: 2}, used)
-	_, none := Held{}.AfterMine()
+	_, none := Held{}.spent(KindMine)
 	assert.False(t, none)
 	assert.Equal(t, held, used.WithMineBack(), "a mine the map refused comes back")
 	assert.ErrorIs(t, Held{Mines: -1}.GrantError(), ErrNegativeGrant)
@@ -190,10 +190,10 @@ func TestRalliesStackToWhatAHandHoldsAndEachIsSpentAlone(t *testing.T) {
 	require.Equal(t, Held{Rallies: 3}, held, "a hand holds 3")
 	assert.Equal(t, 3, held.Count(KindRally))
 
-	used, ok := held.AfterRally()
+	used, ok := held.spent(KindRally)
 	require.True(t, ok)
 	assert.Equal(t, Held{Rallies: 2}, used)
-	_, none := Held{}.AfterRally()
+	_, none := Held{}.spent(KindRally)
 	assert.False(t, none)
 	assert.Equal(t, held, used.WithRallyBack(), "a rally refused once spent comes back")
 	assert.ErrorIs(t, Held{Rallies: -1}.GrantError(), ErrNegativeGrant)

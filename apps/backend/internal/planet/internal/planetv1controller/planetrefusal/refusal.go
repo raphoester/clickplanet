@@ -6,10 +6,15 @@ import (
 	"connectrpc.com/connect"
 
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 )
 
 func Refusal(err error) (*connect.Error, bool) {
+	if errors.Is(err, charges.ErrOff) {
+		return connect.NewError(connect.CodeFailedPrecondition, charges.ErrOff), true
+	}
+
 	var refusal clicks.Refusal
 	if !errors.As(err, &refusal) {
 		return nil, false

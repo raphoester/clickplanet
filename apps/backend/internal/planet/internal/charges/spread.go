@@ -16,8 +16,8 @@ func (c Charges) TakeSpread(ctx context.Context, holder Holder) (int, error) {
 		return rules.Rings, nil
 	}
 
-	err := c.Spend(ctx, holder, Held.AfterSpreadClick)
-	if errors.Is(err, ErrNotHeld) {
+	err := c.Spend(ctx, holder, KindSpreadClicks)
+	if errors.Is(err, ErrNotHeld) || errors.Is(err, ErrOff) {
 		return 0, nil
 	}
 	if err != nil {

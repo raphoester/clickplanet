@@ -48,14 +48,16 @@ spends it. This doc holds the wallet's decisions, then those of each kind. What 
 
 ## A rule set that turns a kind off or makes it free
 
-Bombs, enclosures, spreads and rallies each have a knob `charges.<kind>.off`, and enclosures and spreads a knob
-`charges.<kind>.unlimited`. Each plays on any map.
+Every charge has a `charges.<kind>.off` switch. Enclosures and spreads also have
+`charges.<kind>.unlimited`. Each applies on any map.
 
 - **Off: a grant keeps none, and what is held is kept** for when the set stops. A box's, a quiz's, a level's fill and
   the operator's grant alike.
 - **Off: a click is never refused for it.** A click sent with spread or enclose on takes its tile alone and spends
-  nothing, so an old tab still plays. A drop or a rally call is refused before anything is spent, and the charge stays
-  held.
+  nothing, so an old tab still plays. For other kinds, the wallet checks the switch under the holder lock before
+  spending. A disabled charge stays held even when a player uses a tab that has yet to receive the new rules.
+- **Switching a charge off stops new uses.** It leaves shields, viruses, mines, traps and ongoing rallies on the map.
+  Fortification can still add shields. Set the rally cost to 1 to suspend discounts inside existing rings.
 - **Unlimited: the switch stays the player's.** The server reads `ClickRequest.spread` or `enclose`, and the page turns
   it on by default while the rule plays. A click spends no charge, a guest's too, and the charges held are not touched.
 - **`off` and `unlimited` both on is refused** when the set is saved.

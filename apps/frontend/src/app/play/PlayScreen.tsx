@@ -528,6 +528,7 @@ export default function PlayScreen(props: PlayScreenProps) {
     const dryTaps = useRefusedClicks((refused) => refused.dryTaps)
 
     const spendRefill = () => {
+        if (useBonus.getState().rules?.refillsOff) return false
         const budget = useClickBudget.getState().budget
         if (budget && tokensAt(budget, budgetNow()) >= budget.capacity) return false
         backends.refiller.useRefill(countryState.code).catch((e) => {
@@ -537,7 +538,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         return true
     }
 
-    const signInRefill = rules?.signInRefill === true
+    const signInRefill = rules?.signInRefill === true && !rules.refillsOff
     const nudge = useSignInNudge(
         guest && linkedMultiplier !== undefined && !frozen && charges.refills === 0 && !pitchOpen,
         dryTaps, fastStart)

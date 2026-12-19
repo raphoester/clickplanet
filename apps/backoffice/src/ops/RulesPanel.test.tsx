@@ -25,10 +25,10 @@ const sent = (admin: FakeAdmin) => (admin.askedFor("saveRuleSet") as {set: RuleS
 const pick = (label: string, value: "default" | "yes" | "no") =>
     fireEvent.change(screen.getByLabelText(label), {target: {value}})
 
-const BOMBS_OFF = "Bombs off: no hand takes one, and none is dropped"
-const ENCLOSE_OFF = "Enclose off: no hand takes one, and none is used"
-const SPREAD_OFF = "Spread off: no hand takes one, and no click spreads"
-const RALLY_OFF = "Rally off: no hand takes one, and none is called"
+const BOMBS_OFF = "Bombs off"
+const ENCLOSE_OFF = "Enclose off"
+const SPREAD_OFF = "Spread off"
+const RALLY_OFF = "Rally off"
 
 // A set that holds only a slower refill, and plays default's for the rest.
 function withSlow(): FakeAdmin {
@@ -317,6 +317,25 @@ describe("the game rules page", () => {
         await waitFor(() => expect(sent(admin)).toBeDefined())
         expect(sent(admin)?.rules?.charges?.rally?.off).toBe(true)
         expect(sent(admin)?.rules?.charges?.spread?.off).toBe(false)
+    })
+
+    it("disables all but bombs, spread and enclose for a battle without changing other settings", async () => {
+        const admin = withSlow()
+        render(<RulesPanel planet={admin}/>)
+        fireEvent.click(await screen.findByRole("button", {name: "Edit slow"}))
+        expect(screen.getByText(/set the weight of each disabled or unlimited charge to 0/)).toBeTruthy()
+        for (const label of ["Refills off", "Shields off", "Viruses off", "Mines off", RALLY_OFF, "Traps off"]) {
+            pick(label, "yes")
+        }
+        save()
+        await waitFor(() => expect(sent(admin)).toBeDefined())
+        expect(sent(admin)?.rules?.toJson()).toEqual({
+            clicks: {tempo: 0.5},
+            charges: {
+                refill: {off: true}, shield: {off: true}, virus: {off: true},
+                mine: {off: true}, rally: {off: true}, trap: {off: true},
+            },
+        })
     })
 
     it("makes a new set from a copy of default, which holds only what is typed", async () => {

@@ -113,6 +113,8 @@ message ChargeRules {
 message RefillRules {
   // How many refills a hand holds at most.
   optional uint32 held = 1;
+  // Refuse grants and use, preserving refills already held.
+  optional bool off = 2;
 }
 
 message SpreadRules {
@@ -175,6 +177,8 @@ message ShieldRules {
   reserved "min_per_box", "max_per_box";
   // At most 255.
   optional uint32 per_tile = 4;
+  // Refuse grants and manual placement. Shields on the map stay in place.
+  optional bool off = 5;
 }
 
 message VirusRules {
@@ -184,6 +188,8 @@ message VirusRules {
   google.protobuf.Duration every = 2;
   // How many viruses a hand holds at most.
   optional uint32 held = 3;
+  // Refuse grants and new infections by players. Existing viruses continue.
+  optional bool off = 4;
 }
 
 message MineRules {
@@ -191,6 +197,8 @@ message MineRules {
   optional uint32 held = 1;
   // How many rings of tiles around its own a mine's blast takes. 1 to 3.
   optional uint32 rings = 2;
+  // Refuse grants and placement. Mines already on the map remain armed.
+  optional bool off = 3;
 }
 
 message TrapRules {
@@ -199,6 +207,8 @@ message TrapRules {
   // How many clicks a trap takes from the bank of the player whose take sprang it, to nobody. The bank goes down to minus
   // one bank at most. At least 1.
   optional uint32 clicks = 2;
+  // Refuse grants and placement. Traps already on the map remain armed.
+  optional bool off = 3;
 }
 
 message RallyRules {

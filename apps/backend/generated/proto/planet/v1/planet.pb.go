@@ -5094,7 +5094,13 @@ type GetChargeRulesResponse struct {
 	// it over the sea.
 	WaveReach float64 `protobuf:"fixed64,34,opt,name=wave_reach,json=waveReach,proto3" json:"wave_reach,omitempty"`
 	// The tiles a wave's water goes inland in the first quarter of its reach; one less each quarter after.
-	WaveDepth     uint32 `protobuf:"varint,35,opt,name=wave_depth,json=waveDepth,proto3" json:"wave_depth,omitempty"`
+	WaveDepth uint32 `protobuf:"varint,35,opt,name=wave_depth,json=waveDepth,proto3" json:"wave_depth,omitempty"`
+	// Hide these slots while grants and spending are disabled. Held charges are preserved.
+	RefillsOff    bool `protobuf:"varint,36,opt,name=refills_off,json=refillsOff,proto3" json:"refills_off,omitempty"`
+	ShieldsOff    bool `protobuf:"varint,37,opt,name=shields_off,json=shieldsOff,proto3" json:"shields_off,omitempty"`
+	VirusesOff    bool `protobuf:"varint,38,opt,name=viruses_off,json=virusesOff,proto3" json:"viruses_off,omitempty"`
+	MinesOff      bool `protobuf:"varint,39,opt,name=mines_off,json=minesOff,proto3" json:"mines_off,omitempty"`
+	TrapsOff      bool `protobuf:"varint,40,opt,name=traps_off,json=trapsOff,proto3" json:"traps_off,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5351,6 +5357,41 @@ func (x *GetChargeRulesResponse) GetWaveDepth() uint32 {
 		return x.WaveDepth
 	}
 	return 0
+}
+
+func (x *GetChargeRulesResponse) GetRefillsOff() bool {
+	if x != nil {
+		return x.RefillsOff
+	}
+	return false
+}
+
+func (x *GetChargeRulesResponse) GetShieldsOff() bool {
+	if x != nil {
+		return x.ShieldsOff
+	}
+	return false
+}
+
+func (x *GetChargeRulesResponse) GetVirusesOff() bool {
+	if x != nil {
+		return x.VirusesOff
+	}
+	return false
+}
+
+func (x *GetChargeRulesResponse) GetMinesOff() bool {
+	if x != nil {
+		return x.MinesOff
+	}
+	return false
+}
+
+func (x *GetChargeRulesResponse) GetTrapsOff() bool {
+	if x != nil {
+		return x.TrapsOff
+	}
+	return false
 }
 
 type TollStep struct {
@@ -7263,7 +7304,8 @@ const file_planet_v1_planet_proto_rawDesc = "" +
 	"\x11GetChargesRequest\"F\n" +
 	"\x12GetChargesResponse\x120\n" +
 	"\acharges\x18\x01 \x01(\v2\x16.planet.v1.ChargesHeldR\acharges\"\x17\n" +
-	"\x15GetChargeRulesRequest\"\x89\t\n" +
+	"\x15GetChargeRulesRequest\"\xa6\n" +
+	"\n" +
 	"\x16GetChargeRulesResponse\x12!\n" +
 	"\fblast_radius\x18\x01 \x01(\x01R\vblastRadius\x12.\n" +
 	"\x13enclosure_max_tiles\x18\x02 \x01(\rR\x11enclosureMaxTiles\x12#\n" +
@@ -7307,7 +7349,15 @@ const file_planet_v1_planet_proto_rawDesc = "" +
 	"\n" +
 	"wave_reach\x18\" \x01(\x01R\twaveReach\x12\x1d\n" +
 	"\n" +
-	"wave_depth\x18# \x01(\rR\twaveDepthJ\x04\b\x05\x10\x06J\x04\b\t\x10\n" +
+	"wave_depth\x18# \x01(\rR\twaveDepth\x12\x1f\n" +
+	"\vrefills_off\x18$ \x01(\bR\n" +
+	"refillsOff\x12\x1f\n" +
+	"\vshields_off\x18% \x01(\bR\n" +
+	"shieldsOff\x12\x1f\n" +
+	"\vviruses_off\x18& \x01(\bR\n" +
+	"virusesOff\x12\x1b\n" +
+	"\tmines_off\x18' \x01(\bR\bminesOff\x12\x1b\n" +
+	"\ttraps_off\x18( \x01(\bR\btrapsOffJ\x04\b\x05\x10\x06J\x04\b\t\x10\n" +
 	"J\x04\b\x0f\x10\x10R\thome_soilR\x0esign_in_refillR\fspread_rings\"<\n" +
 	"\bTollStep\x12\x14\n" +
 	"\x05share\x18\x01 \x01(\x01R\x05share\x12\x1a\n" +

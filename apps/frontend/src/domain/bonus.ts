@@ -61,6 +61,21 @@ export const CHARGE_KINDS: readonly ChargeKind[] = [
     "refill", "bomb", "spreadClicks", "encloseClicks", "shields", "virus", "mine", "rally", "trap",
 ]
 
+export function chargeOff(kind: ChargeKind, rules: BonusRules | undefined): boolean {
+    if (!rules) return false
+    switch (kind) {
+        case "refill": return rules.refillsOff
+        case "bomb": return rules.bombsOff
+        case "spreadClicks": return rules.spreadOff
+        case "encloseClicks": return rules.enclosuresOff
+        case "shields": return rules.shieldsOff
+        case "virus": return rules.virusesOff
+        case "mine": return rules.minesOff
+        case "rally": return rules.ralliesOff
+        case "trap": return rules.trapsOff
+    }
+}
+
 // A guest's level, and an account's before it has one: it holds only the open kinds.
 export const NO_LEVEL = 0
 
@@ -128,12 +143,12 @@ export function switched(switches: Switches, name: keyof Switches, on: boolean):
     return on ? {...ALL_OFF, [name]: true} : {...switches, [name]: false}
 }
 
-export type SwitchRules = Pick<BonusRules, "spreadUnlimited" | "enclosuresUnlimited" | "enclosuresOff" | "spreadOff">
+export type SwitchRules = Pick<BonusRules, "spreadUnlimited" | "enclosuresUnlimited" | "enclosuresOff" | "spreadOff" | "shieldsOff">
 
 export function switchesHeld(switches: Switches, charges: Charges, rules: SwitchRules | undefined): Switches {
     const spread = switches.spread && !rules?.spreadOff && (!!rules?.spreadUnlimited || charges.spreadClicksLeft > 0)
     const enclose = switches.enclose && !rules?.enclosuresOff && (!!rules?.enclosuresUnlimited || charges.enclosures > 0)
-    const shield = switches.shield && charges.shields > 0
+    const shield = switches.shield && !rules?.shieldsOff && charges.shields > 0
     if (spread === switches.spread && enclose === switches.enclose && shield === switches.shield) return switches
     return {spread, enclose, shield}
 }
@@ -210,6 +225,11 @@ export type BonusRules = {
     spreadOff: boolean
     // No rally is called or offered: the page hides the rally slot and puts its aim away.
     ralliesOff: boolean
+    refillsOff: boolean
+    shieldsOff: boolean
+    virusesOff: boolean
+    minesOff: boolean
+    trapsOff: boolean
     // The most a virus infects, a tile taken or a shield struck each.
     virusInfections: number
     // How many refills, bombs and viruses a hand holds.

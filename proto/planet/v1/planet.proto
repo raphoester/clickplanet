@@ -886,6 +886,13 @@ message GetChargeRulesResponse {
 
   // The tiles a wave's water goes inland in the first quarter of its reach; one less each quarter after.
   uint32 wave_depth = 35;
+
+  // Hide these slots while grants and spending are disabled. Held charges are preserved.
+  bool refills_off = 36;
+  bool shields_off = 37;
+  bool viruses_off = 38;
+  bool mines_off = 39;
+  bool traps_off = 40;
 }
 
 message TollStep {
