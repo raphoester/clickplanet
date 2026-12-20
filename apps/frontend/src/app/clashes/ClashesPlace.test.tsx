@@ -294,7 +294,7 @@ describe("the mode card", () => {
 
         fireEvent.click(await screen.findByRole("button", {name: "Join"}))
         expect(join).not.toHaveBeenCalled()
-        expect(screen.getByText("Fly loops to take land, cut their trails")).toBeTruthy()
+        expect(await screen.findByText("Fly loops to take land, cut their trails")).toBeTruthy()
         fireEvent.click(await screen.findByRole("button", {name: "Got it"}))
         expect(join).toHaveBeenCalledWith("l-4", undefined)
     })
