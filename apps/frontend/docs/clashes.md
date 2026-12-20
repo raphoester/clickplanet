@@ -11,8 +11,9 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
 ## The server opens the door, and out of the main bundle
 
 - **The server controls availability with `clashes.enabled`.** The page asks `GetClashRules` once after it loads.
-- **During a Battle, the page hides Clash controls and matches.** It keeps the stream open for cancellations and
-  results, and restores the controls when the gamemaster reports the Battle has ended.
+- **During a map freeze or a Battle, the page hides Clash controls and matches.** It stops spectating and keeps
+  the stream open for cancellations and results. Controls return once the click budget reports an unfrozen map
+  and the gamemaster reports no active Battle.
 - **When clashes are disabled, the page logs the refusal at info level.** It skips retries, the Clash UI,
   the stream and the minigames backend. Both backends are
   `lazily()` promises: nothing loads before the runtime reads the clashes one, and the minigames one waits for a seat or

@@ -135,16 +135,20 @@ its schema created on a database that never had a clash.
 The reconciler also drains any remaining test clashes from the former rollout. Those records retain their test
 marker so settlement never moves real tiles and their events stay out of public announcements.
 
-Clashes pause for the scheduled window of every Battle, including a season finale. Gameplay calls check the
-gamemaster's schedule and refuse while a Battle is active. The reconciler cancels waiting and playing clashes,
-stops their matches and releases their locks. A clash already settling completes its transfer.
+Clashes pause whenever Planet freezes the map (by rule or for an arena) and during every scheduled Battle,
+including the season finale. Gameplay calls and each reconciler tick check for both conditions. Either one
+blocks play until both have ended. Players can still read the rules and leave a room. The reconciler cancels
+waiting and playing clashes, stops their matches and releases their locks. A clash already settling completes
+its transfer. If a check fails and neither service confirms a pause, gameplay calls return `Unavailable` and
+the reconciler retries next tick without cancelling or advancing clashes.
 
 ## Talking to the others
 
-- **Planet**: `GetProvinceHolders` and `GetProvinceGround` for the region, `GetAllegianceOf` for the country,
-  `GetHeldTilesOf` (internal, added for this module) for a bet's tiles, `LockTiles`, `UnlockTiles`, `TransferTiles`,
-  and `GetTiles` for the points the split reads. `GetHeldTilesOf` is the public `GetHeldTiles` for a named holder:
-  the reconciler acts for every player, not as the caller.
+- **Gamemaster** answers `GetBattleStatus` for the current Battle window.
+- **Planet** answers `GetFreeze` for the map, `GetProvinceHolders` and `GetProvinceGround` for the region,
+  `GetAllegianceOf` for the country, `GetHeldTilesOf` for a bet's tiles, `LockTiles`, `UnlockTiles`, `TransferTiles`,
+  and `GetTiles` for the points the split reads. The internal `GetHeldTilesOf` is the public `GetHeldTiles`
+  for a named holder because the reconciler acts for every player.
 - **Progression**: `GetLevel` for the organiser's gate, and for each player's level when it sits, kept on its seat
   for the page's badge (`Player.level`). It is not read again: a level gained in the room shows at the next clash.
 - **The minigame**: `PlayMatch` books a match with its teams; `GetMatch` reads whether it ended and its ranking;

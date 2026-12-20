@@ -26,8 +26,8 @@ it("keeps the steps and slider in sync and submits the clamped bet", async () =>
     const slider = screen.getByRole<HTMLInputElement>("slider", {name: "Your bet"})
     const plusHundred = screen.getByRole<HTMLButtonElement>("button", {name: "+100"})
     const minusHundred = screen.getByRole<HTMLButtonElement>("button", {name: /^[-−]100$/})
-    await waitFor(() => expect(slider.value).toBe("60"))
-    expect(onChange).toHaveBeenNthCalledWith(1, {epicentre: 5, count: 60})
+    await waitFor(() => expect(onChange).toHaveBeenNthCalledWith(1, {epicentre: 5, count: 60}))
+    expect(slider.value).toBe("60")
 
     fireEvent.click(plusHundred)
     expect(slider.value).toBe("125")

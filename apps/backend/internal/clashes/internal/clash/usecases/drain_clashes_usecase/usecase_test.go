@@ -2,6 +2,7 @@ package drain_clashes_usecase_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -40,4 +41,31 @@ func TestADrainWhoseReadHangsIsCut(t *testing.T) {
 	require.ErrorIs(t, err, context.DeadlineExceeded)
 	assert.Less(t, time.Since(began), time.Second)
 	assert.False(t, advance.called)
+}
+
+type store struct{ kinds []clash.Kind }
+
+func (s *store) Cancellable(_ context.Context, kinds []clash.Kind) ([]clash.ID, error) {
+	s.kinds = kinds
+	return nil, nil
+}
+
+func TestTheDrainRechecksThePauseBeforeEachTick(t *testing.T) {
+	clashes, advance := &store{}, &reconciler{}
+	paused, checkErr := false, errors.New("no freeze status")
+	drain := drain_clashes_usecase.New(clashtx.Runner{}, clashes, advance, cptime.SystemClock{}, time.Second,
+		[]clash.Kind{clash.KindTest}, func(context.Context) (bool, error) { return paused, checkErr })
+
+	require.ErrorIs(t, drain.Execute(t.Context()), checkErr)
+	assert.Nil(t, clashes.kinds)
+	assert.False(t, advance.called)
+
+	paused, checkErr = true, nil
+	require.NoError(t, drain.Execute(t.Context()))
+	assert.ElementsMatch(t, []clash.Kind{clash.KindReal, clash.KindTest}, clashes.kinds)
+	assert.True(t, advance.called, "release the locks of cancelled clashes")
+
+	paused = false
+	require.NoError(t, drain.Execute(t.Context()))
+	assert.Equal(t, []clash.Kind{clash.KindTest}, clashes.kinds)
 }

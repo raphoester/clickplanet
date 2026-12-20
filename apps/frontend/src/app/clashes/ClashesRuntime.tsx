@@ -30,7 +30,7 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
     const rereads = useClashes((state) => state.rereads)
     const lives = useClashes((state) => state.lives)
     const mine = useClashes(myClash)
-    // Keep receiving cancellations and results while the Battle hides the Clash UI.
+    // Keep receiving cancellations and results during map freezes and Battles.
     const following = backend !== undefined && available === backend
     const on = following && !paused
 

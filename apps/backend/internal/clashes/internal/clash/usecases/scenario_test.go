@@ -53,21 +53,21 @@ var (
 func TestMain(m *testing.M) { server.Run(m) }
 
 type game struct {
-	t            *testing.T
-	db           *cppg.Postgres
-	store        *postgres_clash_store.Store
-	rules        *postgres_rules_store.Store
-	planet       *planet
-	matches      *matches
-	clock        *cptime.FixedClock
-	levels       levels
-	flags        allegiances
-	held         regions
-	heard        <-chan clash.Fact
-	presence     presenceFunc
-	limits       advance_clashes_usecase.Limits
-	drained      []clash.Kind
-	battleActive func(context.Context) (bool, error)
+	t          *testing.T
+	db         *cppg.Postgres
+	store      *postgres_clash_store.Store
+	rules      *postgres_rules_store.Store
+	planet     *planet
+	matches    *matches
+	clock      *cptime.FixedClock
+	levels     levels
+	flags      allegiances
+	held       regions
+	heard      <-chan clash.Fact
+	presence   presenceFunc
+	limits     advance_clashes_usecase.Limits
+	drained    []clash.Kind
+	playPaused func(context.Context) (bool, error)
 
 	create  *create_clash_usecase.UseCase
 	join    *join_clash_usecase.UseCase
@@ -124,7 +124,7 @@ func (g *game) boot() {
 	g.advance = advance_clashes_usecase.New(runner,
 		advance_clashes_usecase.Stores{Clashes: g.store, Rules: g.rules, Outbox: cpoutbox.New(g.db)},
 		advance_clashes_usecase.Ports{Planet: g.planet, Matches: g.matches, Allegiances: g.flags, Presence: g.presence}, g.clock, g.limits)
-	g.drain = drain_clashes_usecase.New(runner, g.store, g.advance, g.clock, stepTimeout, g.drained, g.battleActive)
+	g.drain = drain_clashes_usecase.New(runner, g.store, g.advance, g.clock, stepTimeout, g.drained, g.playPaused)
 }
 
 func (g *game) restart() {
@@ -903,11 +903,11 @@ func TestWithTheSwitchOffAClashWhoseTilesMoveEnds(t *testing.T) {
 	assert.Zero(t, g.planet.held())
 }
 
-func TestABattleCancelsWaitingAndPlayingClashesAndReleasesTheirBets(t *testing.T) {
+func TestAPauseCancelsWaitingAndPlayingClashesAndReleasesTheirBets(t *testing.T) {
 	g := newGame(t)
 	g.drained = []clash.Kind{clash.KindTest}
-	active := false
-	g.battleActive = func(context.Context) (bool, error) { return active, nil }
+	paused := false
+	g.playPaused = func(context.Context) (bool, error) { return paused, nil }
 	g.boot()
 	playing := g.duel()
 	waiting := g.open(cleo2(g), 1, 0)
@@ -916,13 +916,14 @@ func TestABattleCancelsWaitingAndPlayingClashesAndReleasesTheirBets(t *testing.T
 	assert.Equal(t, clash.PhasePlaying, g.phase(playing))
 	assert.Equal(t, clash.PhaseOpen, g.phase(waiting))
 
-	active = true
+	paused = true
 	for range 3 {
 		require.NoError(t, g.drain.Execute(g.ctx()))
 	}
 
 	assert.Equal(t, clash.PhaseCancelled, g.phase(playing))
 	assert.Equal(t, clash.PhaseCancelled, g.phase(waiting))
+	assert.True(t, g.matches.wasStopped(playing))
 	assert.Zero(t, g.planet.held())
 }
 

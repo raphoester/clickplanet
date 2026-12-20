@@ -8,7 +8,7 @@ import type {LoopLayerProps} from "../minigames/loop/LoopLayer.tsx";
 import {isLobby, type ClashesBackend} from "../../backends/clashes.ts";
 import type {ClashesPlaceProps} from "../clashes/ClashesPlace.tsx";
 import type {ClashesRuntimeProps} from "../clashes/ClashesRuntime.tsx";
-import {regionName, useClashDoor} from "../clashes/clashDoor.ts";
+import {pauseClashes, regionName, useClashDoor} from "../clashes/clashDoor.ts";
 import {myClash, useClashes} from "../clashes/clashesStore.ts";
 import LobbyChatHint from "../clashes/LobbyChatHint.tsx";
 import {useLobbyChatHint} from "../clashes/useLobbyChatHint.ts"
@@ -640,7 +640,7 @@ export default function PlayScreen(props: PlayScreenProps) {
                                 onSignIn={openPitch}/>
 
     const ready = status.state === 'ready'
-    const clashesPaused = turn?.battleActive === true || battle !== undefined
+    const clashesPaused = pauseClashes(turn, frozen)
     const clashesOn = useClashDoor((door) => door.on) && !clashesPaused
     const lobby = useClashes((state) => {
         const clash = myClash(state)

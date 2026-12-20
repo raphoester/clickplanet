@@ -10,6 +10,12 @@ import {marked} from "../../domain/guides.ts"
 import {useGuides} from "../guides/guidesStore.ts"
 import type {ClashBetMode, ClashGame} from "../../backends/clashes.ts"
 import type {Guide} from "../../backends/guides.ts"
+import type {Turn} from "../../backends/turn.ts"
+import {battleOf} from "../../domain/battle.ts"
+
+export function pauseClashes(turn: Turn | undefined, frozen: boolean): boolean {
+    return frozen || turn?.battleActive === true || battleOf(turn) !== undefined
+}
 
 type ClashDoor = {
     on: boolean
