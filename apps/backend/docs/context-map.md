@@ -16,6 +16,10 @@ Claude: a drawn map can be wrong, and nobody would see it. The author writes onl
 - **A job under `cmd/` is not read**: its ssh calls are an operator's, not a module's (see
   [Bounded contexts](bounded-contexts.md)). A call over ssh from a module's own code is a `calls` arrow.
 
+The arbitration arrows illustrate both patterns. A judge needs an immediate answer, so it asks over Connect.
+A mistake is a fact recorded later. Flags and chat hear it over Redis, and each decides what still applies.
+Both arrows point to arbitration. Advice in the antibot has no action to reverse.
+
 ## On each pull request
 
 The `context map` workflow (`.github/workflows/context-map.yml`) comments on each pull request that changes the backend

@@ -44,7 +44,7 @@ type PostgresQuery struct {
 const actions = `
 	SELECT id, account_id, action, acted_at, COALESCE(mute_kind::text, ''), COALESCE(seconds, 0),
 		COALESCE(message_id, ''), COALESCE(text, ''), COALESCE(gif_url, ''), COALESCE(gif_width, 0),
-		COALESCE(gif_height, 0), reason, operator_id, client
+		COALESCE(gif_height, 0), reason, operator_id, client,decision_id
 	FROM moderation
 	WHERE ($1::uuid IS NULL OR account_id = $1) AND acted_at >= $2
 	ORDER BY acted_at DESC, id DESC
@@ -62,29 +62,30 @@ func (q *PostgresQuery) Actions(ctx context.Context, filter Filter) (*chatv1.Lis
 	answer := &chatv1.ListModerationResponse{Actions: []*chatv1.ModerationAction{}}
 	for rows.Next() {
 		var (
-			id       int64
-			account  uuid.NullUUID
-			kind     string
-			at       time.Time
-			muteKind string
-			seconds  int64
-			message  string
-			text     string
-			gif      = &chatv1.Gif{}
-			reason   string
-			operator uuid.NullUUID
-			client   string
+			id         int64
+			account    uuid.NullUUID
+			kind       string
+			at         time.Time
+			muteKind   string
+			seconds    int64
+			message    string
+			text       string
+			gif        = &chatv1.Gif{}
+			reason     string
+			operator   uuid.NullUUID
+			decisionID string
+			client     string
 		)
 		if err := rows.Scan(&id, &account, &kind, &at, &muteKind, &seconds, &message, &text, &gif.Url, &gif.Width,
-			&gif.Height, &reason, &operator, &client); err != nil {
+			&gif.Height, &reason, &operator, &client, &decisionID); err != nil {
 			return nil, fmt.Errorf("failed to scan a moderation action: %w", err)
 		}
 
 		action := &chatv1.ModerationAction{
-			ActionId: fmt.Sprint(id),
-			ActedAt:  timestamppb.New(at),
-			Reason:   reason,
-			Client:   client,
+			DecisionId: decisionID, ActionId: fmt.Sprint(id),
+			ActedAt: timestamppb.New(at),
+			Reason:  reason,
+			Client:  client,
 		}
 		if account.Valid {
 			action.AccountId = account.UUID.String()

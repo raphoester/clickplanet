@@ -30,7 +30,7 @@ type PostgresQuery struct {
 const latestAddress = `SELECT ip FROM messages WHERE account_id = $1 AND ip <> '' ORDER BY seq DESC LIMIT 1`
 
 const mute = `
-	SELECT account_id, muted_until
+	SELECT account_id, muted_until,COALESCE((SELECT decision_id FROM judgements WHERE mute_id=mutes.id),'')
 	FROM mutes
 	WHERE kind = $3 AND muted_until > $4 AND (account_id = $1 OR scope = $2)
 	ORDER BY muted_until DESC, id
@@ -51,16 +51,17 @@ func (q *PostgresQuery) Mute(
 	scope.String, scope.Valid = cpipscope.Parse(ip)
 
 	var (
-		given uuid.UUID
-		until time.Time
+		decisionID string
+		given      uuid.UUID
+		until      time.Time
 	)
 	err = q.db.On(ctx).QueryRowContext(ctx, mute, uuid.UUID(account), scope, kind.String(), q.clock.Now().UTC()).
-		Scan(&given, &until)
+		Scan(&given, &until, &decisionID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return &chatv1.GetMuteResponse{}, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to read the mute: %w", err)
 	}
-	return &chatv1.GetMuteResponse{MutedUntil: timestamppb.New(until), MutedAccountId: given.String()}, nil
+	return &chatv1.GetMuteResponse{DecisionId: decisionID, MutedUntil: timestamppb.New(until), MutedAccountId: given.String()}, nil
 }

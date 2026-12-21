@@ -54,7 +54,7 @@ func (s *testSuite) filed() reports.Report {
 }
 
 func (s *testSuite) decided(outcome decisions.Outcome, comment string, at time.Time) decisions.Decision {
-	decision, err := decisions.NewDecision(report, outcome, comment, at)
+	decision, err := decisions.NewDecision(report, outcome, comment, at, "")
 	s.Require().NoError(err)
 	return decision
 }

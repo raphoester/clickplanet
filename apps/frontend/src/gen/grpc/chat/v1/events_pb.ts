@@ -128,6 +128,11 @@ export class AccountMuted extends Message<AccountMuted> {
  */
 export class ReportJudged extends Message<ReportJudged> {
   /**
+   * @generated from field: string decision_id = 5;
+   */
+  decisionId = "";
+
+  /**
    * @generated from field: string report_id = 1;
    */
   reportId = "";
@@ -157,6 +162,7 @@ export class ReportJudged extends Message<ReportJudged> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "chat.v1.ReportJudged";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 5, name: "decision_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 1, name: "report_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "outcome", kind: "enum", T: proto3.getEnumType(ReportOutcome) },
     { no: 3, name: "comment", kind: "scalar", T: 9 /* ScalarType.STRING */ },

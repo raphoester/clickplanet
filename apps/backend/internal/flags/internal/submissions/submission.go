@@ -226,13 +226,14 @@ func (s Submission) OpenedFlag() (catalog.FlagID, bool) {
 	return s.flag, s.state == Opened
 }
 
-// Facts is what the other modules hear of a verdict: an approval opens a paid flag, a rejection refunds it.
+func (s Submission) Approval(reversed bool) *flagsv1.SubmissionApproved {
+	return &flagsv1.SubmissionApproved{SubmissionId: s.id.String(), ApprovedAt: timestamppb.New(s.decidedAt), ReversedRejection: reversed}
+}
+
 func (s Submission) Facts() []proto.Message {
 	switch s.state {
 	case Approved:
-		return []proto.Message{&flagsv1.SubmissionApproved{
-			SubmissionId: s.id.String(), ApprovedAt: timestamppb.New(s.decidedAt),
-		}}
+		return []proto.Message{s.Approval(false)}
 	case Rejected:
 		return []proto.Message{&flagsv1.SubmissionRejected{
 			SubmissionId: s.id.String(), RejectedAt: timestamppb.New(s.decidedAt),

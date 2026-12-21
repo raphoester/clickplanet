@@ -29,6 +29,9 @@ type Subscriber struct {
 var _ cpredis.Handler[*flagsv1.SubmissionApproved] = Subscriber{}
 
 func (s Subscriber) Handle(ctx context.Context, event *flagsv1.SubmissionApproved) error {
+	if event.GetReversedRejection() {
+		return nil
+	}
 	err := s.useCase.Execute(ctx, event.GetSubmissionId())
 	switch {
 	case err == nil:

@@ -8,6 +8,7 @@ import (
 	chatv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1"
 	supportv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/support/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/moderation"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 )
@@ -40,7 +41,7 @@ func (s Subscriber) Handle(ctx context.Context, event *chatv1.ReportJudged) erro
 	ctx, cancel := context.WithTimeout(ctx, subscribers.Timeout)
 	defer cancel()
 
-	err = s.reports.Close(ctx, judgements.Closing{Report: report, Verdict: verdict, Comment: event.GetComment()})
+	err = s.reports.Close(ctx, judgements.Closing{DecisionID: moderation.DecisionID(event.GetDecisionId()), Report: report, Verdict: verdict, Comment: event.GetComment()})
 	if errors.Is(err, judgements.ErrUnclosable) {
 		return nil
 	}

@@ -60,14 +60,19 @@ func TestEveryAdminMethodIsATool(t *testing.T) {
 	assert.Equal(t, "/progression.v1.AdminService/ReconcileLevels", names["progression_reconcile_levels"])
 	assert.Equal(t, "/support.v1.AdminService/DecideReport", names["support_decide_report"])
 	assert.Equal(t, "/vandalsquad.v1.AdminService/ListGraffiti", names["vandalsquad_list_graffiti"])
-	assert.Equal(t, "/arbitration.v1.AdminService/GetCall", names["arbitration_get_call"])
-	assert.Equal(t, "/arbitration.v1.AdminService/EraseCall", names["arbitration_erase_call"])
+	assert.Equal(t, "/arbitration.v1.AdminService/ListTasks", names["arbitration_list_tasks"])
+	assert.Equal(t, "/arbitration.v1.AdminService/ListDecisions", names["arbitration_list_decisions"])
+	assert.Equal(t, "/arbitration.v1.AdminService/GetDecision", names["arbitration_get_decision"])
+	assert.Equal(t, "/arbitration.v1.AdminService/GetDecisionPicture", names["arbitration_get_decision_picture"])
+	assert.Equal(t, "/arbitration.v1.AdminService/MarkDecisionWrong", names["arbitration_mark_decision_wrong"])
+	assert.Equal(t, "/flags.v1.AdminService/BackfillSubmissionDecisionIds", names["flags_backfill_submission_decision_ids"])
+	assert.Equal(t, "/chat.v1.AdminService/BackfillChatDecisionIds", names["chat_backfill_chat_decision_ids"])
+	assert.Equal(t, "/antibot.v1.AdminService/BackfillCheatingReportDecisionIds", names["antibot_backfill_cheating_report_decision_ids"])
+	assert.Equal(t, "/arbitration.v1.AdminService/EraseDecision", names["arbitration_erase_decision"])
 	for _, hidden := range []string{
 		"shop_get_commerce_report", "shop_save_commerce_inputs", "shop_get_journey_funnel",
 		"planet_get_replay", "planet_stream_replay", "planet_get_ledger", "planet_get_territories",
-		"clips_keep_snapshot", "clips_make_cast", "clips_stream_cast", "clips_keep_appearance", "arbitration_get_call_picture",
-		"arbitration_get_evaluation", "arbitration_list_evaluations", "arbitration_review_evaluation",
-		"arbitration_start_evaluation_run", "arbitration_get_evaluation_run", "arbitration_get_evaluation_overview",
+		"clips_keep_snapshot", "clips_make_cast", "clips_stream_cast", "clips_keep_appearance",
 	} {
 		assert.NotContains(t, names, hidden)
 	}

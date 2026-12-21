@@ -69,7 +69,7 @@ never imports it. The policy it applies is [Chat moderation](../../../docs/moder
   retention. A parity test pins it. Two messages of the same instant can reach a stream out of `seq` order; the client
   sorts by time.
 - **No message is deleted by age, nor a removal, a judgement or a moderation action**: they are what the judge saw and
-  did, and its evals need them. **At 30 days (`chat.storage.retention`, 720h) a message loses its sender's address and
+  did. **At 30 days (`chat.storage.retention`, 720h) a message loses its sender's address and
   user agent**, and players no longer see it: the row and its text stay. A reader of the address then finds none: a mute
   holds the account alone.
 - **Reactions, announcements and ended mutes are still pruned at 30 days**: no judge reads them, and a kept message does
@@ -148,9 +148,11 @@ policy's.
 ## The moderation history
 
 **Every mute, unmute and removal is kept per account, with its reason and who made it, and never deleted by age**
-(`chat.moderation`). The judge counts the steps from the last 7 days. [Evaluations](evaluations.md) save
-the counts, prior spam and day-mute flags, and removable message ids with the call. Replays use the same
-step code with those frozen inputs. The operator can inspect the complete history separately.
+(`chat.moderation`). The judge counts the steps from the last 7 days. A wrong decision stays in the audit history.
+Its actions leave the sanction ladder. The decision id ties removals to the exact judgement and the mute id
+lets chat lift just that mute. A later manual removal still stands. The restored text and reactions appear
+on the next history read. A dismissal leaves any further action to a person. A historical judgement can be
+linked by report id, but an older action without a recorded link cannot safely be attributed to it.
 
 - **It is written in the action's transaction**: never an action without its record, nor a record without its action.
 - **A removal keeps a copy of what the message said** (its text or GIF address, never the sender's address), on purpose
@@ -190,8 +192,8 @@ and the only one that costs money, so only a report reaches the model.
 
 - **Support tells each report (`PlayerReported`); the chat closes it with a call, support's
   `InternalService/DecideReport`.** Support is upstream and never names the chat.
-- **The model is called through [arbitration](arbitration.md)** (task `chat_report`), which keeps the settings, the
-  cap and a record of each call. The chat keeps the case, the policy and the effect: `claude_judge` renders the report
+- **The model is called through [arbitration](arbitration.md)** (task `chat.report`), which keeps the settings, the
+  cap and a record of each decision. The chat keeps the case, the policy and the effect: `claude_judge` renders the report
   and the conversation, and the code below acts on the answer.
 - **The cheap reads come first and the model last**, each a way out: a report judged already; a cheating report or a
   name's, left open for the antibot and the operator; a message judged in the last 30 days (many reports of one message
@@ -201,7 +203,9 @@ and the only one that costs money, so only a report reaches the model.
   lines alone read as answers to nobody, to the model and to whoever reviews the case.
 - **The model says what was said; the code says what it costs** (`judgements.Decide`, `Slate`). The model answers a
   category, whether it is severe, the message ids and a few words, held to a schema by structured outputs. The code
-  counts the offence from the history's reasons (`offence N (chat|gifs)`) and picks the step. Child safety, self-harm,
+  counts the offence from the history's reasons (`offence N (chat|gifs)`) and picks the step.
+  When a mistake predates other offences, chat recalculates those steps for future sanctions. The original
+  reasons stay in the audit history and later mutes keep their original end times. Child safety, self-harm,
   cheating and doubt are never acted on: left open, flagged.
 - **Only the reported player's messages, shown and not removed yet, are removed**, whatever ids the model names.
 - **Every author is a label (`REPORTED`, `REPORTER`, `P1`…), never a name, account or address**, and every line is data
@@ -218,7 +222,7 @@ and the only one that costs money, so only a report reaches the model.
   is left open and flagged**: a refusal (Haiku has no fallback model) or a 4xx, such as a GIF the API could not fetch.
 - **With no `ANTHROPIC_API_KEY` nothing is sent** and every report is left open. The subscription keeps up all the same,
   so a key added later judges what comes after it, not a backlog.
-- **The hourly cap (`arbitration.tasks.chatReport.callsPerHour`, 6) bounds the bill**: a flood held at the cap all
+- **The hourly cap (`arbitration.tasks.chat.report.callsPerHour`, 6) bounds the bill**: a flood held at the cap all
   month is about 4,320 calls, about $5.60, under the owner's $10 a month for every AI call. A spent cap leaves reports
   open, flagged.
 

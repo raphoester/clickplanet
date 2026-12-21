@@ -19,7 +19,7 @@ var (
 )
 
 func TestADecisionKeepsWhatTheOperatorSaid(t *testing.T) {
-	decision, err := decisions.NewDecision(report, decisions.OutcomeActed, "  muted for a day\r\n", decidedAt)
+	decision, err := decisions.NewDecision(report, decisions.OutcomeActed, "  muted for a day\r\n", decidedAt, "")
 	require.NoError(t, err)
 
 	assert.Equal(t, decisions.Snapshot{
@@ -28,7 +28,7 @@ func TestADecisionKeepsWhatTheOperatorSaid(t *testing.T) {
 }
 
 func TestTheCommentIsOptional(t *testing.T) {
-	decision, err := decisions.NewDecision(report, decisions.OutcomeDismissed, " \n ", decidedAt)
+	decision, err := decisions.NewDecision(report, decisions.OutcomeDismissed, " \n ", decidedAt, "")
 	require.NoError(t, err)
 
 	assert.Empty(t, decision.TakeSnapshot().Comment)

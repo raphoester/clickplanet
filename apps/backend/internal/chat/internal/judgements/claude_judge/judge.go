@@ -15,6 +15,7 @@ import (
 	arbitrationv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/moderation"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
 )
 
@@ -47,31 +48,33 @@ func (j *Judge) Judge(
 	ctx context.Context, report judgements.Report, conversation judgements.Conversation,
 ) (judgements.Answer, error) {
 	request := j.RequestOf(report, conversation)
-	request.ReplayContext = judgements.ReplayContext(report, conversation)
 	response, err := j.arbitration.Arbitrate(ctx, connect.NewRequest(request))
 	if err != nil {
 		return judgements.Answer{}, fmt.Errorf("the model could not be asked: %w", err)
 	}
+	id := moderation.DecisionID(response.Msg.GetDecisionId())
 	switch outcome := response.Msg.GetOutcome().(type) {
 	case *arbitrationv1.ArbitrateResponse_Answered:
 		if outcome.Answered.Text == nil {
 			return judgements.Answer{}, fmt.Errorf("%w: no text", judgements.ErrNoAnswer)
 		}
-		return answerOf(outcome.Answered.GetText())
+		answer, err := answerOf(outcome.Answered.GetText())
+		answer.DecisionID = id
+		return answer, err
 	case *arbitrationv1.ArbitrateResponse_Refused:
 		category := outcome.Refused.GetCategory()
 		if category == "" {
 			category = "no category"
 		}
-		return judgements.Answer{}, fmt.Errorf("%w (%s)", judgements.ErrRefused, category)
+		return judgements.Answer{DecisionID: id}, fmt.Errorf("%w (%s)", judgements.ErrRefused, category)
 	case *arbitrationv1.ArbitrateResponse_Stopped:
 		return judgements.Answer{}, fmt.Errorf("%w: it stopped on %s", judgements.ErrNoAnswer, outcome.Stopped.GetStopReason())
 	case *arbitrationv1.ArbitrateResponse_NoKey:
 		return judgements.Answer{}, fmt.Errorf("%w: %w", judgements.ErrNoJudge, cpanthropic.ErrNoKey)
 	case *arbitrationv1.ArbitrateResponse_Capped:
 		return judgements.Answer{}, judgements.ErrCapped
-	case *arbitrationv1.ArbitrateResponse_Rejected:
-		return judgements.Answer{}, fmt.Errorf("%w: %s", judgements.ErrRejected, outcome.Rejected.GetWhy())
+	case *arbitrationv1.ArbitrateResponse_InvalidRequest:
+		return judgements.Answer{}, fmt.Errorf("%w: %s", judgements.ErrRejected, outcome.InvalidRequest.GetWhy())
 	default:
 		return judgements.Answer{}, fmt.Errorf("%w: %T", errUnknownOutcome, outcome)
 	}
@@ -80,8 +83,8 @@ func (j *Judge) Judge(
 // What arbitration sends the model of a report: the instructions, the policy cached, then the content.
 func (j *Judge) RequestOf(report judgements.Report, conversation judgements.Conversation) *arbitrationv1.ArbitrateRequest {
 	return &arbitrationv1.ArbitrateRequest{
-		Task:    arbitrationv1.Task_TASK_CHAT_REPORT,
-		Subject: report.ID.String(),
+		TaskName: judgements.Task,
+		Subject:  report.ID.String(),
 		Instructions: []*arbitrationv1.Instruction{
 			{Text: Instructions},
 			{Text: "# The moderation policy\n\n" + j.policy, Cached: true},

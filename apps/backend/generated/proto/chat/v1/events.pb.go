@@ -164,9 +164,10 @@ func (x *AccountMuted) GetKind() MuteKind {
 // The chat's judge closed a report support told, in the transaction that acts on it. The chat hears it and asks support
 // to close the report.
 type ReportJudged struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	ReportId string                 `protobuf:"bytes,1,opt,name=report_id,json=reportId,proto3" json:"report_id,omitempty"`
-	Outcome  v1.ReportOutcome       `protobuf:"varint,2,opt,name=outcome,proto3,enum=support.v1.ReportOutcome" json:"outcome,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	DecisionId string                 `protobuf:"bytes,5,opt,name=decision_id,json=decisionId,proto3" json:"decision_id,omitempty"`
+	ReportId   string                 `protobuf:"bytes,1,opt,name=report_id,json=reportId,proto3" json:"report_id,omitempty"`
+	Outcome    v1.ReportOutcome       `protobuf:"varint,2,opt,name=outcome,proto3,enum=support.v1.ReportOutcome" json:"outcome,omitempty"`
 	// Why, in the judge's words.
 	Comment       string                 `protobuf:"bytes,3,opt,name=comment,proto3" json:"comment,omitempty"`
 	JudgedAt      *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=judged_at,json=judgedAt,proto3" json:"judged_at,omitempty"`
@@ -202,6 +203,13 @@ func (x *ReportJudged) ProtoReflect() protoreflect.Message {
 // Deprecated: Use ReportJudged.ProtoReflect.Descriptor instead.
 func (*ReportJudged) Descriptor() ([]byte, []int) {
 	return file_chat_v1_events_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ReportJudged) GetDecisionId() string {
+	if x != nil {
+		return x.DecisionId
+	}
+	return ""
 }
 
 func (x *ReportJudged) GetReportId() string {
@@ -249,8 +257,10 @@ const file_chat_v1_events_proto_rawDesc = "" +
 	"\bmuted_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\amutedAt\x125\n" +
 	"\bduration\x18\x03 \x01(\v2\x19.google.protobuf.DurationR\bduration\x12\x17\n" +
 	"\amute_id\x18\x04 \x01(\tR\x06muteId\x12%\n" +
-	"\x04kind\x18\x05 \x01(\x0e2\x11.chat.v1.MuteKindR\x04kind\"\xb3\x01\n" +
-	"\fReportJudged\x12\x1b\n" +
+	"\x04kind\x18\x05 \x01(\x0e2\x11.chat.v1.MuteKindR\x04kind\"\xd4\x01\n" +
+	"\fReportJudged\x12\x1f\n" +
+	"\vdecision_id\x18\x05 \x01(\tR\n" +
+	"decisionId\x12\x1b\n" +
 	"\treport_id\x18\x01 \x01(\tR\breportId\x123\n" +
 	"\aoutcome\x18\x02 \x01(\x0e2\x19.support.v1.ReportOutcomeR\aoutcome\x12\x18\n" +
 	"\acomment\x18\x03 \x01(\tR\acomment\x127\n" +

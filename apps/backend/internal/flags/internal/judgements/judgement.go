@@ -45,13 +45,18 @@ type Case struct {
 }
 
 // Ruling is the judge's answer to a case.
-type Ruling struct {
-	Verdict Verdict
-	// A rejection's reason and the note its player reads.
-	Rejection submissions.Rejection
-	// For the operator: what decided it.
-	Why string
-}
+const Task = "flags.submission"
+
+type (
+	DecisionID string
+	Ruling     struct {
+		DecisionID DecisionID
+
+		Verdict   Verdict
+		Rejection submissions.Rejection
+		Why       string
+	}
+)
 
 // ParseRuling reads the judge's answer: one the game cannot act on is unsure.
 func ParseRuling(verdict, reason, note, why string) Ruling {
@@ -71,6 +76,8 @@ func ParseRuling(verdict, reason, note, why string) Ruling {
 
 // Judgement is a ruling kept on a submission, for the operator's audit.
 type Judgement struct {
+	decisionID DecisionID
+
 	submission submissions.SubmissionID
 	verdict    Verdict
 	why        string
@@ -78,7 +85,7 @@ type Judgement struct {
 }
 
 func Judged(submission submissions.SubmissionID, ruling Ruling, at time.Time) Judgement {
-	return Judgement{submission: submission, verdict: ruling.Verdict, why: ruling.Why, judgedAt: at}
+	return Judgement{decisionID: ruling.DecisionID, submission: submission, verdict: ruling.Verdict, why: ruling.Why, judgedAt: at}
 }
 
 // Applied is the judgement once its verdict was applied, and whether to keep it: a verdict the game refused (a name
@@ -121,10 +128,12 @@ func (j Judgement) ReviewAsked(
 }
 
 func (j Judgement) TakeSnapshot() Snapshot {
-	return Snapshot{Submission: j.submission, Verdict: j.verdict, Why: j.why, JudgedAt: j.judgedAt}
+	return Snapshot{DecisionID: j.decisionID, Submission: j.submission, Verdict: j.verdict, Why: j.why, JudgedAt: j.judgedAt}
 }
 
 type Snapshot struct {
+	DecisionID DecisionID
+
 	Submission submissions.SubmissionID
 	Verdict    Verdict
 	Why        string
@@ -140,5 +149,5 @@ func (s Snapshot) Restore() (Judgement, error) {
 	if s.Submission == (submissions.SubmissionID{}) {
 		return Judgement{}, fmt.Errorf("%w: no submission", ErrInvalidJudgement)
 	}
-	return Judgement{submission: s.Submission, verdict: s.Verdict, why: s.Why, judgedAt: s.JudgedAt}, nil
+	return Judgement{decisionID: s.DecisionID, submission: s.Submission, verdict: s.Verdict, why: s.Why, judgedAt: s.JudgedAt}, nil
 }

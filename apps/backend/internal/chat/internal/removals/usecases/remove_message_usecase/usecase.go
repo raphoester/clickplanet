@@ -78,9 +78,10 @@ func (u *UseCase) Execute(ctx context.Context, in In) (time.Time, error) {
 		return time.Time{}, fmt.Errorf("failed to find the message: %w", err)
 	}
 
-	removal := removals.NewRemoval(in.Message, now)
+	removal := removals.NewRemoval(in.Message, now).TakeSnapshot()
+	removal.DecisionID = in.By.DecisionID
 	err = u.transactioner.InTx(ctx, func(ctx context.Context) error {
-		if err := u.saver.Save(ctx, removal.TakeSnapshot()); err != nil {
+		if err := u.saver.Save(ctx, removal); err != nil {
 			return fmt.Errorf("failed to keep the removal: %w", err)
 		}
 		if err := u.history.Record(ctx, moderation.NewRemoval(message, now, reason, in.By)); err != nil {

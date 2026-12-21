@@ -35,23 +35,30 @@ func (o Outcome) known() bool {
 }
 
 // What the operator did about a report, and why. It goes with its report.
-type Decision struct {
-	report  reports.ReportID
-	outcome Outcome
-	comment string
-	at      time.Time
-}
+type (
+	DecisionID string
+	Decision   struct {
+		id DecisionID
 
-func NewDecision(report reports.ReportID, outcome Outcome, comment string, at time.Time) (Decision, error) {
-	return Snapshot{Report: report, Outcome: outcome, Comment: comment, At: at}.Restore()
+		report  reports.ReportID
+		outcome Outcome
+		comment string
+		at      time.Time
+	}
+)
+
+func NewDecision(report reports.ReportID, outcome Outcome, comment string, at time.Time, id DecisionID) (Decision, error) {
+	return Snapshot{DecisionID: id, Report: report, Outcome: outcome, Comment: comment, At: at}.Restore()
 }
 
 func (d Decision) TakeSnapshot() Snapshot {
-	return Snapshot{Report: d.report, Outcome: d.outcome, Comment: d.comment, At: d.at}
+	return Snapshot{DecisionID: d.id, Report: d.report, Outcome: d.outcome, Comment: d.comment, At: d.at}
 }
 
 // The state of a Decision, for a store. It holds no rule: Restore does.
 type Snapshot struct {
+	DecisionID DecisionID
+
 	Report  reports.ReportID
 	Outcome Outcome
 	// Optional.
@@ -74,7 +81,7 @@ func (s Snapshot) Restore() (Decision, error) {
 		return Decision{}, err
 	}
 
-	return Decision{report: s.Report, outcome: s.Outcome, comment: comment, at: s.At}, nil
+	return Decision{id: s.DecisionID, report: s.Report, outcome: s.Outcome, comment: comment, at: s.At}, nil
 }
 
 func commentOf(text string) (string, error) {

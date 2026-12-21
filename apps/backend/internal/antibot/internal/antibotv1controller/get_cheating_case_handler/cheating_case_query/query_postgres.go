@@ -35,8 +35,8 @@ func (q *PostgresQuery) CheatingCase(ctx context.Context, report cheating_cases.
 		capture                         string
 	)
 	err := q.db.On(ctx).QueryRowContext(ctx, `
-		SELECT reporter, text, reported_at, frozen_at, capture::text, since, until FROM cheating_cases WHERE report_id = $1`,
-		uuid.UUID(report)).Scan(&reporter, &answer.Text, &reportedAt, &frozenAt, &capture, &since, &to)
+		SELECT reporter, text, reported_at, frozen_at, capture::text, since, until,decision_id,suggestion,why FROM cheating_cases WHERE report_id = $1`,
+		uuid.UUID(report)).Scan(&reporter, &answer.Text, &reportedAt, &frozenAt, &capture, &since, &to, &answer.DecisionId, &answer.Suggestion, &answer.Why)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		return nil, fmt.Errorf("%w: %s", ErrNoCase, report)

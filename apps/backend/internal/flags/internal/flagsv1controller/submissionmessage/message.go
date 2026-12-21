@@ -154,7 +154,7 @@ func Appeal(appeal appeals.Snapshot) *flagsv1.Appeal {
 // Judgement is what the judge ruled, as the operator reads it.
 func Judgement(judgement judgements.Snapshot) *flagsv1.Judgement {
 	return &flagsv1.Judgement{
-		Verdict: verdictOf(judgement.Verdict), Why: judgement.Why, JudgedAt: timestamppb.New(judgement.JudgedAt),
+		DecisionId: string(judgement.DecisionID), Verdict: verdictOf(judgement.Verdict), Why: judgement.Why, JudgedAt: timestamppb.New(judgement.JudgedAt),
 	}
 }
 
