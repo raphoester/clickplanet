@@ -26,6 +26,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/feed/usecases/tell_streams_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/pictures"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions/postgres_submission_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/subscribers/told_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpoutbox"
@@ -123,7 +124,7 @@ func TestAFlagOpenedOrClosedIsToldToTheOtherModulesAndToTheOpenPages(t *testing.
 	assert.Equal(t, catalog.Open, (<-page).State, "the page hears it opened")
 
 	clock.Advance(time.Hour)
-	_, err = close_flag_usecase.New(clock, db, store, cpoutbox.New(db)).
+	_, err = close_flag_usecase.New(clock, db, store, postgres_submission_store.New(db), cpoutbox.New(db)).
 		Execute(t.Context(), close_flag_usecase.In{Flag: out.ID.String(), Note: "Broke the rules."})
 	require.NoError(t, err)
 	require.Eventually(t, func() bool { return len(planet.all()) == 2 }, 10*time.Second, 20*time.Millisecond)

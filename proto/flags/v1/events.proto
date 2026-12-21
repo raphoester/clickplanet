@@ -81,3 +81,16 @@ enum ReviewCause {
   // The judge was unsure, and its time is paid.
   REVIEW_CAUSE_UNSURE = 2;
 }
+
+message FlagApprovalWithdrawn {
+  string submission_id = 1;
+  string flag = 2;
+  repeated string grant_ids = 3;
+  google.protobuf.Timestamp withdrawn_at = 4;
+}
+
+message FlagRemoved {
+  string flag = 1;
+  repeated string submission_ids = 2;
+  google.protobuf.Timestamp removed_at = 3;
+}

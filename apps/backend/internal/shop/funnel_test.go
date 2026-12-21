@@ -49,7 +49,7 @@ func funnelEndpoint(db *cppg.Postgres) http.Handler {
 		receive_notice_usecase.New(
 			pay_usecase.New(db, inbox, paid, invoiceIntents{}, cpoutbox.New(db)),
 			take_back_usecase.New(db, inbox, paid, cpoutbox.New(db)),
-			hear_renewal_usecase.New(db, inbox, postgres_renewal_store.New(db)),
+			hear_renewal_usecase.New(db, inbox, postgres_renewal_store.New(db), postgres_checkout_store.New(db), stripe_gateway.Off{}),
 			inbox,
 		), 1<<20)
 }

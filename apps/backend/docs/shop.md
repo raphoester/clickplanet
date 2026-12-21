@@ -78,11 +78,21 @@ new funding while players spend existing balances.
   A refused `TakeBackTime` is logged and acked. Any other error is no answer: the fact comes again.
 - **Shop asks progression to grant a purchased streak freeze.** Progression owns the cap and answers how
   many were kept. Only promo asks the shop for `GetSale` and `GetSourceFunnel`.
-  `TestShopCallsFlagsAndProgressionAndOnlyPromoAsksShop` pins these dependencies.
+  `TestShopHearsFlagsAndCallsFlagsAndProgressionAndOnlyPromoAsksShop` pins these dependencies.
 - **No time for a submission whose name another flag took**: its flag could never open, and the payment would be
   refunded.
 - **No second plan while a renewal of the flag runs, whoever bought it** (a `past_due` one too, while Stripe tries the
   card again): it would charge the holder twice, and another player may not claim a flag whose renewal still runs.
+
+## When Flags removes a flag
+
+On `FlagRemoved`, Shop expires open Stripe pages and cancels subscriptions for both the flag and its
+submissions. It remembers the removal time so a late checkout response or subscription notice also stops.
+A purchase agreed after the removal belongs to a later opening. A repeated expiry or cancellation is safe.
+This applies equally to manual removal and withdrawal of a wrong approval.
+
+Only `FlagApprovalWithdrawn` asks for a [wallet return](wallet.md#withdrawn-flag-approvals). Its consumer
+works independently of provider availability. Support decides separately whether to refund real money.
 
 ## Refunds the shop makes itself
 

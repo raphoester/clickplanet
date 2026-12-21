@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -73,4 +74,24 @@ func (s *Store) OfTarget(ctx context.Context, target orders.Target) ([]checkouts
 		return nil, fmt.Errorf("failed to read the checkouts of %s: %w", id, err)
 	}
 	return opened, nil
+}
+
+func (s *Store) Remove(ctx context.Context, target orders.Target, at time.Time) error {
+	kind, id := target.Kept()
+	if _, err := s.db.On(ctx).ExecContext(ctx, `INSERT INTO flag_removals(target_kind,target,removed_at)
+		VALUES ($1,$2,$3) ON CONFLICT (target_kind,target) DO UPDATE
+		SET removed_at=GREATEST(flag_removals.removed_at, EXCLUDED.removed_at)`, string(kind), id, at); err != nil {
+		return fmt.Errorf("keep flag removal: %w", err)
+	}
+	return nil
+}
+
+func (s *Store) Removed(ctx context.Context, order orders.Snapshot) (bool, error) {
+	kind, id := order.Target.Kept()
+	var removed bool
+	if err := s.db.On(ctx).QueryRowContext(ctx, `SELECT EXISTS (SELECT FROM flag_removals
+		WHERE target_kind=$1 AND target=$2 AND removed_at >= $3)`, string(kind), id, order.AgreedAt).Scan(&removed); err != nil {
+		return false, fmt.Errorf("check flag removal: %w", err)
+	}
+	return removed, nil
 }

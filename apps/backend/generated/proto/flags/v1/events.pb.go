@@ -570,6 +570,134 @@ func (x *ReviewAsked) GetAskedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+type FlagApprovalWithdrawn struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SubmissionId  string                 `protobuf:"bytes,1,opt,name=submission_id,json=submissionId,proto3" json:"submission_id,omitempty"`
+	Flag          string                 `protobuf:"bytes,2,opt,name=flag,proto3" json:"flag,omitempty"`
+	GrantIds      []string               `protobuf:"bytes,3,rep,name=grant_ids,json=grantIds,proto3" json:"grant_ids,omitempty"`
+	WithdrawnAt   *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=withdrawn_at,json=withdrawnAt,proto3" json:"withdrawn_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FlagApprovalWithdrawn) Reset() {
+	*x = FlagApprovalWithdrawn{}
+	mi := &file_flags_v1_events_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FlagApprovalWithdrawn) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FlagApprovalWithdrawn) ProtoMessage() {}
+
+func (x *FlagApprovalWithdrawn) ProtoReflect() protoreflect.Message {
+	mi := &file_flags_v1_events_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FlagApprovalWithdrawn.ProtoReflect.Descriptor instead.
+func (*FlagApprovalWithdrawn) Descriptor() ([]byte, []int) {
+	return file_flags_v1_events_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *FlagApprovalWithdrawn) GetSubmissionId() string {
+	if x != nil {
+		return x.SubmissionId
+	}
+	return ""
+}
+
+func (x *FlagApprovalWithdrawn) GetFlag() string {
+	if x != nil {
+		return x.Flag
+	}
+	return ""
+}
+
+func (x *FlagApprovalWithdrawn) GetGrantIds() []string {
+	if x != nil {
+		return x.GrantIds
+	}
+	return nil
+}
+
+func (x *FlagApprovalWithdrawn) GetWithdrawnAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.WithdrawnAt
+	}
+	return nil
+}
+
+type FlagRemoved struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Flag          string                 `protobuf:"bytes,1,opt,name=flag,proto3" json:"flag,omitempty"`
+	SubmissionIds []string               `protobuf:"bytes,2,rep,name=submission_ids,json=submissionIds,proto3" json:"submission_ids,omitempty"`
+	RemovedAt     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=removed_at,json=removedAt,proto3" json:"removed_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FlagRemoved) Reset() {
+	*x = FlagRemoved{}
+	mi := &file_flags_v1_events_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FlagRemoved) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FlagRemoved) ProtoMessage() {}
+
+func (x *FlagRemoved) ProtoReflect() protoreflect.Message {
+	mi := &file_flags_v1_events_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FlagRemoved.ProtoReflect.Descriptor instead.
+func (*FlagRemoved) Descriptor() ([]byte, []int) {
+	return file_flags_v1_events_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *FlagRemoved) GetFlag() string {
+	if x != nil {
+		return x.Flag
+	}
+	return ""
+}
+
+func (x *FlagRemoved) GetSubmissionIds() []string {
+	if x != nil {
+		return x.SubmissionIds
+	}
+	return nil
+}
+
+func (x *FlagRemoved) GetRemovedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.RemovedAt
+	}
+	return nil
+}
+
 var File_flags_v1_events_proto protoreflect.FileDescriptor
 
 const file_flags_v1_events_proto_rawDesc = "" +
@@ -613,7 +741,17 @@ const file_flags_v1_events_proto_rawDesc = "" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12+\n" +
 	"\x05cause\x18\x03 \x01(\x0e2\x15.flags.v1.ReviewCauseR\x05cause\x12\x10\n" +
 	"\x03why\x18\x04 \x01(\tR\x03why\x125\n" +
-	"\basked_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\aaskedAt*]\n" +
+	"\basked_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\aaskedAt\"\xac\x01\n" +
+	"\x15FlagApprovalWithdrawn\x12#\n" +
+	"\rsubmission_id\x18\x01 \x01(\tR\fsubmissionId\x12\x12\n" +
+	"\x04flag\x18\x02 \x01(\tR\x04flag\x12\x1b\n" +
+	"\tgrant_ids\x18\x03 \x03(\tR\bgrantIds\x12=\n" +
+	"\fwithdrawn_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\vwithdrawnAt\"\x83\x01\n" +
+	"\vFlagRemoved\x12\x12\n" +
+	"\x04flag\x18\x01 \x01(\tR\x04flag\x12%\n" +
+	"\x0esubmission_ids\x18\x02 \x03(\tR\rsubmissionIds\x129\n" +
+	"\n" +
+	"removed_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\tremovedAt*]\n" +
 	"\vReviewCause\x12\x1c\n" +
 	"\x18REVIEW_CAUSE_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13REVIEW_CAUSE_APPEAL\x10\x01\x12\x17\n" +
@@ -633,7 +771,7 @@ func file_flags_v1_events_proto_rawDescGZIP() []byte {
 }
 
 var file_flags_v1_events_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_flags_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_flags_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_flags_v1_events_proto_goTypes = []any{
 	(ReviewCause)(0),              // 0: flags.v1.ReviewCause
 	(*FlagOpened)(nil),            // 1: flags.v1.FlagOpened
@@ -644,25 +782,29 @@ var file_flags_v1_events_proto_goTypes = []any{
 	(*SubmissionApproved)(nil),    // 6: flags.v1.SubmissionApproved
 	(*SubmissionRejected)(nil),    // 7: flags.v1.SubmissionRejected
 	(*ReviewAsked)(nil),           // 8: flags.v1.ReviewAsked
-	(*timestamppb.Timestamp)(nil), // 9: google.protobuf.Timestamp
-	(*Pin)(nil),                   // 10: flags.v1.Pin
+	(*FlagApprovalWithdrawn)(nil), // 9: flags.v1.FlagApprovalWithdrawn
+	(*FlagRemoved)(nil),           // 10: flags.v1.FlagRemoved
+	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
+	(*Pin)(nil),                   // 12: flags.v1.Pin
 }
 var file_flags_v1_events_proto_depIdxs = []int32{
-	9,  // 0: flags.v1.FlagOpened.opened_at:type_name -> google.protobuf.Timestamp
-	10, // 1: flags.v1.FlagOpened.pin:type_name -> flags.v1.Pin
-	9,  // 2: flags.v1.FlagHeld.held_at:type_name -> google.protobuf.Timestamp
-	9,  // 3: flags.v1.FlagClosed.closed_at:type_name -> google.protobuf.Timestamp
-	9,  // 4: flags.v1.FlagRenamed.renamed_at:type_name -> google.protobuf.Timestamp
-	9,  // 5: flags.v1.AnthemChanged.changed_at:type_name -> google.protobuf.Timestamp
-	9,  // 6: flags.v1.SubmissionApproved.approved_at:type_name -> google.protobuf.Timestamp
-	9,  // 7: flags.v1.SubmissionRejected.rejected_at:type_name -> google.protobuf.Timestamp
+	11, // 0: flags.v1.FlagOpened.opened_at:type_name -> google.protobuf.Timestamp
+	12, // 1: flags.v1.FlagOpened.pin:type_name -> flags.v1.Pin
+	11, // 2: flags.v1.FlagHeld.held_at:type_name -> google.protobuf.Timestamp
+	11, // 3: flags.v1.FlagClosed.closed_at:type_name -> google.protobuf.Timestamp
+	11, // 4: flags.v1.FlagRenamed.renamed_at:type_name -> google.protobuf.Timestamp
+	11, // 5: flags.v1.AnthemChanged.changed_at:type_name -> google.protobuf.Timestamp
+	11, // 6: flags.v1.SubmissionApproved.approved_at:type_name -> google.protobuf.Timestamp
+	11, // 7: flags.v1.SubmissionRejected.rejected_at:type_name -> google.protobuf.Timestamp
 	0,  // 8: flags.v1.ReviewAsked.cause:type_name -> flags.v1.ReviewCause
-	9,  // 9: flags.v1.ReviewAsked.asked_at:type_name -> google.protobuf.Timestamp
-	10, // [10:10] is the sub-list for method output_type
-	10, // [10:10] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	11, // 9: flags.v1.ReviewAsked.asked_at:type_name -> google.protobuf.Timestamp
+	11, // 10: flags.v1.FlagApprovalWithdrawn.withdrawn_at:type_name -> google.protobuf.Timestamp
+	11, // 11: flags.v1.FlagRemoved.removed_at:type_name -> google.protobuf.Timestamp
+	12, // [12:12] is the sub-list for method output_type
+	12, // [12:12] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_flags_v1_events_proto_init() }
@@ -677,7 +819,7 @@ func file_flags_v1_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_flags_v1_events_proto_rawDesc), len(file_flags_v1_events_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   8,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

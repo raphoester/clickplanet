@@ -29,6 +29,7 @@ type Pages interface {
 }
 
 type Attempts interface {
+	Removed(ctx context.Context, order orders.Snapshot) (bool, error)
 	Owns(ctx context.Context, buyer orders.AccountID, target orders.Target, id orders.CheckoutID) (bool, error)
 	Outstanding(ctx context.Context, buyer orders.AccountID, same []orders.Target) (checkouts.Attempt, error)
 	PendingPayment(ctx context.Context, buyer orders.AccountID, same []orders.Target) (checkouts.Attempt, error)
@@ -214,6 +215,17 @@ func (u *UseCase) open(ctx context.Context, a checkouts.Attempt, offer plans.Off
 	id := a.Order.Checkout()
 	if err := u.stores.Checkouts.Bind(ctx, id, page.Session); err != nil {
 		return Result{}, fmt.Errorf("attach checkout: %w", err)
+	}
+	removed, err := u.stores.Checkouts.Removed(ctx, a.Order.TakeSnapshot())
+	if err != nil {
+		return Result{}, fmt.Errorf("check flag after checkout: %w", err)
+	}
+	if removed {
+		a.Session = page.Session
+		if _, err := u.pages.CloseUnpaid(ctx, a); err != nil {
+			return Result{}, fmt.Errorf("close late checkout: %w", err)
+		}
+		return Result{}, ErrNoPage
 	}
 	return Result{URL: page.URL, ID: id}, nil
 }

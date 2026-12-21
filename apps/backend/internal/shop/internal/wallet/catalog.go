@@ -156,16 +156,19 @@ type Offer struct {
 	Items []cosmetics.Item
 }
 
-func (s *Service) Offers() []Offer {
-	if s.catalog.LiveMode != s.live {
-		return nil
-	}
-	offers := []Offer{
-		{SKU: "freeze", Cost: 5},
+func flagOffers() []Offer {
+	return []Offer{
 		{SKU: "flag.week", Cost: 125},
 		{SKU: "flag.month", Cost: 350},
 		{SKU: "flag.year", Cost: 3000},
 	}
+}
+
+func (s *Service) Offers() []Offer {
+	if s.catalog.LiveMode != s.live {
+		return nil
+	}
+	offers := append([]Offer{{SKU: "freeze", Cost: 5}}, flagOffers()...)
 	for _, o := range s.catalog.Offers(s.clock.Now()) {
 		var cost uint32
 		switch o.ProductID {

@@ -151,7 +151,7 @@ func TestStripesEventsReachTheFlagsModuleAsCallsOnceAndARefusalIsRefunded(t *tes
 		receive_notice_usecase.New(
 			pay_usecase.New(db, inbox, paid, intents{}, cpoutbox.New(db)),
 			take_back_usecase.New(db, inbox, paid, cpoutbox.New(db)),
-			hear_renewal_usecase.New(db, inbox, renewed),
+			hear_renewal_usecase.New(db, inbox, renewed, postgres_checkout_store.New(db), stripeAPI),
 			inbox,
 		), 1<<20)
 
@@ -249,7 +249,7 @@ func TestAFlagRejectedAfterItsPaymentIsRefundedAndItsRenewalCancelled(t *testing
 		receive_notice_usecase.New(
 			pay_usecase.New(db, inbox, paid, intents{}, cpoutbox.New(db)),
 			take_back_usecase.New(db, inbox, paid, cpoutbox.New(db)),
-			hear_renewal_usecase.New(db, inbox, renewed),
+			hear_renewal_usecase.New(db, inbox, renewed, postgres_checkout_store.New(db), stripeAPI),
 			inbox,
 		), 1<<20)
 

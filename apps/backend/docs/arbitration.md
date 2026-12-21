@@ -32,6 +32,13 @@ can hear it more than once or after a person has intervened. Each checks the tas
 current state in its own language. Arbitration has no route back into those modules. A marked decision
 remains visible even when there is no action to undo.
 
+For [flag submissions](flags.md#the-judge), a wrong rejection can become an approval without opening the flag
+or releasing held time. Approval answers an existing appeal without creating one. A wrong approval before
+opening becomes a rejection. For a paid flag still in its
+original opening, Flags removes it and replaces spent credits. Shop returns eligible purchases in Shekels
+and stops future charges. Only support decides whether to refund real money for an opened flag. The operator's
+note stays private. An unsure verdict or a superseded decision changes nothing.
+
 ## Evidence and privacy
 
 The subject is a case id. Callers must omit personal identifiers from the evidence they render. Instructions

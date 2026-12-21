@@ -118,6 +118,19 @@ func Submit(
 	return submission, replaced, err
 }
 
+func (s Submission) Reconsidered() (Submission, error) {
+	original := s.state == Rejected && !s.appealed
+	pending := s.state == Waiting && s.appealed
+	if !original && !pending {
+		return s, fmt.Errorf("%s is %s: %w", s.id, s.state, ErrNotRejected)
+	}
+	if !s.held {
+		return s, fmt.Errorf("%w: %s", ErrPictureGone, s.id)
+	}
+	s.state, s.rejection = Waiting, Rejection{}
+	return s, nil
+}
+
 // Approved makes the picture public: the bucket no longer holds it in private. Two flags never share a name, so a name
 // another flag has is no flag to approve.
 func (s Submission) Approved(names catalog.Names, at time.Time) (Submission, error) {
@@ -146,6 +159,20 @@ func (s Submission) Rejected(rejection Rejection, at time.Time) (Submission, err
 	}
 	s.state, s.decidedAt, s.rejection = Rejected, at, rejection
 	return s, nil
+}
+
+func (s Submission) ApprovalWithdrawn(rejection Rejection, at time.Time) (Submission, error) {
+	if s.state != Approved {
+		return s, fmt.Errorf("%s is %s: %w", s.id, s.state, ErrNotApproved)
+	}
+	s.state, s.decidedAt, s.rejection = Rejected, at, rejection
+	return s, nil
+}
+
+func (s Submission) OriginalOpening(flag catalog.Flag, now time.Time) bool {
+	f := flag.TakeSnapshot()
+	return s.state == Opened && f.ID == s.flag && f.State == catalog.Open &&
+		f.DecidedAt.Equal(s.decidedAt) && f.EndsAt.After(now)
 }
 
 // Reopened is a rejected submission waiting again for a person, at its founder's appeal, while its picture is held.

@@ -63,6 +63,12 @@ func (u *UseCase) Execute(ctx context.Context, in In) (submissions.Snapshot, err
 	if err != nil {
 		return submissions.Snapshot{}, fmt.Errorf("failed to read the submission: %w", err)
 	}
+	before := waiting.TakeSnapshot()
+	if in.ReversedRejection {
+		if waiting, err = waiting.Reconsidered(); err != nil {
+			return submissions.Snapshot{}, fmt.Errorf("reconsider rejection: %w", err)
+		}
+	}
 	if in.Moved {
 		pin, err := catalog.ParsePin(in.Latitude, in.Longitude)
 		if err != nil {
@@ -89,6 +95,13 @@ func (u *UseCase) Execute(ctx context.Context, in In) (submissions.Snapshot, err
 		return submissions.Snapshot{}, err //nolint:wrapcheck // the gallery names it.
 	}
 	if err := u.db.InTx(ctx, func(ctx context.Context) error {
+		current, err := u.stores.Submissions.Submission(ctx, id)
+		if err != nil {
+			return fmt.Errorf("check submission after picture release: %w", err)
+		}
+		if row := current.TakeSnapshot(); row.State != before.State || !row.DecidedAt.Equal(before.DecidedAt) {
+			return submissions.ErrDecided
+		}
 		if err := u.stores.Submissions.Save(ctx, approved); err != nil {
 			return fmt.Errorf("failed to keep the approval of %s: %w", id, err)
 		}

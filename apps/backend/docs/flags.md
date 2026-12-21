@@ -179,11 +179,24 @@ and the operator reviews every flag.
 
 - **The model is called through [arbitration](arbitration.md)** (task `flags.submission`), which keeps the settings and a
   record of each decision. The flags keep the case (`judgements.Cases`), the policy (`claude_flag_judge`) and the effect.
-- A wrong rejection goes through the operator's reopen and approval in one transaction. The founder can then pay.
-  This approval cannot release time held for the rejected submission, since its refund may still be in flight.
-  An existing appeal, a deleted picture or a name now taken prevents automatic approval. A verdict left to a
-  person has no effect to reverse. There is no operator withdrawal of an approval, so marking one changes no money
-  or ownership.
+- A wrong rejection goes through the usual approval in one transaction. A pending appeal is answered as accepted.
+  Without an appeal, the founder sees an ordinary approval and keeps the right to appeal. The founder can then pay.
+  This approval cannot release held time, since its refund may still be in flight. A final decision on an appeal,
+  a deleted picture or a name now taken prevents automatic approval.
+- **A wrong approval before opening goes through rejection.** The player gets the usual rejection with a fixed
+  explanation. The operator's note stays private. Shop closes checkout and returns any payment held for review.
+- **A wrong approval after payment removes the flag** while the original opening is still active. The usual close
+  leaves land and shields in place. Flags replaces each spent credit with one for the same account and duration.
+  It commits the close, replacement credits and `FlagApprovalWithdrawn` together. The fact names the submission,
+  flag and outstanding payment grants, including added time. If another purchase opened the flag before
+  the initial payment left review, Flags cancels that pending time and includes its grant id too.
+  [Shop](shop.md) returns Shekels for those grants.
+  Sending `SubmissionRejected` here would refund the card, so this path never sends it.
+- **Every removal, including a hand close, tells Shop `FlagRemoved`** with the flag and all its submission ids.
+  This stops renewals and closes checkout pages independently of any wallet return. Natural expiry sends only
+  `FlagClosed`. A hand close alone gives no credit.
+- A different decision id, an unsure verdict, a rejection, a hand close, expired time or a later opening leaves
+  the current state and payments alone. Duplicate delivery checks the same locked rows.
 - **It judges every waiting submission, paid or not**, so a flag paid a minute later is decided already.
 - **The review rule is in `judgements/claude_flag_judge/instructions.md`.** In short: the picture looks like a flag; it
   is not too political (no flag of an ideology or a movement, and no separatist state in a war going on now, which puts

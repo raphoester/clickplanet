@@ -194,11 +194,11 @@ func TestTheModulesThatPlayHearOrReadTheQuizzesSpeakTheirLanguage(t *testing.T) 
 	}
 }
 
-// Shop asks flags to grant time and progression to grant a freeze. Only promo asks shop about sales.
-func TestShopCallsFlagsAndProgressionAndOnlyPromoAsksShop(t *testing.T) {
+func TestShopHearsFlagsAndCallsFlagsAndProgressionAndOnlyPromoAsksShop(t *testing.T) {
 	edges := moduleEdges(t)
 
 	assert.ElementsMatch(t, []string{"flags", "progression"}, edges["shop"])
+	assert.NotContains(t, edges["flags"], "shop", "flags publishes removals and withdrawn approvals without calling the wallet")
 	for module, upstream := range edges {
 		if module == "promo" {
 			assert.Contains(t, upstream, "shop", module)

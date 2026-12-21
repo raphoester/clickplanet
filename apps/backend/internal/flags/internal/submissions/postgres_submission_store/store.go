@@ -40,8 +40,12 @@ const appealed = `EXISTS (SELECT 1 FROM appeals a WHERE a.submission_id = s.id)`
 const from = ` FROM submissions s LEFT JOIN rejections r ON r.submission_id = s.id`
 
 func (s *Store) Submission(ctx context.Context, id submissions.SubmissionID) (submissions.Submission, error) {
-	// Locked to the end of the transaction a change reads it in: a payment and the operator never open it twice.
-	row := s.db.On(ctx).QueryRowContext(ctx, `SELECT `+columns+from+` WHERE s.id = $1 FOR UPDATE OF s`, uuid.UUID(id))
+	// Read rejection, appeal and payment rows from the snapshot after any competing decision commits.
+	db := s.db.On(ctx)
+	if _, err := db.ExecContext(ctx, `SELECT id FROM submissions WHERE id=$1 FOR UPDATE`, uuid.UUID(id)); err != nil {
+		return submissions.Submission{}, fmt.Errorf("lock submission: %w", err)
+	}
+	row := db.QueryRowContext(ctx, `SELECT `+columns+from+` WHERE s.id = $1`, uuid.UUID(id))
 	submission, err := submissionOf(row.Scan)
 	if errors.Is(err, sql.ErrNoRows) {
 		return submissions.Submission{}, fmt.Errorf("%s: %w", id, submissions.ErrUnknownSubmission)

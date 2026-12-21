@@ -149,3 +149,24 @@ func (s *StoreContractSuite) TestTheTimeHeldForASubmissionIsWhatIsNeitherRelease
 	s.Require().NoError(err)
 	s.Empty(none)
 }
+
+func (s *StoreContractSuite) TestPaidUntilTheLastGrantIsTakenBack() {
+	ctx := s.T().Context()
+	first, second := s.granted("first"), s.granted("second")
+	s.Require().NoError(s.store.Save(ctx, first))
+	s.Require().NoError(s.store.Save(ctx, second))
+	paid, err := s.store.Outstanding(ctx, "another")
+	s.Require().NoError(err)
+	s.Empty(paid)
+	for _, grant := range []Grant{first, second} {
+		paid, err = s.store.Outstanding(ctx, s.Flag)
+		s.Require().NoError(err)
+		s.Contains(paid, grant.TakeSnapshot().ID)
+		taken, _, _, err := grant.TakenBack(catalog.OpenFlag(s.Flag, "Rennes", grantedAt), takenBackAt)
+		s.Require().NoError(err)
+		s.Require().NoError(s.store.Save(ctx, taken))
+	}
+	paid, err = s.store.Outstanding(ctx, s.Flag)
+	s.Require().NoError(err)
+	s.Empty(paid)
+}

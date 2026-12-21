@@ -10,9 +10,10 @@ import (
 )
 
 type In struct {
-	Submission string
-	Reason     submissions.Reason
-	Note       string
+	WithdrawApproval bool
+	Submission       string
+	Reason           submissions.Reason
+	Note             string
 }
 
 func New(clock cptime.Clock, db cpatomic.Transactioner, store submissions.Store, outbox cpatomic.Outbox) *UseCase {
@@ -41,7 +42,11 @@ func (u *UseCase) Execute(ctx context.Context, in In) (submissions.Snapshot, err
 		if err != nil {
 			return fmt.Errorf("failed to read the submission: %w", err)
 		}
-		if rejected, err = submission.Rejected(rejection, u.clock.Now()); err != nil {
+		reject := submission.Rejected
+		if in.WithdrawApproval {
+			reject = submission.ApprovalWithdrawn
+		}
+		if rejected, err = reject(rejection, u.clock.Now()); err != nil {
 			return err //nolint:wrapcheck // the rule names it.
 		}
 		if err := u.store.Save(ctx, rejected); err != nil {

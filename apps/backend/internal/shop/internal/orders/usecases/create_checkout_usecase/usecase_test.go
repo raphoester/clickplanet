@@ -452,3 +452,14 @@ func TestARepeatedProviderRefusalReleasesOnlyAnUnpublishedReservation(t *testing
 	assert.NotEqual(t, sold.refs[0], result.ID)
 	require.Error(t, kept.Checkouts.Bind(t.Context(), sold.refs[0], "cs_late"), "the original response cannot be published later")
 }
+
+func TestAFlagRemovedWhileOpeningCheckoutNeverRedirectsTheBuyer(t *testing.T) {
+	sold, opened := &pages{closed: true}, checkouts.NewMemoryStore()
+	require.NoError(t, opened.Remove(t.Context(), target(t), now))
+	u := create_checkout_usecase.New(cptime.NewFixedClock(now), catalog(t), payables{},
+		create_checkout_usecase.Stores{DB: cpatomic.FakeTransactioner{}, Renewals: renewals.NewMemoryStore(), Checkouts: opened}, sold)
+	result, err := u.Execute(t.Context(), in(t, "month"))
+	require.ErrorIs(t, err, create_checkout_usecase.ErrNoPage)
+	require.Empty(t, result.URL)
+	require.Equal(t, 1, sold.closureCount)
+}

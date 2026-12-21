@@ -73,6 +73,7 @@ type gameStack struct {
 	consoleURL   string
 	adminURL     string
 	fakes        auth.FakeProviders
+	provider     *shop.FakeProvider
 	postgres     *cppgtest.Server
 	flagMissions *cppg.Postgres
 	auth         *cppg.Postgres
@@ -175,6 +176,9 @@ func startGame(t *testing.T) gameStack {
 
 	// Off with no Stripe key: promo asks it for the sale, and none runs.
 	shopConfig := shop.Config{Database: postgres.ConfigFor("shop"), Redis: redis}
+	shopConfig.Stripe = shop.StripeConfig{SecretKey: "rk_test_example", WebhookSecret: "whsec_example", ReturnURL: "https://game.example/play"}
+	shopConfig.Wallet = shop.WalletConfig{Enabled: true, PauseTopUps: true}
+	shopModule, provider := shop.NewModuleWithFakeProvider(shopConfig)
 
 	minigamesConfig := minigames.Config{Database: postgres.ConfigFor("minigames"), Practice: minigames.PracticeConfig{
 		Enabled: true, Board: "earth-2", Province: practiceProvince, StartDelay: time.Second,
@@ -206,7 +210,7 @@ func startGame(t *testing.T) gameStack {
 				chat.NewModule(chatConfig), announcements.NewModule(announcements.Config{Redis: redis}),
 				scoring.NewModule(scoringConfig), support.NewModule(supportConfig),
 				missions.NewModule(missionsConfig), flagmissions.NewModule(flagMissionsConfig), gamemaster.NewModule(gamemasterConfig), promo.NewModule(promoConfig),
-				shop.NewModule(shopConfig), minigames.NewModuleWithRound(minigamesConfig, matchRound), clashes.NewModule(clashesConfig),
+				shopModule, minigames.NewModuleWithRound(minigamesConfig, matchRound), clashes.NewModule(clashesConfig),
 				mcp.NewModule(mcp.Config{Enabled: true, URL: "http://" + server.AdminBindAddress + "/mcp"}),
 			},
 			AdminGate: gate,
@@ -225,6 +229,7 @@ func startGame(t *testing.T) gameStack {
 		consoleURL:  "http://" + server.ConsoleBindAddress,
 		adminURL:    "http://" + server.AdminBindAddress,
 		fakes:       fakes,
+		provider:    provider,
 		postgres:    postgres,
 		redis:       redis,
 	}

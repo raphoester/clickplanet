@@ -39,21 +39,21 @@ func (u *UseCase) Execute(ctx context.Context, in In) (catalog.Snapshot, error) 
 	if err != nil {
 		return catalog.Snapshot{}, err //nolint:wrapcheck // the parse names it.
 	}
-	approved, err := u.store.Submission(ctx, id)
-	if err != nil {
-		return catalog.Snapshot{}, fmt.Errorf("failed to read the submission: %w", err)
-	}
-	flags, err := u.flags.Flags(ctx)
-	if err != nil {
-		return catalog.Snapshot{}, fmt.Errorf("failed to read the flags' names: %w", err)
-	}
-	opened, flag, err := approved.Open(u.opening, catalog.NamesOf(flags), in.EndsAt)
-	if err != nil {
-		return catalog.Snapshot{}, err //nolint:wrapcheck // the rule names it.
-	}
-
-	// Never a flag the other modules are not told of, nor one opened twice from one submission.
+	var flag catalog.Flag
 	if err := u.db.InTx(ctx, func(ctx context.Context) error {
+		approved, err := u.store.Submission(ctx, id)
+		if err != nil {
+			return fmt.Errorf("failed to read the submission: %w", err)
+		}
+		flags, err := u.flags.Flags(ctx)
+		if err != nil {
+			return fmt.Errorf("failed to read the flags' names: %w", err)
+		}
+		var opened submissions.Submission
+		opened, flag, err = approved.Open(u.opening, catalog.NamesOf(flags), in.EndsAt)
+		if err != nil {
+			return fmt.Errorf("open submitted flag: %w", err)
+		}
 		if err := u.flags.Save(ctx, flag); err != nil {
 			return fmt.Errorf("failed to keep the flag: %w", err)
 		}

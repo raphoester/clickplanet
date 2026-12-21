@@ -40,7 +40,7 @@ func TestOnlyTheCurrentRejectionIsReversed(t *testing.T) {
 	outbox := cpoutbox.New(db)
 	reopen := reopen_submission_usecase.New(clock, db, reopen_submission_usecase.Stores{Submissions: store, Judgements: judged, Appeals: appeals})
 	approve := approve_submission_usecase.New(clock, gallery, db, approve_submission_usecase.Stores{Submissions: store, Flags: catalog.NewMemoryStore()}, outbox)
-	sub := decision_marked_wrong_subscriber.Subscriber{Tx: db, Judgements: judged, Reopen: reopen, Approve: approve}
+	sub := decision_marked_wrong_subscriber.Subscriber{Tx: db, Judgements: judged, Approve: approve}
 	seed := func(n byte) *v1.DecisionMarkedWrong {
 		id := submissions.SubmissionID{15: n}
 		row := submissions.TestWaiting(id, catalog.AccountID{15: n}, now.Add(-time.Hour))
@@ -83,6 +83,10 @@ func TestOnlyTheCurrentRejectionIsReversed(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, submissions.Approved, kept.TakeSnapshot().State)
 	require.True(t, kept.TakeSnapshot().Paid)
+	require.False(t, kept.TakeSnapshot().Appealed)
+	earlier, err = appeals.Of(ctx, id)
+	require.NoError(t, err)
+	require.Empty(t, earlier)
 	require.Empty(t, bucket.HeldPictures())
 	var payload []byte
 	require.NoError(t, db.On(ctx).QueryRowContext(ctx, "SELECT (SELECT payload FROM outbox)").Scan(&payload))

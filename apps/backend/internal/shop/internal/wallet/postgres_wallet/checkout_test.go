@@ -25,7 +25,9 @@ func TestOrderLimitRejectsOverflowAndProtectsLargerOrdersOnRollback(t *testing.T
 	require.ErrorContains(t, err, "wallet_orders_quantity_check")
 	f.fund(t, 3000)
 	require.ErrorContains(t, f.db.MigrateTo(ctx, migrations.FS, beforeWalletQuantity), "wallet_orders_quantity_check")
-	f.balance(t, 3000)
+	var balance int64
+	require.NoError(t, f.db.On(ctx).QueryRowContext(ctx, `SELECT sum(delta) FROM wallet_entries WHERE account_id=$1`, f.buyer.String()).Scan(&balance))
+	require.Equal(t, int64(3000), balance)
 }
 
 // This checkout was already bound when the 250-Shekel pack left the catalog.

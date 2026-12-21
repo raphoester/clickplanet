@@ -459,3 +459,107 @@ export class ReviewAsked extends Message<ReviewAsked> {
   }
 }
 
+/**
+ * @generated from message flags.v1.FlagApprovalWithdrawn
+ */
+export class FlagApprovalWithdrawn extends Message<FlagApprovalWithdrawn> {
+  /**
+   * @generated from field: string submission_id = 1;
+   */
+  submissionId = "";
+
+  /**
+   * @generated from field: string flag = 2;
+   */
+  flag = "";
+
+  /**
+   * @generated from field: repeated string grant_ids = 3;
+   */
+  grantIds: string[] = [];
+
+  /**
+   * @generated from field: google.protobuf.Timestamp withdrawn_at = 4;
+   */
+  withdrawnAt?: Timestamp;
+
+  constructor(data?: PartialMessage<FlagApprovalWithdrawn>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.FlagApprovalWithdrawn";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "submission_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "flag", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "grant_ids", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 4, name: "withdrawn_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagApprovalWithdrawn {
+    return new FlagApprovalWithdrawn().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FlagApprovalWithdrawn {
+    return new FlagApprovalWithdrawn().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FlagApprovalWithdrawn {
+    return new FlagApprovalWithdrawn().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FlagApprovalWithdrawn | PlainMessage<FlagApprovalWithdrawn> | undefined, b: FlagApprovalWithdrawn | PlainMessage<FlagApprovalWithdrawn> | undefined): boolean {
+    return proto3.util.equals(FlagApprovalWithdrawn, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.FlagRemoved
+ */
+export class FlagRemoved extends Message<FlagRemoved> {
+  /**
+   * @generated from field: string flag = 1;
+   */
+  flag = "";
+
+  /**
+   * @generated from field: repeated string submission_ids = 2;
+   */
+  submissionIds: string[] = [];
+
+  /**
+   * @generated from field: google.protobuf.Timestamp removed_at = 3;
+   */
+  removedAt?: Timestamp;
+
+  constructor(data?: PartialMessage<FlagRemoved>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.FlagRemoved";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "flag", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "submission_ids", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 3, name: "removed_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagRemoved {
+    return new FlagRemoved().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FlagRemoved {
+    return new FlagRemoved().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FlagRemoved {
+    return new FlagRemoved().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FlagRemoved | PlainMessage<FlagRemoved> | undefined, b: FlagRemoved | PlainMessage<FlagRemoved> | undefined): boolean {
+    return proto3.util.equals(FlagRemoved, a, b);
+  }
+}
+
