@@ -386,3 +386,28 @@ func (s *testSuite) TestAfterTheWorldSwitchedBoardsTheAnswerIsTheNewBoardsChange
 	s.Require().Len(answer.GetChanges(), 1, "earth-1's take before the switch is of another place: %v", answer)
 	s.Equal(uint32(7), answer.GetChanges()[0].GetUpdate().GetTileId())
 }
+
+func (s *testSuite) TestFirstPageKeepsOutOfOrderChangesAndTheHeadBoundary() {
+	s.record(
+		ledger.Taking{Tile: 1, Scope: "a", Country: "fr", At: at.Add(-3 * time.Hour)},
+		ledger.Taking{Tile: 2, Scope: "a", Country: "fr", At: at.Add(-time.Hour)},
+		ledger.Taking{Tile: 3, Scope: "a", Country: "fr", At: at},
+		ledger.Taking{Tile: 4, Scope: "a", Country: "fr", At: at.Add(-time.Millisecond)},
+		ledger.Taking{Tile: 5, Scope: "a", Country: "fr", At: at.Add(time.Second)},
+		ledger.Taking{Tile: 6, Scope: "a", Country: "fr", At: at.Add(time.Minute)},
+	)
+	changes := s.ledger(at, at.Add(time.Minute))
+	s.Require().Len(changes, 2)
+	s.Equal(uint32(3), changes[0].GetUpdate().GetTileId())
+	s.Equal(uint32(5), changes[1].GetUpdate().GetTileId())
+
+	// Archive the first two positions. Tile 3 is still stored but now behind the ledger head.
+	ctx := s.T().Context()
+	_, err := s.db.On(ctx).ExecContext(ctx, "DELETE FROM ledger_events WHERE position < 2")
+	s.Require().NoError(err)
+	_, err = s.db.On(ctx).ExecContext(ctx, "UPDATE ledger_head SET head = 4")
+	s.Require().NoError(err)
+	changes = s.ledger(at, at.Add(time.Minute))
+	s.Require().Len(changes, 1)
+	s.Equal(uint32(5), changes[0].GetUpdate().GetTileId())
+}
