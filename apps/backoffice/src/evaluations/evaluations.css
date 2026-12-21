@@ -100,7 +100,7 @@
     border-bottom: 1px solid var(--line);
 }
 
-.eval-saved, .eval-summary {
+.eval-saved {
     background: var(--eval-tint);
     padding: 10px 16px;
     margin: 0;
@@ -223,6 +223,16 @@
 .eval-target {
     background: var(--eval-tint);
     border-color: var(--accent);
+}
+
+.eval-removed > div, .eval-removed .eval-picture {
+    opacity: 0.55;
+}
+
+.eval-choice small {
+    margin-left: auto;
+    font-size: 12px;
+    text-align: right;
 }
 
 .eval-reported {

@@ -5,7 +5,8 @@ package arbitration.v1;
 import "arbitration/v1/call.proto";
 import "google/protobuf/timestamp.proto";
 
-// ACT is a coarse label. A report decision alone does not say which penalty was correct.
+// A chat answer says how bad the message is, never the penalty: the game picks that from the player's history.
+// ACT is an offence of unknown severity, as an imported report outcome gives.
 enum Decision {
   DECISION_UNSPECIFIED = 0;
   DECISION_APPROVE = 1;
@@ -13,12 +14,11 @@ enum Decision {
   DECISION_REVIEW = 3;
   DECISION_DISMISS = 4;
   DECISION_ACT = 5;
-  DECISION_REMOVE = 6;
-  DECISION_MUTE_15_MIN = 7;
-  DECISION_MUTE_1_HOUR = 8;
-  DECISION_MUTE_24_HOURS = 9;
+  reserved 6 to 9;
   DECISION_INVESTIGATE = 10;
   DECISION_CLEAR = 11;
+  DECISION_OFFENCE = 12;
+  DECISION_SEVERE = 13;
 }
 
 enum Queue {
@@ -92,10 +92,11 @@ message Score {
   uint32 wrong_rejections = 4;
   uint32 wrong_actions = 5;
   uint32 missed_actions = 6;
-  uint32 wrong_steps = 7;
+  uint32 wrong_severity = 7;
   uint32 deferred = 8;
   uint32 unsafe = 9;
-  uint32 wrong_mutes = 10;
+  // Called severe when it was not.
+  uint32 wrong_severe = 10;
   // Accuracy of decisions actually made, excluding all referrals.
   uint32 decided = 11;
   uint32 decided_correct = 12;
@@ -105,7 +106,7 @@ message ReviewItem {
   string id = 1;
   google.protobuf.Timestamp captured_at = 2;
   bool backfilled = 3;
-  bool has_context = 4;
+  reserved 4;
   bool pinned = 5;
   string source = 6;
   Decision reference = 7;
@@ -125,7 +126,7 @@ message GetEvaluationResponse {
   Task task = 1;
   ReviewItem item = 2;
   Content evidence = 3;
-  string summary = 4;
+  reserved 4;
   // Only after a decision.
   string subject = 5;
   string explanation = 6;
@@ -217,7 +218,7 @@ message EvaluationRun {
   repeated ChangedCase flips = 19;
   uint32 pinned = 20;
   uint32 holdout = 21;
-  uint32 exact_steps = 22;
+  reserved 22;
 }
 
 message ChangedCase {

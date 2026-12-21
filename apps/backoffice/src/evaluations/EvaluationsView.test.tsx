@@ -74,30 +74,43 @@ describe("Evaluation inbox", () => {
         expect(screen.queryByText("A distinct design and name.")).toBeNull()
     })
 
-    it("opens a blind disagreement, supports an exact chat penalty and keeps a conflict visible", async () => {
+    it("matches an older opinion that recorded action without severity", async () => {
+        show("chat.disagreements.live", fake => {
+            fake.evaluations.cases[1].opinion = Decision.ACT
+        })
+        fireEvent.click(await screen.findByLabelText(/^Severe/))
+        await click("Save review")
+        await click("Yes, save review")
+        expect(await screen.findByText("Offence, severity unknown")).toBeTruthy()
+        expect(screen.getByText("Matches")).toBeTruthy()
+        expect(screen.getByText("Differs")).toBeTruthy()
+    })
+
+    it("opens a blind disagreement, asks how bad it is and keeps a conflict visible", async () => {
         const admin = show("chat.disagreements.live")
         expect(await screen.findAllByText("Meet at the bay.")).toHaveLength(2)
         expect(screen.queryByText(/\[m2\]/)).toBeNull()
         expect(screen.queryByText("Game coordination.")).toBeNull()
-        fireEvent.click(screen.getByLabelText("Remove and mute 15 min"))
+        expect(screen.getByText("How bad is it?")).toBeTruthy()
+        expect(screen.queryByLabelText(/mute/i)).toBeNull()
+        fireEvent.click(screen.getByLabelText(/^Severe/))
         admin.refuse("reviewEvaluation", Code.Aborted)
         await click("Save review")
         await click("Yes, save review")
         expect((await screen.findByRole("alert")).textContent).toContain("another tab")
         expect(screen.queryByText("Game coordination.")).toBeNull()
-        expect(admin.askedFor("reviewEvaluation")[0]).toMatchObject({reference: Decision.MUTE_15_MIN})
+        expect(admin.askedFor("reviewEvaluation")[0]).toMatchObject({reference: Decision.SEVERE})
     })
 
-    it("keeps a legacy chat decision coarse, excludes reconstructed history by default and supports skipping", async () => {
+    it("asks a reconstructed case the same question, excludes reconstructed history by default and supports skipping", async () => {
         const admin = show("chat.disagreements.live", fake => {
             const item = fake.evaluations.cases[1].data.item!
-            item.hasContext = item.canPin = false
+            item.canPin = false
             item.backfilled = true
         })
         expect(await screen.findByText("No open disagreements")).toBeTruthy()
         fireEvent.click(screen.getByLabelText(/Include reconstructed/))
-        expect(await screen.findByLabelText("Take action")).toBeTruthy()
-        expect(screen.queryByLabelText(/mute 15 min/)).toBeNull()
+        expect(await screen.findByLabelText("Offence")).toBeTruthy()
         expect(screen.queryByLabelText(/Require this/)).toBeNull()
         fireEvent.click(screen.getByLabelText("Set aside for later"))
         await click("Set aside")
@@ -147,7 +160,7 @@ describe("Evaluation inbox", () => {
             ].join("\n")}
         })
         expect(await screen.findAllByText("first second")).toHaveLength(2)
-        expect(screen.getAllByText(/12:02 UTC · room:fr · REPORTED \(removed\)/)).toHaveLength(2)
+        expect(screen.getAllByText(/12:02 UTC · room:fr · REPORTED · already removed, does not count/)).toHaveLength(2)
         expect(screen.queryByText(/\[real\]/)).toBeNull()
     })
 

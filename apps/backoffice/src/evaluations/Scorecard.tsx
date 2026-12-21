@@ -19,12 +19,12 @@ function Outcome({name, score, task}: {name: string, score?: Score, task: Task})
         [score.wrongRejections, "wrong rejections"],
         [score.wrongActions, rotation ? "unnecessary investigations" : "unnecessary actions"],
         [score.missedActions, rotation ? "missed investigations" : "missed actions"],
-        [score.wrongSteps, "wrong penalties"],
+        [score.wrongSeverity, "wrong severity"],
     ] as const
     return <div>
         <strong>{name}</strong>
         <p>{categories.filter(([n]) => n > 0).map(([n, word]) => n + " " + word).join(" · ")}</p>
-        {!rotation && !flags && score.wrongMutes > 0 && <p className="eval-caution">{score.wrongMutes} of the errors involved a mute.</p>}
+        {!rotation && !flags && score.wrongSevere > 0 && <p className="eval-caution">{score.wrongSevere} of the errors called it severe.</p>}
     </div>
 }
 
@@ -38,7 +38,7 @@ function Comparison({run, inspect}: {run: EvaluationRun, inspect: (id: string) =
         <p>{run.model} · {run.cases} cases · {run.complete}/{run.calls} answers · ${run.dollars.toFixed(3)}
             {run.failed > 0 && <span className="eval-caution"> · {run.failed} failed</span>}</p>
         <p className="muted">Policy {run.basePolicy.slice(0, 10)} → {run.candidatePolicy.slice(0, 10)}
-            {" · "}{run.pinned} required · {run.holdout} held out · {run.exactSteps} exact penalties</p>
+            {" · "}{run.pinned} required · {run.holdout} held out</p>
         {ready && <>
             <p>Current matches {ratio(run.baseline)} · Proposed matches {ratio(run.candidate)}</p>
             <p>{run.regressions} worse · {run.improvements} better · {run.brokenPins} required cases broken</p>

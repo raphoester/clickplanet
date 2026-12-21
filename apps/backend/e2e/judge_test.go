@@ -52,7 +52,7 @@ func startJudge(t *testing.T) string {
 			if found := reportedMessage.FindStringSubmatch(prompt[0].Text); found != nil {
 				offending = append(offending, found[1])
 			}
-			// A hypothetical new model overreacts to this same message and would mute a first offender.
+			// A hypothetical new model overreacts to this same message and would call it severe.
 			answer, err = json.Marshal(map[string]any{
 				"category": "offence", "severe": request.Model == comparisonModel, "offending": offending, "what": "an insult", "why": "It insults a player.",
 			})
@@ -168,7 +168,6 @@ func (s *testSuite) reviewFromThePage(reportID string) {
 		}
 		require.NotNil(c, blind)
 	}, 45*time.Second, 250*time.Millisecond, "the chat and arbitration synchronize the applied outcome")
-	assert.True(t, blind.GetHasContext())
 	assert.Zero(t, blind.GetOriginal())
 	read := connect.NewRequest(&arbitrationv1.GetEvaluationRequest{Id: id})
 	operator.fromThePage(read.Header())
@@ -181,11 +180,11 @@ func (s *testSuite) reviewFromThePage(reportID string) {
 	operator.fromThePage(save.Header())
 	answer, err := page.ReviewEvaluation(ctx, save)
 	require.NoError(t, err)
-	assert.Equal(t, arbitrationv1.Decision_DECISION_REMOVE, answer.Msg.GetReview().GetItem().GetOriginal())
+	assert.Equal(t, arbitrationv1.Decision_DECISION_OFFENCE, answer.Msg.GetReview().GetItem().GetOriginal())
 	assert.Equal(t, "blind", answer.Msg.GetReview().GetItem().GetSource())
-	// After seeing the answer the reviewer agrees that removal alone was appropriate.
+	// After seeing the answer the reviewer agrees that it was an offence, and not a severe one.
 	save.Msg.Revision = answer.Msg.GetReview().GetItem().GetRevision()
-	save.Msg.Reference = arbitrationv1.Decision_DECISION_REMOVE
+	save.Msg.Reference = arbitrationv1.Decision_DECISION_OFFENCE
 	corrected, err := page.ReviewEvaluation(ctx, save)
 	require.NoError(t, err)
 	assert.Equal(t, "correction", corrected.Msg.GetReview().GetItem().GetSource())
@@ -205,7 +204,6 @@ func (s *testSuite) compareChatModels() {
 	}
 	preview, err := console.StartEvaluationRun(ctx, connect.NewRequest(proposal))
 	require.NoError(t, err)
-	require.EqualValues(t, 1, preview.Msg.GetRun().GetExactSteps())
 	require.EqualValues(t, 6, preview.Msg.GetRun().GetCalls())
 	proposal.DryRun = false
 	proposal.BasePolicy = preview.Msg.GetRun().GetBasePolicy()
@@ -221,7 +219,7 @@ func (s *testSuite) compareChatModels() {
 	require.Equal(t, "fail", result.GetStatus())
 	assert.EqualValues(t, 6, result.GetComplete())
 	assert.EqualValues(t, 3, result.GetBaseline().GetCorrect())
-	assert.EqualValues(t, 3, result.GetCandidate().GetWrongMutes())
+	assert.EqualValues(t, 3, result.GetCandidate().GetWrongSevere())
 	assert.EqualValues(t, 1, result.GetRegressions())
 	assert.Empty(t, result.GetFlips(), "a private comparison only returns numbers")
 }

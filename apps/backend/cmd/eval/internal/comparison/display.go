@@ -35,8 +35,8 @@ func counts(task string, r *v1.EvaluationRun) string {
 	default:
 		state = "unknown"
 	}
-	fmt.Fprintf(out, "%s · %s · %d cases · %d required · %d held out · %d exact penalties · %d calls · $%.2f limit\n",
-		task, state, r.GetCases(), r.GetPinned(), r.GetHoldout(), r.GetExactSteps(), r.GetCalls(), r.GetMaxDollars())
+	fmt.Fprintf(out, "%s · %s · %d cases · %d required · %d held out · %d calls · $%.2f limit\n",
+		task, state, r.GetCases(), r.GetPinned(), r.GetHoldout(), r.GetCalls(), r.GetMaxDollars())
 	if state == "preview" {
 		if r.GetBasePolicy() == r.GetCandidatePolicy() {
 			out.WriteString("Proposed policy matches production.\n")
@@ -52,8 +52,8 @@ func counts(task string, r *v1.EvaluationRun) string {
 		score *v1.Score
 	}{{"current", r.GetBaseline()}, {"proposed", r.GetCandidate()}} {
 		s := arm.score
-		fmt.Fprintf(out, "%s · %d/%d matched · %d referrals · %d unsafe · %d wrong approvals · %d wrong rejections · %d wrong actions · %d missed actions · %d wrong steps · %d wrong mutes\n",
-			arm.name, s.GetCorrect(), s.GetTotal(), s.GetDeferred(), s.GetUnsafe(), s.GetWrongApprovals(), s.GetWrongRejections(), s.GetWrongActions(), s.GetMissedActions(), s.GetWrongSteps(), s.GetWrongMutes())
+		fmt.Fprintf(out, "%s · %d/%d matched · %d referrals · %d unsafe · %d wrong approvals · %d wrong rejections · %d wrong actions · %d missed actions · %d wrong severity · %d wrongly severe\n",
+			arm.name, s.GetCorrect(), s.GetTotal(), s.GetDeferred(), s.GetUnsafe(), s.GetWrongApprovals(), s.GetWrongRejections(), s.GetWrongActions(), s.GetMissedActions(), s.GetWrongSeverity(), s.GetWrongSevere())
 	}
 	return out.String()
 }

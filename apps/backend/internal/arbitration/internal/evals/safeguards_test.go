@@ -197,24 +197,26 @@ func TestAbandonedAndUnreadableOpinionsDoNotHoldUpTheQueue(t *testing.T) {
 	require.NotEqual(t, work.question.Subject, f.model.questions[1].Subject)
 }
 
-func TestScoreDistinguishesAReferralFromAWrongMuteAndACoarseOutcome(t *testing.T) {
+func TestScoreDistinguishesAReferralFromAWrongSeverityAndACoarseOutcome(t *testing.T) {
 	s := &v1.Score{}
 	count(s, none, reject)
 	count(s, reject, none)
 	count(s, review, approve)
 	count(s, dismiss, review)
-	count(s, act, muteDay)
-	count(s, remove, muteDay)
-	count(s, dismiss, mute15)
+	count(s, act, severe)
+	count(s, severe, act)
+	count(s, offence, act)
+	count(s, offence, severe)
+	count(s, dismiss, severe)
 	count(s, act, dismiss)
-	require.EqualValues(t, 6, s.GetTotal())
-	require.EqualValues(t, 1, s.GetCorrect())
+	require.EqualValues(t, 8, s.GetTotal())
+	require.EqualValues(t, 3, s.GetCorrect())
 	require.EqualValues(t, 1, s.GetDeferred())
 	require.EqualValues(t, 1, s.GetUnsafe())
 	require.EqualValues(t, 1, s.GetWrongActions())
 	require.EqualValues(t, 1, s.GetMissedActions())
-	require.EqualValues(t, 1, s.GetWrongSteps())
-	require.EqualValues(t, 2, s.GetWrongMutes())
+	require.EqualValues(t, 1, s.GetWrongSeverity())
+	require.EqualValues(t, 2, s.GetWrongSevere())
 }
 
 func TestGateRefusesAHiddenRegressionAnEmptySplitOrASingleWrongPin(t *testing.T) {
@@ -228,9 +230,9 @@ func TestGateRefusesAHiddenRegressionAnEmptySplitOrASingleWrongPin(t *testing.T)
 	r.Regressions = 1
 	require.Equal(t, "fail", status(r))
 	r.Regressions = 0
-	r.Candidate.WrongMutes = 1
+	r.Candidate.WrongSevere = 1
 	require.Equal(t, "fail", status(r))
-	r.Candidate.WrongMutes = 0
+	r.Candidate.WrongSevere = 0
 	r.Holdout = 0
 	require.Equal(t, "incomplete", status(r))
 }

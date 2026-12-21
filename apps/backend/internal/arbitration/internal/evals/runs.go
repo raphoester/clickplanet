@@ -20,9 +20,9 @@ import (
 )
 
 type chosen struct {
-	id            uuid.UUID
-	expected      decision
-	pinned, exact bool
+	id       uuid.UUID
+	expected decision
+	pinned   bool
 }
 
 // A small judge can have only two reviews. Randomize new labels within a batch, give the smaller
@@ -57,7 +57,7 @@ UPDATE eval_cases e SET split=CASE
 func (s *Service) selectCases(ctx context.Context, task v1.Task, training bool) ([]chosen, error) {
 	// Reconstructed cases, missing judgements and sensitive escalations never leave the server for a replay.
 	rows, err := s.db.On(ctx).QueryContext(ctx, `SELECT e.id,COALESCE(NULLIF(e.reference,0),e.resolved),
- e.pinned,c.replay_context IS NOT NULL FROM eval_cases e JOIN calls c ON c.id=e.call_id
+ e.pinned FROM eval_cases e JOIN calls c ON c.id=e.call_id
  WHERE e.task=$1 AND NOT e.erased AND c.erased_at IS NULL AND NOT e.sensitive AND NOT e.skipped
  AND NOT e.backfilled AND e.original<>0 AND (e.reference<>0 OR e.resolved<>0)
  AND CASE WHEN $2 THEN NOT e.pinned AND e.split='tuning' ELSE e.pinned OR e.split='holdout' END
@@ -69,10 +69,9 @@ func (s *Service) selectCases(ctx context.Context, task v1.Task, training bool) 
 	var cases []chosen
 	for rows.Next() {
 		var c chosen
-		if err := rows.Scan(&c.id, &c.expected, &c.pinned, &c.exact); err != nil {
+		if err := rows.Scan(&c.id, &c.expected, &c.pinned); err != nil {
 			return nil, fmt.Errorf("select a labelled case: %w", err)
 		}
-		c.exact = c.exact && c.expected >= remove
 		// Bound both commit time on the single connection and the blast radius of a request. Pins come first.
 		if len(cases) >= 100 {
 			if c.pinned {
@@ -181,9 +180,6 @@ func (s *Service) Start(ctx context.Context, in *v1.StartEvaluationRunRequest) (
 			} else if !training {
 				result.Holdout++
 			}
-			if c.exact {
-				result.ExactSteps++
-			}
 		}
 		if in.GetDryRun() {
 			return nil
@@ -207,10 +203,10 @@ func (s *Service) Start(ctx context.Context, in *v1.StartEvaluationRunRequest) (
 		// Freeze the reference together with each trial. A later correction belongs to the next comparison.
 		for _, c := range cases {
 			_, err := tx.ExecContext(ctx, `INSERT INTO eval_attempts
- (id,case_id,run_id,kind,pass,expected,pinned,exact_step,created_at)
- SELECT gen_random_uuid(),$1,$2,kind,pass,$3,$4,$5,$6 FROM generate_series(1,$7) AS pass
+ (id,case_id,run_id,kind,pass,expected,pinned,created_at)
+ SELECT gen_random_uuid(),$1,$2,kind,pass,$3,$4,$5 FROM generate_series(1,$6) AS pass
  CROSS JOIN (VALUES ('baseline'),('candidate')) AS arms(kind)`,
-				c.id, id, int32(c.expected), c.pinned, c.exact, result.GetStartedAt().AsTime(), passes)
+				c.id, id, int32(c.expected), c.pinned, result.GetStartedAt().AsTime(), passes)
 			if err != nil {
 				return fmt.Errorf("freeze the case's trials: %w", err)
 			}
@@ -239,7 +235,7 @@ func emptyRun(id uuid.UUID, training bool, at time.Time, base, target policy, li
 
 type comparison struct {
 	id                      string
-	pinned, exact           bool
+	pinned                  bool
 	baseWins, candidateWins int
 	expected                decision
 	baseline, candidate     []decision
@@ -247,9 +243,6 @@ type comparison struct {
 
 func (c comparison) apply(r *v1.EvaluationRun) {
 	r.Cases++
-	if c.exact {
-		r.ExactSteps++
-	}
 	if c.pinned {
 		r.Pinned++
 		if c.candidateWins != 3 {
@@ -287,7 +280,7 @@ func status(r *v1.EvaluationRun) string {
 	if r.GetBrokenPins() > 0 || r.GetRegressions() > 0 || b.GetUnsafe() > 0 ||
 		b.GetWrongApprovals() > a.GetWrongApprovals() || b.GetWrongRejections() > a.GetWrongRejections() ||
 		b.GetWrongActions() > a.GetWrongActions() || b.GetMissedActions() > a.GetMissedActions() ||
-		b.GetWrongSteps() > a.GetWrongSteps() || b.GetWrongMutes() > a.GetWrongMutes() || b.GetDeferred() > a.GetDeferred() {
+		b.GetWrongSeverity() > a.GetWrongSeverity() || b.GetWrongSevere() > a.GetWrongSevere() || b.GetDeferred() > a.GetDeferred() {
 		return "fail"
 	}
 	return "pass"
@@ -320,7 +313,7 @@ func (s *Service) RunByID(ctx context.Context, id string) (*v1.EvaluationRun, er
 		return nil, fmt.Errorf("read candidate: %w", err)
 	}
 	r := emptyRun(key, training, at, base, target, limit)
-	rows, err := s.db.On(ctx).QueryContext(ctx, `SELECT case_id,pinned,exact_step,kind,status,expected,decision,dollars
+	rows, err := s.db.On(ctx).QueryContext(ctx, `SELECT case_id,pinned,kind,status,expected,decision,dollars
  FROM eval_attempts WHERE run_id=$1 ORDER BY case_id,pass,kind`, key)
 	if err != nil {
 		return nil, fmt.Errorf("read comparison trials: %w", err)
@@ -330,18 +323,18 @@ func (s *Service) RunByID(ctx context.Context, id string) (*v1.EvaluationRun, er
 	for rows.Next() {
 		var (
 			caseID, kind, state string
-			pinned, exact       bool
+			pinned              bool
 			expected, got       decision
 			dollars             float64
 		)
-		if err := rows.Scan(&caseID, &pinned, &exact, &kind, &state, &expected, &got, &dollars); err != nil {
+		if err := rows.Scan(&caseID, &pinned, &kind, &state, &expected, &got, &dollars); err != nil {
 			return nil, fmt.Errorf("read a trial: %w", err)
 		}
 		if group.id != caseID {
 			if group.id != "" {
 				group.apply(r)
 			}
-			group = comparison{id: caseID, pinned: pinned, exact: exact, expected: expected}
+			group = comparison{id: caseID, pinned: pinned, expected: expected}
 		}
 		r.Calls++
 		r.Dollars += dollars

@@ -197,6 +197,8 @@ and the only one that costs money, so only a report reaches the model.
   name's, left open for the antibot and the operator; a message judged in the last 30 days (many reports of one message
   are one judgement; an older one is past what players see, and is dismissed); the conversation; the operator's own
   account, never acted on; the last 7 days of history.
+- **A report that names no message is read with the room around the player's latest message still shown.** Its own
+  lines alone read as answers to nobody, to the model and to whoever reviews the case.
 - **The model says what was said; the code says what it costs** (`judgements.Decide`, `Slate`). The model answers a
   category, whether it is severe, the message ids and a few words, held to a schema by structured outputs. The code
   counts the offence from the history's reasons (`offence N (chat|gifs)`) and picks the step. Child safety, self-harm,

@@ -14,8 +14,13 @@ resume from Postgres. A case is unique per task and subject, so retries do not a
 | Task | Primary decision | Imported reference | What a replay can assess |
 | --- | --- | --- | --- |
 | Flags | Verdict kept by flags | Answered appeal, a decision on an unsure submission or removal of the unchanged flag | Approve, reject or refer, including validation of a rejection |
-| Chat | The applied judgement, including removal and mute length when known | Support outcome excluding automatic closures and protected escalations | Dismiss, act or refer. With a frozen history the precise step is available too |
+| Chat | The applied judgement: nothing wrong, offence, severe or left open | Support outcome excluding automatic closures and protected escalations | Dismiss, offence, severe or refer. An imported “act” accepts either severity |
 | Account rotation | Advisory only | A closed cheating report, with action treated as grounds to investigate | Whether investigation was warranted, never proof of cheating |
+
+**A chat decision is how bad the message is, never the penalty.** The model says only that; the penalty comes from the
+player's history by a fixed rule in chat (see [Chat](chat.md)). Grading the penalty would grade that rule, and would
+ask a reviewer to do the game's job. Spam counts as an offence. A trial that names no message the live judge could
+have removed is a referral.
 
 An ordinary approval, a rejection left unchallenged, and agreement between two models provide **no reference**.
 Expiry carries no signal. Removing an opened flag supplies an implicit rejection only while the name, picture,
@@ -28,12 +33,12 @@ The blind queue sends evidence without predictions or reasons. A signed-in opera
 a case. The server checks the displayed revision. Changing the verdict after seeing the answer counts as a
 correction. The separate blind score counts first, unassisted labels. Disagreements are a useful way to find
 errors and a biased way to estimate their frequency. The headline ratio excludes cases where the judge referred
-the decision. The detailed totals also count referrals, unsafe decisions, wrong penalties and mistaken mutes.
+the decision. The detailed totals also count referrals, unsafe decisions, wrong severities and messages wrongly called severe.
 
 A flag or chat case points at its captured call. `EraseCall` also clears the local decision inputs, deletes
 derived text, hides the review and invalidates affected trials. Reconstructed examples are opt-in for reading.
-A live chat capture from before the step inputs were saved supports a coarse comparison only. A coarse
-“act” reference accepts any real action and supplies no evidence that a mute length was correct.
+An imported “act” reference or an older prediction that recorded only a penalty matches either severity.
+These matches establish agreement on taking action alone.
 
 ## Optional model work
 
@@ -83,9 +88,9 @@ budget under the same key is rejected. Without a key each invocation is a new re
    and needs a nonempty held-out set. The production decision code projects both arms. Changes to Go rules or
    schemas also need ordinary fixture tests. No proposed executable code runs against production evidence.
 3. Require all three trials of every pin to match. No case may lose matches. Unsafe decisions fail the candidate,
-   as does an increase in wrong approvals, wrong rejections, wrong or missed actions, wrong steps, wrong mutes
+   as does an increase in wrong approvals, wrong rejections, wrong or missed actions, wrong severities, messages wrongly called severe
    or unnecessary referrals. Partial results, erasures and budget stops cannot pass. A pass on a tiny set is
-   weak evidence. Check the counts and the number of exact step references.
+   weak evidence. Check the counts.
 4. [The pull request check](../../../.github/workflows/check-judges.yml) builds the trusted base runner and reads
    only the proposed instruction files, moderation policy and judge settings as data. It skips unrelated changes.
    The comparison runs inside the backend via the private console. Only aggregate counts go into the job summary.

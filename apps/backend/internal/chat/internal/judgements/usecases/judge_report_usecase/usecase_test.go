@@ -375,7 +375,7 @@ type fakeJudge struct {
 	calls  int
 }
 
-func (f *fakeJudge) Judge(context.Context, judgements.Report, judgements.Conversation, []moderation.Snapshot, time.Time) (judgements.Answer, error) {
+func (f *fakeJudge) Judge(context.Context, judgements.Report, judgements.Conversation) (judgements.Answer, error) {
 	f.calls++
 	if f.err != nil {
 		return judgements.Answer{}, f.err

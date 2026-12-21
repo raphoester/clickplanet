@@ -25,14 +25,17 @@ function flag(text: string) {
     } catch { return raw(text) }
 }
 
-const CHAT_LINE = /^\[([^\]]+)\] (\d\d:\d\d) (\S+) (REPORTED|REPORTER|P\d+)( \(removed\))?: (.*)$/s
+// Older captures give the time alone, without the day.
+const CHAT_LINE = /^\[([^\]]+)\] ((?:[A-Z][a-z]{2} \d{1,2} )?\d\d:\d\d) (\S+) (REPORTED|REPORTER|P\d+)( \(removed\))?: (.*)$/s
 const REPORTED_MESSAGE = /^The message reported: \[([^\]]+)\]\.$/
 const GIF_CAPTION = /^The GIF of \[([^\]]+)\]:$/
 
 function chatLine(row: RegExpExecArray, gif: Block | undefined, reported: boolean, label?: string) {
     const [, , at, room, who, removed, message] = row
-    return <div className={reported ? "eval-line eval-target" : "eval-line"}>
-        <small className="muted">{label && label + " · "}{at} UTC · {room} · {who}{removed}</small>
+    return <div className={"eval-line" + (reported ? " eval-target" : "") + (removed ? " eval-removed" : "")}>
+        <small className="muted">
+            {label && label + " · "}{at} UTC · {room} · {who}{removed && " · already removed, does not count"}
+        </small>
         {gif ? media(gif) : <div dir="auto">{message}</div>}
     </div>
 }
@@ -136,9 +139,6 @@ export function Evidence({review}: {review: GetEvaluationResponse}) {
     const blocks = review.evidence?.blocks ?? []
     const {gifs, rest} = review.task === Task.CHAT_REPORT ? chatBlocks(blocks) : {gifs: new Map<string, Block>(), rest: blocks}
     return <div className="eval-evidence">
-        {review.summary && <p className="eval-summary">{review.summary}</p>}
-        {review.task === Task.CHAT_REPORT && !review.item?.hasContext &&
-            <p className="eval-caution">The prior history was not captured. Only the decision to act can be assessed.</p>}
         {rest.map((block, i) => {
             const {kind} = block
             return <div key={i}>

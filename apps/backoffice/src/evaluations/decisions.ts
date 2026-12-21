@@ -35,24 +35,20 @@ export const decision: Record<Decision, string> = {
     [Decision.APPROVE]: "Approve",
     [Decision.REJECT]: "Reject",
     [Decision.REVIEW]: "Leave for a person",
-    [Decision.DISMISS]: "Dismiss",
-    [Decision.ACT]: "Take action",
-    [Decision.REMOVE]: "Remove only",
-    [Decision.MUTE_15_MIN]: "Remove and mute 15 min",
-    [Decision.MUTE_1_HOUR]: "Remove and mute 1 hour",
-    [Decision.MUTE_24_HOURS]: "Remove and mute 24 hours",
+    [Decision.DISMISS]: "Nothing wrong",
+    [Decision.ACT]: "Offence, severity unknown",
+    [Decision.OFFENCE]: "Offence",
+    [Decision.SEVERE]: "Severe",
     [Decision.INVESTIGATE]: "Investigate further",
     [Decision.CLEAR]: "No sign of rotation",
 }
 
-export function options(task: Task, item: ReviewItem) {
+export function options(task: Task) {
     switch (task) {
     case Task.FLAG_SUBMISSION:
         return [Decision.APPROVE, Decision.REJECT, Decision.REVIEW]
     case Task.CHAT_REPORT:
-        return item.hasContext
-            ? [Decision.DISMISS, Decision.REMOVE, Decision.MUTE_15_MIN, Decision.MUTE_1_HOUR, Decision.MUTE_24_HOURS, Decision.REVIEW]
-            : [Decision.DISMISS, Decision.ACT, Decision.REVIEW]
+        return [Decision.DISMISS, Decision.OFFENCE, Decision.SEVERE, Decision.REVIEW]
     case Task.CHEATING_REPORT:
         return [Decision.INVESTIGATE, Decision.CLEAR, Decision.REVIEW]
     default:
@@ -71,5 +67,7 @@ export function sourceOf(item: ReviewItem) {
 }
 
 export function agrees(reference: Decision, answer: Decision) {
-    return reference === answer || (reference === Decision.ACT && answer >= Decision.ACT && answer <= Decision.MUTE_24_HOURS)
+    const actions = [Decision.ACT, Decision.OFFENCE, Decision.SEVERE]
+    return reference === answer || (reference === Decision.ACT && actions.includes(answer)) ||
+        (answer === Decision.ACT && actions.includes(reference))
 }

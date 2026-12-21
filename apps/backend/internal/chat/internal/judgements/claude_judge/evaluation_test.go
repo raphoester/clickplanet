@@ -30,20 +30,21 @@ func TestTheChatImportsModerationOutcomesButNeverEscalatesSensitiveCases(t *test
 	ctx := t.Context()
 	for _, test := range []struct {
 		verdict, why string
+		flagged      bool
 		expected     v1.Decision
 		sensitive    bool
 	}{
-		{"dismissed", "no offence", v1.Decision_DECISION_DISMISS, false},
-		{"acted", "offence 2 (chat): x; 1 message removed, muted 15 minutes", v1.Decision_DECISION_MUTE_15_MIN, false},
-		{"acted", "offence 4 (gifs): x; 1 message removed, muted 24 hours from the GIFs", v1.Decision_DECISION_MUTE_24_HOURS, false},
-		{"left_open", "child_safety: urgent", v1.Decision_DECISION_REVIEW, true},
-		{"left_open", "self_harm: urgent", v1.Decision_DECISION_REVIEW, true},
-		{"left_open", "unsure: the judge cannot judge it: the model refused", v1.Decision_DECISION_REVIEW, true},
-		{"left_open", "unsure: ambiguous", v1.Decision_DECISION_REVIEW, false},
+		{"dismissed", "no offence", false, v1.Decision_DECISION_DISMISS, false},
+		{"acted", "offence 2 (chat): x; 1 message removed, muted 15 minutes", false, v1.Decision_DECISION_OFFENCE, false},
+		{"acted", "offence 3 (gifs): x; 1 message removed, muted 1 hour from the GIFs", true, v1.Decision_DECISION_SEVERE, false},
+		{"left_open", "child_safety: urgent", true, v1.Decision_DECISION_REVIEW, true},
+		{"left_open", "self_harm: urgent", true, v1.Decision_DECISION_REVIEW, true},
+		{"left_open", "unsure: the judge cannot judge it: the model refused", true, v1.Decision_DECISION_REVIEW, true},
+		{"left_open", "unsure: ambiguous", true, v1.Decision_DECISION_REVIEW, false},
 	} {
 		id := uuid.NewString()
 		o := &outcomes{}
-		_, err := db.On(ctx).ExecContext(ctx, `INSERT INTO judgements(report_id,verdict,reason,judged_at,judged,flagged) VALUES($1,$2,$3,now(),true,false)`, id, test.verdict, test.why)
+		_, err := db.On(ctx).ExecContext(ctx, `INSERT INTO judgements(report_id,verdict,reason,judged_at,judged,flagged) VALUES($1,$2,$3,now(),true,$4)`, id, test.verdict, test.why, test.flagged)
 		require.NoError(t, err)
 		list, err := observations(ctx, db, o, []string{id})
 		require.NoError(t, err)
@@ -61,16 +62,19 @@ func TestTheChatImportsModerationOutcomesButNeverEscalatesSensitiveCases(t *test
 	}
 }
 
-func TestEarlierTranscriptsCannotInventAPlayerHistory(t *testing.T) {
+func TestATrialIsGradedOnHowBadItSaysTheMessageIs(t *testing.T) {
 	a := &v1.ToProject{Answer: `{"category":"offence","severe":true,"offending":["m1"],"what":"example","why":"example"}`}
 	d, _ := project(a)
-	require.Equal(t, v1.Decision_DECISION_ACT, d)
+	require.Equal(t, v1.Decision_DECISION_SEVERE, d)
 	a.ReplayContext = []byte(`{"Eligible":[{"ID":"m1"}]}`)
 	d, _ = project(a)
-	require.Equal(t, v1.Decision_DECISION_MUTE_1_HOUR, d)
+	require.Equal(t, v1.Decision_DECISION_SEVERE, d)
 	a.ReplayContext = []byte(`{"Eligible":[{"ID":"m2"}]}`)
 	d, _ = project(a)
 	require.Equal(t, v1.Decision_DECISION_REVIEW, d)
+	a.ReplayContext, a.Answer = nil, `{"category":"spam","severe":false,"offending":["m1"],"what":"example","why":"example"}`
+	d, _ = project(a)
+	require.Equal(t, v1.Decision_DECISION_OFFENCE, d)
 	a.Answer = "{}"
 	d, _ = project(a)
 	require.Equal(t, v1.Decision_DECISION_UNSPECIFIED, d)

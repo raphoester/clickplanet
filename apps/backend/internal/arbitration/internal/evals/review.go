@@ -3,7 +3,6 @@ package evals
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -28,7 +27,7 @@ func (e example) item() *v1.ReviewItem {
 	ref, source := e.reference()
 	item := &v1.ReviewItem{
 		Id: e.id.String(), CapturedAt: timestamppb.New(e.at), Backfilled: e.backfilled,
-		HasContext: e.hasContext, Pinned: e.pinned, Revision: e.revision, Reference: ref, Source: source,
+		Pinned: e.pinned, Revision: e.revision, Reference: ref, Source: source,
 		CanPin: e.original != none && !e.sensitive && !e.backfilled, Skipped: e.skipped,
 	}
 	// The blind queue never sends an answer, a model name or an explanation to the browser.
@@ -41,7 +40,7 @@ func (e example) item() *v1.ReviewItem {
 }
 
 const exampleColumns = `e.id,e.subject,e.captured_at,e.original,e.resolved,e.reference,e.skipped,e.pinned,
- e.backfilled,e.sensitive,c.replay_context IS NOT NULL,e.revision,COALESCE(a.decision,0),e.independent,COALESCE(e.split,'')`
+ e.backfilled,e.sensitive,e.revision,COALESCE(a.decision,0),e.independent,COALESCE(e.split,'')`
 
 const exampleFrom = ` FROM eval_cases e LEFT JOIN calls c ON c.id=e.call_id
  LEFT JOIN eval_attempts a ON a.case_id=e.id AND a.run_id IS NULL`
@@ -49,7 +48,7 @@ const exampleFrom = ` FROM eval_cases e LEFT JOIN calls c ON c.id=e.call_id
 func (e *example) fields() []any {
 	return []any{
 		&e.id, &e.subject, &e.at, &e.original, &e.resolved, &e.manual, &e.skipped, &e.pinned,
-		&e.backfilled, &e.sensitive, &e.hasContext, &e.revision, &e.opinion, &e.independent, &e.split,
+		&e.backfilled, &e.sensitive, &e.revision, &e.opinion, &e.independent, &e.split,
 	}
 }
 
@@ -188,14 +187,14 @@ func (s *Service) Get(ctx context.Context, id string) (*v1.GetEvaluationResponse
 	var (
 		e                                                                         example
 		out                                                                       v1.GetEvaluationResponse
-		raw, replay                                                               []byte
+		raw                                                                       []byte
 		evidence, explanation, opinionReason, opinionModel, note, model, policyID string
 	)
-	err = s.db.On(ctx).QueryRowContext(ctx, `SELECT `+exampleColumns+`,e.task,e.evidence,c.content,c.replay_context,e.summary,
+	err = s.db.On(ctx).QueryRowContext(ctx, `SELECT `+exampleColumns+`,e.task,e.evidence,c.content,e.summary,
  COALESCE(a.reason,''),COALESCE(a.model,''),e.note,COALESCE(c.model,''),
  COALESCE((SELECT string_agg(encode(i.hash,'hex'),'/' ORDER BY i.position) FROM call_instructions i WHERE i.call_id=e.call_id),'')`+
 		exampleFrom+` WHERE e.id=$1 AND NOT e.erased AND c.erased_at IS NULL`, key).Scan(
-		append(e.fields(), &out.Task, &evidence, &raw, &replay, &explanation, &opinionReason, &opinionModel, &note, &model, &policyID)...)
+		append(e.fields(), &out.Task, &evidence, &raw, &explanation, &opinionReason, &opinionModel, &note, &model, &policyID)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrMissing
 	}
@@ -208,13 +207,6 @@ func (s *Service) Get(ctx context.Context, id string) (*v1.GetEvaluationResponse
 		out.Evidence.Blocks = []*v1.Block{{Kind: &v1.Block_Text{Text: evidence}}}
 	} else if err := protojson.Unmarshal(raw, out.Evidence); err != nil {
 		return nil, fmt.Errorf("decode a case: %w", err)
-	}
-	if len(replay) > 0 {
-		var contextInfo struct{ Summary string }
-		if err := json.Unmarshal(replay, &contextInfo); err != nil {
-			return nil, fmt.Errorf("decode the step summary: %w", err)
-		}
-		out.Summary = contextInfo.Summary
 	}
 	if out.Item.GetReference() != none {
 		out.Explanation = explanation
@@ -241,12 +233,12 @@ func (s *Service) Review(ctx context.Context, in *v1.ReviewEvaluationRequest) (*
 		tx := s.db.On(ctx)
 		var task v1.Task
 		var version uint32
-		var hasContext, canPin bool
+		var canPin bool
 		var resolved, manual decision
-		err := tx.QueryRowContext(ctx, `SELECT e.task,e.revision,e.resolved,e.reference,c.replay_context IS NOT NULL,
+		err := tx.QueryRowContext(ctx, `SELECT e.task,e.revision,e.resolved,e.reference,
  e.original<>0 AND NOT e.sensitive AND NOT e.backfilled
- FROM eval_cases e LEFT JOIN calls c ON c.id=e.call_id WHERE e.id=$1 AND NOT e.erased FOR UPDATE OF e`, key).
-			Scan(&task, &version, &resolved, &manual, &hasContext, &canPin)
+ FROM eval_cases e WHERE e.id=$1 AND NOT e.erased FOR UPDATE`, key).
+			Scan(&task, &version, &resolved, &manual, &canPin)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrMissing
 		}
@@ -262,7 +254,7 @@ func (s *Service) Review(ctx context.Context, in *v1.ReviewEvaluationRequest) (*
 			if ref != none || in.GetPinned() || note != "" || manual != none || resolved != none {
 				return ErrInvalid
 			}
-		case !validDecision(task, ref), task == chat && !hasContext && ref >= remove:
+		case !validDecision(task, ref):
 			return ErrInvalid
 		case in.GetPinned() && (task == cheating || !canPin):
 			return ErrInvalid

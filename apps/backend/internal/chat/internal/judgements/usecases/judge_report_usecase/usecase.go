@@ -44,7 +44,7 @@ type History interface {
 
 type Judge interface {
 	// judgements.ErrNoJudge with no key, judgements.ErrUnjudgeable for what it would never judge.
-	Judge(ctx context.Context, report judgements.Report, conversation judgements.Conversation, history []moderation.Snapshot, at time.Time) (judgements.Answer, error)
+	Judge(ctx context.Context, report judgements.Report, conversation judgements.Conversation) (judgements.Answer, error)
 }
 
 type Remover interface {
@@ -153,7 +153,7 @@ func (u *UseCase) Execute(ctx context.Context, report judgements.Report) (Out, e
 		return Out{}, fmt.Errorf("failed to read the player's moderation history: %w", err)
 	}
 
-	answer, err := u.ports.Judge.Judge(ctx, report, conversation, history, now)
+	answer, err := u.ports.Judge.Judge(ctx, report, conversation)
 	switch {
 	case errors.Is(err, judgements.ErrCapped):
 		return u.left(ctx, report, false, true, judgements.ErrCapped.Error(), now)
