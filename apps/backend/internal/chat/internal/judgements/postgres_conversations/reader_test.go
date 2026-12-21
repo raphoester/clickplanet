@@ -90,16 +90,23 @@ func (s *testSuite) TestTheMessageIsReadWithItsRoomAroundItAndThePlayersOwnLines
 	s.Equal(gif, conversation.Own[len(conversation.Own)-1].Gif)
 }
 
-func (s *testSuite) TestAReportOfAPlayerReadsItsOwnLinesAlone() {
-	s.said("m-1", raider, messages.World, now.Add(-time.Minute), "hi", messages.Gif{})
-	s.said("m-2", somebody, messages.World, now, "hello", messages.Gif{})
+func (s *testSuite) TestAReportOfAPlayerReadsTheRoomAroundTheirLatestMessageStillShown() {
+	s.said("m-1", somebody, messages.World, now.Add(-4*time.Minute), "gg", messages.Gif{})
+	s.said("m-2", raider, messages.World, now.Add(-3*time.Minute), "hi", messages.Gif{})
+	s.said("m-3", somebody, messages.World, now.Add(-2*time.Minute), "hello", messages.Gif{})
+	s.said("m-4", raider, messages.World, now.Add(-time.Minute), "gone", messages.Gif{})
+	s.Require().NoError(postgres_removal_store.New(s.db).Save(s.T().Context(),
+		removals.Snapshot{MessageID: "m-4", RemovedAt: now}))
 
 	conversation, err := s.reader.Conversation(s.T().Context(), judgements.NoMessage, raider, since)
 
 	s.Require().NoError(err)
 	s.Nil(conversation.Reported)
-	s.Empty(conversation.Before)
-	s.Equal([]messages.MessageID{"m-1"}, ids(conversation.Own))
+	s.Require().NotNil(conversation.Latest)
+	s.Equal(messages.MessageID("m-2"), conversation.Latest.ID)
+	s.Equal([]messages.MessageID{"m-1"}, ids(conversation.Before))
+	s.Equal([]messages.MessageID{"m-3", "m-4"}, ids(conversation.After))
+	s.Equal([]messages.MessageID{"m-2", "m-4"}, ids(conversation.Own))
 }
 
 func (s *testSuite) TestAMessagePastTheRetentionIsNotKept() {

@@ -25,7 +25,8 @@ function flag(text: string) {
     } catch { return raw(text) }
 }
 
-const CHAT_LINE = /^\[([^\]]+)\] (\d\d:\d\d) (\S+) (REPORTED|REPORTER|P\d+)( \(removed\))?: (.*)$/s
+// Older captures give the time alone, without the day.
+const CHAT_LINE = /^\[([^\]]+)\] ((?:[A-Z][a-z]{2} \d{1,2} )?\d\d:\d\d) (\S+) (REPORTED|REPORTER|P\d+)( \(removed\))?: (.*)$/s
 const REPORTED_MESSAGE = /^The message reported: \[([^\]]+)\]\.$/
 const GIF_CAPTION = /^The GIF of \[([^\]]+)\]:$/
 

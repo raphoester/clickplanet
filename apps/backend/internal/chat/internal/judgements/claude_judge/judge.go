@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"connectrpc.com/connect"
@@ -121,13 +122,13 @@ func PromptOf(report judgements.Report, conversation judgements.Conversation) (s
 		b.WriteString("The report names no message: it is of the player.\n")
 	}
 
-	if conversation.Reported != nil {
-		fmt.Fprintf(&b, "\nThe room %s around the message reported, oldest first:\n", roomOf(conversation.Reported.Room))
-		for _, line := range conversation.Before {
-			b.WriteString(lineOf(line, labels, images))
-		}
-		b.WriteString(lineOf(*conversation.Reported, labels, images))
-		for _, line := range conversation.After {
+	anchor, what := conversation.Reported, "the message reported"
+	if anchor == nil {
+		anchor, what = conversation.Latest, "the reported player's latest message"
+	}
+	if anchor != nil {
+		fmt.Fprintf(&b, "\nThe room %s around %s, oldest first:\n", roomOf(anchor.Room), what)
+		for _, line := range slices.Concat(conversation.Before, []judgements.Line{*anchor}, conversation.After) {
 			b.WriteString(lineOf(line, labels, images))
 		}
 	}
@@ -190,7 +191,7 @@ func lineOf(line judgements.Line, labels map[messages.AccountID]string, images [
 		removed = " (removed)"
 	}
 	return fmt.Sprintf("[%s] %s %s %s%s: %s\n",
-		line.ID, line.SentAt.UTC().Format("15:04"), roomOf(line.Room), labels[line.Account], removed, body)
+		line.ID, line.SentAt.UTC().Format("Jan 2 15:04"), roomOf(line.Room), labels[line.Account], removed, body)
 }
 
 func roomOf(room messages.Room) string {

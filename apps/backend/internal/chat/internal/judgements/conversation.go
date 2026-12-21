@@ -24,7 +24,9 @@ type Line struct {
 type Conversation struct {
 	// The message reported; nil for a report that names none.
 	Reported *Line
-	// Its room's messages just before and just after it, oldest first.
+	// For a report that names none: the player's latest message still shown, nil when none is.
+	Latest *Line
+	// The room's messages just before and just after Reported or Latest, oldest first.
 	Before []Line
 	After  []Line
 	// The reported player's own latest messages, in every room, oldest first.
