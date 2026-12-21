@@ -195,10 +195,11 @@ and the only one that costs money, so only a report reaches the model.
 - **The model is called through [arbitration](arbitration.md)** (task `chat.report`), which keeps the settings, the
   cap and a record of each decision. The chat keeps the case, the policy and the effect: `claude_judge` renders the report
   and the conversation, and the code below acts on the answer.
-- **The cheap reads come first and the model last**, each a way out: a report judged already; a cheating report or a
+- **The cheap reads come before the model**, each a way out: a report judged already; a cheating report or a
   name's, left open for the antibot and the operator; a message judged in the last 30 days (many reports of one message
   are one judgement; an older one is past what players see, and is dismissed); the conversation; the operator's own
-  account, never acted on; the last 7 days of history.
+  account, never acted on. The judge reads the last seven days of history after the model answers.
+  It locks those actions until commit so a reversal during the request affects the next step.
 - **A report that names no message is read with the room around the player's latest message still shown.** Its own
   lines alone read as answers to nobody, to the model and to whoever reviews the case.
 - **The model says what was said; the code says what it costs** (`judgements.Decide`, `Slate`). The model answers a

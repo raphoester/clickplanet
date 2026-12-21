@@ -370,13 +370,17 @@ func (f *fakeAuthors) Author(context.Context, messages.AccountID) (messages.Auth
 }
 
 type fakeJudge struct {
-	answer judgements.Answer
-	err    error
-	calls  int
+	beforeAnswer func()
+	answer       judgements.Answer
+	err          error
+	calls        int
 }
 
 func (f *fakeJudge) Judge(context.Context, judgements.Report, judgements.Conversation) (judgements.Answer, error) {
 	f.calls++
+	if f.beforeAnswer != nil {
+		f.beforeAnswer()
+	}
 	if f.err != nil {
 		return judgements.Answer{}, f.err
 	}
@@ -393,3 +397,16 @@ func (r *recordedRemovals) Save(ctx context.Context, removal removals.Snapshot) 
 type recordedFeed struct{}
 
 func (recordedFeed) Publish(feed.Update) {}
+
+func (s *testSuite) TestTheJudgeUsesHistoryAsItStandsWhenTheAnswerArrives() {
+	s.offence(now.Add(-time.Hour), "offence 1 (chat): an insult")
+	s.judge.beforeAnswer = func() {
+		s.Require().NoError(s.history.Forget(s.T().Context(), raider))
+	}
+
+	s.judged(reportOf(first, "m-2"))
+
+	s.Empty(s.mutes.Kept())
+	s.Require().Len(s.history.Kept(), 1)
+	s.Equal(moderation.Reason("offence 1 (chat): a slur"), s.history.Kept()[0].Reason)
+}

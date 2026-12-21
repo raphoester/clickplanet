@@ -29,7 +29,7 @@ func (s *Store) Record(ctx context.Context, action moderation.Action) error {
 		INSERT INTO moderation (account_id, action, acted_at, mute_kind, seconds, message_id, text, gif_url, gif_width,
 			gif_height, reason, operator_id, client,decision_id)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,$14)
-		ON CONFLICT (message_id) WHERE action = 'removal' AND NOT reversed DO NOTHING
+		ON CONFLICT (message_id, decision_id) WHERE action = 'removal' AND NOT reversed DO NOTHING
 	`, row(action.TakeSnapshot())...); err != nil {
 		return fmt.Errorf("failed to record a moderation action: %w", err)
 	}
@@ -111,7 +111,7 @@ func (s *Store) ActionsOn(ctx context.Context, account messages.AccountID, since
                 AND j.decision_id <> '' AND j.judged AND j.flagged AND j.verdict = 'acted')
 		FROM moderation
 		WHERE account_id = $1 AND NOT reversed AND acted_at >= $2
-		ORDER BY acted_at DESC, id DESC
+		ORDER BY acted_at DESC, id DESC FOR UPDATE OF moderation
 	`, uuid.UUID(account), since.UTC())
 	if err != nil {
 		return nil, fmt.Errorf("failed to read the account's moderation history: %w", err)

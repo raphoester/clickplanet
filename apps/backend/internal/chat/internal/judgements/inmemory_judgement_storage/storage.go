@@ -65,7 +65,7 @@ func (s *Storage) OfMessage(
 	_ context.Context, message messages.MessageID, since time.Time,
 ) (judgements.Judgement, error) {
 	return s.first(func(kept judgements.Snapshot) bool {
-		return message != judgements.NoMessage && kept.Message == message && kept.Judged && !kept.At.Before(since)
+		return message != judgements.NoMessage && kept.Message == message && kept.Judged && !kept.Reversed && !kept.At.Before(since)
 	})
 }
 

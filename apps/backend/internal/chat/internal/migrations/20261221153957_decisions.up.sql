@@ -7,4 +7,4 @@ CREATE INDEX judgement_decision ON judgements (decision_id) WHERE decision_id <>
 ALTER TABLE moderation ADD COLUMN decision_id text NOT NULL DEFAULT '', ADD COLUMN reversed boolean NOT NULL DEFAULT false;
 CREATE INDEX moderation_decision ON moderation (decision_id) WHERE decision_id <> '';
 DROP INDEX moderation_removal_key;
-CREATE UNIQUE INDEX moderation_removal_key ON moderation (message_id) WHERE action='removal' AND NOT reversed;
+CREATE UNIQUE INDEX moderation_removal_key ON moderation (message_id, decision_id) WHERE action='removal' AND NOT reversed;

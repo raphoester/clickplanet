@@ -17,7 +17,7 @@ import (
 func (s *Store) MuteTarget(ctx context.Context, id mutes.MuteID) (messages.AccountID, mutes.Kind, error) {
 	var account uuid.UUID
 	var kind string
-	err := s.db.On(ctx).QueryRowContext(ctx, "SELECT account_id,kind FROM mutes WHERE id=$1 FOR UPDATE", uuid.UUID(id)).Scan(&account, &kind)
+	err := s.db.On(ctx).QueryRowContext(ctx, "SELECT account_id,kind FROM mutes WHERE id=$1", uuid.UUID(id)).Scan(&account, &kind)
 	if errors.Is(err, sql.ErrNoRows) {
 		return messages.NoAccount, 0, mutes.ErrNotMuted
 	}
