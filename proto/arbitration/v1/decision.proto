@@ -2,17 +2,6 @@ syntax = "proto3";
 
 package arbitration.v1;
 
-// The model's jobs, each named once. A task sets the model, the effort and the cap of its calls.
-enum Task {
-  TASK_UNSPECIFIED = 0;
-  // A regional flag a player sent: does it open?
-  TASK_FLAG_SUBMISSION = 1;
-  // A report of a player in the chat.
-  TASK_CHAT_REPORT = 2;
-  // An advisory opinion on a frozen cheating report. Never a live sanction.
-  TASK_CHEATING_REPORT = 3;
-}
-
 // A system block, in the order sent.
 message Instruction {
   string text = 1;

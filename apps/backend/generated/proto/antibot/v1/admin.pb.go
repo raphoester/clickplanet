@@ -190,6 +190,9 @@ type GetCheatingCaseResponse struct {
 	Accounts []*CaseAccount `protobuf:"bytes,9,rep,name=accounts,proto3" json:"accounts,omitempty"`
 	// Each pair once, by label.
 	Pairs         []*CasePair `protobuf:"bytes,10,rep,name=pairs,proto3" json:"pairs,omitempty"`
+	DecisionId    string      `protobuf:"bytes,11,opt,name=decision_id,json=decisionId,proto3" json:"decision_id,omitempty"`
+	Suggestion    string      `protobuf:"bytes,12,opt,name=suggestion,proto3" json:"suggestion,omitempty"`
+	Why           string      `protobuf:"bytes,13,opt,name=why,proto3" json:"why,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -292,6 +295,27 @@ func (x *GetCheatingCaseResponse) GetPairs() []*CasePair {
 		return x.Pairs
 	}
 	return nil
+}
+
+func (x *GetCheatingCaseResponse) GetDecisionId() string {
+	if x != nil {
+		return x.DecisionId
+	}
+	return ""
+}
+
+func (x *GetCheatingCaseResponse) GetSuggestion() string {
+	if x != nil {
+		return x.Suggestion
+	}
+	return ""
+}
+
+func (x *GetCheatingCaseResponse) GetWhy() string {
+	if x != nil {
+		return x.Why
+	}
+	return ""
 }
 
 type CaseAccount struct {
@@ -2276,6 +2300,102 @@ func (x *JuryVerdict) GetTopCountryClicks() uint32 {
 	return 0
 }
 
+type BackfillCheatingReportDecisionIdsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DryRun        bool                   `protobuf:"varint,1,opt,name=dry_run,json=dryRun,proto3" json:"dry_run,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BackfillCheatingReportDecisionIdsRequest) Reset() {
+	*x = BackfillCheatingReportDecisionIdsRequest{}
+	mi := &file_antibot_v1_admin_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BackfillCheatingReportDecisionIdsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BackfillCheatingReportDecisionIdsRequest) ProtoMessage() {}
+
+func (x *BackfillCheatingReportDecisionIdsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_antibot_v1_admin_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BackfillCheatingReportDecisionIdsRequest.ProtoReflect.Descriptor instead.
+func (*BackfillCheatingReportDecisionIdsRequest) Descriptor() ([]byte, []int) {
+	return file_antibot_v1_admin_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *BackfillCheatingReportDecisionIdsRequest) GetDryRun() bool {
+	if x != nil {
+		return x.DryRun
+	}
+	return false
+}
+
+type BackfillCheatingReportDecisionIdsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Filled        uint64                 `protobuf:"varint,1,opt,name=filled,proto3" json:"filled,omitempty"`
+	Unmatched     uint64                 `protobuf:"varint,2,opt,name=unmatched,proto3" json:"unmatched,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BackfillCheatingReportDecisionIdsResponse) Reset() {
+	*x = BackfillCheatingReportDecisionIdsResponse{}
+	mi := &file_antibot_v1_admin_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BackfillCheatingReportDecisionIdsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BackfillCheatingReportDecisionIdsResponse) ProtoMessage() {}
+
+func (x *BackfillCheatingReportDecisionIdsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_antibot_v1_admin_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BackfillCheatingReportDecisionIdsResponse.ProtoReflect.Descriptor instead.
+func (*BackfillCheatingReportDecisionIdsResponse) Descriptor() ([]byte, []int) {
+	return file_antibot_v1_admin_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *BackfillCheatingReportDecisionIdsResponse) GetFilled() uint64 {
+	if x != nil {
+		return x.Filled
+	}
+	return 0
+}
+
+func (x *BackfillCheatingReportDecisionIdsResponse) GetUnmatched() uint64 {
+	if x != nil {
+		return x.Unmatched
+	}
+	return 0
+}
+
 var File_antibot_v1_admin_proto protoreflect.FileDescriptor
 
 const file_antibot_v1_admin_proto_rawDesc = "" +
@@ -2283,7 +2403,7 @@ const file_antibot_v1_admin_proto_rawDesc = "" +
 	"\x16antibot/v1/admin.proto\x12\n" +
 	"antibot.v1\x1a\x16antibot/v1/rules.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"5\n" +
 	"\x16GetCheatingCaseRequest\x12\x1b\n" +
-	"\treport_id\x18\x01 \x01(\tR\breportId\"\xd5\x03\n" +
+	"\treport_id\x18\x01 \x01(\tR\breportId\"\xa8\x04\n" +
 	"\x17GetCheatingCaseResponse\x12\x1b\n" +
 	"\treport_id\x18\x01 \x01(\tR\breportId\x12.\n" +
 	"\x13reporter_account_id\x18\x02 \x01(\tR\x11reporterAccountId\x12\x12\n" +
@@ -2298,7 +2418,13 @@ const file_antibot_v1_admin_proto_rawDesc = "" +
 	"\x05until\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x05until\x123\n" +
 	"\baccounts\x18\t \x03(\v2\x17.antibot.v1.CaseAccountR\baccounts\x12*\n" +
 	"\x05pairs\x18\n" +
-	" \x03(\v2\x14.antibot.v1.CasePairR\x05pairs\"\xe6\x02\n" +
+	" \x03(\v2\x14.antibot.v1.CasePairR\x05pairs\x12\x1f\n" +
+	"\vdecision_id\x18\v \x01(\tR\n" +
+	"decisionId\x12\x1e\n" +
+	"\n" +
+	"suggestion\x18\f \x01(\tR\n" +
+	"suggestion\x12\x10\n" +
+	"\x03why\x18\r \x01(\tR\x03why\"\xe6\x02\n" +
 	"\vCaseAccount\x12\x14\n" +
 	"\x05label\x18\x01 \x01(\tR\x05label\x12\x1d\n" +
 	"\n" +
@@ -2467,7 +2593,12 @@ const file_antibot_v1_admin_proto_rawDesc = "" +
 	"\vtop_country\x18\t \x01(\tR\n" +
 	"topCountry\x12,\n" +
 	"\x12top_country_clicks\x18\n" +
-	" \x01(\rR\x10topCountryClicksJ\x04\b\x01\x10\x02R\x05scope*\x8e\x01\n" +
+	" \x01(\rR\x10topCountryClicksJ\x04\b\x01\x10\x02R\x05scope\"C\n" +
+	"(BackfillCheatingReportDecisionIdsRequest\x12\x17\n" +
+	"\adry_run\x18\x01 \x01(\bR\x06dryRun\"a\n" +
+	")BackfillCheatingReportDecisionIdsResponse\x12\x16\n" +
+	"\x06filled\x18\x01 \x01(\x04R\x06filled\x12\x1c\n" +
+	"\tunmatched\x18\x02 \x01(\x04R\tunmatched*\x8e\x01\n" +
 	"\rFreezeOutcome\x12\x1e\n" +
 	"\x1aFREEZE_OUTCOME_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15FREEZE_OUTCOME_FROZEN\x10\x01\x12!\n" +
@@ -2476,8 +2607,9 @@ const file_antibot_v1_admin_proto_rawDesc = "" +
 	"\tBanChange\x12\x1a\n" +
 	"\x16BAN_CHANGE_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10BAN_CHANGE_GIVEN\x10\x01\x12\x15\n" +
-	"\x11BAN_CHANGE_LIFTED\x10\x022\x87\x06\n" +
-	"\fAdminService\x12H\n" +
+	"\x11BAN_CHANGE_LIFTED\x10\x022\x9a\a\n" +
+	"\fAdminService\x12\x90\x01\n" +
+	"!BackfillCheatingReportDecisionIds\x124.antibot.v1.BackfillCheatingReportDecisionIdsRequest\x1a5.antibot.v1.BackfillCheatingReportDecisionIdsResponse\x12H\n" +
 	"\tBanPlayer\x12\x1c.antibot.v1.BanPlayerRequest\x1a\x1d.antibot.v1.BanPlayerResponse\x12N\n" +
 	"\vUnbanPlayer\x12\x1e.antibot.v1.UnbanPlayerRequest\x1a\x1f.antibot.v1.UnbanPlayerResponse\x12J\n" +
 	"\bListBans\x12\x1b.antibot.v1.ListBansRequest\x1a\x1c.antibot.v1.ListBansResponse\"\x03\x90\x02\x01\x12K\n" +
@@ -2506,110 +2638,114 @@ func file_antibot_v1_admin_proto_rawDescGZIP() []byte {
 }
 
 var file_antibot_v1_admin_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_antibot_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
+var file_antibot_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
 var file_antibot_v1_admin_proto_goTypes = []any{
-	(FreezeOutcome)(0),                    // 0: antibot.v1.FreezeOutcome
-	(BanChange)(0),                        // 1: antibot.v1.BanChange
-	(*GetCheatingCaseRequest)(nil),        // 2: antibot.v1.GetCheatingCaseRequest
-	(*GetCheatingCaseResponse)(nil),       // 3: antibot.v1.GetCheatingCaseResponse
-	(*CaseAccount)(nil),                   // 4: antibot.v1.CaseAccount
-	(*CasePair)(nil),                      // 5: antibot.v1.CasePair
-	(*HandOver)(nil),                      // 6: antibot.v1.HandOver
-	(*FreezeCheatingReportsRequest)(nil),  // 7: antibot.v1.FreezeCheatingReportsRequest
-	(*ReportToFreeze)(nil),                // 8: antibot.v1.ReportToFreeze
-	(*FreezeCheatingReportsResponse)(nil), // 9: antibot.v1.FreezeCheatingReportsResponse
-	(*FrozenReport)(nil),                  // 10: antibot.v1.FrozenReport
-	(*GetRulesRequest)(nil),               // 11: antibot.v1.GetRulesRequest
-	(*GetRulesResponse)(nil),              // 12: antibot.v1.GetRulesResponse
-	(*RuleSet)(nil),                       // 13: antibot.v1.RuleSet
-	(*SaveRuleSetRequest)(nil),            // 14: antibot.v1.SaveRuleSetRequest
-	(*SaveRuleSetResponse)(nil),           // 15: antibot.v1.SaveRuleSetResponse
-	(*BanPlayerRequest)(nil),              // 16: antibot.v1.BanPlayerRequest
-	(*BanPlayerResponse)(nil),             // 17: antibot.v1.BanPlayerResponse
-	(*UnbanPlayerRequest)(nil),            // 18: antibot.v1.UnbanPlayerRequest
-	(*UnbanPlayerResponse)(nil),           // 19: antibot.v1.UnbanPlayerResponse
-	(*WarnPlayerRequest)(nil),             // 20: antibot.v1.WarnPlayerRequest
-	(*WarnPlayerResponse)(nil),            // 21: antibot.v1.WarnPlayerResponse
-	(*InspectPlayerRequest)(nil),          // 22: antibot.v1.InspectPlayerRequest
-	(*InspectPlayerResponse)(nil),         // 23: antibot.v1.InspectPlayerResponse
-	(*WatchdogReading)(nil),               // 24: antibot.v1.WatchdogReading
-	(*ListBansRequest)(nil),               // 25: antibot.v1.ListBansRequest
-	(*ListBansResponse)(nil),              // 26: antibot.v1.ListBansResponse
-	(*BanEntry)(nil),                      // 27: antibot.v1.BanEntry
-	(*BanCause)(nil),                      // 28: antibot.v1.BanCause
-	(*OperatorAct)(nil),                   // 29: antibot.v1.OperatorAct
-	(*JuryVerdict)(nil),                   // 30: antibot.v1.JuryVerdict
-	(*timestamppb.Timestamp)(nil),         // 31: google.protobuf.Timestamp
-	(*Rules)(nil),                         // 32: antibot.v1.Rules
-	(*durationpb.Duration)(nil),           // 33: google.protobuf.Duration
+	(FreezeOutcome)(0),                                // 0: antibot.v1.FreezeOutcome
+	(BanChange)(0),                                    // 1: antibot.v1.BanChange
+	(*GetCheatingCaseRequest)(nil),                    // 2: antibot.v1.GetCheatingCaseRequest
+	(*GetCheatingCaseResponse)(nil),                   // 3: antibot.v1.GetCheatingCaseResponse
+	(*CaseAccount)(nil),                               // 4: antibot.v1.CaseAccount
+	(*CasePair)(nil),                                  // 5: antibot.v1.CasePair
+	(*HandOver)(nil),                                  // 6: antibot.v1.HandOver
+	(*FreezeCheatingReportsRequest)(nil),              // 7: antibot.v1.FreezeCheatingReportsRequest
+	(*ReportToFreeze)(nil),                            // 8: antibot.v1.ReportToFreeze
+	(*FreezeCheatingReportsResponse)(nil),             // 9: antibot.v1.FreezeCheatingReportsResponse
+	(*FrozenReport)(nil),                              // 10: antibot.v1.FrozenReport
+	(*GetRulesRequest)(nil),                           // 11: antibot.v1.GetRulesRequest
+	(*GetRulesResponse)(nil),                          // 12: antibot.v1.GetRulesResponse
+	(*RuleSet)(nil),                                   // 13: antibot.v1.RuleSet
+	(*SaveRuleSetRequest)(nil),                        // 14: antibot.v1.SaveRuleSetRequest
+	(*SaveRuleSetResponse)(nil),                       // 15: antibot.v1.SaveRuleSetResponse
+	(*BanPlayerRequest)(nil),                          // 16: antibot.v1.BanPlayerRequest
+	(*BanPlayerResponse)(nil),                         // 17: antibot.v1.BanPlayerResponse
+	(*UnbanPlayerRequest)(nil),                        // 18: antibot.v1.UnbanPlayerRequest
+	(*UnbanPlayerResponse)(nil),                       // 19: antibot.v1.UnbanPlayerResponse
+	(*WarnPlayerRequest)(nil),                         // 20: antibot.v1.WarnPlayerRequest
+	(*WarnPlayerResponse)(nil),                        // 21: antibot.v1.WarnPlayerResponse
+	(*InspectPlayerRequest)(nil),                      // 22: antibot.v1.InspectPlayerRequest
+	(*InspectPlayerResponse)(nil),                     // 23: antibot.v1.InspectPlayerResponse
+	(*WatchdogReading)(nil),                           // 24: antibot.v1.WatchdogReading
+	(*ListBansRequest)(nil),                           // 25: antibot.v1.ListBansRequest
+	(*ListBansResponse)(nil),                          // 26: antibot.v1.ListBansResponse
+	(*BanEntry)(nil),                                  // 27: antibot.v1.BanEntry
+	(*BanCause)(nil),                                  // 28: antibot.v1.BanCause
+	(*OperatorAct)(nil),                               // 29: antibot.v1.OperatorAct
+	(*JuryVerdict)(nil),                               // 30: antibot.v1.JuryVerdict
+	(*BackfillCheatingReportDecisionIdsRequest)(nil),  // 31: antibot.v1.BackfillCheatingReportDecisionIdsRequest
+	(*BackfillCheatingReportDecisionIdsResponse)(nil), // 32: antibot.v1.BackfillCheatingReportDecisionIdsResponse
+	(*timestamppb.Timestamp)(nil),                     // 33: google.protobuf.Timestamp
+	(*Rules)(nil),                                     // 34: antibot.v1.Rules
+	(*durationpb.Duration)(nil),                       // 35: google.protobuf.Duration
 }
 var file_antibot_v1_admin_proto_depIdxs = []int32{
-	31, // 0: antibot.v1.GetCheatingCaseResponse.reported_at:type_name -> google.protobuf.Timestamp
-	31, // 1: antibot.v1.GetCheatingCaseResponse.frozen_at:type_name -> google.protobuf.Timestamp
-	31, // 2: antibot.v1.GetCheatingCaseResponse.since:type_name -> google.protobuf.Timestamp
-	31, // 3: antibot.v1.GetCheatingCaseResponse.until:type_name -> google.protobuf.Timestamp
+	33, // 0: antibot.v1.GetCheatingCaseResponse.reported_at:type_name -> google.protobuf.Timestamp
+	33, // 1: antibot.v1.GetCheatingCaseResponse.frozen_at:type_name -> google.protobuf.Timestamp
+	33, // 2: antibot.v1.GetCheatingCaseResponse.since:type_name -> google.protobuf.Timestamp
+	33, // 3: antibot.v1.GetCheatingCaseResponse.until:type_name -> google.protobuf.Timestamp
 	4,  // 4: antibot.v1.GetCheatingCaseResponse.accounts:type_name -> antibot.v1.CaseAccount
 	5,  // 5: antibot.v1.GetCheatingCaseResponse.pairs:type_name -> antibot.v1.CasePair
-	31, // 6: antibot.v1.CaseAccount.made_at:type_name -> google.protobuf.Timestamp
-	31, // 7: antibot.v1.CaseAccount.first_take_at:type_name -> google.protobuf.Timestamp
-	31, // 8: antibot.v1.CaseAccount.last_take_at:type_name -> google.protobuf.Timestamp
+	33, // 6: antibot.v1.CaseAccount.made_at:type_name -> google.protobuf.Timestamp
+	33, // 7: antibot.v1.CaseAccount.first_take_at:type_name -> google.protobuf.Timestamp
+	33, // 8: antibot.v1.CaseAccount.last_take_at:type_name -> google.protobuf.Timestamp
 	6,  // 9: antibot.v1.CasePair.hand_overs:type_name -> antibot.v1.HandOver
-	31, // 10: antibot.v1.HandOver.left_at:type_name -> google.protobuf.Timestamp
-	31, // 11: antibot.v1.HandOver.took_at:type_name -> google.protobuf.Timestamp
+	33, // 10: antibot.v1.HandOver.left_at:type_name -> google.protobuf.Timestamp
+	33, // 11: antibot.v1.HandOver.took_at:type_name -> google.protobuf.Timestamp
 	8,  // 12: antibot.v1.FreezeCheatingReportsRequest.reports:type_name -> antibot.v1.ReportToFreeze
-	31, // 13: antibot.v1.ReportToFreeze.reported_at:type_name -> google.protobuf.Timestamp
+	33, // 13: antibot.v1.ReportToFreeze.reported_at:type_name -> google.protobuf.Timestamp
 	10, // 14: antibot.v1.FreezeCheatingReportsResponse.reports:type_name -> antibot.v1.FrozenReport
 	0,  // 15: antibot.v1.FrozenReport.outcome:type_name -> antibot.v1.FreezeOutcome
 	13, // 16: antibot.v1.GetRulesResponse.sets:type_name -> antibot.v1.RuleSet
-	32, // 17: antibot.v1.RuleSet.rules:type_name -> antibot.v1.Rules
+	34, // 17: antibot.v1.RuleSet.rules:type_name -> antibot.v1.Rules
 	13, // 18: antibot.v1.SaveRuleSetRequest.set:type_name -> antibot.v1.RuleSet
-	33, // 19: antibot.v1.BanPlayerRequest.duration:type_name -> google.protobuf.Duration
-	31, // 20: antibot.v1.BanPlayerResponse.banned_until:type_name -> google.protobuf.Timestamp
-	31, // 21: antibot.v1.UnbanPlayerResponse.banned_until:type_name -> google.protobuf.Timestamp
-	31, // 22: antibot.v1.UnbanPlayerResponse.pardoned_until:type_name -> google.protobuf.Timestamp
-	31, // 23: antibot.v1.WarnPlayerResponse.warned_at:type_name -> google.protobuf.Timestamp
-	31, // 24: antibot.v1.WarnPlayerResponse.acknowledged_at:type_name -> google.protobuf.Timestamp
-	31, // 25: antibot.v1.InspectPlayerResponse.banned_until:type_name -> google.protobuf.Timestamp
-	31, // 26: antibot.v1.InspectPlayerResponse.pardoned_until:type_name -> google.protobuf.Timestamp
-	31, // 27: antibot.v1.InspectPlayerResponse.warned_at:type_name -> google.protobuf.Timestamp
-	31, // 28: antibot.v1.InspectPlayerResponse.warning_acknowledged_at:type_name -> google.protobuf.Timestamp
-	31, // 29: antibot.v1.InspectPlayerResponse.noticed_at:type_name -> google.protobuf.Timestamp
-	31, // 30: antibot.v1.InspectPlayerResponse.notice_acknowledged_at:type_name -> google.protobuf.Timestamp
+	35, // 19: antibot.v1.BanPlayerRequest.duration:type_name -> google.protobuf.Duration
+	33, // 20: antibot.v1.BanPlayerResponse.banned_until:type_name -> google.protobuf.Timestamp
+	33, // 21: antibot.v1.UnbanPlayerResponse.banned_until:type_name -> google.protobuf.Timestamp
+	33, // 22: antibot.v1.UnbanPlayerResponse.pardoned_until:type_name -> google.protobuf.Timestamp
+	33, // 23: antibot.v1.WarnPlayerResponse.warned_at:type_name -> google.protobuf.Timestamp
+	33, // 24: antibot.v1.WarnPlayerResponse.acknowledged_at:type_name -> google.protobuf.Timestamp
+	33, // 25: antibot.v1.InspectPlayerResponse.banned_until:type_name -> google.protobuf.Timestamp
+	33, // 26: antibot.v1.InspectPlayerResponse.pardoned_until:type_name -> google.protobuf.Timestamp
+	33, // 27: antibot.v1.InspectPlayerResponse.warned_at:type_name -> google.protobuf.Timestamp
+	33, // 28: antibot.v1.InspectPlayerResponse.warning_acknowledged_at:type_name -> google.protobuf.Timestamp
+	33, // 29: antibot.v1.InspectPlayerResponse.noticed_at:type_name -> google.protobuf.Timestamp
+	33, // 30: antibot.v1.InspectPlayerResponse.notice_acknowledged_at:type_name -> google.protobuf.Timestamp
 	24, // 31: antibot.v1.InspectPlayerResponse.readings:type_name -> antibot.v1.WatchdogReading
-	33, // 32: antibot.v1.InspectPlayerResponse.active_for:type_name -> google.protobuf.Duration
-	33, // 33: antibot.v1.InspectPlayerResponse.longest_gap:type_name -> google.protobuf.Duration
-	31, // 34: antibot.v1.InspectPlayerResponse.last_click_at:type_name -> google.protobuf.Timestamp
-	31, // 35: antibot.v1.WatchdogReading.at:type_name -> google.protobuf.Timestamp
+	35, // 32: antibot.v1.InspectPlayerResponse.active_for:type_name -> google.protobuf.Duration
+	35, // 33: antibot.v1.InspectPlayerResponse.longest_gap:type_name -> google.protobuf.Duration
+	33, // 34: antibot.v1.InspectPlayerResponse.last_click_at:type_name -> google.protobuf.Timestamp
+	33, // 35: antibot.v1.WatchdogReading.at:type_name -> google.protobuf.Timestamp
 	27, // 36: antibot.v1.ListBansResponse.entries:type_name -> antibot.v1.BanEntry
-	31, // 37: antibot.v1.BanEntry.at:type_name -> google.protobuf.Timestamp
+	33, // 37: antibot.v1.BanEntry.at:type_name -> google.protobuf.Timestamp
 	1,  // 38: antibot.v1.BanEntry.change:type_name -> antibot.v1.BanChange
-	31, // 39: antibot.v1.BanEntry.until:type_name -> google.protobuf.Timestamp
+	33, // 39: antibot.v1.BanEntry.until:type_name -> google.protobuf.Timestamp
 	28, // 40: antibot.v1.BanEntry.cause:type_name -> antibot.v1.BanCause
 	30, // 41: antibot.v1.BanCause.jury:type_name -> antibot.v1.JuryVerdict
 	29, // 42: antibot.v1.BanCause.operator:type_name -> antibot.v1.OperatorAct
 	24, // 43: antibot.v1.JuryVerdict.readings:type_name -> antibot.v1.WatchdogReading
-	33, // 44: antibot.v1.JuryVerdict.active_for:type_name -> google.protobuf.Duration
-	33, // 45: antibot.v1.JuryVerdict.longest_gap:type_name -> google.protobuf.Duration
-	16, // 46: antibot.v1.AdminService.BanPlayer:input_type -> antibot.v1.BanPlayerRequest
-	18, // 47: antibot.v1.AdminService.UnbanPlayer:input_type -> antibot.v1.UnbanPlayerRequest
-	25, // 48: antibot.v1.AdminService.ListBans:input_type -> antibot.v1.ListBansRequest
-	20, // 49: antibot.v1.AdminService.WarnPlayer:input_type -> antibot.v1.WarnPlayerRequest
-	22, // 50: antibot.v1.AdminService.InspectPlayer:input_type -> antibot.v1.InspectPlayerRequest
-	11, // 51: antibot.v1.AdminService.GetRules:input_type -> antibot.v1.GetRulesRequest
-	14, // 52: antibot.v1.AdminService.SaveRuleSet:input_type -> antibot.v1.SaveRuleSetRequest
-	2,  // 53: antibot.v1.AdminService.GetCheatingCase:input_type -> antibot.v1.GetCheatingCaseRequest
-	7,  // 54: antibot.v1.AdminService.FreezeCheatingReports:input_type -> antibot.v1.FreezeCheatingReportsRequest
-	17, // 55: antibot.v1.AdminService.BanPlayer:output_type -> antibot.v1.BanPlayerResponse
-	19, // 56: antibot.v1.AdminService.UnbanPlayer:output_type -> antibot.v1.UnbanPlayerResponse
-	26, // 57: antibot.v1.AdminService.ListBans:output_type -> antibot.v1.ListBansResponse
-	21, // 58: antibot.v1.AdminService.WarnPlayer:output_type -> antibot.v1.WarnPlayerResponse
-	23, // 59: antibot.v1.AdminService.InspectPlayer:output_type -> antibot.v1.InspectPlayerResponse
-	12, // 60: antibot.v1.AdminService.GetRules:output_type -> antibot.v1.GetRulesResponse
-	15, // 61: antibot.v1.AdminService.SaveRuleSet:output_type -> antibot.v1.SaveRuleSetResponse
-	3,  // 62: antibot.v1.AdminService.GetCheatingCase:output_type -> antibot.v1.GetCheatingCaseResponse
-	9,  // 63: antibot.v1.AdminService.FreezeCheatingReports:output_type -> antibot.v1.FreezeCheatingReportsResponse
-	55, // [55:64] is the sub-list for method output_type
-	46, // [46:55] is the sub-list for method input_type
+	35, // 44: antibot.v1.JuryVerdict.active_for:type_name -> google.protobuf.Duration
+	35, // 45: antibot.v1.JuryVerdict.longest_gap:type_name -> google.protobuf.Duration
+	31, // 46: antibot.v1.AdminService.BackfillCheatingReportDecisionIds:input_type -> antibot.v1.BackfillCheatingReportDecisionIdsRequest
+	16, // 47: antibot.v1.AdminService.BanPlayer:input_type -> antibot.v1.BanPlayerRequest
+	18, // 48: antibot.v1.AdminService.UnbanPlayer:input_type -> antibot.v1.UnbanPlayerRequest
+	25, // 49: antibot.v1.AdminService.ListBans:input_type -> antibot.v1.ListBansRequest
+	20, // 50: antibot.v1.AdminService.WarnPlayer:input_type -> antibot.v1.WarnPlayerRequest
+	22, // 51: antibot.v1.AdminService.InspectPlayer:input_type -> antibot.v1.InspectPlayerRequest
+	11, // 52: antibot.v1.AdminService.GetRules:input_type -> antibot.v1.GetRulesRequest
+	14, // 53: antibot.v1.AdminService.SaveRuleSet:input_type -> antibot.v1.SaveRuleSetRequest
+	2,  // 54: antibot.v1.AdminService.GetCheatingCase:input_type -> antibot.v1.GetCheatingCaseRequest
+	7,  // 55: antibot.v1.AdminService.FreezeCheatingReports:input_type -> antibot.v1.FreezeCheatingReportsRequest
+	32, // 56: antibot.v1.AdminService.BackfillCheatingReportDecisionIds:output_type -> antibot.v1.BackfillCheatingReportDecisionIdsResponse
+	17, // 57: antibot.v1.AdminService.BanPlayer:output_type -> antibot.v1.BanPlayerResponse
+	19, // 58: antibot.v1.AdminService.UnbanPlayer:output_type -> antibot.v1.UnbanPlayerResponse
+	26, // 59: antibot.v1.AdminService.ListBans:output_type -> antibot.v1.ListBansResponse
+	21, // 60: antibot.v1.AdminService.WarnPlayer:output_type -> antibot.v1.WarnPlayerResponse
+	23, // 61: antibot.v1.AdminService.InspectPlayer:output_type -> antibot.v1.InspectPlayerResponse
+	12, // 62: antibot.v1.AdminService.GetRules:output_type -> antibot.v1.GetRulesResponse
+	15, // 63: antibot.v1.AdminService.SaveRuleSet:output_type -> antibot.v1.SaveRuleSetResponse
+	3,  // 64: antibot.v1.AdminService.GetCheatingCase:output_type -> antibot.v1.GetCheatingCaseResponse
+	9,  // 65: antibot.v1.AdminService.FreezeCheatingReports:output_type -> antibot.v1.FreezeCheatingReportsResponse
+	56, // [56:66] is the sub-list for method output_type
+	46, // [46:56] is the sub-list for method input_type
 	46, // [46:46] is the sub-list for extension type_name
 	46, // [46:46] is the sub-list for extension extendee
 	0,  // [0:46] is the sub-list for field type_name
@@ -2636,7 +2772,7 @@ func file_antibot_v1_admin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_antibot_v1_admin_proto_rawDesc), len(file_antibot_v1_admin_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   29,
+			NumMessages:   31,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

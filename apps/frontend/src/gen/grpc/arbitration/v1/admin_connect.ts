@@ -3,152 +3,84 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetEvaluationOverviewRequest, GetEvaluationOverviewResponse, GetEvaluationRequest, GetEvaluationResponse, GetEvaluationRunRequest, GetEvaluationRunResponse, GetOpinionRequest, GetOpinionResponse, ListEvaluationsRequest, ListEvaluationsResponse, ReviewEvaluationRequest, ReviewEvaluationResponse, StartEvaluationRunRequest, StartEvaluationRunResponse } from "./evaluation_pb.js";
+import { EraseDecisionRequest, EraseDecisionResponse, GetDecisionPictureRequest, GetDecisionPictureResponse, GetDecisionRequest, GetDecisionResponse, ListDecisionsRequest, ListDecisionsResponse, ListTasksRequest, ListTasksResponse, MarkDecisionWrongRequest, MarkDecisionWrongResponse } from "./admin_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
-import { EraseCallRequest, EraseCallResponse, GetCallPictureRequest, GetCallPictureResponse, GetCallRequest, GetCallResponse, ListCallsRequest, ListCallsResponse } from "./admin_pb.js";
 
 /**
- * The record of every call to the judges' model: what was sent, what came back, what it cost. No authentication of
- * its own: served on the console listener, and on the admin listener behind its gate. Never the public router.
- *
  * @generated from service arbitration.v1.AdminService
  */
 export const AdminService = {
   typeName: "arbitration.v1.AdminService",
   methods: {
     /**
-     * Counts for the backoffice home page. Never fetches case content.
+     * Lists every task with recorded decisions, totals and spend in US dollars.
      *
-     * @generated from rpc arbitration.v1.AdminService.GetEvaluationOverview
+     * @generated from rpc arbitration.v1.AdminService.ListTasks
      */
-    getEvaluationOverview: {
-      name: "GetEvaluationOverview",
-      I: GetEvaluationOverviewRequest,
-      O: GetEvaluationOverviewResponse,
+    listTasks: {
+      name: "ListTasks",
+      I: ListTasksRequest,
+      O: ListTasksResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * A task's scorecard and blind review queue. Does not disclose predictions on unlabelled cases.
+     * Lists a task's decisions newest first, optionally for one subject or only those marked wrong. Pass next_cursor to continue.
      *
-     * @generated from rpc arbitration.v1.AdminService.ListEvaluations
+     * @generated from rpc arbitration.v1.AdminService.ListDecisions
      */
-    listEvaluations: {
-      name: "ListEvaluations",
-      I: ListEvaluationsRequest,
-      O: ListEvaluationsResponse,
+    listDecisions: {
+      name: "ListDecisions",
+      I: ListDecisionsRequest,
+      O: ListDecisionsResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * The stored evidence for a blind review. Predictions are revealed only once the case has a reference.
+     * Reads a decision with its request, picture metadata, answer, cost and any mark.
      *
-     * @generated from rpc arbitration.v1.AdminService.GetEvaluation
+     * @generated from rpc arbitration.v1.AdminService.GetDecision
      */
-    getEvaluation: {
-      name: "GetEvaluation",
-      I: GetEvaluationRequest,
-      O: GetEvaluationResponse,
+    getDecision: {
+      name: "GetDecision",
+      I: GetDecisionRequest,
+      O: GetDecisionResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * Records an independent reference, or sets a case aside. Never moderates a player.
+     * Reads a picture by its zero-based position in the decision's content.
      *
-     * @generated from rpc arbitration.v1.AdminService.ReviewEvaluation
+     * @generated from rpc arbitration.v1.AdminService.GetDecisionPicture
      */
-    reviewEvaluation: {
-      name: "ReviewEvaluation",
-      I: ReviewEvaluationRequest,
-      O: ReviewEvaluationResponse,
-      kind: MethodKind.Unary,
-    },
-    /**
-     * The advisory second opinion, if one is available on an operational case. It cannot change the case.
-     *
-     * @generated from rpc arbitration.v1.AdminService.GetOpinion
-     */
-    getOpinion: {
-      name: "GetOpinion",
-      I: GetOpinionRequest,
-      O: GetOpinionResponse,
+    getDecisionPicture: {
+      name: "GetDecisionPicture",
+      I: GetDecisionPictureRequest,
+      O: GetDecisionPictureResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
     },
     /**
-     * Freezes a tuning or gate run for a candidate. Only the private console may launch paid comparisons.
+     * Permanently erases the content and answer, retaining the decision's facts.
      *
-     * @generated from rpc arbitration.v1.AdminService.StartEvaluationRun
+     * @generated from rpc arbitration.v1.AdminService.EraseDecision
      */
-    startEvaluationRun: {
-      name: "StartEvaluationRun",
-      I: StartEvaluationRunRequest,
-      O: StartEvaluationRunResponse,
+    eraseDecision: {
+      name: "EraseDecision",
+      I: EraseDecisionRequest,
+      O: EraseDecisionResponse,
       kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.Idempotent,
     },
     /**
-     * Aggregate scores for a frozen comparison. No player content is returned to the runner.
+     * Marks a decision wrong once. Its owner may undo the action even when learn is false. The first mark is final.
      *
-     * @generated from rpc arbitration.v1.AdminService.GetEvaluationRun
+     * @generated from rpc arbitration.v1.AdminService.MarkDecisionWrong
      */
-    getEvaluationRun: {
-      name: "GetEvaluationRun",
-      I: GetEvaluationRunRequest,
-      O: GetEvaluationRunResponse,
-      kind: MethodKind.Unary,
-      idempotency: MethodIdempotency.NoSideEffects,
-    },
-    /**
-     * The calls recorded for one case, newest first: the task, the model, the effort, the tokens, the cost and the times,
-     * with no content. A subject is the game module's id of the case: a flag submission id, a chat report id.
-     *
-     * @generated from rpc arbitration.v1.AdminService.ListCalls
-     */
-    listCalls: {
-      name: "ListCalls",
-      I: ListCallsRequest,
-      O: ListCallsResponse,
-      kind: MethodKind.Unary,
-      idempotency: MethodIdempotency.NoSideEffects,
-    },
-    /**
-     * One call as it was sent and answered: the instructions, the content with each picture's type, size and hash (a
-     * link's URL as it is), the answer, the model and its cost. A backfilled call says so: its model, effort and
-     * instructions are unknown, and its content is what the game module renders now. NotFound for an unknown call.
-     *
-     * @generated from rpc arbitration.v1.AdminService.GetCall
-     */
-    getCall: {
-      name: "GetCall",
-      I: GetCallRequest,
-      O: GetCallResponse,
-      kind: MethodKind.Unary,
-      idempotency: MethodIdempotency.NoSideEffects,
-    },
-    /**
-     * The bytes of one picture sent in a call, at its place in the content (from 0). NotFound for an unknown call or a
-     * place with no picture sent with its bytes; FailedPrecondition for an erased call.
-     *
-     * @generated from rpc arbitration.v1.AdminService.GetCallPicture
-     */
-    getCallPicture: {
-      name: "GetCallPicture",
-      I: GetCallPictureRequest,
-      O: GetCallPictureResponse,
-      kind: MethodKind.Unary,
-      idempotency: MethodIdempotency.NoSideEffects,
-    },
-    /**
-     * Removes for good the content of one call, its text and its pictures, and the answer. The facts stay: the task, the
-     * subject, the model, the tokens, the cost, the times, marked erased. A second erase changes nothing. NotFound for an
-     * unknown call.
-     *
-     * @generated from rpc arbitration.v1.AdminService.EraseCall
-     */
-    eraseCall: {
-      name: "EraseCall",
-      I: EraseCallRequest,
-      O: EraseCallResponse,
+    markDecisionWrong: {
+      name: "MarkDecisionWrong",
+      I: MarkDecisionWrongRequest,
+      O: MarkDecisionWrongResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.Idempotent,
     },

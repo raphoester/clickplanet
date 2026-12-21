@@ -3,22 +3,16 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ArbitrateRequest, ArbitrateResponse, SyncEvaluationsRequest, SyncEvaluationsResponse } from "./internal_pb.js";
-import { MethodKind } from "@bufbuild/protobuf";
+import { ArbitrateRequest, ArbitrateResponse, LatestDecisionsRequest, LatestDecisionsResponse } from "./internal_pb.js";
+import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
- * What a game module asks of arbitration. Never the public router.
- *
  * @generated from service arbitration.v1.InternalService
  */
 export const InternalService = {
   typeName: "arbitration.v1.InternalService",
   methods: {
     /**
-     * Asks the task's model about a case, with the task's settings, and records the call. Answers what the model said,
-     * or why it said nothing. Unavailable when the API could not be asked: try again later. InvalidArgument for no task,
-     * no subject, no content or a schema that is not JSON.
-     *
      * @generated from rpc arbitration.v1.InternalService.Arbitrate
      */
     arbitrate: {
@@ -28,16 +22,14 @@ export const InternalService = {
       kind: MethodKind.Unary,
     },
     /**
-     * Exchanges facts with the task's owner. Only the game module knows how a model answer translates into a
-     * decision. A replay has no path to the live use cases that apply that decision.
-     *
-     * @generated from rpc arbitration.v1.InternalService.SyncEvaluations
+     * @generated from rpc arbitration.v1.InternalService.LatestDecisions
      */
-    syncEvaluations: {
-      name: "SyncEvaluations",
-      I: SyncEvaluationsRequest,
-      O: SyncEvaluationsResponse,
+    latestDecisions: {
+      name: "LatestDecisions",
+      I: LatestDecisionsRequest,
+      O: LatestDecisionsResponse,
       kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
     },
   }
 } as const;

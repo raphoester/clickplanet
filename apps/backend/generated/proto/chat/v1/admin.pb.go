@@ -314,7 +314,8 @@ func (x *GetMuteRequest) GetKind() MuteKind {
 }
 
 type GetMuteResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	DecisionId string                 `protobuf:"bytes,3,opt,name=decision_id,json=decisionId,proto3" json:"decision_id,omitempty"`
 	// Unset when no mute holds the account.
 	MutedUntil *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=muted_until,json=mutedUntil,proto3" json:"muted_until,omitempty"`
 	// The account the mute was given to: the one asked about, or another on its network, whose mute Unmute on this one leaves.
@@ -351,6 +352,13 @@ func (x *GetMuteResponse) ProtoReflect() protoreflect.Message {
 // Deprecated: Use GetMuteResponse.ProtoReflect.Descriptor instead.
 func (*GetMuteResponse) Descriptor() ([]byte, []int) {
 	return file_chat_v1_admin_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *GetMuteResponse) GetDecisionId() string {
+	if x != nil {
+		return x.DecisionId
+	}
+	return ""
 }
 
 func (x *GetMuteResponse) GetMutedUntil() *timestamppb.Timestamp {
@@ -509,9 +517,10 @@ func (x *GetMessageRequest) GetMessageId() string {
 }
 
 type GetMessageResponse struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	MessageId string                 `protobuf:"bytes,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
-	AccountId string                 `protobuf:"bytes,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	DecisionId string                 `protobuf:"bytes,10,opt,name=decision_id,json=decisionId,proto3" json:"decision_id,omitempty"`
+	MessageId  string                 `protobuf:"bytes,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	AccountId  string                 `protobuf:"bytes,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
 	// Types that are valid to be assigned to Body:
 	//
 	//	*GetMessageResponse_Text
@@ -557,6 +566,13 @@ func (x *GetMessageResponse) ProtoReflect() protoreflect.Message {
 // Deprecated: Use GetMessageResponse.ProtoReflect.Descriptor instead.
 func (*GetMessageResponse) Descriptor() ([]byte, []int) {
 	return file_chat_v1_admin_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *GetMessageResponse) GetDecisionId() string {
+	if x != nil {
+		return x.DecisionId
+	}
+	return ""
 }
 
 func (x *GetMessageResponse) GetMessageId() string {
@@ -768,9 +784,10 @@ func (x *ListMessagesResponse) GetMessages() []*KeptMessage {
 
 // A message as it was sent, removed or not, for an operator.
 type KeptMessage struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	MessageId string                 `protobuf:"bytes,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
-	AccountId string                 `protobuf:"bytes,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	DecisionId string                 `protobuf:"bytes,12,opt,name=decision_id,json=decisionId,proto3" json:"decision_id,omitempty"`
+	MessageId  string                 `protobuf:"bytes,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	AccountId  string                 `protobuf:"bytes,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
 	// Its author's name now: [deleted] for an account nobody can name any more.
 	AuthorName string `protobuf:"bytes,3,opt,name=author_name,json=authorName,proto3" json:"author_name,omitempty"`
 	// Types that are valid to be assigned to Body:
@@ -820,6 +837,13 @@ func (x *KeptMessage) ProtoReflect() protoreflect.Message {
 // Deprecated: Use KeptMessage.ProtoReflect.Descriptor instead.
 func (*KeptMessage) Descriptor() ([]byte, []int) {
 	return file_chat_v1_admin_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *KeptMessage) GetDecisionId() string {
+	if x != nil {
+		return x.DecisionId
+	}
+	return ""
 }
 
 func (x *KeptMessage) GetMessageId() string {
@@ -928,8 +952,9 @@ func (*KeptMessage_Gif) isKeptMessage_Body() {}
 
 // The message a reply answers, as it was sent, removed or not.
 type KeptQuote struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	MessageId string                 `protobuf:"bytes,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	DecisionId string                 `protobuf:"bytes,6,opt,name=decision_id,json=decisionId,proto3" json:"decision_id,omitempty"`
+	MessageId  string                 `protobuf:"bytes,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
 	// As KeptMessage.author_name.
 	AuthorName string `protobuf:"bytes,2,opt,name=author_name,json=authorName,proto3" json:"author_name,omitempty"`
 	// Types that are valid to be assigned to Body:
@@ -971,6 +996,13 @@ func (x *KeptQuote) ProtoReflect() protoreflect.Message {
 // Deprecated: Use KeptQuote.ProtoReflect.Descriptor instead.
 func (*KeptQuote) Descriptor() ([]byte, []int) {
 	return file_chat_v1_admin_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *KeptQuote) GetDecisionId() string {
+	if x != nil {
+		return x.DecisionId
+	}
+	return ""
 }
 
 func (x *KeptQuote) GetMessageId() string {
@@ -1145,8 +1177,9 @@ func (x *ListModerationResponse) GetActions() []*ModerationAction {
 
 // One action an operator took on an account in the chat.
 type ModerationAction struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	ActionId string                 `protobuf:"bytes,1,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	DecisionId string                 `protobuf:"bytes,10,opt,name=decision_id,json=decisionId,proto3" json:"decision_id,omitempty"`
+	ActionId   string                 `protobuf:"bytes,1,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
 	// The account it was taken on, never the network a mute also holds.
 	AccountId string                 `protobuf:"bytes,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
 	ActedAt   *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=acted_at,json=actedAt,proto3" json:"acted_at,omitempty"`
@@ -1194,6 +1227,13 @@ func (x *ModerationAction) ProtoReflect() protoreflect.Message {
 // Deprecated: Use ModerationAction.ProtoReflect.Descriptor instead.
 func (*ModerationAction) Descriptor() ([]byte, []int) {
 	return file_chat_v1_admin_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ModerationAction) GetDecisionId() string {
+	if x != nil {
+		return x.DecisionId
+	}
+	return ""
 }
 
 func (x *ModerationAction) GetActionId() string {
@@ -1725,6 +1765,102 @@ func (x *RaidMode) GetReason() string {
 	return ""
 }
 
+type BackfillChatDecisionIdsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DryRun        bool                   `protobuf:"varint,1,opt,name=dry_run,json=dryRun,proto3" json:"dry_run,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BackfillChatDecisionIdsRequest) Reset() {
+	*x = BackfillChatDecisionIdsRequest{}
+	mi := &file_chat_v1_admin_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BackfillChatDecisionIdsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BackfillChatDecisionIdsRequest) ProtoMessage() {}
+
+func (x *BackfillChatDecisionIdsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_admin_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BackfillChatDecisionIdsRequest.ProtoReflect.Descriptor instead.
+func (*BackfillChatDecisionIdsRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_admin_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *BackfillChatDecisionIdsRequest) GetDryRun() bool {
+	if x != nil {
+		return x.DryRun
+	}
+	return false
+}
+
+type BackfillChatDecisionIdsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Filled        uint64                 `protobuf:"varint,1,opt,name=filled,proto3" json:"filled,omitempty"`
+	Unmatched     uint64                 `protobuf:"varint,2,opt,name=unmatched,proto3" json:"unmatched,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BackfillChatDecisionIdsResponse) Reset() {
+	*x = BackfillChatDecisionIdsResponse{}
+	mi := &file_chat_v1_admin_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BackfillChatDecisionIdsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BackfillChatDecisionIdsResponse) ProtoMessage() {}
+
+func (x *BackfillChatDecisionIdsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_admin_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BackfillChatDecisionIdsResponse.ProtoReflect.Descriptor instead.
+func (*BackfillChatDecisionIdsResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_admin_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *BackfillChatDecisionIdsResponse) GetFilled() uint64 {
+	if x != nil {
+		return x.Filled
+	}
+	return 0
+}
+
+func (x *BackfillChatDecisionIdsResponse) GetUnmatched() uint64 {
+	if x != nil {
+		return x.Unmatched
+	}
+	return 0
+}
+
 var File_chat_v1_admin_proto protoreflect.FileDescriptor
 
 const file_chat_v1_admin_proto_rawDesc = "" +
@@ -1752,8 +1888,10 @@ const file_chat_v1_admin_proto_rawDesc = "" +
 	"\x0eGetMuteRequest\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x12%\n" +
-	"\x04kind\x18\x02 \x01(\x0e2\x11.chat.v1.MuteKindR\x04kind\"x\n" +
-	"\x0fGetMuteResponse\x12;\n" +
+	"\x04kind\x18\x02 \x01(\x0e2\x11.chat.v1.MuteKindR\x04kind\"\x99\x01\n" +
+	"\x0fGetMuteResponse\x12\x1f\n" +
+	"\vdecision_id\x18\x03 \x01(\tR\n" +
+	"decisionId\x12;\n" +
 	"\vmuted_until\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"mutedUntil\x12(\n" +
 	"\x10muted_account_id\x18\x02 \x01(\tR\x0emutedAccountId\"M\n" +
@@ -1766,8 +1904,11 @@ const file_chat_v1_admin_proto_rawDesc = "" +
 	"removed_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\tremovedAt\"2\n" +
 	"\x11GetMessageRequest\x12\x1d\n" +
 	"\n" +
-	"message_id\x18\x01 \x01(\tR\tmessageId\"\xdd\x02\n" +
-	"\x12GetMessageResponse\x12\x1d\n" +
+	"message_id\x18\x01 \x01(\tR\tmessageId\"\xfe\x02\n" +
+	"\x12GetMessageResponse\x12\x1f\n" +
+	"\vdecision_id\x18\n" +
+	" \x01(\tR\n" +
+	"decisionId\x12\x1d\n" +
 	"\n" +
 	"message_id\x18\x01 \x01(\tR\tmessageId\x12\x1d\n" +
 	"\n" +
@@ -1790,8 +1931,10 @@ const file_chat_v1_admin_proto_rawDesc = "" +
 	"\n" +
 	"account_id\x18\x04 \x01(\tR\taccountId\"H\n" +
 	"\x14ListMessagesResponse\x120\n" +
-	"\bmessages\x18\x01 \x03(\v2\x14.chat.v1.KeptMessageR\bmessages\"\xa6\x03\n" +
-	"\vKeptMessage\x12\x1d\n" +
+	"\bmessages\x18\x01 \x03(\v2\x14.chat.v1.KeptMessageR\bmessages\"\xc7\x03\n" +
+	"\vKeptMessage\x12\x1f\n" +
+	"\vdecision_id\x18\f \x01(\tR\n" +
+	"decisionId\x12\x1d\n" +
 	"\n" +
 	"message_id\x18\x01 \x01(\tR\tmessageId\x12\x1d\n" +
 	"\n" +
@@ -1810,8 +1953,10 @@ const file_chat_v1_admin_proto_rawDesc = "" +
 	"\tflag_room\x18\t \x01(\tR\bflagRoom\x12\x1d\n" +
 	"\n" +
 	"clash_room\x18\v \x01(\tR\tclashRoomB\x06\n" +
-	"\x04body\"\xc6\x01\n" +
-	"\tKeptQuote\x12\x1d\n" +
+	"\x04body\"\xe7\x01\n" +
+	"\tKeptQuote\x12\x1f\n" +
+	"\vdecision_id\x18\x06 \x01(\tR\n" +
+	"decisionId\x12\x1d\n" +
 	"\n" +
 	"message_id\x18\x01 \x01(\tR\tmessageId\x12\x1f\n" +
 	"\vauthor_name\x18\x02 \x01(\tR\n" +
@@ -1827,8 +1972,11 @@ const file_chat_v1_admin_proto_rawDesc = "" +
 	"\x05since\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x12\x14\n" +
 	"\x05limit\x18\x03 \x01(\rR\x05limit\"M\n" +
 	"\x16ListModerationResponse\x123\n" +
-	"\aactions\x18\x01 \x03(\v2\x19.chat.v1.ModerationActionR\aactions\"\xff\x02\n" +
-	"\x10ModerationAction\x12\x1b\n" +
+	"\aactions\x18\x01 \x03(\v2\x19.chat.v1.ModerationActionR\aactions\"\xa0\x03\n" +
+	"\x10ModerationAction\x12\x1f\n" +
+	"\vdecision_id\x18\n" +
+	" \x01(\tR\n" +
+	"decisionId\x12\x1b\n" +
 	"\taction_id\x18\x01 \x01(\tR\bactionId\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x02 \x01(\tR\taccountId\x125\n" +
@@ -1864,8 +2012,14 @@ const file_chat_v1_admin_proto_rawDesc = "" +
 	"\n" +
 	"started_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\tstartedAt\x123\n" +
 	"\aends_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x06endsAt\x12\x16\n" +
-	"\x06reason\x18\x03 \x01(\tR\x06reason2\xa0\x05\n" +
-	"\fAdminService\x123\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\"9\n" +
+	"\x1eBackfillChatDecisionIdsRequest\x12\x17\n" +
+	"\adry_run\x18\x01 \x01(\bR\x06dryRun\"W\n" +
+	"\x1fBackfillChatDecisionIdsResponse\x12\x16\n" +
+	"\x06filled\x18\x01 \x01(\x04R\x06filled\x12\x1c\n" +
+	"\tunmatched\x18\x02 \x01(\x04R\tunmatched2\x8e\x06\n" +
+	"\fAdminService\x12l\n" +
+	"\x17BackfillChatDecisionIds\x12'.chat.v1.BackfillChatDecisionIdsRequest\x1a(.chat.v1.BackfillChatDecisionIdsResponse\x123\n" +
 	"\x04Mute\x12\x14.chat.v1.MuteRequest\x1a\x15.chat.v1.MuteResponse\x129\n" +
 	"\x06Unmute\x12\x16.chat.v1.UnmuteRequest\x1a\x17.chat.v1.UnmuteResponse\x12A\n" +
 	"\aGetMute\x12\x17.chat.v1.GetMuteRequest\x1a\x18.chat.v1.GetMuteResponse\"\x03\x90\x02\x01\x12N\n" +
@@ -1891,92 +2045,96 @@ func file_chat_v1_admin_proto_rawDescGZIP() []byte {
 	return file_chat_v1_admin_proto_rawDescData
 }
 
-var file_chat_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
+var file_chat_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_chat_v1_admin_proto_goTypes = []any{
-	(*MuteRequest)(nil),            // 0: chat.v1.MuteRequest
-	(*MuteResponse)(nil),           // 1: chat.v1.MuteResponse
-	(*UnmuteRequest)(nil),          // 2: chat.v1.UnmuteRequest
-	(*UnmuteResponse)(nil),         // 3: chat.v1.UnmuteResponse
-	(*GetMuteRequest)(nil),         // 4: chat.v1.GetMuteRequest
-	(*GetMuteResponse)(nil),        // 5: chat.v1.GetMuteResponse
-	(*RemoveMessageRequest)(nil),   // 6: chat.v1.RemoveMessageRequest
-	(*RemoveMessageResponse)(nil),  // 7: chat.v1.RemoveMessageResponse
-	(*GetMessageRequest)(nil),      // 8: chat.v1.GetMessageRequest
-	(*GetMessageResponse)(nil),     // 9: chat.v1.GetMessageResponse
-	(*ListMessagesRequest)(nil),    // 10: chat.v1.ListMessagesRequest
-	(*ListMessagesResponse)(nil),   // 11: chat.v1.ListMessagesResponse
-	(*KeptMessage)(nil),            // 12: chat.v1.KeptMessage
-	(*KeptQuote)(nil),              // 13: chat.v1.KeptQuote
-	(*ListModerationRequest)(nil),  // 14: chat.v1.ListModerationRequest
-	(*ListModerationResponse)(nil), // 15: chat.v1.ListModerationResponse
-	(*ModerationAction)(nil),       // 16: chat.v1.ModerationAction
-	(*MuteAction)(nil),             // 17: chat.v1.MuteAction
-	(*UnmuteAction)(nil),           // 18: chat.v1.UnmuteAction
-	(*RemovalAction)(nil),          // 19: chat.v1.RemovalAction
-	(*SetRaidModeRequest)(nil),     // 20: chat.v1.SetRaidModeRequest
-	(*SetRaidModeResponse)(nil),    // 21: chat.v1.SetRaidModeResponse
-	(*GetRaidModeRequest)(nil),     // 22: chat.v1.GetRaidModeRequest
-	(*GetRaidModeResponse)(nil),    // 23: chat.v1.GetRaidModeResponse
-	(*RaidMode)(nil),               // 24: chat.v1.RaidMode
-	(*durationpb.Duration)(nil),    // 25: google.protobuf.Duration
-	(MuteKind)(0),                  // 26: chat.v1.MuteKind
-	(*timestamppb.Timestamp)(nil),  // 27: google.protobuf.Timestamp
-	(*Gif)(nil),                    // 28: chat.v1.Gif
+	(*MuteRequest)(nil),                     // 0: chat.v1.MuteRequest
+	(*MuteResponse)(nil),                    // 1: chat.v1.MuteResponse
+	(*UnmuteRequest)(nil),                   // 2: chat.v1.UnmuteRequest
+	(*UnmuteResponse)(nil),                  // 3: chat.v1.UnmuteResponse
+	(*GetMuteRequest)(nil),                  // 4: chat.v1.GetMuteRequest
+	(*GetMuteResponse)(nil),                 // 5: chat.v1.GetMuteResponse
+	(*RemoveMessageRequest)(nil),            // 6: chat.v1.RemoveMessageRequest
+	(*RemoveMessageResponse)(nil),           // 7: chat.v1.RemoveMessageResponse
+	(*GetMessageRequest)(nil),               // 8: chat.v1.GetMessageRequest
+	(*GetMessageResponse)(nil),              // 9: chat.v1.GetMessageResponse
+	(*ListMessagesRequest)(nil),             // 10: chat.v1.ListMessagesRequest
+	(*ListMessagesResponse)(nil),            // 11: chat.v1.ListMessagesResponse
+	(*KeptMessage)(nil),                     // 12: chat.v1.KeptMessage
+	(*KeptQuote)(nil),                       // 13: chat.v1.KeptQuote
+	(*ListModerationRequest)(nil),           // 14: chat.v1.ListModerationRequest
+	(*ListModerationResponse)(nil),          // 15: chat.v1.ListModerationResponse
+	(*ModerationAction)(nil),                // 16: chat.v1.ModerationAction
+	(*MuteAction)(nil),                      // 17: chat.v1.MuteAction
+	(*UnmuteAction)(nil),                    // 18: chat.v1.UnmuteAction
+	(*RemovalAction)(nil),                   // 19: chat.v1.RemovalAction
+	(*SetRaidModeRequest)(nil),              // 20: chat.v1.SetRaidModeRequest
+	(*SetRaidModeResponse)(nil),             // 21: chat.v1.SetRaidModeResponse
+	(*GetRaidModeRequest)(nil),              // 22: chat.v1.GetRaidModeRequest
+	(*GetRaidModeResponse)(nil),             // 23: chat.v1.GetRaidModeResponse
+	(*RaidMode)(nil),                        // 24: chat.v1.RaidMode
+	(*BackfillChatDecisionIdsRequest)(nil),  // 25: chat.v1.BackfillChatDecisionIdsRequest
+	(*BackfillChatDecisionIdsResponse)(nil), // 26: chat.v1.BackfillChatDecisionIdsResponse
+	(*durationpb.Duration)(nil),             // 27: google.protobuf.Duration
+	(MuteKind)(0),                           // 28: chat.v1.MuteKind
+	(*timestamppb.Timestamp)(nil),           // 29: google.protobuf.Timestamp
+	(*Gif)(nil),                             // 30: chat.v1.Gif
 }
 var file_chat_v1_admin_proto_depIdxs = []int32{
-	25, // 0: chat.v1.MuteRequest.duration:type_name -> google.protobuf.Duration
-	26, // 1: chat.v1.MuteRequest.kind:type_name -> chat.v1.MuteKind
-	27, // 2: chat.v1.MuteResponse.muted_until:type_name -> google.protobuf.Timestamp
-	26, // 3: chat.v1.UnmuteRequest.kind:type_name -> chat.v1.MuteKind
-	27, // 4: chat.v1.UnmuteResponse.muted_until:type_name -> google.protobuf.Timestamp
-	26, // 5: chat.v1.GetMuteRequest.kind:type_name -> chat.v1.MuteKind
-	27, // 6: chat.v1.GetMuteResponse.muted_until:type_name -> google.protobuf.Timestamp
-	27, // 7: chat.v1.RemoveMessageResponse.removed_at:type_name -> google.protobuf.Timestamp
-	28, // 8: chat.v1.GetMessageResponse.gif:type_name -> chat.v1.Gif
-	27, // 9: chat.v1.GetMessageResponse.sent_at:type_name -> google.protobuf.Timestamp
-	27, // 10: chat.v1.GetMessageResponse.removed_at:type_name -> google.protobuf.Timestamp
+	27, // 0: chat.v1.MuteRequest.duration:type_name -> google.protobuf.Duration
+	28, // 1: chat.v1.MuteRequest.kind:type_name -> chat.v1.MuteKind
+	29, // 2: chat.v1.MuteResponse.muted_until:type_name -> google.protobuf.Timestamp
+	28, // 3: chat.v1.UnmuteRequest.kind:type_name -> chat.v1.MuteKind
+	29, // 4: chat.v1.UnmuteResponse.muted_until:type_name -> google.protobuf.Timestamp
+	28, // 5: chat.v1.GetMuteRequest.kind:type_name -> chat.v1.MuteKind
+	29, // 6: chat.v1.GetMuteResponse.muted_until:type_name -> google.protobuf.Timestamp
+	29, // 7: chat.v1.RemoveMessageResponse.removed_at:type_name -> google.protobuf.Timestamp
+	30, // 8: chat.v1.GetMessageResponse.gif:type_name -> chat.v1.Gif
+	29, // 9: chat.v1.GetMessageResponse.sent_at:type_name -> google.protobuf.Timestamp
+	29, // 10: chat.v1.GetMessageResponse.removed_at:type_name -> google.protobuf.Timestamp
 	12, // 11: chat.v1.ListMessagesResponse.messages:type_name -> chat.v1.KeptMessage
-	28, // 12: chat.v1.KeptMessage.gif:type_name -> chat.v1.Gif
-	27, // 13: chat.v1.KeptMessage.sent_at:type_name -> google.protobuf.Timestamp
-	27, // 14: chat.v1.KeptMessage.removed_at:type_name -> google.protobuf.Timestamp
+	30, // 12: chat.v1.KeptMessage.gif:type_name -> chat.v1.Gif
+	29, // 13: chat.v1.KeptMessage.sent_at:type_name -> google.protobuf.Timestamp
+	29, // 14: chat.v1.KeptMessage.removed_at:type_name -> google.protobuf.Timestamp
 	13, // 15: chat.v1.KeptMessage.reply_to:type_name -> chat.v1.KeptQuote
-	28, // 16: chat.v1.KeptQuote.gif:type_name -> chat.v1.Gif
-	27, // 17: chat.v1.KeptQuote.removed_at:type_name -> google.protobuf.Timestamp
-	27, // 18: chat.v1.ListModerationRequest.since:type_name -> google.protobuf.Timestamp
+	30, // 16: chat.v1.KeptQuote.gif:type_name -> chat.v1.Gif
+	29, // 17: chat.v1.KeptQuote.removed_at:type_name -> google.protobuf.Timestamp
+	29, // 18: chat.v1.ListModerationRequest.since:type_name -> google.protobuf.Timestamp
 	16, // 19: chat.v1.ListModerationResponse.actions:type_name -> chat.v1.ModerationAction
-	27, // 20: chat.v1.ModerationAction.acted_at:type_name -> google.protobuf.Timestamp
+	29, // 20: chat.v1.ModerationAction.acted_at:type_name -> google.protobuf.Timestamp
 	17, // 21: chat.v1.ModerationAction.mute:type_name -> chat.v1.MuteAction
 	18, // 22: chat.v1.ModerationAction.unmute:type_name -> chat.v1.UnmuteAction
 	19, // 23: chat.v1.ModerationAction.removal:type_name -> chat.v1.RemovalAction
-	26, // 24: chat.v1.MuteAction.kind:type_name -> chat.v1.MuteKind
-	25, // 25: chat.v1.MuteAction.duration:type_name -> google.protobuf.Duration
-	26, // 26: chat.v1.UnmuteAction.kind:type_name -> chat.v1.MuteKind
-	28, // 27: chat.v1.RemovalAction.gif:type_name -> chat.v1.Gif
-	25, // 28: chat.v1.SetRaidModeRequest.duration:type_name -> google.protobuf.Duration
+	28, // 24: chat.v1.MuteAction.kind:type_name -> chat.v1.MuteKind
+	27, // 25: chat.v1.MuteAction.duration:type_name -> google.protobuf.Duration
+	28, // 26: chat.v1.UnmuteAction.kind:type_name -> chat.v1.MuteKind
+	30, // 27: chat.v1.RemovalAction.gif:type_name -> chat.v1.Gif
+	27, // 28: chat.v1.SetRaidModeRequest.duration:type_name -> google.protobuf.Duration
 	24, // 29: chat.v1.SetRaidModeResponse.raid_mode:type_name -> chat.v1.RaidMode
 	24, // 30: chat.v1.GetRaidModeResponse.raid_mode:type_name -> chat.v1.RaidMode
-	27, // 31: chat.v1.RaidMode.started_at:type_name -> google.protobuf.Timestamp
-	27, // 32: chat.v1.RaidMode.ends_at:type_name -> google.protobuf.Timestamp
-	0,  // 33: chat.v1.AdminService.Mute:input_type -> chat.v1.MuteRequest
-	2,  // 34: chat.v1.AdminService.Unmute:input_type -> chat.v1.UnmuteRequest
-	4,  // 35: chat.v1.AdminService.GetMute:input_type -> chat.v1.GetMuteRequest
-	6,  // 36: chat.v1.AdminService.RemoveMessage:input_type -> chat.v1.RemoveMessageRequest
-	8,  // 37: chat.v1.AdminService.GetMessage:input_type -> chat.v1.GetMessageRequest
-	10, // 38: chat.v1.AdminService.ListMessages:input_type -> chat.v1.ListMessagesRequest
-	14, // 39: chat.v1.AdminService.ListModeration:input_type -> chat.v1.ListModerationRequest
-	20, // 40: chat.v1.AdminService.SetRaidMode:input_type -> chat.v1.SetRaidModeRequest
-	22, // 41: chat.v1.AdminService.GetRaidMode:input_type -> chat.v1.GetRaidModeRequest
-	1,  // 42: chat.v1.AdminService.Mute:output_type -> chat.v1.MuteResponse
-	3,  // 43: chat.v1.AdminService.Unmute:output_type -> chat.v1.UnmuteResponse
-	5,  // 44: chat.v1.AdminService.GetMute:output_type -> chat.v1.GetMuteResponse
-	7,  // 45: chat.v1.AdminService.RemoveMessage:output_type -> chat.v1.RemoveMessageResponse
-	9,  // 46: chat.v1.AdminService.GetMessage:output_type -> chat.v1.GetMessageResponse
-	11, // 47: chat.v1.AdminService.ListMessages:output_type -> chat.v1.ListMessagesResponse
-	15, // 48: chat.v1.AdminService.ListModeration:output_type -> chat.v1.ListModerationResponse
-	21, // 49: chat.v1.AdminService.SetRaidMode:output_type -> chat.v1.SetRaidModeResponse
-	23, // 50: chat.v1.AdminService.GetRaidMode:output_type -> chat.v1.GetRaidModeResponse
-	42, // [42:51] is the sub-list for method output_type
-	33, // [33:42] is the sub-list for method input_type
+	29, // 31: chat.v1.RaidMode.started_at:type_name -> google.protobuf.Timestamp
+	29, // 32: chat.v1.RaidMode.ends_at:type_name -> google.protobuf.Timestamp
+	25, // 33: chat.v1.AdminService.BackfillChatDecisionIds:input_type -> chat.v1.BackfillChatDecisionIdsRequest
+	0,  // 34: chat.v1.AdminService.Mute:input_type -> chat.v1.MuteRequest
+	2,  // 35: chat.v1.AdminService.Unmute:input_type -> chat.v1.UnmuteRequest
+	4,  // 36: chat.v1.AdminService.GetMute:input_type -> chat.v1.GetMuteRequest
+	6,  // 37: chat.v1.AdminService.RemoveMessage:input_type -> chat.v1.RemoveMessageRequest
+	8,  // 38: chat.v1.AdminService.GetMessage:input_type -> chat.v1.GetMessageRequest
+	10, // 39: chat.v1.AdminService.ListMessages:input_type -> chat.v1.ListMessagesRequest
+	14, // 40: chat.v1.AdminService.ListModeration:input_type -> chat.v1.ListModerationRequest
+	20, // 41: chat.v1.AdminService.SetRaidMode:input_type -> chat.v1.SetRaidModeRequest
+	22, // 42: chat.v1.AdminService.GetRaidMode:input_type -> chat.v1.GetRaidModeRequest
+	26, // 43: chat.v1.AdminService.BackfillChatDecisionIds:output_type -> chat.v1.BackfillChatDecisionIdsResponse
+	1,  // 44: chat.v1.AdminService.Mute:output_type -> chat.v1.MuteResponse
+	3,  // 45: chat.v1.AdminService.Unmute:output_type -> chat.v1.UnmuteResponse
+	5,  // 46: chat.v1.AdminService.GetMute:output_type -> chat.v1.GetMuteResponse
+	7,  // 47: chat.v1.AdminService.RemoveMessage:output_type -> chat.v1.RemoveMessageResponse
+	9,  // 48: chat.v1.AdminService.GetMessage:output_type -> chat.v1.GetMessageResponse
+	11, // 49: chat.v1.AdminService.ListMessages:output_type -> chat.v1.ListMessagesResponse
+	15, // 50: chat.v1.AdminService.ListModeration:output_type -> chat.v1.ListModerationResponse
+	21, // 51: chat.v1.AdminService.SetRaidMode:output_type -> chat.v1.SetRaidModeResponse
+	23, // 52: chat.v1.AdminService.GetRaidMode:output_type -> chat.v1.GetRaidModeResponse
+	43, // [43:53] is the sub-list for method output_type
+	33, // [33:43] is the sub-list for method input_type
 	33, // [33:33] is the sub-list for extension type_name
 	33, // [33:33] is the sub-list for extension extendee
 	0,  // [0:33] is the sub-list for field type_name
@@ -2015,7 +2173,7 @@ func file_chat_v1_admin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chat_v1_admin_proto_rawDesc), len(file_chat_v1_admin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   25,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

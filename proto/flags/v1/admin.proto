@@ -9,6 +9,9 @@ import "flags/v1/time.proto";
 
 // No authentication of its own: served on the console listener, and on the admin listener behind its gate. Never the public router.
 service AdminService {
+  // Links old judgements to the latest decision for each subject. With dry_run, counts matches without writing.
+  rpc BackfillSubmissionDecisionIds(BackfillSubmissionDecisionIdsRequest) returns (BackfillSubmissionDecisionIdsResponse);
+
   // Every flag a player may play for or once played for: the ones the game ships with, in their order, then the ones
   // opened since, by name, each with its picture, its end and, once closed, when. A closed flag stays: no player may
   // play for it.
@@ -213,6 +216,7 @@ message Judgement {
   // What decided it, in the judge's words, for the operator.
   string why = 2;
   google.protobuf.Timestamp judged_at = 3;
+  string decision_id = 4;
 }
 
 enum JudgementVerdict {
@@ -268,4 +272,13 @@ message OpenSubmittedFlagRequest {
 
 message OpenSubmittedFlagResponse {
   Flag flag = 1;
+}
+
+message BackfillSubmissionDecisionIdsRequest {
+  bool dry_run = 1;
+}
+
+message BackfillSubmissionDecisionIdsResponse {
+  uint64 filled = 1;
+  uint64 unmatched = 2;
 }

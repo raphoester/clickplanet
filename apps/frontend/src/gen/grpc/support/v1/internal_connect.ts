@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetReportOutcomesRequest, GetReportOutcomesResponse, InternalDecideReportRequest, InternalDecideReportResponse } from "./internal_pb.js";
+import { InternalDecideReportRequest, InternalDecideReportResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -14,19 +14,6 @@ import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 export const InternalService = {
   typeName: "support.v1.InternalService",
   methods: {
-    /**
-     * The outcomes of at most 100 reports, for the judges' review of decisions left to a person.
-     * Unknown and open reports have no entry. No names, accounts or comments leave support.
-     *
-     * @generated from rpc support.v1.InternalService.GetReportOutcomes
-     */
-    getReportOutcomes: {
-      name: "GetReportOutcomes",
-      I: GetReportOutcomesRequest,
-      O: GetReportOutcomesResponse,
-      kind: MethodKind.Unary,
-      idempotency: MethodIdempotency.NoSideEffects,
-    },
     /**
      * Closes a report, as AdminService/DecideReport does, once: report_id is the call's key, so a report decided already,
      * by the operator or by this call made again, keeps its decision. FailedPrecondition for a report no longer kept;

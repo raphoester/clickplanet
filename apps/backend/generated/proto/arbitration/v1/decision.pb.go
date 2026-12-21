@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.6
 // 	protoc        (unknown)
-// source: arbitration/v1/call.proto
+// source: arbitration/v1/decision.proto
 
 package arbitrationv1
 
@@ -21,62 +21,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// The model's jobs, each named once. A task sets the model, the effort and the cap of its calls.
-type Task int32
-
-const (
-	Task_TASK_UNSPECIFIED Task = 0
-	// A regional flag a player sent: does it open?
-	Task_TASK_FLAG_SUBMISSION Task = 1
-	// A report of a player in the chat.
-	Task_TASK_CHAT_REPORT Task = 2
-	// An advisory opinion on a frozen cheating report. Never a live sanction.
-	Task_TASK_CHEATING_REPORT Task = 3
-)
-
-// Enum value maps for Task.
-var (
-	Task_name = map[int32]string{
-		0: "TASK_UNSPECIFIED",
-		1: "TASK_FLAG_SUBMISSION",
-		2: "TASK_CHAT_REPORT",
-		3: "TASK_CHEATING_REPORT",
-	}
-	Task_value = map[string]int32{
-		"TASK_UNSPECIFIED":     0,
-		"TASK_FLAG_SUBMISSION": 1,
-		"TASK_CHAT_REPORT":     2,
-		"TASK_CHEATING_REPORT": 3,
-	}
-)
-
-func (x Task) Enum() *Task {
-	p := new(Task)
-	*p = x
-	return p
-}
-
-func (x Task) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (Task) Descriptor() protoreflect.EnumDescriptor {
-	return file_arbitration_v1_call_proto_enumTypes[0].Descriptor()
-}
-
-func (Task) Type() protoreflect.EnumType {
-	return &file_arbitration_v1_call_proto_enumTypes[0]
-}
-
-func (x Task) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use Task.Descriptor instead.
-func (Task) EnumDescriptor() ([]byte, []int) {
-	return file_arbitration_v1_call_proto_rawDescGZIP(), []int{0}
-}
-
 // A system block, in the order sent.
 type Instruction struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -89,7 +33,7 @@ type Instruction struct {
 
 func (x *Instruction) Reset() {
 	*x = Instruction{}
-	mi := &file_arbitration_v1_call_proto_msgTypes[0]
+	mi := &file_arbitration_v1_decision_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -101,7 +45,7 @@ func (x *Instruction) String() string {
 func (*Instruction) ProtoMessage() {}
 
 func (x *Instruction) ProtoReflect() protoreflect.Message {
-	mi := &file_arbitration_v1_call_proto_msgTypes[0]
+	mi := &file_arbitration_v1_decision_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -114,7 +58,7 @@ func (x *Instruction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Instruction.ProtoReflect.Descriptor instead.
 func (*Instruction) Descriptor() ([]byte, []int) {
-	return file_arbitration_v1_call_proto_rawDescGZIP(), []int{0}
+	return file_arbitration_v1_decision_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *Instruction) GetText() string {
@@ -141,7 +85,7 @@ type Content struct {
 
 func (x *Content) Reset() {
 	*x = Content{}
-	mi := &file_arbitration_v1_call_proto_msgTypes[1]
+	mi := &file_arbitration_v1_decision_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -153,7 +97,7 @@ func (x *Content) String() string {
 func (*Content) ProtoMessage() {}
 
 func (x *Content) ProtoReflect() protoreflect.Message {
-	mi := &file_arbitration_v1_call_proto_msgTypes[1]
+	mi := &file_arbitration_v1_decision_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -166,7 +110,7 @@ func (x *Content) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Content.ProtoReflect.Descriptor instead.
 func (*Content) Descriptor() ([]byte, []int) {
-	return file_arbitration_v1_call_proto_rawDescGZIP(), []int{1}
+	return file_arbitration_v1_decision_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *Content) GetBlocks() []*Block {
@@ -190,7 +134,7 @@ type Block struct {
 
 func (x *Block) Reset() {
 	*x = Block{}
-	mi := &file_arbitration_v1_call_proto_msgTypes[2]
+	mi := &file_arbitration_v1_decision_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -202,7 +146,7 @@ func (x *Block) String() string {
 func (*Block) ProtoMessage() {}
 
 func (x *Block) ProtoReflect() protoreflect.Message {
-	mi := &file_arbitration_v1_call_proto_msgTypes[2]
+	mi := &file_arbitration_v1_decision_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -215,7 +159,7 @@ func (x *Block) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Block.ProtoReflect.Descriptor instead.
 func (*Block) Descriptor() ([]byte, []int) {
-	return file_arbitration_v1_call_proto_rawDescGZIP(), []int{2}
+	return file_arbitration_v1_decision_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *Block) GetKind() isBlock_Kind {
@@ -287,7 +231,7 @@ type Picture struct {
 
 func (x *Picture) Reset() {
 	*x = Picture{}
-	mi := &file_arbitration_v1_call_proto_msgTypes[3]
+	mi := &file_arbitration_v1_decision_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -299,7 +243,7 @@ func (x *Picture) String() string {
 func (*Picture) ProtoMessage() {}
 
 func (x *Picture) ProtoReflect() protoreflect.Message {
-	mi := &file_arbitration_v1_call_proto_msgTypes[3]
+	mi := &file_arbitration_v1_decision_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -312,7 +256,7 @@ func (x *Picture) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Picture.ProtoReflect.Descriptor instead.
 func (*Picture) Descriptor() ([]byte, []int) {
-	return file_arbitration_v1_call_proto_rawDescGZIP(), []int{3}
+	return file_arbitration_v1_decision_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Picture) GetMediaType() string {
@@ -338,7 +282,7 @@ type PictureLink struct {
 
 func (x *PictureLink) Reset() {
 	*x = PictureLink{}
-	mi := &file_arbitration_v1_call_proto_msgTypes[4]
+	mi := &file_arbitration_v1_decision_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -350,7 +294,7 @@ func (x *PictureLink) String() string {
 func (*PictureLink) ProtoMessage() {}
 
 func (x *PictureLink) ProtoReflect() protoreflect.Message {
-	mi := &file_arbitration_v1_call_proto_msgTypes[4]
+	mi := &file_arbitration_v1_decision_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -363,7 +307,7 @@ func (x *PictureLink) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PictureLink.ProtoReflect.Descriptor instead.
 func (*PictureLink) Descriptor() ([]byte, []int) {
-	return file_arbitration_v1_call_proto_rawDescGZIP(), []int{4}
+	return file_arbitration_v1_decision_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *PictureLink) GetUrl() string {
@@ -373,11 +317,11 @@ func (x *PictureLink) GetUrl() string {
 	return ""
 }
 
-var File_arbitration_v1_call_proto protoreflect.FileDescriptor
+var File_arbitration_v1_decision_proto protoreflect.FileDescriptor
 
-const file_arbitration_v1_call_proto_rawDesc = "" +
+const file_arbitration_v1_decision_proto_rawDesc = "" +
 	"\n" +
-	"\x19arbitration/v1/call.proto\x12\x0earbitration.v1\"9\n" +
+	"\x1darbitration/v1/decision.proto\x12\x0earbitration.v1\"9\n" +
 	"\vInstruction\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x16\n" +
 	"\x06cached\x18\x02 \x01(\bR\x06cached\"8\n" +
@@ -393,40 +337,33 @@ const file_arbitration_v1_call_proto_rawDesc = "" +
 	"media_type\x18\x01 \x01(\tR\tmediaType\x12\x12\n" +
 	"\x04data\x18\x02 \x01(\fR\x04data\"\x1f\n" +
 	"\vPictureLink\x12\x10\n" +
-	"\x03url\x18\x01 \x01(\tR\x03url*f\n" +
-	"\x04Task\x12\x14\n" +
-	"\x10TASK_UNSPECIFIED\x10\x00\x12\x18\n" +
-	"\x14TASK_FLAG_SUBMISSION\x10\x01\x12\x14\n" +
-	"\x10TASK_CHAT_REPORT\x10\x02\x12\x18\n" +
-	"\x14TASK_CHEATING_REPORT\x10\x03B\xd4\x01\n" +
-	"\x12com.arbitration.v1B\tCallProtoP\x01ZZgithub.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1;arbitrationv1\xa2\x02\x03AXX\xaa\x02\x0eArbitration.V1\xca\x02\x0eArbitration\\V1\xe2\x02\x1aArbitration\\V1\\GPBMetadata\xea\x02\x0fArbitration::V1b\x06proto3"
+	"\x03url\x18\x01 \x01(\tR\x03urlB\xd8\x01\n" +
+	"\x12com.arbitration.v1B\rDecisionProtoP\x01ZZgithub.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1;arbitrationv1\xa2\x02\x03AXX\xaa\x02\x0eArbitration.V1\xca\x02\x0eArbitration\\V1\xe2\x02\x1aArbitration\\V1\\GPBMetadata\xea\x02\x0fArbitration::V1b\x06proto3"
 
 var (
-	file_arbitration_v1_call_proto_rawDescOnce sync.Once
-	file_arbitration_v1_call_proto_rawDescData []byte
+	file_arbitration_v1_decision_proto_rawDescOnce sync.Once
+	file_arbitration_v1_decision_proto_rawDescData []byte
 )
 
-func file_arbitration_v1_call_proto_rawDescGZIP() []byte {
-	file_arbitration_v1_call_proto_rawDescOnce.Do(func() {
-		file_arbitration_v1_call_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_arbitration_v1_call_proto_rawDesc), len(file_arbitration_v1_call_proto_rawDesc)))
+func file_arbitration_v1_decision_proto_rawDescGZIP() []byte {
+	file_arbitration_v1_decision_proto_rawDescOnce.Do(func() {
+		file_arbitration_v1_decision_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_arbitration_v1_decision_proto_rawDesc), len(file_arbitration_v1_decision_proto_rawDesc)))
 	})
-	return file_arbitration_v1_call_proto_rawDescData
+	return file_arbitration_v1_decision_proto_rawDescData
 }
 
-var file_arbitration_v1_call_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_arbitration_v1_call_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
-var file_arbitration_v1_call_proto_goTypes = []any{
-	(Task)(0),           // 0: arbitration.v1.Task
-	(*Instruction)(nil), // 1: arbitration.v1.Instruction
-	(*Content)(nil),     // 2: arbitration.v1.Content
-	(*Block)(nil),       // 3: arbitration.v1.Block
-	(*Picture)(nil),     // 4: arbitration.v1.Picture
-	(*PictureLink)(nil), // 5: arbitration.v1.PictureLink
+var file_arbitration_v1_decision_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_arbitration_v1_decision_proto_goTypes = []any{
+	(*Instruction)(nil), // 0: arbitration.v1.Instruction
+	(*Content)(nil),     // 1: arbitration.v1.Content
+	(*Block)(nil),       // 2: arbitration.v1.Block
+	(*Picture)(nil),     // 3: arbitration.v1.Picture
+	(*PictureLink)(nil), // 4: arbitration.v1.PictureLink
 }
-var file_arbitration_v1_call_proto_depIdxs = []int32{
-	3, // 0: arbitration.v1.Content.blocks:type_name -> arbitration.v1.Block
-	4, // 1: arbitration.v1.Block.picture:type_name -> arbitration.v1.Picture
-	5, // 2: arbitration.v1.Block.picture_link:type_name -> arbitration.v1.PictureLink
+var file_arbitration_v1_decision_proto_depIdxs = []int32{
+	2, // 0: arbitration.v1.Content.blocks:type_name -> arbitration.v1.Block
+	3, // 1: arbitration.v1.Block.picture:type_name -> arbitration.v1.Picture
+	4, // 2: arbitration.v1.Block.picture_link:type_name -> arbitration.v1.PictureLink
 	3, // [3:3] is the sub-list for method output_type
 	3, // [3:3] is the sub-list for method input_type
 	3, // [3:3] is the sub-list for extension type_name
@@ -434,12 +371,12 @@ var file_arbitration_v1_call_proto_depIdxs = []int32{
 	0, // [0:3] is the sub-list for field type_name
 }
 
-func init() { file_arbitration_v1_call_proto_init() }
-func file_arbitration_v1_call_proto_init() {
-	if File_arbitration_v1_call_proto != nil {
+func init() { file_arbitration_v1_decision_proto_init() }
+func file_arbitration_v1_decision_proto_init() {
+	if File_arbitration_v1_decision_proto != nil {
 		return
 	}
-	file_arbitration_v1_call_proto_msgTypes[2].OneofWrappers = []any{
+	file_arbitration_v1_decision_proto_msgTypes[2].OneofWrappers = []any{
 		(*Block_Text)(nil),
 		(*Block_Picture)(nil),
 		(*Block_PictureLink)(nil),
@@ -448,18 +385,17 @@ func file_arbitration_v1_call_proto_init() {
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_arbitration_v1_call_proto_rawDesc), len(file_arbitration_v1_call_proto_rawDesc)),
-			NumEnums:      1,
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_arbitration_v1_decision_proto_rawDesc), len(file_arbitration_v1_decision_proto_rawDesc)),
+			NumEnums:      0,
 			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
-		GoTypes:           file_arbitration_v1_call_proto_goTypes,
-		DependencyIndexes: file_arbitration_v1_call_proto_depIdxs,
-		EnumInfos:         file_arbitration_v1_call_proto_enumTypes,
-		MessageInfos:      file_arbitration_v1_call_proto_msgTypes,
+		GoTypes:           file_arbitration_v1_decision_proto_goTypes,
+		DependencyIndexes: file_arbitration_v1_decision_proto_depIdxs,
+		MessageInfos:      file_arbitration_v1_decision_proto_msgTypes,
 	}.Build()
-	File_arbitration_v1_call_proto = out.File
-	file_arbitration_v1_call_proto_goTypes = nil
-	file_arbitration_v1_call_proto_depIdxs = nil
+	File_arbitration_v1_decision_proto = out.File
+	file_arbitration_v1_decision_proto_goTypes = nil
+	file_arbitration_v1_decision_proto_depIdxs = nil
 }

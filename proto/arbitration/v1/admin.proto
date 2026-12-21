@@ -2,95 +2,98 @@ syntax = "proto3";
 
 package arbitration.v1;
 
-import "arbitration/v1/call.proto";
-import "arbitration/v1/evaluation.proto";
+import "arbitration/v1/decision.proto";
 import "google/protobuf/timestamp.proto";
 
-// The record of every call to the judges' model: what was sent, what came back, what it cost. No authentication of
-// its own: served on the console listener, and on the admin listener behind its gate. Never the public router.
 service AdminService {
-  // Counts for the backoffice home page. Never fetches case content.
-  rpc GetEvaluationOverview(GetEvaluationOverviewRequest) returns (GetEvaluationOverviewResponse) {
+  // Lists every task with recorded decisions, totals and spend in US dollars.
+  rpc ListTasks(ListTasksRequest) returns (ListTasksResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
-  // A task's scorecard and blind review queue. Does not disclose predictions on unlabelled cases.
-  rpc ListEvaluations(ListEvaluationsRequest) returns (ListEvaluationsResponse) {
+  // Lists a task's decisions newest first, optionally for one subject or only those marked wrong. Pass next_cursor to continue.
+  rpc ListDecisions(ListDecisionsRequest) returns (ListDecisionsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
-  // The stored evidence for a blind review. Predictions are revealed only once the case has a reference.
-  rpc GetEvaluation(GetEvaluationRequest) returns (GetEvaluationResponse) {
+  // Reads a decision with its request, picture metadata, answer, cost and any mark.
+  rpc GetDecision(GetDecisionRequest) returns (GetDecisionResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
-  // Records an independent reference, or sets a case aside. Never moderates a player.
-  rpc ReviewEvaluation(ReviewEvaluationRequest) returns (ReviewEvaluationResponse);
-
-  // The advisory second opinion, if one is available on an operational case. It cannot change the case.
-  rpc GetOpinion(GetOpinionRequest) returns (GetOpinionResponse) {
+  // Reads a picture by its zero-based position in the decision's content.
+  rpc GetDecisionPicture(GetDecisionPictureRequest) returns (GetDecisionPictureResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
-  // Freezes a tuning or gate run for a candidate. Only the private console may launch paid comparisons.
-  rpc StartEvaluationRun(StartEvaluationRunRequest) returns (StartEvaluationRunResponse);
-
-  // Aggregate scores for a frozen comparison. No player content is returned to the runner.
-  rpc GetEvaluationRun(GetEvaluationRunRequest) returns (GetEvaluationRunResponse) {
-    option idempotency_level = NO_SIDE_EFFECTS;
+  // Permanently erases the content and answer, retaining the decision's facts.
+  rpc EraseDecision(EraseDecisionRequest) returns (EraseDecisionResponse) {
+    option idempotency_level = IDEMPOTENT;
   }
 
-  // The calls recorded for one case, newest first: the task, the model, the effort, the tokens, the cost and the times,
-  // with no content. A subject is the game module's id of the case: a flag submission id, a chat report id.
-  rpc ListCalls(ListCallsRequest) returns (ListCallsResponse) {
-    option idempotency_level = NO_SIDE_EFFECTS;
-  }
-
-  // One call as it was sent and answered: the instructions, the content with each picture's type, size and hash (a
-  // link's URL as it is), the answer, the model and its cost. A backfilled call says so: its model, effort and
-  // instructions are unknown, and its content is what the game module renders now. NotFound for an unknown call.
-  rpc GetCall(GetCallRequest) returns (GetCallResponse) {
-    option idempotency_level = NO_SIDE_EFFECTS;
-  }
-
-  // The bytes of one picture sent in a call, at its place in the content (from 0). NotFound for an unknown call or a
-  // place with no picture sent with its bytes; FailedPrecondition for an erased call.
-  rpc GetCallPicture(GetCallPictureRequest) returns (GetCallPictureResponse) {
-    option idempotency_level = NO_SIDE_EFFECTS;
-  }
-
-  // Removes for good the content of one call, its text and its pictures, and the answer. The facts stay: the task, the
-  // subject, the model, the tokens, the cost, the times, marked erased. A second erase changes nothing. NotFound for an
-  // unknown call.
-  rpc EraseCall(EraseCallRequest) returns (EraseCallResponse) {
+  // Marks a decision wrong once. Its owner may undo the action even when learn is false. The first mark is final.
+  rpc MarkDecisionWrong(MarkDecisionWrongRequest) returns (MarkDecisionWrongResponse) {
     option idempotency_level = IDEMPOTENT;
   }
 }
 
+message ListTasksRequest {}
+
+message ListTasksResponse {
+  repeated TaskStats tasks = 1;
+}
+
+message TaskStats {
+  string task_name = 1;
+  uint64 decisions = 2;
+  uint64 marked_wrong = 3;
+  google.protobuf.Timestamp last_decision_at = 4;
+  double dollars = 5;
+}
+
+message MarkDecisionWrongRequest {
+  string decision_id = 1;
+  // Why the decision was wrong.
+  string note = 2;
+  // Count this mistake as feedback for future prompt work.
+  bool learn = 3;
+}
+
+message MarkDecisionWrongResponse {
+  DecisionFacts facts = 1;
+}
+
+message WrongMark {
+  string note = 1;
+  bool learn = 2;
+  google.protobuf.Timestamp marked_at = 3;
+}
+
 enum Origin {
   ORIGIN_UNSPECIFIED = 0;
-  // Recorded at the call: exactly what was sent and answered.
+  // Recorded at the decision: exactly what was sent and answered.
   ORIGIN_LIVE = 1;
   // Recorded later from what the game module kept: never what was sent.
   ORIGIN_BACKFILLED = 2;
 }
 
-message CallFacts {
-  string call_id = 1;
-  Task task = 2;
+message DecisionFacts {
+  WrongMark mark = 16;
+  string decision_id = 1;
+  string task_name = 2;
   string subject = 3;
   Origin origin = 4;
-  // Empty for a backfilled call.
+  // Empty for a backfilled decision.
   string model = 5;
-  // Empty for a backfilled call.
+  // Empty for a backfilled decision.
   string effort = 6;
-  // Empty for a backfilled call.
+  // Empty for a backfilled decision.
   string stop_reason = 7;
   uint64 input_tokens = 8;
   uint64 cache_write_tokens = 9;
   uint64 cache_read_tokens = 10;
   uint64 output_tokens = 11;
-  // In US dollars, at the prices of the model when the call was made.
+  // In US dollars, at the prices of the model when the decision was made.
   double dollars = 12;
   google.protobuf.Timestamp asked_at = 13;
   google.protobuf.Timestamp answered_at = 14;
@@ -98,28 +101,32 @@ message CallFacts {
   google.protobuf.Timestamp erased_at = 15;
 }
 
-message ListCallsRequest {
-  Task task = 1;
+message ListDecisionsRequest {
+  bool marked_wrong_only = 3;
+  string cursor = 4;
+  uint32 limit = 5;
+  string task_name = 1;
   string subject = 2;
 }
 
-message ListCallsResponse {
-  repeated CallFacts calls = 1;
+message ListDecisionsResponse {
+  string next_cursor = 2;
+  repeated DecisionFacts decisions = 1;
 }
 
-message GetCallRequest {
-  string call_id = 1;
+message GetDecisionRequest {
+  string decision_id = 1;
 }
 
-message GetCallResponse {
-  CallFacts facts = 1;
-  // The system blocks, in order. None for a backfilled call.
+message GetDecisionResponse {
+  DecisionFacts facts = 1;
+  // The system blocks, in order. None for a backfilled decision.
   repeated Instruction instructions = 2;
   // The user's message, a picture shown by its type, size and hash. Empty once erased.
   repeated ShownBlock content = 3;
   string answer_schema = 4;
   uint32 max_tokens = 5;
-  // The API's whole answer as JSON for a live call; what the game module kept, as JSON, for a backfilled one. Empty once
+  // The API's whole answer as JSON for a live decision; what the game module kept, as JSON, for a backfilled one. Empty once
   // erased.
   string answer = 6;
 }
@@ -139,20 +146,20 @@ message PictureShown {
   string sha256 = 3;
 }
 
-message GetCallPictureRequest {
-  string call_id = 1;
+message GetDecisionPictureRequest {
+  string decision_id = 1;
   // The block's place in the content, from 0.
   uint32 position = 2;
 }
 
-message GetCallPictureResponse {
+message GetDecisionPictureResponse {
   Picture picture = 1;
 }
 
-message EraseCallRequest {
-  string call_id = 1;
+message EraseDecisionRequest {
+  string decision_id = 1;
 }
 
-message EraseCallResponse {
-  CallFacts facts = 1;
+message EraseDecisionResponse {
+  DecisionFacts facts = 1;
 }

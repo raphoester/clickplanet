@@ -8,6 +8,9 @@ import "google/protobuf/timestamp.proto";
 
 // No authentication of its own: served on the console listener, and on the admin listener behind its gate. Never the public router.
 service AdminService {
+  // Links old judgements to the latest decision for each subject. With dry_run, counts matches without writing.
+  rpc BackfillChatDecisionIds(BackfillChatDecisionIdsRequest) returns (BackfillChatDecisionIdsResponse);
+
   // Takes a player's chat away and leaves it the map: its account, and its network (the /64 of its latest message, or
   // the address over IPv4), are refused posts and reactions until the mute ends. The chat announces it. Of the kind
   // asked: the whole chat, or its GIFs alone. Each kind is a mute of its own, and neither ends the other. With
@@ -89,6 +92,7 @@ message GetMuteRequest {
 }
 
 message GetMuteResponse {
+  string decision_id = 3;
   // Unset when no mute holds the account.
   google.protobuf.Timestamp muted_until = 1;
   // The account the mute was given to: the one asked about, or another on its network, whose mute Unmute on this one leaves.
@@ -110,6 +114,7 @@ message GetMessageRequest {
 }
 
 message GetMessageResponse {
+  string decision_id = 10;
   string message_id = 1;
   string account_id = 2;
   oneof body {
@@ -144,6 +149,7 @@ message ListMessagesResponse {
 
 // A message as it was sent, removed or not, for an operator.
 message KeptMessage {
+  string decision_id = 12;
   string message_id = 1;
   string account_id = 2;
   // Its author's name now: [deleted] for an account nobody can name any more.
@@ -166,6 +172,7 @@ message KeptMessage {
 
 // The message a reply answers, as it was sent, removed or not.
 message KeptQuote {
+  string decision_id = 6;
   string message_id = 1;
   // As KeptMessage.author_name.
   string author_name = 2;
@@ -193,6 +200,7 @@ message ListModerationResponse {
 
 // One action an operator took on an account in the chat.
 message ModerationAction {
+  string decision_id = 10;
   string action_id = 1;
   // The account it was taken on, never the network a mute also holds.
   string account_id = 2;
@@ -254,4 +262,13 @@ message RaidMode {
   google.protobuf.Timestamp ends_at = 2;
   // Empty for none.
   string reason = 3;
+}
+
+message BackfillChatDecisionIdsRequest {
+  bool dry_run = 1;
+}
+
+message BackfillChatDecisionIdsResponse {
+  uint64 filled = 1;
+  uint64 unmatched = 2;
 }

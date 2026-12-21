@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetMessageRequest, GetMessageResponse, GetMuteRequest, GetMuteResponse, GetRaidModeRequest, GetRaidModeResponse, ListMessagesRequest, ListMessagesResponse, ListModerationRequest, ListModerationResponse, MuteRequest, MuteResponse, RemoveMessageRequest, RemoveMessageResponse, SetRaidModeRequest, SetRaidModeResponse, UnmuteRequest, UnmuteResponse } from "./admin_pb.js";
+import { BackfillChatDecisionIdsRequest, BackfillChatDecisionIdsResponse, GetMessageRequest, GetMessageResponse, GetMuteRequest, GetMuteResponse, GetRaidModeRequest, GetRaidModeResponse, ListMessagesRequest, ListMessagesResponse, ListModerationRequest, ListModerationResponse, MuteRequest, MuteResponse, RemoveMessageRequest, RemoveMessageResponse, SetRaidModeRequest, SetRaidModeResponse, UnmuteRequest, UnmuteResponse } from "./admin_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -14,6 +14,17 @@ import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 export const AdminService = {
   typeName: "chat.v1.AdminService",
   methods: {
+    /**
+     * Links old judgements to the latest decision for each subject. With dry_run, counts matches without writing.
+     *
+     * @generated from rpc chat.v1.AdminService.BackfillChatDecisionIds
+     */
+    backfillChatDecisionIds: {
+      name: "BackfillChatDecisionIds",
+      I: BackfillChatDecisionIdsRequest,
+      O: BackfillChatDecisionIdsResponse,
+      kind: MethodKind.Unary,
+    },
     /**
      * Takes a player's chat away and leaves it the map: its account, and its network (the /64 of its latest message, or
      * the address over IPv4), are refused posts and reactions until the mute ends. The chat announces it. Of the kind

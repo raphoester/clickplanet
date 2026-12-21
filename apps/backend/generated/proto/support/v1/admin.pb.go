@@ -778,8 +778,9 @@ func (x *Report) GetDecision() *ReportDecision {
 }
 
 type ReportDecision struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	Outcome ReportOutcome          `protobuf:"varint,1,opt,name=outcome,proto3,enum=support.v1.ReportOutcome" json:"outcome,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	DecisionId string                 `protobuf:"bytes,4,opt,name=decision_id,json=decisionId,proto3" json:"decision_id,omitempty"`
+	Outcome    ReportOutcome          `protobuf:"varint,1,opt,name=outcome,proto3,enum=support.v1.ReportOutcome" json:"outcome,omitempty"`
 	// Optional: why, in the operator's words.
 	Comment       string                 `protobuf:"bytes,2,opt,name=comment,proto3" json:"comment,omitempty"`
 	DecidedAt     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=decided_at,json=decidedAt,proto3" json:"decided_at,omitempty"`
@@ -815,6 +816,13 @@ func (x *ReportDecision) ProtoReflect() protoreflect.Message {
 // Deprecated: Use ReportDecision.ProtoReflect.Descriptor instead.
 func (*ReportDecision) Descriptor() ([]byte, []int) {
 	return file_support_v1_admin_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ReportDecision) GetDecisionId() string {
+	if x != nil {
+		return x.DecisionId
+	}
+	return ""
 }
 
 func (x *ReportDecision) GetOutcome() ReportOutcome {
@@ -1677,8 +1685,10 @@ const file_support_v1_admin_proto_rawDesc = "" +
 	"\rreporter_name\x18\b \x01(\tR\freporterName\x12#\n" +
 	"\rreported_name\x18\t \x01(\tR\freportedName\x126\n" +
 	"\bdecision\x18\n" +
-	" \x01(\v2\x1a.support.v1.ReportDecisionR\bdecision\"\x9a\x01\n" +
-	"\x0eReportDecision\x123\n" +
+	" \x01(\v2\x1a.support.v1.ReportDecisionR\bdecision\"\xbb\x01\n" +
+	"\x0eReportDecision\x12\x1f\n" +
+	"\vdecision_id\x18\x04 \x01(\tR\n" +
+	"decisionId\x123\n" +
 	"\aoutcome\x18\x01 \x01(\x0e2\x19.support.v1.ReportOutcomeR\aoutcome\x12\x18\n" +
 	"\acomment\x18\x02 \x01(\tR\acomment\x129\n" +
 	"\n" +
