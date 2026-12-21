@@ -21,6 +21,9 @@ func (h MarkDecisionWrongHandler) MarkDecisionWrong(ctx context.Context, req *co
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
 	s, err := h.UseCase.Execute(ctx, id, req.Msg.GetNote(), req.Msg.GetLearn())
+	if errors.Is(err, decisions.ErrLongNote) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
 	if errors.Is(err, decisions.ErrUnknownDecision) {
 		return nil, connect.NewError(connect.CodeNotFound, err)
 	}

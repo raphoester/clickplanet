@@ -47,6 +47,10 @@ func (c calls) log(ctx context.Context, procedure string, message any, err error
 
 	request := ""
 	if asked, ok := message.(proto.Message); ok {
+		if note := asked.ProtoReflect().Descriptor().Fields().ByName("note"); note != nil {
+			asked = proto.Clone(asked)
+			asked.ProtoReflect().Clear(note)
+		}
 		if encoded, err := protojson.Marshal(asked); err == nil {
 			request = string(encoded)
 		}

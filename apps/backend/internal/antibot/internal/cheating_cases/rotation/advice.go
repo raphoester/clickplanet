@@ -58,7 +58,7 @@ func (a Advisor) Advise(ctx context.Context, id cheating_cases.ReportID) error {
 	}
 	verdict, why := suggestion(res.Msg.GetAnswered().GetText())
 	if _, err := a.DB.On(ctx).ExecContext(ctx, `
-UPDATE cheating_cases SET decision_id = $2, suggestion = $3, why = $4
+UPDATE cheating_cases SET decision_id = $2, suggestion = $3::advice, why = $4
 WHERE report_id = $1 AND decision_id = ''
 `, id.String(), res.Msg.GetDecisionId(), verdict, why); err != nil {
 		return fmt.Errorf("keep advice: %w", err)

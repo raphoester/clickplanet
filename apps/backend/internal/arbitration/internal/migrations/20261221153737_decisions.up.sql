@@ -6,9 +6,8 @@ DROP TABLE eval_policies;
 DROP TABLE eval_cases;
 ALTER TABLE calls DROP COLUMN replay_context;
 
-ALTER TABLE calls ALTER COLUMN task TYPE text USING task::text;
+ALTER TABLE calls ALTER COLUMN task TYPE text USING (CASE task WHEN 'flag_submission' THEN 'flags.submission' WHEN 'chat_report' THEN 'chat.report' END);
 DROP TYPE task;
-UPDATE calls SET task = CASE task WHEN 'flag_submission' THEN 'flags.submission' WHEN 'chat_report' THEN 'chat.report' END;
 ALTER TYPE call_origin RENAME TO decision_origin;
 ALTER TABLE calls RENAME TO decisions;
 ALTER INDEX calls_by_subject RENAME TO decisions_by_subject;
@@ -21,4 +20,9 @@ CREATE TABLE outbox (
     position bigserial PRIMARY KEY,
     event outbox_event NOT NULL,
     payload bytea NOT NULL
+);
+
+CREATE TABLE request_starts (
+    task text NOT NULL,
+    started_at timestamptz NOT NULL
 );

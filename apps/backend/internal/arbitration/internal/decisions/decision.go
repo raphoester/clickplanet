@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/proto"
@@ -41,6 +42,7 @@ type Instruction struct {
 }
 
 var (
+	ErrLongNote        = errors.New("note exceeds 500 characters")
 	ErrBadDecisionID   = errors.New("a bad decision id")
 	ErrUnknownDecision = errors.New("no such decision")
 	ErrNoSubject       = errors.New("no subject")
@@ -139,15 +141,18 @@ func Answered(id DecisionID, asked Question, settings Settings, reply Reply, ask
 	}.Restore()
 }
 
-func (c Decision) MarkedWrong(note string, learn bool, at time.Time) (Decision, *arbitrationv1.DecisionMarkedWrong) {
+func (c Decision) MarkedWrong(note string, learn bool, at time.Time) (Decision, *arbitrationv1.DecisionMarkedWrong, error) {
 	if !c.snapshot.MarkedAt.IsZero() {
-		return c, nil
+		return c, nil, nil
+	}
+	if utf8.RuneCountInString(note) > 500 {
+		return c, nil, ErrLongNote
 	}
 	c.snapshot.MarkedAt, c.snapshot.Note, c.snapshot.Learn = at, note, learn
 	return c, &arbitrationv1.DecisionMarkedWrong{
 		DecisionId: c.snapshot.ID.String(), TaskName: string(c.snapshot.Task),
 		Subject: string(c.snapshot.Subject), MarkedAt: timestamppb.New(at),
-	}
+	}, nil
 }
 
 func (c Decision) Erased(at time.Time) Decision {

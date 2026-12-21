@@ -45,7 +45,8 @@ func TestWhatTheOperatorShouldSeeIsAWarning(t *testing.T) {
 
 	assert.Contains(t, line, "level=WARN")
 	assert.Contains(t, line, "chat report left to the operator")
-	assert.Contains(t, line, "child_safety")
+	assert.NotContains(t, line, "child_safety")
+	assert.NotContains(t, line, "account=")
 	assert.Contains(t, line, report.ID.String())
 }
 

@@ -43,7 +43,7 @@ func (u UseCase) Reverse(ctx context.Context, report judgements.ReportID, id mod
 			return fmt.Errorf("read judgement: %w", err)
 		}
 		s := j.TakeSnapshot()
-		if s.DecisionID != id || s.Verdict == judgements.Dismissed || s.Reversed {
+		if !s.Judged || s.DecisionID != id || s.Reversed {
 			return nil
 		}
 		if s.MuteID != (mutes.MuteID{}) {

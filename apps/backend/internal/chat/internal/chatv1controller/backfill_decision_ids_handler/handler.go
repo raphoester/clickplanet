@@ -37,7 +37,26 @@ func (h BackfillHandler) BackfillChatDecisionIds( //nolint:revive // Connect fix
 		if err := h.linkReports(ctx, string(batch.IDs)); err != nil {
 			return nil, err
 		}
-		result, err := h.DB.On(ctx).ExecContext(ctx, linkActions, string(batch.IDs), judgements.Client)
+		result, err := h.DB.On(ctx).ExecContext(ctx, `
+			WITH links AS (
+				SELECT j.report_id, j.xmin AS writer, j.judged_at, j.reason, d.value AS decision_id
+				FROM judgements j JOIN jsonb_each_text($1::jsonb) d ON j.report_id = d.key::uuid
+				WHERE j.decision_id = '' FOR UPDATE OF j
+			), actions AS (
+				UPDATE moderation m SET decision_id = l.decision_id FROM links l
+				WHERE m.xmin = l.writer AND NOT m.reversed AND m.decision_id = '' AND m.client = $2 AND m.operator_id IS NULL
+					AND m.acted_at >= l.judged_at AND starts_with(l.reason, m.reason || '; ')
+					AND NOT EXISTS (SELECT 1 FROM judgements j WHERE j.xmin = l.writer AND j.report_id <> l.report_id)
+				RETURNING m.message_id, m.acted_at, m.account_id, m.mute_kind, m.decision_id, l.writer
+			), linked_removals AS (
+				UPDATE removals r SET decision_id = a.decision_id FROM actions a
+				WHERE r.xmin = a.writer AND r.message_id = a.message_id AND r.removed_at = a.acted_at AND r.decision_id = ''
+			)
+			UPDATE judgements j SET decision_id = l.decision_id, mute_id = COALESCE(j.mute_id, (
+				SELECT m.id FROM actions a JOIN mutes m ON m.xmin = a.writer AND m.account_id = a.account_id
+					AND m.kind = a.mute_kind AND m.muted_at = a.acted_at WHERE a.decision_id = l.decision_id
+			)) FROM links l WHERE j.report_id = l.report_id
+		`, string(batch.IDs), judgements.Client)
 		if err != nil {
 			return nil, fmt.Errorf("link decisions: %w", err)
 		}
@@ -86,28 +105,3 @@ func (h BackfillHandler) linkReports(ctx context.Context, ids string) error {
 	}
 	return nil
 }
-
-// The judge wrote its actions and judgement in one transaction. Never infer ownership from a nearby timestamp.
-const linkActions = `
-	WITH matched AS (
-	    SELECT j.report_id, j.xmin AS writer, j.reason, d.value AS decision_id
-	    FROM judgements j JOIN jsonb_each_text($1::jsonb) d ON j.report_id = d.key::uuid
-	    WHERE j.decision_id = ''
-	), actions AS (
-	    UPDATE moderation m SET decision_id = j.decision_id
-	    FROM matched j
-	    WHERE m.xmin = j.writer AND m.client = $2 AND m.operator_id IS NULL
-	      AND m.decision_id = '' AND NOT m.reversed AND starts_with(j.reason, m.reason || ';')
-	      AND NOT EXISTS (SELECT 1 FROM judgements other WHERE other.xmin = j.writer AND other.report_id <> j.report_id)
-	    RETURNING m.decision_id, m.message_id, m.acted_at, m.account_id, m.mute_kind
-	), restored AS (
-	    UPDATE removals r SET decision_id = a.decision_id
-	    FROM actions a WHERE r.message_id = a.message_id AND r.removed_at = a.acted_at AND r.decision_id = ''
-	)
-	UPDATE judgements t SET decision_id = j.decision_id, mute_id = coalesce(t.mute_id, (
-	    SELECT u.id FROM actions a JOIN mutes u
-	      ON u.account_id = a.account_id AND u.kind = a.mute_kind AND u.muted_at = a.acted_at
-	    WHERE a.decision_id = j.decision_id
-	))
-	FROM matched j WHERE t.report_id = j.report_id AND t.decision_id = ''
-`

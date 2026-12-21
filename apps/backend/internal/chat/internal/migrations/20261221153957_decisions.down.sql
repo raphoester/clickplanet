@@ -1,3 +1,4 @@
+DROP INDEX moderation_removal_key;
 ALTER TABLE judgements DROP COLUMN decision_id;
 ALTER TABLE judgements DROP COLUMN mute_id, DROP COLUMN reversed;
 ALTER TABLE removals DROP COLUMN decision_id;

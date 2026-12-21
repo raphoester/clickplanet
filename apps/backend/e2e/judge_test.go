@@ -132,6 +132,7 @@ func (s *testSuite) TestAReportIsJudgedTheMessageRemovedAndTheReportClosed() {
 	db := s.game.schema(t, "chat")
 	_, err = db.On(t.Context()).ExecContext(t.Context(), `
 		WITH old_actions AS (UPDATE moderation SET decision_id = '' WHERE decision_id = $1),
+		     old_mutes AS (UPDATE mutes SET muted_at = muted_at WHERE id IN (SELECT mute_id FROM judgements WHERE decision_id = $1)),
 		     old_removals AS (UPDATE removals SET decision_id = '' WHERE decision_id = $1)
 		UPDATE judgements SET decision_id = '', mute_id = NULL WHERE decision_id = $1
 	`, id)
@@ -277,6 +278,8 @@ func (s *testSuite) markWrong(task, subject, id string, learn bool) {
 	require.NoError(t, err)
 	require.Len(t, list.Msg.GetDecisions(), 1)
 	require.Equal(t, id, list.Msg.GetDecisions()[0].GetDecisionId())
+	_, err = admin.MarkDecisionWrong(ctx, connect.NewRequest(&arbitrationv1.MarkDecisionWrongRequest{DecisionId: id, Note: strings.Repeat("x", 501)}))
+	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 	mark := func(note string, feedback bool) *arbitrationv1.WrongMark {
 		res, err := admin.MarkDecisionWrong(ctx, connect.NewRequest(&arbitrationv1.MarkDecisionWrongRequest{DecisionId: id, Note: note, Learn: feedback}))
 		require.NoError(t, err)
@@ -325,4 +328,29 @@ func (s *testSuite) markWrong(task, subject, id string, learn bool) {
 		}
 		require.Equal(c, 1, count)
 	}, 10*time.Second, 100*time.Millisecond)
+}
+
+func (s *testSuite) TestOnlyAnAdminSessionCanReadOrMarkADecisionOnThePage() {
+	t := s.T()
+	player := s.game.newPlayer(t)
+	page := arbitrationv1connect.NewAdminServiceClient(http.DefaultClient, s.game.adminURL)
+	read := connect.NewRequest(&arbitrationv1.ListTasksRequest{})
+	player.fromThePage(read.Header())
+	_, err := page.ListTasks(t.Context(), read)
+	require.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
+	mark := connect.NewRequest(&arbitrationv1.MarkDecisionWrongRequest{})
+	player.fromThePage(mark.Header())
+	_, err = page.MarkDecisionWrong(t.Context(), mark)
+	require.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
+	player.link("decision-operator")
+	player.becomeOperator()
+	player.adminSignIn("decision-operator")
+	player.fromThePage(read.Header())
+	_, err = page.ListTasks(t.Context(), read)
+	require.NoError(t, err)
+	player.fromThePage(mark.Header())
+	mark.Msg.DecisionId = "00000000-0000-0000-0000-000000000001"
+	mark.Msg.Note = strings.Repeat("x", 501)
+	_, err = page.MarkDecisionWrong(t.Context(), mark)
+	require.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
 }

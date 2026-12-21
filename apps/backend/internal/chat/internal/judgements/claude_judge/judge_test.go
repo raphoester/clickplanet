@@ -82,7 +82,7 @@ func TestTheModelReceivesWhatTheJudgeSentBeforeArbitration(t *testing.T) {
 		Model: "claude-haiku-5-5", Effort: "medium", MaxTokens: 4000, Timeout: time.Minute, Retries: 1,
 	})
 
-	assert.JSONEq(t, string(golden), string(sent))
+	assert.Equal(t, string(golden), string(sent))
 }
 
 func TestTheModelsAnswerIsTheJudgement(t *testing.T) {

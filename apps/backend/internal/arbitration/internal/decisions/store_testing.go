@@ -6,17 +6,19 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"time"
 )
 
 type MemoryStore struct {
-	mu   sync.Mutex
-	kept map[DecisionID]Snapshot
+	mu     sync.Mutex
+	starts map[Task][]time.Time
+	kept   map[DecisionID]Snapshot
 }
 
 var _ Storage = (*MemoryStore)(nil)
 
 func NewMemoryStore() *MemoryStore {
-	return &MemoryStore{kept: map[DecisionID]Snapshot{}}
+	return &MemoryStore{starts: map[Task][]time.Time{}, kept: map[DecisionID]Snapshot{}}
 }
 
 func (s *MemoryStore) Save(_ context.Context, saved ...Decision) error {
@@ -46,4 +48,20 @@ func (s *MemoryStore) Kept() []Snapshot {
 		kept = append(kept, snapshot)
 	}
 	return kept
+}
+
+func (s *MemoryStore) Reserve(_ context.Context, task Task, limit int, at time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	used := 0
+	for _, start := range s.starts[task] {
+		if start.After(at.Add(-time.Hour)) {
+			used++
+		}
+	}
+	if used >= limit {
+		return ErrCapped
+	}
+	s.starts[task] = append(s.starts[task], at)
+	return nil
 }

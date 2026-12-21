@@ -189,3 +189,30 @@ func (s *Store) instructionsOf(ctx context.Context, id decisions.DecisionID) ([]
 	}
 	return instructions, nil
 }
+
+func (s *Store) Reserve(ctx context.Context, task decisions.Task, limit int, at time.Time) error {
+	err := s.db.InTx(ctx, func(ctx context.Context) error {
+		tx := s.db.On(ctx)
+		if _, err := tx.ExecContext(ctx, "LOCK TABLE request_starts IN SHARE ROW EXCLUSIVE MODE"); err != nil {
+			return fmt.Errorf("lock request starts: %w", err)
+		}
+		if _, err := tx.ExecContext(ctx, "DELETE FROM request_starts WHERE started_at <= $1", at.Add(-time.Hour)); err != nil {
+			return fmt.Errorf("expire requests: %w", err)
+		}
+		var used int
+		if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM request_starts WHERE task=$1", string(task)).Scan(&used); err != nil {
+			return fmt.Errorf("count requests: %w", err)
+		}
+		if used >= limit {
+			return decisions.ErrCapped
+		}
+		if _, err := tx.ExecContext(ctx, "INSERT INTO request_starts (task,started_at) VALUES ($1,$2)", string(task), at); err != nil {
+			return fmt.Errorf("save request: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("reserve: %w", err)
+	}
+	return nil
+}

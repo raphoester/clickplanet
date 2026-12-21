@@ -332,7 +332,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			ApproveSubmissionHandler: approve_submission_handler.New(approve, reviews),
 			RejectSubmissionHandler:  reject_submission_handler.New(reject, reviews),
 			DeleteRejectedPictureHandler: delete_rejected_picture_handler.New(
-				delete_rejected_picture_usecase.New(submitted, gallery), reviews),
+				delete_rejected_picture_usecase.New(db, submitted, gallery), reviews),
 			ReopenSubmissionHandler: reopen_submission_handler.New(reopen, reviews),
 			OpenSubmittedFlagHandler: open_submitted_flag_handler.New(open_submitted_flag_usecase.New(
 				opening, db, submitted, store, cpoutbox.New(db),

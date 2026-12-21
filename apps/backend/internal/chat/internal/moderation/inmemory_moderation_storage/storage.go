@@ -39,7 +39,7 @@ func (s *Storage) Record(_ context.Context, action moderation.Action) error {
 	}
 	recorded := action.TakeSnapshot()
 	if recorded.Kind == moderation.Removed && slices.ContainsFunc(s.kept, func(kept moderation.Snapshot) bool {
-		return kept.Kind == moderation.Removed && kept.Message == recorded.Message
+		return kept.Kind == moderation.Removed && kept.Message == recorded.Message && kept.By.DecisionID == recorded.By.DecisionID
 	}) {
 		return nil
 	}

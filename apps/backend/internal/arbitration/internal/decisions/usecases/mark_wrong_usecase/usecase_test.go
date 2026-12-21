@@ -1,6 +1,7 @@
 package mark_wrong_usecase_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -56,6 +57,35 @@ func TestConcurrentMarksAndErasureKeepOneMarkAndOneEvent(t *testing.T) {
 		require.Equal(t, s.Learn, result.Learn)
 		require.True(t, s.MarkedAt.Equal(result.MarkedAt))
 	}
+	var count int
+	require.NoError(t, db.On(ctx).QueryRowContext(ctx, "SELECT count(*) FROM outbox").Scan(&count))
+	require.Equal(t, 1, count)
+}
+
+func TestAFailedOutboxWriteLeavesNoMark(t *testing.T) {
+	ctx := t.Context()
+	db := cppgtest.StartServer(t).OpenSchema(t, "arbitration", migrations.FS)
+	store := postgres_decision_store.New(db)
+	id := decisions.DecisionID{15: 1}
+	original, err := decisions.TestDecision(id, "example.review", "case", time.Now().Add(-time.Hour)).Restore()
+	require.NoError(t, err)
+	require.NoError(t, store.Save(ctx, original))
+	mark := mark_wrong_usecase.New(db, store, cpoutbox.New(db), cptime.SystemClock{})
+	note := strings.Repeat("ж", 500)
+	_, err = mark.Execute(ctx, id, note+"!", false)
+	require.ErrorIs(t, err, decisions.ErrLongNote)
+	_, err = db.On(ctx).ExecContext(ctx, "ALTER TABLE outbox ADD CONSTRAINT unavailable CHECK (false)")
+	require.NoError(t, err)
+	_, err = mark.Execute(ctx, id, note, false)
+	require.Error(t, err)
+	before, err := store.Decision(ctx, id)
+	require.NoError(t, err)
+	require.Zero(t, before.TakeSnapshot().MarkedAt)
+	_, err = db.On(ctx).ExecContext(ctx, "ALTER TABLE outbox DROP CONSTRAINT unavailable")
+	require.NoError(t, err)
+	saved, err := mark.Execute(ctx, id, note, false)
+	require.NoError(t, err)
+	require.Equal(t, note, saved.Note)
 	var count int
 	require.NoError(t, db.On(ctx).QueryRowContext(ctx, "SELECT count(*) FROM outbox").Scan(&count))
 	require.Equal(t, 1, count)
