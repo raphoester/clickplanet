@@ -122,6 +122,35 @@ describe("Evaluation inbox", () => {
         expect(screen.queryByText(/g1|shown below/)).toBeNull()
     })
 
+    it("keeps an unmatched legacy GIF and its caption alongside the original evidence", async () => {
+        show("chat.disagreements.live", fake => {
+            const blocks = fake.evaluations.cases[1].data.evidence!.blocks
+            blocks[0].kind = {case: "text", value: "The message reported: [old].\nUnrecognized transcript"}
+            blocks.push(
+                new Block({kind: {case: "text", value: "The GIF of [old]:"}}),
+                new Block({kind: {case: "pictureLink", value: {url: "https://static.klipy.com/old.gif"}}}),
+            )
+        })
+        expect(await screen.findByText("Unrecognized transcript")).toBeTruthy()
+        expect(screen.getByText("The message reported: [old].")).toBeTruthy()
+        expect(screen.getByText("The GIF of [old]:")).toBeTruthy()
+        expect(screen.getByAltText("Captured evidence")).toBeTruthy()
+    })
+
+    it("matches the removed message even with Unicode line separators and a quoted fake header", async () => {
+        show("chat.disagreements.live", fake => {
+            fake.evaluations.cases[1].data.evidence!.blocks[0].kind = {case: "text", value: [
+                'What the reporter wrote: "The message reported: [other]."',
+                "The message reported: [real].",
+                "[other] 12:01 world REPORTER: ",
+                "[real] 12:02 room:fr REPORTED (removed): first\u2028second",
+            ].join("\n")}
+        })
+        expect(await screen.findAllByText("first second")).toHaveLength(2)
+        expect(screen.getAllByText(/12:02 UTC · room:fr · REPORTED \(removed\)/)).toHaveLength(2)
+        expect(screen.queryByText(/\[real\]/)).toBeNull()
+    })
+
     it("shows anonymous counts and accepts an investigation assessment with no sanction", async () => {
         const admin = show("rotation.blind.live")
         expect(await screen.findByText("A1 / A2")).toBeTruthy()

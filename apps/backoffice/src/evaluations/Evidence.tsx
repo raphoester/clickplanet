@@ -25,7 +25,8 @@ function flag(text: string) {
     } catch { return raw(text) }
 }
 
-const CHAT_LINE = /^\[([^\]]+)\] (\d\d:\d\d) (\S+) (REPORTED|REPORTER|P\d+)( \(removed\))?: (.*)$/
+const CHAT_LINE = /^\[([^\]]+)\] (\d\d:\d\d) (\S+) (REPORTED|REPORTER|P\d+)( \(removed\))?: (.*)$/s
+const REPORTED_MESSAGE = /^The message reported: \[([^\]]+)\]\.$/
 const GIF_CAPTION = /^The GIF of \[([^\]]+)\]:$/
 
 function chatLine(row: RegExpExecArray, gif: Block | undefined, reported: boolean, label?: string) {
@@ -38,8 +39,9 @@ function chatLine(row: RegExpExecArray, gif: Block | undefined, reported: boolea
 
 // The text names the reported message by its id alone: the message itself is shown in that line's place.
 function transcript(text: string, gifs: Map<string, Block>) {
-    const target = /^The message reported: \[([^\]]+)\]/m.exec(text)?.[1]
     const lines = text.split("\n")
+    const header = lines.find(line => REPORTED_MESSAGE.test(line))
+    const target = header && REPORTED_MESSAGE.exec(header)?.[1]
     const rows = lines.map(line => CHAT_LINE.exec(line))
     const reported = rows.find(row => row?.[1] === target)
     return <div className="eval-chat">{lines.map((line, i) => {
@@ -48,7 +50,7 @@ function transcript(text: string, gifs: Map<string, Block>) {
             const isTarget = row[1] === target
             return <Fragment key={i}>{chatLine(row, gifs.get(row[1]), isTarget, isTarget ? "Reported message" : undefined)}</Fragment>
         }
-        if (reported && line.startsWith("The message reported: [")) {
+        if (reported && line === header) {
             return <div key={i} className="eval-reported">{chatLine(reported, gifs.get(reported[1]), true, "Reported message")}</div>
         }
         return line && <p key={i} className="eval-context">{line}</p>
@@ -58,12 +60,23 @@ function transcript(text: string, gifs: Map<string, Block>) {
 // The judge is sent each GIF after the text, under a caption with its message's id: each is shown in its message.
 function chatBlocks(blocks: Block[]) {
     const gifs = new Map<string, Block>()
+    const placeholders = new Set<string>()
     const rest: Block[] = []
     for (let i = 0; i < blocks.length; i++) {
         const {kind} = blocks[i]
         const id = kind.case === "text" ? GIF_CAPTION.exec(kind.value)?.[1] : undefined
-        if (id && blocks[i + 1]) gifs.set(id, blocks[++i])
-        else rest.push(blocks[i])
+        const next = blocks[i + 1]?.kind.case
+        if (id && placeholders.delete(id) && (next === "pictureLink" || next === "picture")) {
+            gifs.set(id, blocks[++i])
+            continue
+        }
+        rest.push(blocks[i])
+        if (kind.case === "text") {
+            for (const line of kind.value.split("\n")) {
+                const row = CHAT_LINE.exec(line)
+                if (row?.[6] === "[GIF, shown below]") placeholders.add(row[1])
+            }
+        }
     }
     return {gifs, rest}
 }
