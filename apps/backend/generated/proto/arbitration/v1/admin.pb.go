@@ -398,6 +398,7 @@ func (x *WrongMark) GetMarkedAt() *timestamppb.Timestamp {
 type DecisionFacts struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
 	Mark       *WrongMark             `protobuf:"bytes,16,opt,name=mark,proto3" json:"mark,omitempty"`
+	Excerpt    string                 `protobuf:"bytes,17,opt,name=excerpt,proto3" json:"excerpt,omitempty"`
 	DecisionId string                 `protobuf:"bytes,1,opt,name=decision_id,json=decisionId,proto3" json:"decision_id,omitempty"`
 	TaskName   string                 `protobuf:"bytes,2,opt,name=task_name,json=taskName,proto3" json:"task_name,omitempty"`
 	Subject    string                 `protobuf:"bytes,3,opt,name=subject,proto3" json:"subject,omitempty"`
@@ -457,6 +458,13 @@ func (x *DecisionFacts) GetMark() *WrongMark {
 		return x.Mark
 	}
 	return nil
+}
+
+func (x *DecisionFacts) GetExcerpt() string {
+	if x != nil {
+		return x.Excerpt
+	}
+	return ""
 }
 
 func (x *DecisionFacts) GetDecisionId() string {
@@ -1192,9 +1200,10 @@ const file_arbitration_v1_admin_proto_rawDesc = "" +
 	"\tWrongMark\x12\x12\n" +
 	"\x04note\x18\x01 \x01(\tR\x04note\x12\x14\n" +
 	"\x05learn\x18\x02 \x01(\bR\x05learn\x127\n" +
-	"\tmarked_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bmarkedAt\"\xfe\x04\n" +
+	"\tmarked_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bmarkedAt\"\x98\x05\n" +
 	"\rDecisionFacts\x12-\n" +
-	"\x04mark\x18\x10 \x01(\v2\x19.arbitration.v1.WrongMarkR\x04mark\x12\x1f\n" +
+	"\x04mark\x18\x10 \x01(\v2\x19.arbitration.v1.WrongMarkR\x04mark\x12\x18\n" +
+	"\aexcerpt\x18\x11 \x01(\tR\aexcerpt\x12\x1f\n" +
 	"\vdecision_id\x18\x01 \x01(\tR\n" +
 	"decisionId\x12\x1b\n" +
 	"\ttask_name\x18\x02 \x01(\tR\btaskName\x12\x18\n" +

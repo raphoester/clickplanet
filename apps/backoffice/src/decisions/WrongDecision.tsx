@@ -44,12 +44,12 @@ export function DecisionSource({decisions, onMarked, children}: {
     return <SourceContext.Provider value={{decisions, read, reload, updated}}>{children}</SourceContext.Provider>
 }
 
-export function WrongDecision({id, facts}: {id?: string, facts?: DecisionFacts}) {
+export function WrongDecision({id, facts, showLink = true}: {id?: string, facts?: DecisionFacts, showLink?: boolean}) {
     const source = useContext(SourceContext)
     if (!id || !source) return null
     const known = source.updated.get(id) ?? facts
     return <div className="wrong-decision">
-        <a href={decisionLink(id)}>AI decision</a>
+        {showLink && <a href={decisionLink(id)}>AI decision</a>}
         {known ? <Mark key={id} source={source} facts={known}/> : <ReadMark key={id} source={source} id={id}/>}
     </div>
 }

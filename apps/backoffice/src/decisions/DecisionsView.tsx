@@ -87,7 +87,10 @@ function List({decisions, taskName, wrong}: Props & {taskName: string, wrong: bo
             {pages.flatMap(p => p.decisions).map(facts => <li key={facts.decisionId}>
                 <a href={decisionLink(facts.decisionId)}>
                     <When at={facts.answeredAt ?? facts.askedAt}/>
-                    <strong>{facts.subject || "Decision"}</strong>
+                    <div className="decision-subject">
+                        <strong>{facts.subject || "Decision"}</strong>
+                        {facts.excerpt && <div dir="auto">{facts.excerpt}</div>}
+                    </div>
                     <span className="muted">{modelOf(facts)}</span>
                     {facts.erasedAt && <span>Erased</span>}
                     {facts.mark && <span className="decision-wrong">Marked wrong</span>}
@@ -136,7 +139,7 @@ function Decision({decisions, decisionId}: Props & {decisionId: string}) {
                     <When at={facts.answeredAt ?? facts.askedAt}/>
                 </div>
                 <DecisionSource decisions={decisions} onMarked={reload}>
-                    <WrongDecision id={decisionId} facts={facts}/>
+                    <WrongDecision id={decisionId} facts={facts} showLink={false}/>
                 </DecisionSource>
                 {!!instructions.length && <details>
                     <summary>Instructions</summary>

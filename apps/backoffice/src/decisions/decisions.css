@@ -79,7 +79,7 @@
     font-size: 14px;
 }
 
-.decision-list a strong {
+.decision-subject {
     flex: 1 1 14rem;
 }
 
@@ -201,7 +201,7 @@
         font-weight: 600;
     }
 
-    .decision-list a strong {
+    .decision-subject {
         order: -1;
         flex-basis: 100%;
     }

@@ -1,12 +1,14 @@
 package decisions_query_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	arbitrationv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/list_decisions_handler/decisions_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/decisions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/decisions/postgres_decision_store"
@@ -25,6 +27,9 @@ func TestASubjectsDecisionsAreListedTheLatestFirst(t *testing.T) {
 		decisions.TestDecision(decisions.DecisionID{15: 3}, decisions.Task("example.report"), "report-2", at),
 		decisions.TestDecision(decisions.DecisionID{15: 4}, decisions.Task("example.submission"), "report-1", at),
 	} {
+		blocks := seeded.Content.Blocks
+		blocks[0], blocks[1] = blocks[1], blocks[0]
+		blocks[1].Kind = &arbitrationv1.Block_Text{Text: strings.Repeat("é", 121)}
 		decision, err := seeded.Restore()
 		require.NoError(t, err)
 		require.NoError(t, store.Save(t.Context(), decision))
@@ -34,6 +39,7 @@ func TestASubjectsDecisionsAreListedTheLatestFirst(t *testing.T) {
 	require.NoError(t, err)
 
 	require.Len(t, found, 2)
+	assert.Equal(t, strings.Repeat("é", 120), found[0].GetExcerpt())
 	assert.Equal(t, decisions.DecisionID{15: 2}.String(), found[0].GetDecisionId())
 	assert.Equal(t, decisions.DecisionID{15: 1}.String(), found[1].GetDecisionId())
 	assert.InDelta(t, 0.0005, found[0].GetDollars(), 1e-12)

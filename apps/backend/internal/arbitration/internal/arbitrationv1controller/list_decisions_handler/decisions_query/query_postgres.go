@@ -20,7 +20,8 @@ type PostgresQuery struct {
 
 func (q *PostgresQuery) Decisions(ctx context.Context, task decisions.Task, subject decisions.Subject, wrong bool, cursor string, limit int) ([]*arbitrationv1.DecisionFacts, error) {
 	rows, err := q.db.On(ctx).QueryContext(ctx, `
-		SELECT `+decision_facts.Columns+`
+		SELECT `+decision_facts.Columns+`,
+			left(coalesce(jsonb_path_query_first(content, '$.blocks[*].text') #>> '{}', ''), 120)
 		FROM decisions WHERE task = $1 AND ($2 = '' OR subject = $2)
             AND (NOT $3 OR marked_at IS NOT NULL)
             AND ($4 = '' OR (asked_at, id) < (
@@ -34,10 +35,12 @@ func (q *PostgresQuery) Decisions(ctx context.Context, task decisions.Task, subj
 	defer func() { _ = rows.Close() }()
 	var found []*arbitrationv1.DecisionFacts
 	for rows.Next() {
-		facts, err := decision_facts.Scan(rows)
+		var excerpt string
+		facts, err := decision_facts.Scan(rows, &excerpt)
 		if err != nil {
 			return nil, fmt.Errorf("failed to read a decision: %w", err)
 		}
+		facts.Excerpt = excerpt
 		found = append(found, facts)
 	}
 	if err := rows.Err(); err != nil {

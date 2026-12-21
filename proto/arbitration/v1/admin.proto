@@ -79,6 +79,7 @@ enum Origin {
 
 message DecisionFacts {
   WrongMark mark = 16;
+  string excerpt = 17;
   string decision_id = 1;
   string task_name = 2;
   string subject = 3;

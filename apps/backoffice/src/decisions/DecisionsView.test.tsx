@@ -88,6 +88,7 @@ describe("AI decisions", () => {
         const {decisions} = new FakeAdmin()
         for (let i = 0; i < 51; i++) {
             const row = decision(String(i))
+            row.facts!.excerpt = "Extrait " + i
             row.facts!.answeredAt = Timestamp.fromDate(new Date(AT.getTime() + i * 1000))
             if (!i) row.facts!.mark = new WrongMark({note: "Raison"})
             decisions.records.push(row)
@@ -101,6 +102,7 @@ describe("AI decisions", () => {
         fireEvent.click(await screen.findByText("Show more"))
         await screen.findByText("subject-0")
         expect(screen.getAllByRole("listitem")[0].textContent).toContain("subject-50")
+        expect(screen.getAllByRole("listitem")[0].textContent).toContain("Extrait 50")
         fireEvent.click(screen.getByLabelText("Marked wrong only"))
         const link = (await screen.findByText("subject-0")).closest("a")!
         expect(screen.getAllByRole("listitem")).toHaveLength(1)
@@ -108,6 +110,7 @@ describe("AI decisions", () => {
         expect(await screen.findByText("Bonjour !")).toBeTruthy()
         expect(screen.getByText("D’accord")).toBeTruthy()
         expect(screen.getByText("Raison")).toBeTruthy()
+        expect(screen.queryByRole("link", {name: "AI decision"})).toBeNull()
         expect(screen.getByText("Instructions").closest("details")?.open).toBe(false)
         expect(screen.getByText("Answer format").closest("details")?.open).toBe(false)
         expect(screen.getByText("subject-0").closest("a")).toBeNull()

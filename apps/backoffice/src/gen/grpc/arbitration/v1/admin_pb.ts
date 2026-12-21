@@ -315,6 +315,11 @@ export class DecisionFacts extends Message<DecisionFacts> {
   mark?: WrongMark;
 
   /**
+   * @generated from field: string excerpt = 17;
+   */
+  excerpt = "";
+
+  /**
    * @generated from field: string decision_id = 1;
    */
   decisionId = "";
@@ -408,6 +413,7 @@ export class DecisionFacts extends Message<DecisionFacts> {
   static readonly typeName = "arbitration.v1.DecisionFacts";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 16, name: "mark", kind: "message", T: WrongMark },
+    { no: 17, name: "excerpt", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 1, name: "decision_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "task_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "subject", kind: "scalar", T: 9 /* ScalarType.STRING */ },
