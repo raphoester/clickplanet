@@ -9,7 +9,6 @@ import (
 
 	arbitrationv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/decisions"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpratelimit"
 )
 
 var at = time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)
@@ -98,25 +97,17 @@ func TestASettingTheAPIWouldRefuseIsRefusedAtBoot(t *testing.T) {
 	}
 }
 
-type limiter struct{ left int }
-
-func (l *limiter) Take(string) (bool, cpratelimit.State) {
-	if l.left == 0 {
-		return false, cpratelimit.State{}
+func TestUnknownTasksUseIndependentDefaultLimits(t *testing.T) {
+	settings := haiku
+	settings.CallsPerHour = 1
+	desk := decisions.NewDesk(map[decisions.Task]decisions.Settings{"": settings, "example.free": haiku}, decisions.NewMemoryStore())
+	for _, task := range []decisions.Task{"example.one", "example.two"} {
+		got, err := desk.Take(t.Context(), task, at)
+		require.NoError(t, err)
+		require.Equal(t, settings, got)
+		_, err = desk.Take(t.Context(), task, at)
+		require.ErrorIs(t, err, decisions.ErrCapped)
+		_, err = desk.Take(t.Context(), "example.free", at)
+		require.NoError(t, err)
 	}
-	l.left--
-	return true, cpratelimit.State{}
-}
-
-func TestOnlyACappedTaskRunsOutOfDecisions(t *testing.T) {
-	desk := decisions.NewDesk(map[decisions.Task]decisions.Settings{decisions.Task("example.report"): haiku, decisions.Task("example.submission"): haiku},
-		map[decisions.Task]decisions.Limiter{decisions.Task("example.report"): &limiter{left: 1}})
-
-	require.NoError(t, desk.Take(decisions.Task("example.report")))
-	require.ErrorIs(t, desk.Take(decisions.Task("example.report")), decisions.ErrCapped)
-	require.NoError(t, desk.Take(decisions.Task("example.submission")))
-	require.NoError(t, desk.Take(decisions.Task("example.submission")))
-	settings, err := decisions.NewDesk(map[decisions.Task]decisions.Settings{"": haiku}, map[decisions.Task]decisions.Limiter{}).Settings("another.new_task")
-	require.NoError(t, err)
-	assert.Equal(t, haiku, settings)
 }

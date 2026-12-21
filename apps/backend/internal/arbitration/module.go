@@ -35,7 +35,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpoutbox"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpratelimit"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
@@ -71,32 +70,20 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 	settings := config.Tasks.settings()
 	settings[""] = config.Defaults.settings()
-	caps := map[decisions.Task]decisions.Limiter{}
-	var runners []cpbootstrap.Runner
-	for task, set := range settings {
-		if set.CallsPerHour == 0 {
-			continue
-		}
-		limiter := cpratelimit.New(string(task)+"-decisions", cpratelimit.Config{
-			PerSecond: float64(set.CallsPerHour) / 3600, Burst: set.CallsPerHour,
-		}, clock)
-		caps[task] = limiter
-		runners = append(runners, limiter)
-	}
 	redis := cpredis.New(config.Redis, props.Metrics)
 	if err := redis.ConnectCtx(ctx); err != nil {
 		_ = db.Close()
 		return fmt.Errorf("connect arbitration to redis: %w", err)
 	}
-	runners = append(runners, cpredis.CloseAfter(redis, props.Logger, cpoutbox.NewRelay(moduleName, db, redis, props.Logger)))
-	props.Runners.Add(cppg.CloseAfter(db, props.Logger, runners...))
+	relay := cpredis.CloseAfter(redis, props.Logger, cpoutbox.NewRelay(moduleName, db, redis, props.Logger))
+	props.Runners.Add(cppg.CloseAfter(db, props.Logger, relay))
 
 	store := postgres_decision_store.New(db)
 	internal := arbitrationv1controller.InternalService{
 		LatestDecisionsHandler: latest_decisions_handler.LatestDecisionsHandler{DB: db},
 
 		ArbitrateHandler: arbitrate_handler.New(log_arbitrate.New(
-			arbitrate_usecase.New(decisions.NewDesk(settings, caps), model, store, clock), props.Logger)),
+			arbitrate_usecase.New(decisions.NewDesk(settings, store), model, store, clock), props.Logger)),
 	}
 	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return arbitrationv1connect.NewInternalServiceHandler(internal, options...)

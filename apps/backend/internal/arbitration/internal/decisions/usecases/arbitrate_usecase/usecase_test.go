@@ -12,7 +12,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/decisions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/decisions/usecases/arbitrate_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpratelimit"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -37,12 +36,10 @@ func (m *model) Ask(context.Context, decisions.Settings, decisions.Question) (de
 	return m.reply, m.err
 }
 
-type none struct{}
-
-func (none) Take(string) (bool, cpratelimit.State) { return false, cpratelimit.State{} }
-
-func useCase(m *model, store *decisions.MemoryStore, caps map[decisions.Task]decisions.Limiter) *arbitrate_usecase.UseCase {
-	return arbitrate_usecase.New(decisions.NewDesk(map[decisions.Task]decisions.Settings{decisions.Task("example.report"): haiku}, caps),
+func useCase(m *model, store *decisions.MemoryStore) *arbitrate_usecase.UseCase {
+	settings := haiku
+	settings.CallsPerHour = 1
+	return arbitrate_usecase.New(decisions.NewDesk(map[decisions.Task]decisions.Settings{decisions.Task("example.report"): settings}, store),
 		m, store, cptime.NewFixedClock(at))
 }
 
@@ -51,7 +48,7 @@ func TestEachDecisionAnsweredIsRecorded(t *testing.T) {
 		store := decisions.NewMemoryStore()
 		api := &model{reply: decisions.Reply{Raw: `{"id":"msg_1"}`, StopReason: stop}}
 
-		out, err := useCase(api, store, map[decisions.Task]decisions.Limiter{}).Execute(t.Context(), asked)
+		out, err := useCase(api, store).Execute(t.Context(), asked)
 		require.NoError(t, err, stop)
 
 		kept := store.Kept()
@@ -71,7 +68,7 @@ func TestWhatTheModelNeverAnsweredRecordsNothing(t *testing.T) {
 	} {
 		store := decisions.NewMemoryStore()
 
-		_, failed := useCase(&model{err: err}, store, map[decisions.Task]decisions.Limiter{}).Execute(t.Context(), asked)
+		_, failed := useCase(&model{err: err}, store).Execute(t.Context(), asked)
 
 		require.ErrorIs(t, failed, err, name)
 		assert.Empty(t, store.Kept(), name)
@@ -82,7 +79,8 @@ func TestASpentCapAsksNothing(t *testing.T) {
 	store := decisions.NewMemoryStore()
 	api := &model{}
 
-	_, err := useCase(api, store, map[decisions.Task]decisions.Limiter{decisions.Task("example.report"): none{}}).Execute(t.Context(), asked)
+	require.NoError(t, store.Reserve(t.Context(), asked.Task, 1, at))
+	_, err := useCase(api, store).Execute(t.Context(), asked)
 
 	require.ErrorIs(t, err, decisions.ErrCapped)
 	assert.Zero(t, api.asked)
@@ -94,7 +92,7 @@ func TestABadQuestionAsksNothing(t *testing.T) {
 	broken := asked
 	broken.Subject = ""
 
-	_, err := useCase(api, decisions.NewMemoryStore(), map[decisions.Task]decisions.Limiter{}).Execute(t.Context(), broken)
+	_, err := useCase(api, decisions.NewMemoryStore()).Execute(t.Context(), broken)
 
 	require.ErrorIs(t, err, decisions.ErrNoSubject)
 	assert.Zero(t, api.asked)

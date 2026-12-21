@@ -1,27 +1,27 @@
 package decisions
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
-
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpratelimit"
 )
 
 var ErrCapped = errors.New("the task's decisions of the last hour are spent")
 
 type Limiter interface {
-	Take(key string) (bool, cpratelimit.State)
+	Reserve(ctx context.Context, task Task, limit int, at time.Time) error
 }
 
 type Desk struct {
 	settings map[Task]Settings
-	caps     map[Task]Limiter
+	limiter  Limiter
 }
 
-func NewDesk(settings map[Task]Settings, caps map[Task]Limiter) Desk {
-	return Desk{settings: settings, caps: caps}
+func NewDesk(settings map[Task]Settings, limiter Limiter) Desk {
+	return Desk{settings: settings, limiter: limiter}
 }
 
 func (d Desk) Settings(task Task) (Settings, error) {
@@ -35,18 +35,17 @@ func (d Desk) Settings(task Task) (Settings, error) {
 	return settings, nil
 }
 
-func (d Desk) Take(task Task) error {
-	limiter, capped := d.caps[task]
-	if _, overridden := d.settings[task]; !overridden {
-		limiter, capped = d.caps[""]
+func (d Desk) Take(ctx context.Context, task Task, at time.Time) (Settings, error) {
+	settings, err := d.Settings(task)
+	if err != nil {
+		return Settings{}, err
 	}
-	if !capped {
-		return nil
+	if settings.CallsPerHour > 0 {
+		if err := d.limiter.Reserve(ctx, task, settings.CallsPerHour, at); err != nil {
+			return Settings{}, fmt.Errorf("reserve request: %w", err)
+		}
 	}
-	if taken, _ := limiter.Take(string(task)); !taken {
-		return ErrCapped
-	}
-	return nil
+	return settings, nil
 }
 
 func NewDecisionID() (DecisionID, error) {

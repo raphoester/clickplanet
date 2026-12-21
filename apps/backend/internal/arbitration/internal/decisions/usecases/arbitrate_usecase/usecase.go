@@ -2,6 +2,7 @@ package arbitrate_usecase
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/decisions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
@@ -35,14 +36,11 @@ func (u *UseCase) Execute(ctx context.Context, asked decisions.Question) (Out, e
 	if err := asked.Validate(); err != nil {
 		return Out{}, err //nolint:wrapcheck // the question names it.
 	}
-	settings, err := u.desk.Settings(asked.Task)
-	if err != nil {
-		return Out{}, err //nolint:wrapcheck // the desk names it.
-	}
-	if err := u.desk.Take(asked.Task); err != nil {
-		return Out{}, err //nolint:wrapcheck // the desk names it.
-	}
 	askedAt := u.clock.Now()
+	settings, err := u.desk.Take(ctx, asked.Task, askedAt)
+	if err != nil {
+		return Out{}, fmt.Errorf("take request: %w", err)
+	}
 	reply, err := u.model.Ask(ctx, settings, asked)
 	if err != nil {
 		return Out{}, err //nolint:wrapcheck // the model names it.

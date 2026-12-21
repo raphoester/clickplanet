@@ -42,9 +42,10 @@ func SentBody(t *testing.T, request *arbitrationv1.ArbitrateRequest, task TaskCo
 	require.NoError(t, settings.Validate())
 
 	named := decisions.Task(request.GetTaskName())
+	store := decisions.NewMemoryStore()
 	handler := arbitrate_handler.New(arbitrate_usecase.New(
-		decisions.NewDesk(map[decisions.Task]decisions.Settings{named: settings}, map[decisions.Task]decisions.Limiter{}),
-		claude_model.New(client), decisions.NewMemoryStore(), cptime.SystemClock{}))
+		decisions.NewDesk(map[decisions.Task]decisions.Settings{named: settings}, store),
+		claude_model.New(client), store, cptime.SystemClock{}))
 	_, err = handler.Arbitrate(t.Context(), connect.NewRequest(request))
 	require.NoError(t, err)
 	return body

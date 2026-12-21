@@ -11,7 +11,8 @@ the answer that actually drove a change.
 
 The first request works with `arbitration.defaults`. A named entry in `arbitration.tasks` supplies the complete
 settings for that task. Each name spends its own allowance, including names that share the defaults. The
-hourly limit is taken before asking the provider. Zero means unlimited. The model must have a price at boot
+hourly limit counts starts in the preceding hour. PostgreSQL reserves each start before the request so a restart
+cannot replenish the allowance. Zero means unlimited. The model must have a price at boot
 so every new decision has a cost. The production settings and the judges' captured request bodies are pinned
 together because changing either can change a ruling.
 
@@ -21,7 +22,8 @@ caller as unavailable. Only recorded decisions contribute to the discovered task
 
 ## When an operator finds a mistake
 
-A mark is final. Two operators can race, and the first committed note, time and choice to learn win. The choice
+A mark is final. Its optional note may contain up to 500 characters. When operators race,
+the first committed note, time and choice to learn win. The choice
 to learn is for later prompt work. It has no bearing on the response to a mistake.
 
 Arbitration records the mark and `DecisionMarkedWrong` in one transaction. Losing that fact could leave an
@@ -41,3 +43,9 @@ size and hash. Ask for the picture separately to get its bytes as base64.
 For old judgements the temporary backfills use the latest decision for each task and subject. They leave
 existing links alone. A dry run counts matches and missing subjects without changing the judgements. Run
 these before marking historical decisions, since a mark is never sent twice.
+
+Chat wrote the judgement and its actions in one transaction before it kept decision ids. Its backfill uses
+the PostgreSQL transaction id of each original row (`xmin`) together with the judge, reason and action times
+to link those effects. A later manual removal has a different writer and stays in force. Run this step before
+a dump and restore or table rewrite changes the writers. Where the original transaction cannot be established,
+the backfill leaves the actions alone.

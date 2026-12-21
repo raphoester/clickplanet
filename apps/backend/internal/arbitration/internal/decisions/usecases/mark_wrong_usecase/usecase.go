@@ -28,7 +28,10 @@ func (u *UseCase) Execute(ctx context.Context, id decisions.DecisionID, note str
 		if err != nil {
 			return fmt.Errorf("read decision: %w", err)
 		}
-		marked, event := decision.MarkedWrong(note, learn, u.clock.Now().UTC().Truncate(time.Microsecond))
+		marked, event, err := decision.MarkedWrong(note, learn, u.clock.Now().UTC().Truncate(time.Microsecond))
+		if err != nil {
+			return fmt.Errorf("mark decision: %w", err)
+		}
 		result = marked.TakeSnapshot()
 		if event == nil {
 			return nil
