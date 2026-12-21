@@ -3,8 +3,8 @@
 The Reports inbox (`src/reports/`, `#/reports`): the list with what was said, one report, one verdict that acts and
 closes it, then the next. The rules of a report are the backend's [Support](../../backend/docs/support.md#player-reports).
 
-An open report can show a [second opinion](evaluations.md) on an uncertain chat decision or a possible
-switch between accounts. It leaves every control untouched. The operator verifies the evidence and decides.
+An automatic outcome, mute or removal links to its [AI decision](decisions.md). A cheating report can show the
+antibot's suggestion beside the open verdict. Marking that suggestion leaves the operator's verdict alone.
 
 - **The row shows the reported line itself**, not only the reason, and `×N` for an account reported more than once.
 - **The report shows where the reported account stands** (its ban, the jury's opinion, its mute), so the verdict starts

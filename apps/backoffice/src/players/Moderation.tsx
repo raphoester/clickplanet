@@ -2,11 +2,12 @@ import {endOf, permanent, PERMANENT} from "./permanent.ts"
 import {useState} from "react"
 import {AntibotAdmin, ChatAdmin} from "../clients.ts"
 import {ConfirmAction} from "../components/ConfirmAction.tsx"
+import {WrongDecision} from "../decisions/WrongDecision.tsx"
 import {timeOf} from "../components/time.ts"
 import {MuteKind} from "../gen/grpc/chat/v1/chat_pb.ts"
 import {
     ban, bannedWords, DEFAULT_MUTE_SECONDS, LADDER, MAX_REASON_LENGTH, mute, MUTE_KINDS, muteWordsOf, refusalOf, unban,
-    Unbanned, unmute, warn, warnedWords,
+    Mutings, Unbanned, unmute, warn, warnedWords,
 } from "./actions.ts"
 import {Caller, isAccount} from "./caller.ts"
 import {BAN_CHOICES, Choice, termOf, MUTE_CHOICES} from "./durations.ts"
@@ -37,23 +38,26 @@ export function MuteAction({chat, accountId, who, onDone}: MuteProps) {
 }
 
 // Lifts the mutes of one kind: a mute of the other kind stays.
-export function UnmuteAction({chat, accountId, who, onDone}: MuteProps) {
+export function UnmuteAction({chat, accountId, who, onDone, mutings}: MuteProps & {mutings?: Mutings}) {
     const [kind, setKind] = useState(MuteKind.CHAT)
     const [reason, setReason] = useState("")
     const words = muteWordsOf(kind)
+    const active = kind === MuteKind.CHAT ? mutings?.chat : mutings?.gifs
 
     return (
         <div className="act">
             <MuteKindPicker value={kind} onChange={setKind}/>
-            <ReasonField value={reason} onChange={setReason}/>
-            <ConfirmAction
-                label="Unmute"
-                question={`Unmute ${words.of(who)} in the chat now?`}
-                run={() => unmute(chat, accountId, kind, reason)}
-                said={unmuted => `${words.unmuted}. The mute was ${permanent(unmuted.until) ? "permanent" : endOf(unmuted.until)}.`}
-                refusal={err => refusalOf("unmute", err)}
-                onDone={onDone}
-            />
+            {active?.decisionId ? <WrongDecision id={active.decisionId}/> : <>
+                <ReasonField value={reason} onChange={setReason}/>
+                <ConfirmAction
+                    label="Unmute"
+                    question={`Unmute ${words.of(who)} in the chat now?`}
+                    run={() => unmute(chat, accountId, kind, reason)}
+                    said={unmuted => `${words.unmuted}. The mute was ${permanent(unmuted.until) ? "permanent" : endOf(unmuted.until)}.`}
+                    refusal={err => refusalOf("unmute", err)}
+                    onDone={onDone}
+                />
+            </>}
         </div>
     )
 }

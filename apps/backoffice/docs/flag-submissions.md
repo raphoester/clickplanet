@@ -5,8 +5,8 @@ the graffiti: it is an inbox of what players send. The rules are the backend's [
 
 ## The inbox
 
-An uncertain paid submission can show an [AI second opinion](evaluations.md). A suggestion changes
-neither the submission nor the form. Appeals always wait for the operator.
+A judgement links to its [AI decision](decisions.md). Marking a mistaken rejection can approve the submission.
+The game keeps the payment and opening steps separate. Appeals and cases left to a person keep the verdict form.
 
 - **The same pattern as the reports** ([Acting on a report](reports.md)): the list, one submission open, the open one in
   the address bar, and after a verdict the next waiting one opens.
@@ -41,12 +41,6 @@ neither the submission nor the form. Appeals always wait for the operator.
   one shown may be gone (`NotFound`: reload).
 - **A rejection's reason and note are read by the player**, and the page says so.
 - **The server's `failed_precondition` and `invalid_argument` are quoted.**
-
-## Reopening Claude's rejection
-
-- **"Look again" reopens Claude's rejection for the operator's own verdict**, as if its player had appealed. Only on a
-  rejection Claude made, that no person looked at, whose picture is still kept. The operator's own rejection is final.
-- **What was paid was refunded at Claude's rejection**: an approval waits to be paid for again.
 
 ## Writing to the player
 

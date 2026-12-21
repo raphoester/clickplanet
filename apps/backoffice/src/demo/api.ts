@@ -29,7 +29,7 @@ const admin = new DemoAdmin()
 const transport = createRouterTransport(router => {
     router.service(AlertsAdmin, admin.demoAlerts)
     router.service(AntibotAdmin, admin.demoAntibot)
-    router.service(ArbitrationAdmin, admin.evaluations)
+    router.service(ArbitrationAdmin, admin.decisions)
     router.service(AuthAdmin, {
         whoAmI: () => ({accountId: OPERATOR}), signOut: () => ({}), countArrivals: request => admin.countArrivals(request),
         countPushAsks: request => admin.countPushAsks(request),

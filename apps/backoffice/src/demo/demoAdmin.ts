@@ -1,3 +1,4 @@
+import {demoDecisions} from "./demoDecisions.ts"
 import {NEVER, PERMANENT} from "../players/permanent.ts"
 import {textBody, wordsIn} from "../chat/said.ts"
 import {labOf} from "./demoLab.ts"
@@ -186,6 +187,7 @@ export class DemoAdmin extends FakeAdmin {
     formerNames = new Map<string, FormerName[]>()
     // By account and kind: a mute of the GIFs holds apart from one of the whole chat.
     mutedUntil = new Map<string, number>()
+    private readonly judgedMessage: KeptMessage
     inspections = new Map<string, InspectPlayerResponse>()
     banEntries = new Map<string, BanEntry[]>()
     private bansSeeded = false
@@ -193,7 +195,6 @@ export class DemoAdmin extends FakeAdmin {
 
     constructor() {
         super()
-        this.evaluations.seed(NOW)
         this.commerce.set(lastMonth(new Date()), new GetCommerceReportResponse({
             payers: 8, repeatBuyers: 3, excluded: {test: 3, unknown: 2},
             currencies: [
@@ -424,7 +425,7 @@ export class DemoAdmin extends FakeAdmin {
         this.flags.listed = [...this.flags.listed.filter(flag => flag.sold === undefined), ...DEMO_FLAGS]
         // Seven flags players submitted: four waiting (Catalonia, fine; Tyrol, which the game had; a photo of Lake Garda;
         // a new name and picture for Bavaria), Sardinia approved and waiting to be opened, Brittany rejected by Claude
-        // (the operator may reopen it), and Cornwall, opened from its submission.
+        // and Cornwall, opened from its submission.
         const founders = this.accounts.filter(account => account.name !== "" && !account.guest)
         this.flags.submissions = DEMO_SUBMISSIONS.map(({id, name, pin, hoursAgo, decidedHoursAgo, picture, part}, n) => keptSubmission(id, name, pin, {
             accountId: founders[(n * 7 + 3) % founders.length].id,
@@ -433,6 +434,7 @@ export class DemoAdmin extends FakeAdmin {
             picture: new Picture({url: picture, width: 768, height: 512}),
             ...part,
         }))
+        this.judgedMessage = demoDecisions(this, NOW)
         // Every founder holds a verified address but Lake Garda's; Tyrol's replied to a letter the operator wrote.
         const addressOfAccount = (accountId: string) =>
             `${(this.accounts.find(account => account.id === accountId)?.name ?? "player").toLowerCase()}@example.com`
@@ -590,7 +592,7 @@ export class DemoAdmin extends FakeAdmin {
         if (kept === undefined) return this.refuseLater("getMessage", request, "no message kept under this id", Code.NotFound)
         return this.answer("getMessage", request, new GetMessageResponse({
             messageId: kept.messageId, accountId: kept.accountId, body: kept.body, sentAt: kept.sentAt,
-            countryId: kept.countryId, removedAt: kept.removedAt, flagRoom: kept.flagRoom, clashRoom: kept.clashRoom,
+            countryId: kept.countryId, removedAt: kept.removedAt, decisionId: kept.decisionId, flagRoom: kept.flagRoom, clashRoom: kept.clashRoom,
         }))
     }
 
@@ -648,6 +650,10 @@ export class DemoAdmin extends FakeAdmin {
     }
 
     override getMute(request: PartialMessage<GetMuteRequest>): Promise<GetMuteResponse> {
+        const {accountId, decisionId} = this.judgedMessage
+        if (decisionId && accountId === request.accountId && request.kind === MuteKind.CHAT) {
+            return this.answer("getMute", request, new GetMuteResponse({decisionId, mutedUntil: at(NOW + 21 * HOUR), mutedAccountId: accountId}))
+        }
         const until = this.mutedUntil.get(muteKeyOf(request))
         const answer = until === undefined || until <= Date.now()
             ? new GetMuteResponse()
@@ -857,7 +863,6 @@ export class DemoAdmin extends FakeAdmin {
         listSubmissions: this.flags.listSubmissions.bind(this.flags),
         approveSubmission: this.flags.approveSubmission.bind(this.flags),
         rejectSubmission: this.flags.rejectSubmission.bind(this.flags),
-        reopenSubmission: this.flags.reopenSubmission.bind(this.flags),
         openSubmittedFlag: this.flags.openSubmittedFlag.bind(this.flags),
         renameFlag: this.flags.renameFlag.bind(this.flags),
     }
@@ -956,6 +961,7 @@ export class DemoAdmin extends FakeAdmin {
     }
 
     readonly demoAntibot = {
+        getCheatingCase: this.antibot.getCheatingCase.bind(this.antibot),
         listBans: (request: PartialMessage<ListBansRequest>) => {
             this.seedBans()
             const entries = [request.accountId ?? "", request.scope ?? ""].filter(key => key !== "")
@@ -1163,7 +1169,7 @@ const DEMO_SUBMISSIONS: DemoSubmission[] = [
         part: {
             state: SubmissionState.REJECTED, rejection: new Rejection({reason: RejectionReason.EXISTS}), otherColorsPercent: 1,
             judgement: new Judgement({
-                verdict: JudgementVerdict.REJECT, why: "Brittany's flag, the Gwenn-ha-du, which the game has.",
+                decisionId: "brittany", verdict: JudgementVerdict.REJECT, why: "Brittany's flag, the Gwenn-ha-du, which the game has.",
                 judgedAt: at(NOW - 70 * HOUR),
             }),
         },

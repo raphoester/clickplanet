@@ -2596,6 +2596,12 @@ a.button {
     background: color-mix(in srgb, var(--bug) 8%, transparent);
 }
 
+.submission-judgement {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+}
+
 .submission-figure {
     display: grid;
     gap: 8px;

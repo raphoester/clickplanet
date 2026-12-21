@@ -32,9 +32,8 @@ export type ChatAdmin = Pick<
     PromiseClient<typeof ChatAdminService>,
     "getMessage" | "listMessages" | "removeMessage" | "mute" | "unmute" | "getMute" | "listModeration"
 >
-export type AntibotAdmin = PromiseClient<typeof AntibotAdminService>
-export type Evaluations = Pick<PromiseClient<typeof ArbitrationAdminService>,
-    "getEvaluationOverview" | "listEvaluations" | "getEvaluation" | "reviewEvaluation" | "getOpinion">
+export type AntibotAdmin = Omit<PromiseClient<typeof AntibotAdminService>, "backfillCheatingReportDecisionIds">
+export type Decisions = Omit<PromiseClient<typeof ArbitrationAdminService>, "eraseDecision">
 export type AlertsAdmin = PromiseClient<typeof AlertsAdminService>
 // The rule sets of what a box caught or a right answer grants, and the sign-in refill.
 export type BonusesAdmin = PromiseClient<typeof BonusesAdminService>
@@ -79,17 +78,17 @@ export type PromoAdmin = Pick<
 export type VandalsquadAdmin = PromiseClient<typeof VandalsquadAdminService>
 
 // The flags the game ships with and the ones opened since, which name a code the page does not.
-export type FlagsAdmin = PromiseClient<typeof FlagsAdminService>
+export type FlagsAdmin = Omit<PromiseClient<typeof FlagsAdminService>, "backfillSubmissionDecisionIds" | "reopenSubmission">
 
 export type Clients = {
-    evaluations: Evaluations,
+    decisions: Decisions,
     alerts: AlertsAdmin, antibot: AntibotAdmin, auth: AuthAdmin, bonuses: BonusesAdmin, boxes: BoxesAdmin, chat: ChatAdmin, coins: CoinsAdmin, planet: PlanetAdmin, player: PlayerAdmin,
     progression: ProgressionAdmin, gamemaster: GamemasterAdmin, flagMissions: FlagMissionsAdmin, shop: ShopAdmin, support: SupportAdmin, clips: ClipsAdmin,
     promo: PromoAdmin, publishing: PublishingAdmin, quizzes: QuizzesAdmin, missions: MissionsAdmin, vandalsquad: VandalsquadAdmin, flags: FlagsAdmin,
 }
 
 export const CLIENTS: Clients = {
-    evaluations: arbitrationAdmin,
+    decisions: arbitrationAdmin,
     alerts: alertsAdmin, antibot: antibotAdmin, auth: authAdmin, bonuses: bonusesAdmin, boxes: boxesAdmin, chat: chatAdmin, coins: coinsAdmin, planet: planetAdmin, player: playerAdmin,
     progression: progressionAdmin, gamemaster: gamemasterAdmin, flagMissions: flagMissionsAdmin, shop: shopAdmin, support: supportAdmin, clips: clipsAdmin,
     promo: promoAdmin, publishing: publishingAdmin, quizzes: quizzesAdmin, missions: missionsAdmin, vandalsquad: vandalsquadAdmin, flags: flagsAdmin,

@@ -185,7 +185,7 @@ import {
 import {Device} from "./gen/grpc/auth/v1/auth_pb.ts"
 import {PushDevice} from "./gen/grpc/alerts/v1/alerts_pb.ts"
 import {PUSH_START} from "./lab/pushAsks.ts"
-import {FakeEvaluations} from "./evaluations/fakeEvaluations.ts"
+import {FakeDecisions} from "./decisions/fakeDecisions.ts"
 import {GetTerritoriesRequest, GetTerritoriesResponse, Territory} from "./gen/grpc/planet/v1/internal_pb.ts"
 import {Graffiti, GraffitiKind, ListGraffitiRequest, ListGraffitiResponse} from "./gen/grpc/vandalsquad/v1/admin_pb.ts"
 import {GetLedgerRequest, GetLedgerResponse, LedgerChange} from "./gen/grpc/planet/v1/ledger_pb.ts"
@@ -288,7 +288,7 @@ import {
 } from "./gen/grpc/flagmissions/v1/admin_pb.ts"
 import {Rules as FlagMissionRules} from "./gen/grpc/flagmissions/v1/rules_pb.ts"
 import {
-    Appeal, Flag, ListFlagsRequest, ListFlagsResponse, Picture, Pin, Rejection, RejectionReason, Sold, SubmissionState,
+    Flag, ListFlagsRequest, ListFlagsResponse, Picture, Pin, Rejection, RejectionReason, Sold, SubmissionState,
 } from "./gen/grpc/flags/v1/flags_pb.ts"
 import {
     AddTimeRequest,
@@ -301,7 +301,6 @@ import {
     CloseFlagResponse,
     CreateFlagUploadRequest,
     CreateFlagUploadResponse,
-    JudgementVerdict,
     KeptSubmission,
     ListCreditsRequest,
     ListCreditsResponse,
@@ -315,8 +314,6 @@ import {
     RejectSubmissionResponse,
     RenameFlagRequest,
     RenameFlagResponse,
-    ReopenSubmissionRequest,
-    ReopenSubmissionResponse,
     DeleteRejectedPictureRequest,
     DeleteRejectedPictureResponse,
 } from "./gen/grpc/flags/v1/admin_pb.ts"
@@ -348,7 +345,7 @@ function change(minutes: number, by: string, update: PartialMessage<TileUpdate>)
 export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAdmin, ClipsAdmin, AuthAdmin, ShopAdmin {
     readonly kind = "fake admin"
     readonly antibot: FakeAntibot = new FakeAntibot(this)
-    readonly evaluations = new FakeEvaluations(this)
+    readonly decisions = new FakeDecisions(this)
     readonly bonuses: FakeBonuses = new FakeBonuses(this)
     readonly boxes: FakeBoxes = new FakeBoxes(this)
     readonly quizzes: FakeQuizzes = new FakeQuizzes(this)
@@ -691,7 +688,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
 
     clients(): Clients {
         return {
-            evaluations: this.evaluations,
+            decisions: this.decisions,
             alerts: this.alerts, antibot: this.antibot, bonuses: this.bonuses, boxes: this.boxes, chat: this, planet: this, player: this, progression: this.progression,
             gamemaster: this.gamemaster, flagMissions: this.flagMissions, support: this, shop: this, clips: this, promo: this.promo,
             publishing: this, quizzes: this.quizzes, missions: this.missions, coins: this.coins, vandalsquad: this.vandalsquad, auth: this, flags: this.flags,
@@ -1307,26 +1304,6 @@ export class FakeFlags implements FlagsAdmin {
         return answer
     }
 
-    // Claude's rejection, waiting again as its player's appeal would: once, while its picture is kept.
-    reopenSubmission(request: PartialMessage<ReopenSubmissionRequest>): Promise<ReopenSubmissionResponse> {
-        const submission = this.submissions.find(each => each.id === request.submissionId)
-        if (submission === undefined) return this.refused("reopenSubmission", request, "no such submission", Code.NotFound)
-        const why = submission.state !== SubmissionState.REJECTED ? "only a rejected submission is looked at again"
-            : submission.judgement?.verdict !== JudgementVerdict.REJECT ? "only a rejection the judge made is looked at again by a person"
-                : submission.appeal !== undefined ? "a person was asked to look at this submission again already"
-                    : submission.picture === undefined ? "the rejected picture was deleted: nothing is left to look at again"
-                        : undefined
-        if (why !== undefined) return this.refused("reopenSubmission", request, why, Code.FailedPrecondition)
-        const now = Timestamp.fromDate(new Date())
-        const reopened = this.decided(submission, {
-            state: SubmissionState.WAITING, rejection: undefined,
-            appeal: new Appeal({askedAt: now, rejection: submission.rejection}),
-        })
-        const answer = this.admin.answer("reopenSubmission", request, new ReopenSubmissionResponse({submission: reopened}))
-        if (!this.admin.refusals.has("reopenSubmission")) this.keep(reopened)
-        return answer
-    }
-
     // For good, one rejected picture at a time: the submission stays.
     deleteRejectedPicture(request: PartialMessage<DeleteRejectedPictureRequest>): Promise<DeleteRejectedPictureResponse> {
         const submission = this.submissions.find(each => each.id === request.submissionId)
@@ -1545,8 +1522,10 @@ export class FakeAntibot implements AntibotAdmin {
         return answer
     }
 
+    readonly cheatingCases = new Map<string, GetCheatingCaseResponse>()
+
     getCheatingCase(request: PartialMessage<GetCheatingCaseRequest>): Promise<GetCheatingCaseResponse> {
-        return this.admin.answer("getCheatingCase", request, new GetCheatingCaseResponse({reportId: request.reportId}))
+        return this.admin.answer("getCheatingCase", request, this.cheatingCases.get(request.reportId ?? "") ?? new GetCheatingCaseResponse({reportId: request.reportId}))
     }
 
     freezeCheatingReports(request: PartialMessage<FreezeCheatingReportsRequest>): Promise<FreezeCheatingReportsResponse> {

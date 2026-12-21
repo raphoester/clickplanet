@@ -7,7 +7,6 @@ import {clockOf} from "../components/time.ts"
 import {FailureNotice} from "../components/FailureNotice.tsx"
 import {LedgerChange} from "../gen/grpc/planet/v1/ledger_pb.ts"
 import {PageId} from "../navigation.ts"
-import {ReviewReminder} from "../evaluations/ReviewReminder.tsx"
 import {useCall, useLast, useRefresh} from "../useCall.ts"
 import {ActivityCharts} from "./ActivityCharts.tsx"
 import {FIRST_SPAN, Span, SPANS, totalsOf, wholeOf} from "./activity.ts"
@@ -114,7 +113,6 @@ export function HomePage({clients = CLIENTS, onGo, places: readPlaces = loadPlac
                 <Tile label="Open notes" value={inbox?.openNotes} more={inbox?.openNotes === PAGE}
                       onGo={onGo === undefined ? undefined : () => onGo("notes")}/>
             </ul>
-            <ReviewReminder evaluations={clients.evaluations}/>
             {mapCall.state === "failed" && <FailureNotice failure={mapCall} onRetry={readMapAgain}/>}
             {rosterCall.state === "failed" && <FailureNotice failure={rosterCall} onRetry={readRosterAgain}/>}
             {inboxCall.state === "failed" && <FailureNotice failure={inboxCall} onRetry={readInboxAgain}/>}

@@ -24,7 +24,7 @@ it imports nothing from `apps/frontend`. This file is only an index (see the roo
 - [Graffiti](docs/graffiti.md) — judge by eye, act on the first painter, ban before revert.
 - [Flags](docs/flags.md) — open asks first; a removal needs a note; the server judges names.
 - [Flag submissions](docs/flag-submissions.md) — the photo warning, the capital moved before approval, one letter each.
-- [AI evaluations](docs/evaluations.md) — scorecards, blind reviews, disagreements and advisory decisions.
+- [AI decisions](docs/decisions.md) — the model’s evidence, its answer and marking a mistake.
 - [Clip stats and the Lab](docs/lab.md) — rows counted on the page, each experiment against its control.
 - [Videos](docs/videos.md) — upload with progress; a refused name not resent; CSP and CORS.
 - [Promo](docs/promo.md) — the teaser cards editor: the page's fill mirrors the server's; save blocked on problems.
