@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/moderation"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/mutes"
 )
 
 // What became of a report.
@@ -70,7 +72,20 @@ type Judgement struct {
 	snapshot Snapshot
 }
 
+const Task = "chat.report"
+
+func (j Judgement) WithDecision(id moderation.DecisionID) Judgement {
+	j.snapshot.DecisionID = id
+	return j
+}
+
+func (j Judgement) WithMute(id mutes.MuteID) Judgement { j.snapshot.MuteID = id; return j }
+
 type Snapshot struct {
+	Reversed   bool
+	DecisionID moderation.DecisionID
+	MuteID     mutes.MuteID
+
 	Report ReportID
 	// The message reported, NoMessage for a report of a player.
 	Message messages.MessageID
@@ -109,7 +124,7 @@ func (j Judgement) Comment() string {
 // Another report of a message judged already: the same verdict, decided again with its reason, and never judged again.
 func (j Judgement) Followed(report Report, at time.Time) Judgement {
 	return Judgement{snapshot: Snapshot{
-		Report: report.ID, Message: report.Message, Verdict: j.snapshot.Verdict, Flagged: j.snapshot.Flagged,
+		DecisionID: j.snapshot.DecisionID, Report: report.ID, Message: report.Message, Verdict: j.snapshot.Verdict, Flagged: j.snapshot.Flagged,
 		Reason: "as report " + j.snapshot.Report.String() + ": " + j.snapshot.Reason, At: at,
 	}}
 }

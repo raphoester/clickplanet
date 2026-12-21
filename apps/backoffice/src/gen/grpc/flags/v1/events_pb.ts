@@ -302,6 +302,11 @@ export class AnthemChanged extends Message<AnthemChanged> {
  */
 export class SubmissionApproved extends Message<SubmissionApproved> {
   /**
+   * @generated from field: bool reversed_rejection = 3;
+   */
+  reversedRejection = false;
+
+  /**
    * @generated from field: string submission_id = 1;
    */
   submissionId = "";
@@ -319,6 +324,7 @@ export class SubmissionApproved extends Message<SubmissionApproved> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "flags.v1.SubmissionApproved";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 3, name: "reversed_rejection", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 1, name: "submission_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "approved_at", kind: "message", T: Timestamp },
   ]);

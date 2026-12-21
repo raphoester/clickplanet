@@ -378,11 +378,12 @@ func (x *AnthemChanged) GetChangedAt() *timestamppb.Timestamp {
 
 // The operator approved a submission. One paid for while it waited opens its flag now, with the time paid.
 type SubmissionApproved struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SubmissionId  string                 `protobuf:"bytes,1,opt,name=submission_id,json=submissionId,proto3" json:"submission_id,omitempty"`
-	ApprovedAt    *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=approved_at,json=approvedAt,proto3" json:"approved_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	ReversedRejection bool                   `protobuf:"varint,3,opt,name=reversed_rejection,json=reversedRejection,proto3" json:"reversed_rejection,omitempty"`
+	SubmissionId      string                 `protobuf:"bytes,1,opt,name=submission_id,json=submissionId,proto3" json:"submission_id,omitempty"`
+	ApprovedAt        *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=approved_at,json=approvedAt,proto3" json:"approved_at,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *SubmissionApproved) Reset() {
@@ -413,6 +414,13 @@ func (x *SubmissionApproved) ProtoReflect() protoreflect.Message {
 // Deprecated: Use SubmissionApproved.ProtoReflect.Descriptor instead.
 func (*SubmissionApproved) Descriptor() ([]byte, []int) {
 	return file_flags_v1_events_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *SubmissionApproved) GetReversedRejection() bool {
+	if x != nil {
+		return x.ReversedRejection
+	}
+	return false
 }
 
 func (x *SubmissionApproved) GetSubmissionId() string {
@@ -590,8 +598,9 @@ const file_flags_v1_events_proto_rawDesc = "" +
 	"\rAnthemChanged\x12\x12\n" +
 	"\x04flag\x18\x01 \x01(\tR\x04flag\x129\n" +
 	"\n" +
-	"changed_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\tchangedAt\"v\n" +
-	"\x12SubmissionApproved\x12#\n" +
+	"changed_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\tchangedAt\"\xa5\x01\n" +
+	"\x12SubmissionApproved\x12-\n" +
+	"\x12reversed_rejection\x18\x03 \x01(\bR\x11reversedRejection\x12#\n" +
 	"\rsubmission_id\x18\x01 \x01(\tR\fsubmissionId\x12;\n" +
 	"\vapproved_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"approvedAt\"v\n" +

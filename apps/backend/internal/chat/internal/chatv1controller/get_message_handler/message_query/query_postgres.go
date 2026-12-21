@@ -26,7 +26,7 @@ type PostgresQuery struct {
 }
 
 const message = `
-	SELECT messages.account_id, messages.text, messages.sent_at, messages.country, messages.room, removals.removed_at,
+	SELECT messages.account_id, messages.text, messages.sent_at, messages.country, messages.room, removals.removed_at,coalesce(removals.decision_id,''),
 		COALESCE(gifs.url, ''), COALESCE(gifs.width, 0), COALESCE(gifs.height, 0)
 	FROM messages
 	LEFT JOIN removals ON removals.message_id = messages.id
@@ -38,16 +38,17 @@ const message = `
 
 func (q *PostgresQuery) Message(ctx context.Context, id string) (*chatv1.GetMessageResponse, error) {
 	var (
-		account   uuid.NullUUID
-		text      string
-		sentAt    time.Time
-		country   string
-		room      string
-		removedAt sql.NullTime
-		gif       = &chatv1.Gif{}
+		account    uuid.NullUUID
+		text       string
+		sentAt     time.Time
+		country    string
+		room       string
+		decisionID string
+		removedAt  sql.NullTime
+		gif        = &chatv1.Gif{}
 	)
 	err := q.db.On(ctx).QueryRowContext(ctx, message, id).
-		Scan(&account, &text, &sentAt, &country, &room, &removedAt, &gif.Url, &gif.Width, &gif.Height)
+		Scan(&account, &text, &sentAt, &country, &room, &removedAt, &decisionID, &gif.Url, &gif.Width, &gif.Height)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("%w: %q", ErrNoMessage, id)
 	}
@@ -56,7 +57,7 @@ func (q *PostgresQuery) Message(ctx context.Context, id string) (*chatv1.GetMess
 	}
 
 	answer := &chatv1.GetMessageResponse{
-		MessageId: id,
+		DecisionId: decisionID, MessageId: id,
 		SentAt:    timestamppb.New(sentAt),
 		CountryId: country,
 	}

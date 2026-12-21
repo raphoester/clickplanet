@@ -20,9 +20,9 @@ var _ removals.Storage = (*Store)(nil)
 
 func (s *Store) Save(ctx context.Context, removal removals.Snapshot) error {
 	if _, err := s.db.On(ctx).ExecContext(ctx, `
-		INSERT INTO removals (message_id, removed_at) VALUES ($1, $2)
-		ON CONFLICT (message_id) DO UPDATE SET removed_at = $2
-	`, string(removal.MessageID), removal.RemovedAt.UTC()); err != nil {
+		INSERT INTO removals (message_id, removed_at,decision_id) VALUES ($1, $2,$3)
+		ON CONFLICT (message_id) DO UPDATE SET removed_at = $2,decision_id=$3 WHERE $3=''
+	`, string(removal.MessageID), removal.RemovedAt.UTC(), string(removal.DecisionID)); err != nil {
 		return fmt.Errorf("failed to save a removal: %w", err)
 	}
 	return nil

@@ -25,6 +25,7 @@ message AccountMuted {
 // The chat's judge closed a report support told, in the transaction that acts on it. The chat hears it and asks support
 // to close the report.
 message ReportJudged {
+  string decision_id = 5;
   string report_id = 1;
   support.v1.ReportOutcome outcome = 2;
   // Why, in the judge's words.

@@ -70,7 +70,7 @@ func TestTheJudgeAsksArbitrationOfTheSubmission(t *testing.T) {
 
 	assert.Equal(t, judgements.Ruling{Verdict: judgements.Approve, Why: "Bavaria's lozenges"}, ruling)
 	require.Len(t, api.requests, 1)
-	assert.Equal(t, arbitrationv1.Task_TASK_FLAG_SUBMISSION, api.requests[0].GetTask())
+	assert.Equal(t, "flags.submission", api.requests[0].GetTaskName())
 	assert.Equal(t, submissions.SubmissionID{15: 7}.String(), api.requests[0].GetSubject())
 }
 
@@ -115,8 +115,8 @@ func TestNoKeyIsNoJudge(t *testing.T) {
 func TestWhatArbitrationCouldNotAskIsAnErrorToTryAgain(t *testing.T) {
 	for name, api := range map[string]*fake{
 		"unavailable": {err: connect.NewError(connect.CodeUnavailable, errors.New("HTTP 529: overloaded_error"))},
-		"rejected": {answer: &arbitrationv1.ArbitrateResponse{Outcome: &arbitrationv1.ArbitrateResponse_Rejected{
-			Rejected: &arbitrationv1.Rejected{Why: "HTTP 400: invalid_request_error"},
+		"rejected": {answer: &arbitrationv1.ArbitrateResponse{Outcome: &arbitrationv1.ArbitrateResponse_InvalidRequest{
+			InvalidRequest: &arbitrationv1.InvalidRequest{Why: "HTTP 400: invalid_request_error"},
 		}}},
 		"capped": {answer: &arbitrationv1.ArbitrateResponse{
 			Outcome: &arbitrationv1.ArbitrateResponse_Capped{Capped: &arbitrationv1.Capped{}},

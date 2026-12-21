@@ -3,6 +3,7 @@ package chatv1controller
 import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1/chatv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/allow_writer_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/backfill_decision_ids_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/close_room_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/get_history_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/get_message_handler"
@@ -34,6 +35,7 @@ type ChatService struct {
 var _ chatv1connect.ChatServiceHandler = ChatService{}
 
 type AdminService struct {
+	backfill_decision_ids_handler.BackfillHandler
 	mute_handler.MuteHandler
 	unmute_handler.UnmuteHandler
 	get_mute_handler.GetMuteHandler

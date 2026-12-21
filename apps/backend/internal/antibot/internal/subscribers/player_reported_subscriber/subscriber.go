@@ -12,15 +12,21 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 )
 
-const timeout = time.Minute
+const timeout = 2 * time.Minute
 
-func New(useCase freeze_case_usecase.Executor) Subscriber {
-	return Subscriber{useCase: useCase}
+type Advisor interface {
+	Advise(context.Context, cheating_cases.ReportID) error
+}
+
+func New(useCase freeze_case_usecase.Executor, advisor Advisor) Subscriber {
+	return Subscriber{useCase: useCase, advisor: advisor}
 }
 
 // support.v1.PlayerReported, in the antibot's words: a report of cheating freezes its evidence; the others are the
 // chat's and the operator's.
 type Subscriber struct {
+	advisor Advisor
+
 	useCase freeze_case_usecase.Executor
 }
 
@@ -44,8 +50,16 @@ func (s Subscriber) Handle(ctx context.Context, event *supportv1.PlayerReported)
 
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	_, err = s.useCase.Execute(ctx, freeze_case_usecase.In{Report: report, Capture: cheating_cases.AtReport})
-	return err //nolint:wrapcheck // the use case named it.
+	out, err := s.useCase.Execute(ctx, freeze_case_usecase.In{Report: report, Capture: cheating_cases.AtReport})
+	if err != nil {
+		return fmt.Errorf("freeze report: %w", err)
+	}
+	if out.Outcome == freeze_case_usecase.Frozen || out.Outcome == freeze_case_usecase.AlreadyFrozen {
+		if err := s.advisor.Advise(ctx, report.ID); err != nil {
+			return fmt.Errorf("advise: %w", err)
+		}
+	}
+	return nil
 }
 
 var ErrUnknownReason = errors.New("a report reason the antibot does not know")

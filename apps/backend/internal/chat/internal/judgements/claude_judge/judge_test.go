@@ -98,7 +98,7 @@ func TestTheModelsAnswerIsTheJudgement(t *testing.T) {
 	assert.Equal(t, "a racial slur", answer.What)
 	assert.Equal(t, "A slur aimed at a player.", answer.Why)
 	require.Len(t, api.requests, 1)
-	assert.Equal(t, arbitrationv1.Task_TASK_CHAT_REPORT, api.requests[0].GetTask())
+	assert.Equal(t, "chat.report", api.requests[0].GetTaskName())
 	assert.Equal(t, report.ID.String(), api.requests[0].GetSubject())
 }
 
@@ -150,8 +150,8 @@ func TestARefusalIsNoAnswer(t *testing.T) {
 }
 
 func TestARequestTheAPIRefusesIsRejected(t *testing.T) {
-	_, err := judge(&fake{answer: &arbitrationv1.ArbitrateResponse{Outcome: &arbitrationv1.ArbitrateResponse_Rejected{
-		Rejected: &arbitrationv1.Rejected{Why: "HTTP 400: could not fetch the image"},
+	_, err := judge(&fake{answer: &arbitrationv1.ArbitrateResponse{Outcome: &arbitrationv1.ArbitrateResponse_InvalidRequest{
+		InvalidRequest: &arbitrationv1.InvalidRequest{Why: "HTTP 400: could not fetch the image"},
 	}}}).Judge(t.Context(), report, conversation())
 
 	require.ErrorIs(t, err, judgements.ErrRejected)

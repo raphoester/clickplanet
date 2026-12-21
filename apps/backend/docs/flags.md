@@ -1,8 +1,7 @@
 # The flags module
 
 The flags module owns the catalog: the flags the game ships with, and the flags sold since. It also owns the players'
-submissions, the paid time of each sold flag, its holder, the Claude judge and the appeals. It hears no module and asks
-only [arbitration](arbitration.md), for its judge's calls: the shop, the coins and promo call it in its own words.
+submissions, the paid time of each sold flag, its holder, the Claude judge and the appeals. It asks [arbitration](arbitration.md) for a decision and hears when an operator marks it wrong.
 
 ## The catalog
 
@@ -107,7 +106,7 @@ approves or rejects it.
   waits unseen.
 - **An approval checks the picture against the hash the submission keeps**, then makes it public.
 - **A rejection has a reason and a note the player reads** (the EU's statement of reasons again). The shop refunds what
-  was paid. The picture never becomes public, and stays private for good: the judge's evals need what it saw.
+  was paid. The picture never becomes public, and stays private while the founder can appeal.
 - **Only the operator deletes a rejected picture, one at a time** (`DeleteRejectedPicture`), for a picture that is
   unlawful to keep. Nothing deletes one by age. The file goes first, then the row's `picture_held`, so a row never says
   it holds a picture that is gone. The submission stays, and its player can no longer appeal it.
@@ -178,10 +177,13 @@ would.
 A Claude model reviews each flag as it is sent, while its buyer is on Stripe's page. With no API key nothing is sent,
 and the operator reviews every flag.
 
-- **The model is called through [arbitration](arbitration.md)** (task `flag_submission`), which keeps the settings and a
-  record of each call. The flags keep the case (`judgements.Cases`), the policy (`claude_flag_judge`) and the effect.
-- [Evaluations](evaluations.md) import answered appeals and decisions on uncertain submissions. A pending
-  paid submission can get a second opinion. Only an operator answers an appeal.
+- **The model is called through [arbitration](arbitration.md)** (task `flags.submission`), which keeps the settings and a
+  record of each decision. The flags keep the case (`judgements.Cases`), the policy (`claude_flag_judge`) and the effect.
+- A wrong rejection goes through the operator's reopen and approval in one transaction. The founder can then pay.
+  This approval cannot release time held for the rejected submission, since its refund may still be in flight.
+  An existing appeal, a deleted picture or a name now taken prevents automatic approval. A verdict left to a
+  person has no effect to reverse. There is no operator withdrawal of an approval, so marking one changes no money
+  or ownership.
 - **It judges every waiting submission, paid or not**, so a flag paid a minute later is decided already.
 - **The review rule is in `judgements/claude_flag_judge/instructions.md`.** In short: the picture looks like a flag; it
   is not too political (no flag of an ideology or a movement, and no separatist state in a war going on now, which puts

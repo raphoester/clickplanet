@@ -42,7 +42,7 @@ func (h DecideReportHandler) DecideReport(
 	}
 
 	_, err = h.useCase.Execute(ctx, decide_report_usecase.In{
-		Report: report, Outcome: outcomes[req.Msg.GetOutcome()], Comment: req.Msg.GetComment(), Once: true,
+		DecisionID: decisions.DecisionID(req.Msg.GetDecisionId()), Report: report, Outcome: outcomes[req.Msg.GetOutcome()], Comment: req.Msg.GetComment(), Once: true,
 	})
 	switch {
 	case err == nil, errors.Is(err, decisions.ErrDecidedAlready):

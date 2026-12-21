@@ -45,19 +45,22 @@ func (j *Judge) Judge(ctx context.Context, sent judgements.Case) (judgements.Rul
 	if err != nil {
 		return judgements.Ruling{}, fmt.Errorf("the model could not be asked: %w", err)
 	}
+	id := judgements.DecisionID(response.Msg.GetDecisionId())
 	switch outcome := response.Msg.GetOutcome().(type) {
 	case *arbitrationv1.ArbitrateResponse_Answered:
-		return rulingOf(outcome.Answered), nil
+		ruling := rulingOf(outcome.Answered)
+		ruling.DecisionID = id
+		return ruling, nil
 	case *arbitrationv1.ArbitrateResponse_Refused:
-		return judgements.Ruling{Verdict: judgements.Unsure, Why: "the model refused to judge it"}, nil
+		return judgements.Ruling{DecisionID: id, Verdict: judgements.Unsure, Why: "the model refused to judge it"}, nil
 	case *arbitrationv1.ArbitrateResponse_Stopped:
-		return judgements.Ruling{Verdict: judgements.Unsure, Why: "the model stopped on " + outcome.Stopped.GetStopReason()}, nil
+		return judgements.Ruling{DecisionID: id, Verdict: judgements.Unsure, Why: "the model stopped on " + outcome.Stopped.GetStopReason()}, nil
 	case *arbitrationv1.ArbitrateResponse_NoKey:
 		return judgements.Ruling{}, judgements.ErrNoJudge
 	case *arbitrationv1.ArbitrateResponse_Capped:
 		return judgements.Ruling{}, ErrCapped
-	case *arbitrationv1.ArbitrateResponse_Rejected:
-		return judgements.Ruling{}, fmt.Errorf("the model could not be asked: %s", outcome.Rejected.GetWhy())
+	case *arbitrationv1.ArbitrateResponse_InvalidRequest:
+		return judgements.Ruling{}, fmt.Errorf("the model could not be asked: %s", outcome.InvalidRequest.GetWhy())
 	default:
 		return judgements.Ruling{}, fmt.Errorf("%w: %T", errUnknownOutcome, outcome)
 	}
@@ -72,7 +75,7 @@ func RequestOf(sent judgements.Case) (*arbitrationv1.ArbitrateRequest, error) {
 		return nil, err
 	}
 	return &arbitrationv1.ArbitrateRequest{
-		Task:         arbitrationv1.Task_TASK_FLAG_SUBMISSION,
+		TaskName:     judgements.Task,
 		Subject:      sent.Submission.String(),
 		Instructions: []*arbitrationv1.Instruction{{Text: Instructions}},
 		Content: &arbitrationv1.Content{Blocks: []*arbitrationv1.Block{

@@ -10,18 +10,18 @@ import (
 
 	"connectrpc.com/connect"
 
+	moderationdata "github.com/raphoester/clickplanet.lol-backend/generated/moderation"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1/arbitrationv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1/chatv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/player/v1/playerv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/support/v1/supportv1connect"
-
-	moderationdata "github.com/raphoester/clickplanet.lol-backend/generated/moderation"
-	"github.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1/arbitrationv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/postgres_announcement_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/usecases/announce_mute_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/usecases/announce_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/allow_writer_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/backfill_decision_ids_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/close_room_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/get_history_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/get_history_handler/history_query"
@@ -57,6 +57,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements/rpc_support_reports"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements/usecases/judge_report_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements/usecases/judge_report_usecase/log_judgement"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements/usecases/reverse_judgement_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages/log_authors"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages/postgres_message_store"
@@ -102,6 +103,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/seen/usecases/mark_seen_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/account_muted_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/allegiance_pledged_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/decision_marked_wrong_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/log_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/player_forgotten_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/subscribers/player_reported_subscriber"
@@ -235,6 +237,14 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		Muter:  mute_usecase.New(db, muteStore, moderationStore, messageStore, mute_ids.Provider{}, cptime.SystemClock{}),
 		Outbox: cpoutbox.New(db),
 	}, window, cptime.SystemClock{}), props.Logger)
+	unmute := unmute_usecase.New(db, muteStore, moderationStore, cptime.SystemClock{})
+	reversal := reverse_judgement_usecase.UseCase{Tx: db, Store: judgementStore, Unmute: unmute, History: moderationStore}
+	wrong, err := cpredis.Subscribe(ctx, streams, "chat-wrong-decisions",
+		log_subscriber.New(decision_marked_wrong_subscriber.Subscriber{Reversal: reversal}, props.Logger))
+	if err != nil {
+		closeStores()
+		return fmt.Errorf("subscribe to arbitration decisions: %w", err)
+	}
 	reports, err := cpredis.Subscribe(ctx, streams, "chat-judge-reports",
 		log_subscriber.New(player_reported_subscriber.New(judgeReport), props.Logger))
 	if err != nil {
@@ -259,8 +269,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 	// Not closers: closers run before the runners stop, and the runners use both.
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, prune_usecase.NewRunner(storage.PruneInterval, prune),
-		judge.Evaluations(arbitration, db, support, props.Logger),
-		cpredis.CloseAfter(streams, props.Logger, deletions, forgottenMessages, forgottenWriters, forgottenModeration, mutings, departures, reports,
+		cpredis.CloseAfter(streams, props.Logger, deletions, forgottenMessages, forgottenWriters, forgottenModeration, mutings, departures, wrong, reports,
 			closings, cpoutbox.NewRelay("chat-outbox", db, streams, props.Logger))))
 
 	messageLimiter := cpratelimit.New("message-limiter", config.RateLimiter, cptime.SystemClock{})
@@ -306,11 +315,12 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	adminService := chatv1controller.AdminService{
+		BackfillHandler: backfill_decision_ids_handler.BackfillHandler{DB: db, Client: arbitration},
 		MuteHandler: mute_handler.New(audit_mute.New(publishing_mute.New(
 			mute_usecase.New(db, muteStore, moderationStore, messageStore, mute_ids.Provider{}, cptime.SystemClock{}),
 			streams), props.Logger)),
 		UnmuteHandler: unmute_handler.New(audit_unmute.New(
-			unmute_usecase.New(db, muteStore, moderationStore, cptime.SystemClock{}), props.Logger)),
+			unmute, props.Logger)),
 		GetMuteHandler: get_mute_handler.New(mute_query.NewPostgresQuery(db, cptime.SystemClock{})),
 		RemoveMessageHandler: remove_message_handler.New(audit_remove.New(remove_message_usecase.New(
 			db, messageStore, removalStore, moderationStore, updates, window, cptime.SystemClock{}), props.Logger)),

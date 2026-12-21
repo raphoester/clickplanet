@@ -67,7 +67,7 @@ func TestEveryOutcomeTheProtoNamesIsAnOutcome(t *testing.T) {
 		_, err := decide(t, useCase, &supportv1.DecideReportRequest{ReportId: reportID, Outcome: outcome})
 		require.NoError(t, err, name)
 
-		_, err = decisions.NewDecision(useCase.in.Report, useCase.in.Outcome, "", time.Now())
+		_, err = decisions.NewDecision(useCase.in.Report, useCase.in.Outcome, "", time.Now(), "")
 		require.NoError(t, err, name)
 	}
 }

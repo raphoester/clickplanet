@@ -89,16 +89,16 @@ const (
 	`
 	projection = `)
 	SELECT
-		page.id, page.account_id, page.text, page.sent_at, page.country, page.room, removals.removed_at,
+		page.id, page.account_id, page.text, page.sent_at, page.country, page.room, removals.removed_at,coalesce(removals.decision_id,''),
 		COALESCE(gifs.url, ''), COALESCE(gifs.width, 0), COALESCE(gifs.height, 0),
 		COALESCE(quoted.id, ''), quoted.account_id, COALESCE(quoted.text, ''),
-		quoted.removed_at,
+		quoted.removed_at,coalesce(quoted.decision_id,''),
 		COALESCE(quoted.url, ''), COALESCE(quoted.width, 0), COALESCE(quoted.height, 0)
 	FROM page
 	LEFT JOIN removals ON removals.message_id = page.id
 	LEFT JOIN gifs ON gifs.message_seq = page.seq
 	LEFT JOIN LATERAL (
-		SELECT messages.id, messages.account_id, messages.text, removals.removed_at,
+		SELECT messages.id, messages.account_id, messages.text, removals.removed_at,removals.decision_id,
 			gifs.url, gifs.width, gifs.height
 		FROM messages
 		LEFT JOIN removals ON removals.message_id = messages.id
@@ -220,8 +220,8 @@ func (q *PostgresQuery) rows(ctx context.Context, statement string, args ...any)
 		)
 		if err := found.Scan(
 			&each.message.MessageId, &account, &text, &sentAt,
-			&each.message.CountryId, &room, &removedAt, &gif.Url, &gif.Width, &gif.Height,
-			&quote.MessageId, &quotedAccount, &quotedText, &quotedRemovedAt,
+			&each.message.CountryId, &room, &removedAt, &each.message.DecisionId, &gif.Url, &gif.Width, &gif.Height,
+			&quote.MessageId, &quotedAccount, &quotedText, &quotedRemovedAt, &quote.DecisionId,
 			&quotedGif.Url, &quotedGif.Width, &quotedGif.Height,
 		); err != nil {
 			return nil, fmt.Errorf("failed to read a message of a page: %w", err)

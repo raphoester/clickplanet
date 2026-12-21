@@ -42,6 +42,8 @@ type UseCase struct {
 }
 
 type In struct {
+	ReversedRejection bool
+
 	Submission string
 	// The operator moved its capital before the verdict.
 	Moved     bool
@@ -90,7 +92,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) (submissions.Snapshot, err
 		if err := u.stores.Submissions.Save(ctx, approved); err != nil {
 			return fmt.Errorf("failed to keep the approval of %s: %w", id, err)
 		}
-		if err := u.outbox.Record(ctx, approved.Facts()...); err != nil {
+		if err := u.outbox.Record(ctx, approved.Approval(in.ReversedRejection)); err != nil {
 			return fmt.Errorf("failed to record the approval of %s: %w", id, err)
 		}
 		return nil

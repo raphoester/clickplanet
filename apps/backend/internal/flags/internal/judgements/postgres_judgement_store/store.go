@@ -51,8 +51,8 @@ func (s *Store) Judgement(ctx context.Context, submission submissions.Submission
 	var verdict string
 	kept := judgements.Snapshot{Submission: submission}
 	err := s.db.On(ctx).QueryRowContext(ctx, `
-		SELECT verdict::text, why, judged_at FROM judgements WHERE submission_id = $1
-	`, uuid.UUID(submission)).Scan(&verdict, &kept.Why, &kept.JudgedAt)
+		SELECT verdict::text, why, judged_at,decision_id FROM judgements WHERE submission_id = $1
+	`, uuid.UUID(submission)).Scan(&verdict, &kept.Why, &kept.JudgedAt, &kept.DecisionID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return judgements.Judgement{}, fmt.Errorf("%w: %s", judgements.ErrUnjudged, submission)
 	}
@@ -70,9 +70,9 @@ func (s *Store) Judgement(ctx context.Context, submission submissions.Submission
 func (s *Store) Save(ctx context.Context, judgement judgements.Judgement) error {
 	kept := judgement.TakeSnapshot()
 	if _, err := s.db.On(ctx).ExecContext(ctx, `
-		INSERT INTO judgements (submission_id, verdict, why, judged_at) VALUES ($1, $2::judgement_verdict, $3, $4)
+		INSERT INTO judgements (submission_id, verdict, why, judged_at,decision_id) VALUES ($1, $2::judgement_verdict, $3, $4,$5)
 		ON CONFLICT (submission_id) DO NOTHING
-	`, uuid.UUID(kept.Submission), string(kept.Verdict), kept.Why, kept.JudgedAt.UTC()); err != nil {
+	`, uuid.UUID(kept.Submission), string(kept.Verdict), kept.Why, kept.JudgedAt.UTC(), string(kept.DecisionID)); err != nil {
 		return fmt.Errorf("failed to keep the judgement of %s: %w", kept.Submission, err)
 	}
 	return nil

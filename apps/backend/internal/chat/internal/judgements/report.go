@@ -71,6 +71,8 @@ const NoMessage messages.MessageID = ""
 var ErrUnclosable = errors.New("support refused for good to close the report")
 
 type Closing struct {
+	DecisionID moderation.DecisionID
+
 	Report  ReportID
 	Verdict Verdict
 	Comment string

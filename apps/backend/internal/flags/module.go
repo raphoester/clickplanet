@@ -39,6 +39,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/admin_grant_credit_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/appeal_submission_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/approve_submission_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/backfill_decision_ids_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/close_flag_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/create_flag_upload_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/create_submission_upload_handler"
@@ -93,6 +94,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions/usecases/submit_flag_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions/uuid_submission_ids"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/subscribers/approved_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/subscribers/decision_marked_wrong_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/subscribers/log_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/subscribers/told_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/subscribers/verdict_subscriber"
@@ -240,6 +242,14 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 	approve := approve_submission_usecase.New(clock, gallery, db,
 		approve_submission_usecase.Stores{Submissions: submitted, Flags: store}, cpoutbox.New(db))
+	reopen := reopen_submission_usecase.New(clock, db, reopen_submission_usecase.Stores{Submissions: submitted, Judgements: judged, Appeals: appealed})
+	reversal := decision_marked_wrong_subscriber.Subscriber{Tx: db, Judgements: judged, Reopen: reopen, Approve: approve}
+	wrong, err := cpredis.Subscribe(ctx, redis, "flags-wrong-decisions", log_subscriber.New(reversal, props.Logger))
+	if err != nil {
+		_ = redis.Close()
+		_ = db.Close()
+		return fmt.Errorf("subscribe to arbitration decisions: %w", err)
+	}
 	reject := reject_submission_usecase.New(clock, db, submitted, cpoutbox.New(db))
 	judging := judge_submissions_usecase.NewRunner(judgeEvery, judge_submissions_usecase.New(
 		clock, judgements.Cases{Judgements: judged, Submissions: submitted, Pictures: gallery, Flags: store},
@@ -250,10 +260,9 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	// Not a closer: closers run before the runners stop, and the relay uses the pool.
 	runners := []cpbootstrap.Runner{
 		judging,
-		claude_flag_judge.Evaluations(arbitration, db, props.Logger),
 		expire_flags_usecase.NewRunner(expiryInterval, expire_flags_usecase.New(clock, db, store, cpoutbox.New(db)),
 			props.Logger),
-		cpredis.CloseAfter(redis, props.Logger, opened, closed, renamed, anthems, released, answeredYes, answeredNo,
+		cpredis.CloseAfter(redis, props.Logger, opened, closed, renamed, anthems, released, wrong, answeredYes, answeredNo,
 			cpoutbox.NewRelay("flags-outbox", db, redis, props.Logger)),
 	}
 	// Not a closer: closers run before the runners stop, and the relay uses the pool.
@@ -310,6 +319,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 	if err := props.AdminRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return flagsv1connect.NewAdminServiceHandler(flagsv1controller.AdminService{
+			BackfillHandler:         backfill_decision_ids_handler.BackfillHandler{DB: db, Client: arbitration},
 			ListFlagsHandler:        list,
 			CreateFlagUploadHandler: create_flag_upload_handler.New(uploads),
 			OpenFlagHandler: open_flag_handler.New(open_flag_usecase.New(
@@ -323,9 +333,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 			RejectSubmissionHandler:  reject_submission_handler.New(reject, reviews),
 			DeleteRejectedPictureHandler: delete_rejected_picture_handler.New(
 				delete_rejected_picture_usecase.New(submitted, gallery), reviews),
-			ReopenSubmissionHandler: reopen_submission_handler.New(reopen_submission_usecase.New(clock, db,
-				reopen_submission_usecase.Stores{Submissions: submitted, Judgements: judged, Appeals: appealed},
-			), reviews),
+			ReopenSubmissionHandler: reopen_submission_handler.New(reopen, reviews),
 			OpenSubmittedFlagHandler: open_submitted_flag_handler.New(open_submitted_flag_usecase.New(
 				opening, db, submitted, store, cpoutbox.New(db),
 			), messages),

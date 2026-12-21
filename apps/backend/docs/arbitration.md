@@ -1,69 +1,43 @@
-# Arbitration (`internal/arbitration/`)
+# Arbitration
 
-**Arbitration records the live flag and chat judges and runs [evaluations](evaluations.md).**
-The antibot uses the same service for advisory comparisons on reports of account switching.
+A module owns the question, the meaning of the answer and every consequence. Arbitration owns the model
+request and its record. It never interprets the answer. A new task needs no release of arbitration.
 
-## Why one module
+## What makes a decision
 
-- **The call is the same work for each judge**: the model, its settings, the cap, the API's errors, the cost and the
-  record. Before, each judge did it alone, and only its own way. One module does it once.
-- The [review inbox](../../backoffice/docs/evaluations.md) pairs each saved request with the outcome in the
-  game. Shadow trials reference the same evidence. Their answers never enter the live call log.
+A task name has two parts, the module and its job, separated by a dot. Arbitration checks the spelling alone.
+The same subject can occur in different tasks and can have several decisions. Only the decision id identifies
+the answer that actually drove a change.
 
-## Upstream of the game modules
+The first request works with `arbitration.defaults`. A named entry in `arbitration.tasks` supplies the complete
+settings for that task. Each name spends its own allowance, including names that share the defaults. The
+hourly limit is taken before asking the provider. Zero means unlimited. The model must have a price at boot
+so every new decision has a cost. The production settings and the judges' captured request bodies are pinned
+together because changing either can change a ruling.
 
-- Flags and chat use `InternalService/Arbitrate`. They and the antibot publish review facts through
-  `InternalService/SyncEvaluations`. Arbitration calls no game module. `cmd/api/modules_test.go` holds this.
-- Only the two live tasks belong in the Postgres `task` enum and `arbitration.tasks`. The advisory task has
-  a number in `arbitration.v1.Task` and settings in `arbitration.evaluations`. It cannot be called through `Arbitrate`.
-- **Three things stay in the game module**, as they change for the game's reasons:
-  - the case: what is gathered and how it is rendered (text, pictures, links to pictures);
-  - the policy: the instructions file and the answer schema;
-  - the effect: what an answer does. Arbitration never reads the answer. It gives back the model's text.
+Every response from the model gets a decision id, even a refusal or a truncated answer. A missing key, an
+exhausted allowance and a request the provider refuses produce no decision. A transient failure reaches the
+caller as unavailable. Only recorded decisions contribute to the discovered tasks and their totals.
 
-## The call
+## When an operator finds a mistake
 
-- **What reaches the API is exactly what the game module sends**, with the task's settings: model, effort, max tokens,
-  timeout and retries. Each judge's test compares the body the fake API receives with the body the judge sent before
-  arbitration (`testdata/sent_body.json`), and `cmd/api/config_test.go` pins production's task settings to the ones that
-  test uses. **A change of a task's settings changes what the model reads**: change the test with it, on purpose.
-- **Why no answer is an outcome, not a guess**:
-  - no key: nothing is sent, and the game module does what it did with no judge (the operator decides);
-  - capped: the task's calls of the last hour are spent (`callsPerHour`, 0 for no cap). The cap is taken before the
-    call, so a refused call spends one, as the chat's own cap did;
-  - rejected: a 4xx the same request gets again, never retried;
-  - unavailable: a timeout, a 429 or a 5xx, answered `Unavailable` so the caller's bus or runner tries again.
-- **A refusal and an answer cut short are answers**: the API answered, so the call is recorded.
-- **A model needs a price** (`calls/price.go`): the boot refuses a task whose model has none, so every row has a cost.
+A mark is final. Two operators can race, and the first committed note, time and choice to learn win. The choice
+to learn is for later prompt work. It has no bearing on the response to a mistake.
 
-## The record
+Arbitration records the mark and `DecisionMarkedWrong` in one transaction. Losing that fact could leave an
+incorrect action in force indefinitely, so it travels through the [outbox](composite-layer.md). Consumers
+can hear it more than once or after a person has intervened. Each checks the task, subject, decision id and
+current state in its own language. Arbitration has no route back into those modules. A marked decision
+remains visible even when there is no action to undo.
 
-- **One row per call the API answered, the same columns for every task** (`calls`): task, subject, model, effort, max
-  tokens, the instructions and the schema, the content (pictures included), the API's whole answer, the stop reason,
-  the tokens, the dollars, when it was asked and answered, live or backfilled. Enough to send the same request again.
-- **An instruction and a schema are kept once, by their SHA-256** (`texts`): every call of a task sends the same
-  ones.
-- **No time limit.** The record is the eval sets' source, and an old case is still a case.
-- **No account id and no network address.** The subject is the game module's id of the case (a submission, a report):
-  it is the one link to a person. What the content says about people is what the game module rendered, unchanged:
-  the chat's labels (`REPORTED`, `REPORTER`, `P1`) and the players' words, or the name a player typed for a flag and
-  its picture.
-- **`EraseCall` removes a call's content and answer for good**, for a takedown or a person's request. The row, its
-  facts, its instructions and its schema stay, with `erased_at`. The same transaction removes the step inputs,
-  evaluation notes and derived text, and invalidates affected comparisons.
-- **A game module keeps its own judgement rows**: what the answer did is the game's fact. Its own count of calls and
-  spend went: the record has them.
+## Evidence and privacy
 
-## Calls from before the record
+The subject is a case id. Callers must omit personal identifiers from the evidence they render. Instructions
+and schemas are shared by content hash. The record retains the request, answer, usage and price without an
+age limit. Historical reconstructions are labelled backfilled because their exact prompts and costs are unknown.
+Erasing a decision destroys its content and answer while preserving its facts and mark. The connector shows a picture's type,
+size and hash. Ask for the picture separately to get its bytes as base64.
 
-- **The judges' calls from before the record were copied in once, with `origin` `backfilled`.** The one-off code
-  that copied them ran and was deleted: no code writes a backfilled row now, but the value stays, since the rows do.
-- **A backfilled row never passes for an exact record**: `origin` is `backfilled`, and it has no model, effort,
-  instructions, tokens or cost. Its content is today's rendering of the case, and its answer is what the module's
-  judgement row kept, not the model's words.
-
-## Reading the record
-
-- **`ListCalls` (a subject's calls) and `GetCall` (one call) are connector tools.** `GetCall` shows a picture as its
-  media type, size and SHA-256: the connector answers text alone.
-- **`GetCallPicture` gives a picture's bytes**, hidden from the connector. Call it on the console's listener.
+For old judgements the temporary backfills use the latest decision for each task and subject. They leave
+existing links alone. A dry run counts matches and missing subjects without changing the judgements. Run
+these before marking historical decisions, since a mark is never sent twice.
