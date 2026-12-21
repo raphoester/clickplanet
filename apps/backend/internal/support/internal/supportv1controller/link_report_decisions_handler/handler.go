@@ -24,12 +24,16 @@ var outcomes = map[supportv1.ReportOutcome]decisions.Outcome{
 func (h LinkReportDecisionsHandler) LinkReportDecisions(
 	ctx context.Context, req *connect.Request[supportv1.LinkReportDecisionsRequest],
 ) (*connect.Response[supportv1.LinkReportDecisionsResponse], error) {
-	var reports, ids, verdicts, comments []string
-	for _, link := range req.Msg.GetDecisions() {
-		reports = append(reports, link.GetReportId())
-		ids = append(ids, link.GetDecisionId())
-		verdicts = append(verdicts, string(outcomes[link.GetOutcome()]))
-		comments = append(comments, link.GetComment())
+	links := req.Msg.GetDecisions()
+	reports := make([]string, len(links))
+	ids := make([]string, len(links))
+	verdicts := make([]string, len(links))
+	comments := make([]string, len(links))
+	for i, link := range links {
+		reports[i] = link.GetReportId()
+		ids[i] = link.GetDecisionId()
+		verdicts[i] = string(outcomes[link.GetOutcome()])
+		comments[i] = link.GetComment()
 	}
 	_, err := h.DB.On(ctx).ExecContext(ctx, `
 		UPDATE report_decisions r SET decision_id = d.id
