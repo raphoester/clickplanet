@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { InternalDecideReportRequest, InternalDecideReportResponse } from "./internal_pb.js";
+import { InternalDecideReportRequest, InternalDecideReportResponse, LinkReportDecisionsRequest, LinkReportDecisionsResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -14,6 +14,16 @@ import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 export const InternalService = {
   typeName: "support.v1.InternalService",
   methods: {
+    /**
+     * @generated from rpc support.v1.InternalService.LinkReportDecisions
+     */
+    linkReportDecisions: {
+      name: "LinkReportDecisions",
+      I: LinkReportDecisionsRequest,
+      O: LinkReportDecisionsResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.Idempotent,
+    },
     /**
      * Closes a report, as AdminService/DecideReport does, once: report_id is the call's key, so a report decided already,
      * by the operator or by this call made again, keeps its decision. FailedPrecondition for a report no longer kept;

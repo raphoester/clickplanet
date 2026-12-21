@@ -315,7 +315,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	adminService := chatv1controller.AdminService{
-		BackfillHandler: backfill_decision_ids_handler.BackfillHandler{DB: db, Client: arbitration},
+		BackfillHandler: backfill_decision_ids_handler.BackfillHandler{DB: db, Client: arbitration, Support: support},
 		MuteHandler: mute_handler.New(audit_mute.New(publishing_mute.New(
 			mute_usecase.New(db, muteStore, moderationStore, messageStore, mute_ids.Provider{}, cptime.SystemClock{}),
 			streams), props.Logger)),

@@ -130,12 +130,26 @@ func (s *testSuite) TestAReportIsJudgedTheMessageRemovedAndTheReportClosed() {
 		require.Equal(t, id, action.GetDecisionId())
 	}
 	db := s.game.schema(t, "chat")
-	_, err = db.On(t.Context()).ExecContext(t.Context(), "UPDATE judgements SET decision_id='' WHERE report_id=$1", reportID)
+	_, err = db.On(t.Context()).ExecContext(t.Context(), `
+		WITH old_actions AS (UPDATE moderation SET decision_id = '' WHERE decision_id = $1),
+		     old_removals AS (UPDATE removals SET decision_id = '' WHERE decision_id = $1)
+		UPDATE judgements SET decision_id = '', mute_id = NULL WHERE decision_id = $1
+	`, id)
+	require.NoError(t, err)
+	support := s.game.schema(t, "support")
+	_, err = support.On(t.Context()).ExecContext(t.Context(), "UPDATE report_decisions SET decision_id='' WHERE report_id=$1", reportID)
 	require.NoError(t, err)
 	for _, dry := range []bool{true, false} {
 		result, err := chat.BackfillChatDecisionIds(t.Context(), connect.NewRequest(&chatv1.BackfillChatDecisionIdsRequest{DryRun: dry}))
 		require.NoError(t, err)
 		require.EqualValues(t, 1, result.Msg.GetFilled())
+		var linked string
+		require.NoError(t, support.On(t.Context()).QueryRowContext(t.Context(), "SELECT decision_id FROM report_decisions WHERE report_id=$1", reportID).Scan(&linked))
+		if dry {
+			require.Empty(t, linked)
+		} else {
+			require.Equal(t, id, linked)
+		}
 	}
 	s.markWrong("chat.report", reportID, id, false)
 	require.EventuallyWithT(t, func(c *assert.CollectT) {

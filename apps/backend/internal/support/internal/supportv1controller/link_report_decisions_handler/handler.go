@@ -1,0 +1,44 @@
+package link_report_decisions_handler
+
+import (
+	"context"
+	"fmt"
+
+	"connectrpc.com/connect"
+	"github.com/lib/pq"
+
+	supportv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/support/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
+	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/decisions"
+)
+
+type LinkReportDecisionsHandler struct {
+	DB cppg.Conn
+}
+
+var outcomes = map[supportv1.ReportOutcome]decisions.Outcome{
+	supportv1.ReportOutcome_REPORT_OUTCOME_ACTED:     decisions.OutcomeActed,
+	supportv1.ReportOutcome_REPORT_OUTCOME_DISMISSED: decisions.OutcomeDismissed,
+}
+
+func (h LinkReportDecisionsHandler) LinkReportDecisions(
+	ctx context.Context, req *connect.Request[supportv1.LinkReportDecisionsRequest],
+) (*connect.Response[supportv1.LinkReportDecisionsResponse], error) {
+	var reports, ids, verdicts, comments []string
+	for _, link := range req.Msg.GetDecisions() {
+		reports = append(reports, link.GetReportId())
+		ids = append(ids, link.GetDecisionId())
+		verdicts = append(verdicts, string(outcomes[link.GetOutcome()]))
+		comments = append(comments, link.GetComment())
+	}
+	_, err := h.DB.On(ctx).ExecContext(ctx, `
+		UPDATE report_decisions r SET decision_id = d.id
+		FROM unnest($1::uuid[], $2::text[], $3::text[], $4::text[]) d(report_id, id, verdict, comment)
+		WHERE r.report_id = d.report_id AND r.decision_id = ''
+		  AND r.outcome::text = d.verdict AND r.comment = d.comment
+		`, pq.Array(reports), pq.Array(ids), pq.Array(verdicts), pq.Array(comments))
+	if err != nil {
+		return nil, fmt.Errorf("link report decisions: %w", err)
+	}
+	return connect.NewResponse(&supportv1.LinkReportDecisionsResponse{}), nil
+}
