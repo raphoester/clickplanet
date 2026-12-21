@@ -74,6 +74,18 @@ describe("Evaluation inbox", () => {
         expect(screen.queryByText("A distinct design and name.")).toBeNull()
     })
 
+    it("matches an older opinion that recorded action without severity", async () => {
+        show("chat.disagreements.live", fake => {
+            fake.evaluations.cases[1].opinion = Decision.ACT
+        })
+        fireEvent.click(await screen.findByLabelText(/^Severe/))
+        await click("Save review")
+        await click("Yes, save review")
+        expect(await screen.findByText("Offence, severity unknown")).toBeTruthy()
+        expect(screen.getByText("Matches")).toBeTruthy()
+        expect(screen.getByText("Differs")).toBeTruthy()
+    })
+
     it("opens a blind disagreement, asks how bad it is and keeps a conflict visible", async () => {
         const admin = show("chat.disagreements.live")
         expect(await screen.findAllByText("Meet at the bay.")).toHaveLength(2)

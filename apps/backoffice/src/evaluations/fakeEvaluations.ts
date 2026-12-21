@@ -60,7 +60,7 @@ export class FakeEvaluations implements Evaluations {
                         if (agrees(item.reference, opinion)) score.senior.decidedCorrect++
                     }
                 }
-            } else if (opinion && original && original !== Decision.REVIEW && original !== opinion) {
+            } else if (opinion && original && original !== Decision.REVIEW && !agrees(original, opinion)) {
                 group = Queue.DISAGREEMENTS
                 score.disagreements++
             } else score.blind++

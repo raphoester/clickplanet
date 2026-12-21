@@ -60,7 +60,22 @@ func (r *Reader) Conversation(
 	if err != nil {
 		return judgements.Conversation{}, fmt.Errorf("failed to read the player's own messages: %w", err)
 	}
-	if latest := slices.IndexFunc(own, func(line judgements.Line) bool { return !line.Removed }); message == judgements.NoMessage && latest >= 0 {
+	latest := slices.IndexFunc(own, func(line judgements.Line) bool { return !line.Removed })
+	if message == judgements.NoMessage && latest < 0 && len(own) == Own {
+		visible, positions, err := r.scan(ctx, projection+`
+			WHERE messages.account_id = $1 AND messages.sent_at >= $2 AND messages.seq < $3
+			AND NOT EXISTS (SELECT 1 FROM removals WHERE removals.message_id = messages.id)
+			ORDER BY messages.seq DESC LIMIT 1
+		`, uuid.UUID(account), since, seqs[Own-1])
+		if err != nil {
+			return judgements.Conversation{}, fmt.Errorf("failed to read the player's latest visible message: %w", err)
+		}
+		if len(visible) > 0 {
+			latest = Own - 1
+			own[latest], seqs[latest] = visible[0], positions[0]
+		}
+	}
+	if message == judgements.NoMessage && latest >= 0 {
 		line := own[latest]
 		conversation.Latest = &line
 		if err := r.around(ctx, &conversation, line.Room, seqs[latest], since); err != nil {
@@ -83,9 +98,9 @@ func (r *Reader) around(
 		return fmt.Errorf("failed to read what came before the message: %w", err)
 	}
 	if conversation.After, err = r.lines(ctx, false, projection+`
-		WHERE messages.room = $1 AND messages.seq > $2
-		ORDER BY messages.seq LIMIT $3
-	`, string(room), seq, After); err != nil {
+		WHERE messages.room = $1 AND messages.seq > $2 AND messages.sent_at >= $3
+		ORDER BY messages.seq LIMIT $4
+	`, string(room), seq, since, After); err != nil {
 		return fmt.Errorf("failed to read what came after the message: %w", err)
 	}
 	return nil

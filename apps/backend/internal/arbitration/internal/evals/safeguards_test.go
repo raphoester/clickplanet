@@ -197,18 +197,20 @@ func TestAbandonedAndUnreadableOpinionsDoNotHoldUpTheQueue(t *testing.T) {
 	require.NotEqual(t, work.question.Subject, f.model.questions[1].Subject)
 }
 
-func TestScoreDistinguishesAReferralFromAWrongMuteAndACoarseOutcome(t *testing.T) {
+func TestScoreDistinguishesAReferralFromAWrongSeverityAndACoarseOutcome(t *testing.T) {
 	s := &v1.Score{}
 	count(s, none, reject)
 	count(s, reject, none)
 	count(s, review, approve)
 	count(s, dismiss, review)
 	count(s, act, severe)
+	count(s, severe, act)
+	count(s, offence, act)
 	count(s, offence, severe)
 	count(s, dismiss, severe)
 	count(s, act, dismiss)
-	require.EqualValues(t, 6, s.GetTotal())
-	require.EqualValues(t, 1, s.GetCorrect())
+	require.EqualValues(t, 8, s.GetTotal())
+	require.EqualValues(t, 3, s.GetCorrect())
 	require.EqualValues(t, 1, s.GetDeferred())
 	require.EqualValues(t, 1, s.GetUnsafe())
 	require.EqualValues(t, 1, s.GetWrongActions())

@@ -45,7 +45,7 @@ func validDecision(task v1.Task, d decision) bool {
 func action(d decision) bool { return d == act || d == offence || d == severe }
 
 func agrees(expected, got decision) bool {
-	return expected == got || (expected == act && action(got))
+	return expected == got || (expected == act && action(got)) || (got == act && action(expected))
 }
 
 func count(s *v1.Score, expected, got decision) {
@@ -113,8 +113,7 @@ func (o observation) disagreement() bool {
 	if ref, _ := o.reference(); ref != none {
 		return !agrees(ref, o.opinion)
 	}
-	// "Act" agrees with either severity.
-	return o.original != none && o.original != review && !agrees(o.original, o.opinion) && !agrees(o.opinion, o.original)
+	return o.original != none && o.original != review && !agrees(o.original, o.opinion)
 }
 
 func (o observation) queue() v1.Queue {

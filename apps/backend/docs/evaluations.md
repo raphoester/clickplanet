@@ -37,8 +37,8 @@ the decision. The detailed totals also count referrals, unsafe decisions, wrong 
 
 A flag or chat case points at its captured call. `EraseCall` also clears the local decision inputs, deletes
 derived text, hides the review and invalidates affected trials. Reconstructed examples are opt-in for reading.
-An imported “act” reference
-accepts either severity and supplies no evidence that the severity was correct.
+An imported “act” reference or an older prediction that recorded only a penalty matches either severity.
+These matches establish agreement on taking action alone.
 
 ## Optional model work
 

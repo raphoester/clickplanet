@@ -68,5 +68,6 @@ export function sourceOf(item: ReviewItem) {
 
 export function agrees(reference: Decision, answer: Decision) {
     const actions = [Decision.ACT, Decision.OFFENCE, Decision.SEVERE]
-    return reference === answer || (reference === Decision.ACT && actions.includes(answer))
+    return reference === answer || (reference === Decision.ACT && actions.includes(answer)) ||
+        (answer === Decision.ACT && actions.includes(reference))
 }

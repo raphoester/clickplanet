@@ -109,6 +109,25 @@ func (s *testSuite) TestAReportOfAPlayerReadsTheRoomAroundTheirLatestMessageStil
 	s.Equal([]messages.MessageID{"m-2", "m-4"}, ids(conversation.Own))
 }
 
+func (s *testSuite) TestRemovedMessagesCannotCrowdOutTheLastVisibleMessage() {
+	s.said("visible", raider, messages.World, since, "hello", messages.Gif{})
+	s.said("expired", somebody, messages.World, since.Add(-time.Minute), "old", messages.Gif{})
+	s.said("reply", somebody, messages.World, since.Add(time.Minute), "hi", messages.Gif{})
+	for i := range postgres_conversations.Own {
+		id := fmt.Sprintf("removed-%d", i)
+		s.said(id, raider, messages.FlagRoom("fr"), now, "gone", messages.Gif{})
+		s.Require().NoError(postgres_removal_store.New(s.db).Save(s.T().Context(),
+			removals.Snapshot{MessageID: messages.MessageID(id), RemovedAt: now}))
+	}
+	c, err := s.reader.Conversation(s.T().Context(), judgements.NoMessage, raider, since)
+	s.Require().NoError(err)
+	s.Require().NotNil(c.Latest)
+	s.Equal(messages.MessageID("visible"), c.Latest.ID)
+	s.Equal([]messages.MessageID{"reply"}, ids(c.After))
+	s.Len(c.Own, postgres_conversations.Own)
+	s.Contains(ids(c.Own), c.Latest.ID)
+}
+
 func (s *testSuite) TestAMessagePastTheRetentionIsNotKept() {
 	s.said("m-old", raider, messages.World, since.Add(-time.Minute), "hi", messages.Gif{})
 
