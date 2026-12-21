@@ -136,6 +136,16 @@ describe("AI decisions", () => {
         expect(screen.getByRole("link", {name: /Report/}).getAttribute("href")).toBe("#/reports/item")
     })
 
+    it.each([["refusal", "Model refused"], ["max_tokens", "Answer cut short"]])("shows %s even with a stored response", async (stopReason, status) => {
+        const admin = new FakeAdmin()
+        const row = decision()
+        row.facts!.stopReason = stopReason
+        row.answer = JSON.stringify({content: [], stop_reason: stopReason})
+        admin.decisions.records.push(row)
+        render(<DecisionsView decisions={admin.decisions} opened="one"/>)
+        expect(await screen.findByText(status)).toBeTruthy()
+    })
+
     it("shows erasure without loading pictures or exposing the old answer", async () => {
         const admin = new FakeAdmin()
         const row = decision()

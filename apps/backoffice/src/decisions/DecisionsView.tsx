@@ -132,7 +132,10 @@ function Decision({decisions, decisionId}: Props & {decisionId: string}) {
             <section className="panel">
                 {erasedAt ? <h2>Erased <When at={erasedAt}/></h2> : <>
                     <h2>Answer</h2>
-                    {answer ? <Answer decision={decision}/> : <span>{facts.stopReason || "No answer"}</span>}
+                    {facts.stopReason === "refusal" ? <span>Model refused</span> : <>
+                        {facts.stopReason === "max_tokens" && <span>Answer cut short</span>}
+                        {answer ? <Answer decision={decision}/> : <span>{facts.stopReason || "No answer"}</span>}
+                    </>}
                 </>}
                 <div className="muted decision-model">
                     <span>{modelOf(facts)}</span>
