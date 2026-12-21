@@ -29,7 +29,7 @@ function Editor({review, item, evaluations, onSaved}: EditorProps) {
     const [pinned, pin] = useState(item.pinned)
     const [note, write] = useState(review.note)
     const [later, defer] = useState(false)
-    const choices = options(review.task, item)
+    const choices = options(review.task)
     const save = async () => {
         const saved = await evaluations.reviewEvaluation({
             id: item.id, revision: item.revision, skip: later,
@@ -42,11 +42,12 @@ function Editor({review, item, evaluations, onSaved}: EditorProps) {
     const unchanged = item.reference === reference && item.pinned === pinned && review.note === note
     return <div className="eval-editor">
         <fieldset>
-            <legend>What should have happened?</legend>
+            <legend>{review.task === Task.CHAT_REPORT ? "How bad is it?" : "What should have happened?"}</legend>
             {choices.map(d => <label key={d} className={"eval-choice" + (!later && d === reference ? " is-chosen" : "")}>
                 <input type="radio" name="verdict" value={d} checked={!later && d === reference}
                     onChange={() => {defer(false); choose(d)}}/>
                 {decision[d]}
+                {d === Decision.SEVERE && <small className="muted">Slur, Nazi, threat, sexual, personal info</small>}
             </label>)}
             {item.reference === Decision.UNSPECIFIED && !item.skipped &&
                 <label className={"eval-choice" + (later ? " is-chosen" : "")}>

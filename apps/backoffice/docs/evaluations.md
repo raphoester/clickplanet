@@ -7,8 +7,8 @@ Home links directly to unresolved disagreements. The first flag review is option
 
 1. Choose Flags, Chat or Account rotation. Blind review hides the verdict and the reasons on the server.
    Disagreements shows a separate blind queue for automatic decisions questioned by the second judge.
-2. Read the captured evidence and choose what should have happened. For chat, a missing history limits the
-   choices to dismiss, take action or leave for a person. A1 is the reported account in an activity summary.
+2. Read the captured evidence and choose. A flag asks what should have happened. Chat asks how bad it is:
+   nothing wrong, offence, severe or leave for a person, never the penalty, which the game picks. A1 is the reported account in an activity summary.
    Shared networks alone do not establish that one person controlled two accounts.
 3. Optionally add a short reason without personal details. Require a result on every release check only for
    clear cases the judge must get right. Save and confirm to reveal the answers, or set the example aside.
@@ -25,8 +25,7 @@ Home links directly to unresolved disagreements. The first flag review is option
   tells us about a disputed case. It does not estimate the error rate across every approval or rejection.
 - **Include reconstructed** brings older cases into the inbox and displayed totals. Their evidence may have
   changed. Paid tests always exclude them.
-- **Comparisons** shows the latest checks, their size and cost, the number of exact chat penalties tested
-  and which required or tuning examples changed. Held-out examples are reported only in aggregate.
+- **Comparisons** shows the latest checks, their size and cost, and which required or tuning examples changed. Held-out examples are reported only in aggregate.
 - **Account rotation** measures whether the evidence warrants investigation. A closed report provides a rough
   signal. The suggestion never determines a sanction. Suggestions on pending reports and submissions are
   shown separately on their usual pages. In Reports, expand **Check the activity at report time** to verify

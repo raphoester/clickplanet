@@ -19,10 +19,8 @@ const (
 	review      = v1.Decision_DECISION_REVIEW
 	dismiss     = v1.Decision_DECISION_DISMISS
 	act         = v1.Decision_DECISION_ACT
-	remove      = v1.Decision_DECISION_REMOVE
-	mute15      = v1.Decision_DECISION_MUTE_15_MIN
-	mute60      = v1.Decision_DECISION_MUTE_1_HOUR
-	muteDay     = v1.Decision_DECISION_MUTE_24_HOURS
+	offence     = v1.Decision_DECISION_OFFENCE
+	severe      = v1.Decision_DECISION_SEVERE
 	investigate = v1.Decision_DECISION_INVESTIGATE
 	clearCase   = v1.Decision_DECISION_CLEAR
 )
@@ -37,15 +35,14 @@ func validDecision(task v1.Task, d decision) bool {
 	case flags:
 		return d == approve || d == reject
 	case chat:
-		return d >= dismiss && d <= muteDay
+		return d == dismiss || action(d)
 	case cheating:
 		return d == investigate || d == clearCase
 	}
 	return false
 }
 
-func action(d decision) bool { return d >= act && d <= muteDay }
-func mute(d decision) bool   { return d >= mute15 && d <= muteDay }
+func action(d decision) bool { return d == act || d == offence || d == severe }
 
 func agrees(expected, got decision) bool {
 	return expected == got || (expected == act && action(got))
@@ -74,23 +71,23 @@ func count(s *v1.Score, expected, got decision) {
 	case got == reject:
 		s.WrongRejections++
 	case action(expected) && action(got):
-		s.WrongSteps++
+		s.WrongSeverity++
 	case action(got) || got == investigate:
 		s.WrongActions++
 	default:
 		s.MissedActions++
 	}
-	if mute(got) && !agrees(expected, got) {
-		s.WrongMutes++
+	if got == severe && !agrees(expected, got) {
+		s.WrongSevere++
 	}
 }
 
 type observation struct {
-	split                                              string
-	original, resolved, manual, opinion                decision
-	skipped, pinned, backfilled, sensitive, hasContext bool
-	subject                                            string
-	independent                                        bool
+	split                                  string
+	original, resolved, manual, opinion    decision
+	skipped, pinned, backfilled, sensitive bool
+	subject                                string
+	independent                            bool
 }
 
 func (o observation) reference() (decision, string) {
@@ -116,7 +113,7 @@ func (o observation) disagreement() bool {
 	if ref, _ := o.reference(); ref != none {
 		return !agrees(ref, o.opinion)
 	}
-	// With no frozen slate the second judge can only say "act". That agrees with any actual step.
+	// "Act" agrees with either severity.
 	return o.original != none && o.original != review && !agrees(o.original, o.opinion) && !agrees(o.opinion, o.original)
 }
 

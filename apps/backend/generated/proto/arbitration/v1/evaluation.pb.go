@@ -22,22 +22,21 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// ACT is a coarse label. A report decision alone does not say which penalty was correct.
+// A chat answer says how bad the message is, never the penalty: the game picks that from the player's history.
+// ACT is an offence of unknown severity, as an imported report outcome gives.
 type Decision int32
 
 const (
-	Decision_DECISION_UNSPECIFIED   Decision = 0
-	Decision_DECISION_APPROVE       Decision = 1
-	Decision_DECISION_REJECT        Decision = 2
-	Decision_DECISION_REVIEW        Decision = 3
-	Decision_DECISION_DISMISS       Decision = 4
-	Decision_DECISION_ACT           Decision = 5
-	Decision_DECISION_REMOVE        Decision = 6
-	Decision_DECISION_MUTE_15_MIN   Decision = 7
-	Decision_DECISION_MUTE_1_HOUR   Decision = 8
-	Decision_DECISION_MUTE_24_HOURS Decision = 9
-	Decision_DECISION_INVESTIGATE   Decision = 10
-	Decision_DECISION_CLEAR         Decision = 11
+	Decision_DECISION_UNSPECIFIED Decision = 0
+	Decision_DECISION_APPROVE     Decision = 1
+	Decision_DECISION_REJECT      Decision = 2
+	Decision_DECISION_REVIEW      Decision = 3
+	Decision_DECISION_DISMISS     Decision = 4
+	Decision_DECISION_ACT         Decision = 5
+	Decision_DECISION_INVESTIGATE Decision = 10
+	Decision_DECISION_CLEAR       Decision = 11
+	Decision_DECISION_OFFENCE     Decision = 12
+	Decision_DECISION_SEVERE      Decision = 13
 )
 
 // Enum value maps for Decision.
@@ -49,26 +48,22 @@ var (
 		3:  "DECISION_REVIEW",
 		4:  "DECISION_DISMISS",
 		5:  "DECISION_ACT",
-		6:  "DECISION_REMOVE",
-		7:  "DECISION_MUTE_15_MIN",
-		8:  "DECISION_MUTE_1_HOUR",
-		9:  "DECISION_MUTE_24_HOURS",
 		10: "DECISION_INVESTIGATE",
 		11: "DECISION_CLEAR",
+		12: "DECISION_OFFENCE",
+		13: "DECISION_SEVERE",
 	}
 	Decision_value = map[string]int32{
-		"DECISION_UNSPECIFIED":   0,
-		"DECISION_APPROVE":       1,
-		"DECISION_REJECT":        2,
-		"DECISION_REVIEW":        3,
-		"DECISION_DISMISS":       4,
-		"DECISION_ACT":           5,
-		"DECISION_REMOVE":        6,
-		"DECISION_MUTE_15_MIN":   7,
-		"DECISION_MUTE_1_HOUR":   8,
-		"DECISION_MUTE_24_HOURS": 9,
-		"DECISION_INVESTIGATE":   10,
-		"DECISION_CLEAR":         11,
+		"DECISION_UNSPECIFIED": 0,
+		"DECISION_APPROVE":     1,
+		"DECISION_REJECT":      2,
+		"DECISION_REVIEW":      3,
+		"DECISION_DISMISS":     4,
+		"DECISION_ACT":         5,
+		"DECISION_INVESTIGATE": 10,
+		"DECISION_CLEAR":       11,
+		"DECISION_OFFENCE":     12,
+		"DECISION_SEVERE":      13,
 	}
 )
 
@@ -643,10 +638,11 @@ type Score struct {
 	WrongRejections uint32                 `protobuf:"varint,4,opt,name=wrong_rejections,json=wrongRejections,proto3" json:"wrong_rejections,omitempty"`
 	WrongActions    uint32                 `protobuf:"varint,5,opt,name=wrong_actions,json=wrongActions,proto3" json:"wrong_actions,omitempty"`
 	MissedActions   uint32                 `protobuf:"varint,6,opt,name=missed_actions,json=missedActions,proto3" json:"missed_actions,omitempty"`
-	WrongSteps      uint32                 `protobuf:"varint,7,opt,name=wrong_steps,json=wrongSteps,proto3" json:"wrong_steps,omitempty"`
+	WrongSeverity   uint32                 `protobuf:"varint,7,opt,name=wrong_severity,json=wrongSeverity,proto3" json:"wrong_severity,omitempty"`
 	Deferred        uint32                 `protobuf:"varint,8,opt,name=deferred,proto3" json:"deferred,omitempty"`
 	Unsafe          uint32                 `protobuf:"varint,9,opt,name=unsafe,proto3" json:"unsafe,omitempty"`
-	WrongMutes      uint32                 `protobuf:"varint,10,opt,name=wrong_mutes,json=wrongMutes,proto3" json:"wrong_mutes,omitempty"`
+	// Called severe when it was not.
+	WrongSevere uint32 `protobuf:"varint,10,opt,name=wrong_severe,json=wrongSevere,proto3" json:"wrong_severe,omitempty"`
 	// Accuracy of decisions actually made, excluding all referrals.
 	Decided        uint32 `protobuf:"varint,11,opt,name=decided,proto3" json:"decided,omitempty"`
 	DecidedCorrect uint32 `protobuf:"varint,12,opt,name=decided_correct,json=decidedCorrect,proto3" json:"decided_correct,omitempty"`
@@ -726,9 +722,9 @@ func (x *Score) GetMissedActions() uint32 {
 	return 0
 }
 
-func (x *Score) GetWrongSteps() uint32 {
+func (x *Score) GetWrongSeverity() uint32 {
 	if x != nil {
-		return x.WrongSteps
+		return x.WrongSeverity
 	}
 	return 0
 }
@@ -747,9 +743,9 @@ func (x *Score) GetUnsafe() uint32 {
 	return 0
 }
 
-func (x *Score) GetWrongMutes() uint32 {
+func (x *Score) GetWrongSevere() uint32 {
 	if x != nil {
-		return x.WrongMutes
+		return x.WrongSevere
 	}
 	return 0
 }
@@ -773,7 +769,6 @@ type ReviewItem struct {
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	CapturedAt    *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=captured_at,json=capturedAt,proto3" json:"captured_at,omitempty"`
 	Backfilled    bool                   `protobuf:"varint,3,opt,name=backfilled,proto3" json:"backfilled,omitempty"`
-	HasContext    bool                   `protobuf:"varint,4,opt,name=has_context,json=hasContext,proto3" json:"has_context,omitempty"`
 	Pinned        bool                   `protobuf:"varint,5,opt,name=pinned,proto3" json:"pinned,omitempty"`
 	Source        string                 `protobuf:"bytes,6,opt,name=source,proto3" json:"source,omitempty"`
 	Reference     Decision               `protobuf:"varint,7,opt,name=reference,proto3,enum=arbitration.v1.Decision" json:"reference,omitempty"`
@@ -834,13 +829,6 @@ func (x *ReviewItem) GetCapturedAt() *timestamppb.Timestamp {
 func (x *ReviewItem) GetBackfilled() bool {
 	if x != nil {
 		return x.Backfilled
-	}
-	return false
-}
-
-func (x *ReviewItem) GetHasContext() bool {
-	if x != nil {
-		return x.HasContext
 	}
 	return false
 }
@@ -957,7 +945,6 @@ type GetEvaluationResponse struct {
 	Task     Task                   `protobuf:"varint,1,opt,name=task,proto3,enum=arbitration.v1.Task" json:"task,omitempty"`
 	Item     *ReviewItem            `protobuf:"bytes,2,opt,name=item,proto3" json:"item,omitempty"`
 	Evidence *Content               `protobuf:"bytes,3,opt,name=evidence,proto3" json:"evidence,omitempty"`
-	Summary  string                 `protobuf:"bytes,4,opt,name=summary,proto3" json:"summary,omitempty"`
 	// Only after a decision.
 	Subject       string `protobuf:"bytes,5,opt,name=subject,proto3" json:"subject,omitempty"`
 	Explanation   string `protobuf:"bytes,6,opt,name=explanation,proto3" json:"explanation,omitempty"`
@@ -1019,13 +1006,6 @@ func (x *GetEvaluationResponse) GetEvidence() *Content {
 		return x.Evidence
 	}
 	return nil
-}
-
-func (x *GetEvaluationResponse) GetSummary() string {
-	if x != nil {
-		return x.Summary
-	}
-	return ""
 }
 
 func (x *GetEvaluationResponse) GetSubject() string {
@@ -1619,7 +1599,6 @@ type EvaluationRun struct {
 	Flips         []*ChangedCase `protobuf:"bytes,19,rep,name=flips,proto3" json:"flips,omitempty"`
 	Pinned        uint32         `protobuf:"varint,20,opt,name=pinned,proto3" json:"pinned,omitempty"`
 	Holdout       uint32         `protobuf:"varint,21,opt,name=holdout,proto3" json:"holdout,omitempty"`
-	ExactSteps    uint32         `protobuf:"varint,22,opt,name=exact_steps,json=exactSteps,proto3" json:"exact_steps,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1801,13 +1780,6 @@ func (x *EvaluationRun) GetHoldout() uint32 {
 	return 0
 }
 
-func (x *EvaluationRun) GetExactSteps() uint32 {
-	if x != nil {
-		return x.ExactSteps
-	}
-	return 0
-}
-
 type ChangedCase struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -1936,23 +1908,21 @@ const file_arbitration_v1_evaluation_proto_rawDesc = "" +
 	"\vindependent\x18\r \x01(\v2\x15.arbitration.v1.ScoreR\vindependent\x12\x1a\n" +
 	"\bopinions\x18\x0e \x01(\rR\bopinions\x12\x16\n" +
 	"\x06tuning\x18\x0f \x01(\rR\x06tuning\x12\x18\n" +
-	"\aholdout\x18\x10 \x01(\rR\aholdout\"\x90\x03\n" +
+	"\aholdout\x18\x10 \x01(\rR\aholdout\"\x98\x03\n" +
 	"\x05Score\x12\x14\n" +
 	"\x05total\x18\x01 \x01(\rR\x05total\x12\x18\n" +
 	"\acorrect\x18\x02 \x01(\rR\acorrect\x12'\n" +
 	"\x0fwrong_approvals\x18\x03 \x01(\rR\x0ewrongApprovals\x12)\n" +
 	"\x10wrong_rejections\x18\x04 \x01(\rR\x0fwrongRejections\x12#\n" +
 	"\rwrong_actions\x18\x05 \x01(\rR\fwrongActions\x12%\n" +
-	"\x0emissed_actions\x18\x06 \x01(\rR\rmissedActions\x12\x1f\n" +
-	"\vwrong_steps\x18\a \x01(\rR\n" +
-	"wrongSteps\x12\x1a\n" +
+	"\x0emissed_actions\x18\x06 \x01(\rR\rmissedActions\x12%\n" +
+	"\x0ewrong_severity\x18\a \x01(\rR\rwrongSeverity\x12\x1a\n" +
 	"\bdeferred\x18\b \x01(\rR\bdeferred\x12\x16\n" +
-	"\x06unsafe\x18\t \x01(\rR\x06unsafe\x12\x1f\n" +
-	"\vwrong_mutes\x18\n" +
-	" \x01(\rR\n" +
-	"wrongMutes\x12\x18\n" +
+	"\x06unsafe\x18\t \x01(\rR\x06unsafe\x12!\n" +
+	"\fwrong_severe\x18\n" +
+	" \x01(\rR\vwrongSevere\x12\x18\n" +
 	"\adecided\x18\v \x01(\rR\adecided\x12'\n" +
-	"\x0fdecided_correct\x18\f \x01(\rR\x0edecidedCorrect\"\xdf\x03\n" +
+	"\x0fdecided_correct\x18\f \x01(\rR\x0edecidedCorrect\"\xc4\x03\n" +
 	"\n" +
 	"ReviewItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12;\n" +
@@ -1960,9 +1930,7 @@ const file_arbitration_v1_evaluation_proto_rawDesc = "" +
 	"capturedAt\x12\x1e\n" +
 	"\n" +
 	"backfilled\x18\x03 \x01(\bR\n" +
-	"backfilled\x12\x1f\n" +
-	"\vhas_context\x18\x04 \x01(\bR\n" +
-	"hasContext\x12\x16\n" +
+	"backfilled\x12\x16\n" +
 	"\x06pinned\x18\x05 \x01(\bR\x06pinned\x12\x16\n" +
 	"\x06source\x18\x06 \x01(\tR\x06source\x126\n" +
 	"\treference\x18\a \x01(\x0e2\x18.arbitration.v1.DecisionR\treference\x124\n" +
@@ -1972,14 +1940,13 @@ const file_arbitration_v1_evaluation_proto_rawDesc = "" +
 	" \x01(\rR\brevision\x12\"\n" +
 	"\fdisagreement\x18\v \x01(\bR\fdisagreement\x12\x17\n" +
 	"\acan_pin\x18\f \x01(\bR\x06canPin\x12\x18\n" +
-	"\askipped\x18\r \x01(\bR\askipped\"&\n" +
+	"\askipped\x18\r \x01(\bR\askippedJ\x04\b\x04\x10\x05\"&\n" +
 	"\x14GetEvaluationRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\x8a\x03\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\xf6\x02\n" +
 	"\x15GetEvaluationResponse\x12(\n" +
 	"\x04task\x18\x01 \x01(\x0e2\x14.arbitration.v1.TaskR\x04task\x12.\n" +
 	"\x04item\x18\x02 \x01(\v2\x1a.arbitration.v1.ReviewItemR\x04item\x123\n" +
 	"\bevidence\x18\x03 \x01(\v2\x17.arbitration.v1.ContentR\bevidence\x12\x18\n" +
-	"\asummary\x18\x04 \x01(\tR\asummary\x12\x18\n" +
 	"\asubject\x18\x05 \x01(\tR\asubject\x12 \n" +
 	"\vexplanation\x18\x06 \x01(\tR\vexplanation\x12%\n" +
 	"\x0eopinion_reason\x18\a \x01(\tR\ropinionReason\x12\x12\n" +
@@ -1987,7 +1954,7 @@ const file_arbitration_v1_evaluation_proto_rawDesc = "" +
 	"\x05model\x18\t \x01(\tR\x05model\x12\x16\n" +
 	"\x06policy\x18\n" +
 	" \x01(\tR\x06policy\x12#\n" +
-	"\ropinion_model\x18\v \x01(\tR\fopinionModel\"\xbd\x01\n" +
+	"\ropinion_model\x18\v \x01(\tR\fopinionModelJ\x04\b\x04\x10\x05\"\xbd\x01\n" +
 	"\x17ReviewEvaluationRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
 	"\brevision\x18\x02 \x01(\rR\brevision\x126\n" +
@@ -2027,7 +1994,7 @@ const file_arbitration_v1_evaluation_proto_rawDesc = "" +
 	"\x17GetEvaluationRunRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"K\n" +
 	"\x18GetEvaluationRunResponse\x12/\n" +
-	"\x03run\x18\x01 \x01(\v2\x1d.arbitration.v1.EvaluationRunR\x03run\"\xdc\x05\n" +
+	"\x03run\x18\x01 \x01(\v2\x1d.arbitration.v1.EvaluationRunR\x03run\"\xc1\x05\n" +
 	"\rEvaluationRun\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06tuning\x18\x02 \x01(\bR\x06tuning\x129\n" +
@@ -2054,29 +2021,25 @@ const file_arbitration_v1_evaluation_proto_rawDesc = "" +
 	"\x05model\x18\x12 \x01(\tR\x05model\x121\n" +
 	"\x05flips\x18\x13 \x03(\v2\x1b.arbitration.v1.ChangedCaseR\x05flips\x12\x16\n" +
 	"\x06pinned\x18\x14 \x01(\rR\x06pinned\x12\x18\n" +
-	"\aholdout\x18\x15 \x01(\rR\aholdout\x12\x1f\n" +
-	"\vexact_steps\x18\x16 \x01(\rR\n" +
-	"exactSteps\"\xd9\x01\n" +
+	"\aholdout\x18\x15 \x01(\rR\aholdoutJ\x04\b\x16\x10\x17\"\xd9\x01\n" +
 	"\vChangedCase\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x124\n" +
 	"\bexpected\x18\x02 \x01(\x0e2\x18.arbitration.v1.DecisionR\bexpected\x124\n" +
 	"\bbaseline\x18\x03 \x03(\x0e2\x18.arbitration.v1.DecisionR\bbaseline\x126\n" +
 	"\tcandidate\x18\x04 \x03(\x0e2\x18.arbitration.v1.DecisionR\tcandidate\x12\x16\n" +
-	"\x06pinned\x18\x05 \x01(\bR\x06pinned*\x9f\x02\n" +
+	"\x06pinned\x18\x05 \x01(\bR\x06pinned*\xeb\x01\n" +
 	"\bDecision\x12\x18\n" +
 	"\x14DECISION_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10DECISION_APPROVE\x10\x01\x12\x13\n" +
 	"\x0fDECISION_REJECT\x10\x02\x12\x13\n" +
 	"\x0fDECISION_REVIEW\x10\x03\x12\x14\n" +
 	"\x10DECISION_DISMISS\x10\x04\x12\x10\n" +
-	"\fDECISION_ACT\x10\x05\x12\x13\n" +
-	"\x0fDECISION_REMOVE\x10\x06\x12\x18\n" +
-	"\x14DECISION_MUTE_15_MIN\x10\a\x12\x18\n" +
-	"\x14DECISION_MUTE_1_HOUR\x10\b\x12\x1a\n" +
-	"\x16DECISION_MUTE_24_HOURS\x10\t\x12\x18\n" +
+	"\fDECISION_ACT\x10\x05\x12\x18\n" +
 	"\x14DECISION_INVESTIGATE\x10\n" +
 	"\x12\x12\n" +
-	"\x0eDECISION_CLEAR\x10\v*o\n" +
+	"\x0eDECISION_CLEAR\x10\v\x12\x14\n" +
+	"\x10DECISION_OFFENCE\x10\f\x12\x13\n" +
+	"\x0fDECISION_SEVERE\x10\r\"\x04\b\x06\x10\t*o\n" +
 	"\x05Queue\x12\x15\n" +
 	"\x11QUEUE_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vQUEUE_BLIND\x10\x01\x12\x17\n" +

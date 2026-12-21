@@ -8,7 +8,8 @@ import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
 import { Content, Instruction, Task } from "./call_pb.js";
 
 /**
- * ACT is a coarse label. A report decision alone does not say which penalty was correct.
+ * A chat answer says how bad the message is, never the penalty: the game picks that from the player's history.
+ * ACT is an offence of unknown severity, as an imported report outcome gives.
  *
  * @generated from enum arbitration.v1.Decision
  */
@@ -44,26 +45,6 @@ export enum Decision {
   ACT = 5,
 
   /**
-   * @generated from enum value: DECISION_REMOVE = 6;
-   */
-  REMOVE = 6,
-
-  /**
-   * @generated from enum value: DECISION_MUTE_15_MIN = 7;
-   */
-  MUTE_15_MIN = 7,
-
-  /**
-   * @generated from enum value: DECISION_MUTE_1_HOUR = 8;
-   */
-  MUTE_1_HOUR = 8,
-
-  /**
-   * @generated from enum value: DECISION_MUTE_24_HOURS = 9;
-   */
-  MUTE_24_HOURS = 9,
-
-  /**
    * @generated from enum value: DECISION_INVESTIGATE = 10;
    */
   INVESTIGATE = 10,
@@ -72,6 +53,16 @@ export enum Decision {
    * @generated from enum value: DECISION_CLEAR = 11;
    */
   CLEAR = 11,
+
+  /**
+   * @generated from enum value: DECISION_OFFENCE = 12;
+   */
+  OFFENCE = 12,
+
+  /**
+   * @generated from enum value: DECISION_SEVERE = 13;
+   */
+  SEVERE = 13,
 }
 // Retrieve enum metadata with: proto3.getEnumType(Decision)
 proto3.util.setEnumType(Decision, "arbitration.v1.Decision", [
@@ -81,12 +72,10 @@ proto3.util.setEnumType(Decision, "arbitration.v1.Decision", [
   { no: 3, name: "DECISION_REVIEW" },
   { no: 4, name: "DECISION_DISMISS" },
   { no: 5, name: "DECISION_ACT" },
-  { no: 6, name: "DECISION_REMOVE" },
-  { no: 7, name: "DECISION_MUTE_15_MIN" },
-  { no: 8, name: "DECISION_MUTE_1_HOUR" },
-  { no: 9, name: "DECISION_MUTE_24_HOURS" },
   { no: 10, name: "DECISION_INVESTIGATE" },
   { no: 11, name: "DECISION_CLEAR" },
+  { no: 12, name: "DECISION_OFFENCE" },
+  { no: 13, name: "DECISION_SEVERE" },
 ]);
 
 /**
@@ -549,9 +538,9 @@ export class Score extends Message<Score> {
   missedActions = 0;
 
   /**
-   * @generated from field: uint32 wrong_steps = 7;
+   * @generated from field: uint32 wrong_severity = 7;
    */
-  wrongSteps = 0;
+  wrongSeverity = 0;
 
   /**
    * @generated from field: uint32 deferred = 8;
@@ -564,9 +553,11 @@ export class Score extends Message<Score> {
   unsafe = 0;
 
   /**
-   * @generated from field: uint32 wrong_mutes = 10;
+   * Called severe when it was not.
+   *
+   * @generated from field: uint32 wrong_severe = 10;
    */
-  wrongMutes = 0;
+  wrongSevere = 0;
 
   /**
    * Accuracy of decisions actually made, excluding all referrals.
@@ -594,10 +585,10 @@ export class Score extends Message<Score> {
     { no: 4, name: "wrong_rejections", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 5, name: "wrong_actions", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 6, name: "missed_actions", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
-    { no: 7, name: "wrong_steps", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "wrong_severity", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 8, name: "deferred", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 9, name: "unsafe", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
-    { no: 10, name: "wrong_mutes", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 10, name: "wrong_severe", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 11, name: "decided", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 12, name: "decided_correct", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
@@ -637,11 +628,6 @@ export class ReviewItem extends Message<ReviewItem> {
    * @generated from field: bool backfilled = 3;
    */
   backfilled = false;
-
-  /**
-   * @generated from field: bool has_context = 4;
-   */
-  hasContext = false;
 
   /**
    * @generated from field: bool pinned = 5;
@@ -699,7 +685,6 @@ export class ReviewItem extends Message<ReviewItem> {
     { no: 1, name: "id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "captured_at", kind: "message", T: Timestamp },
     { no: 3, name: "backfilled", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
-    { no: 4, name: "has_context", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 5, name: "pinned", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 6, name: "source", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 7, name: "reference", kind: "enum", T: proto3.getEnumType(Decision) },
@@ -785,11 +770,6 @@ export class GetEvaluationResponse extends Message<GetEvaluationResponse> {
   evidence?: Content;
 
   /**
-   * @generated from field: string summary = 4;
-   */
-  summary = "";
-
-  /**
    * Only after a decision.
    *
    * @generated from field: string subject = 5;
@@ -837,7 +817,6 @@ export class GetEvaluationResponse extends Message<GetEvaluationResponse> {
     { no: 1, name: "task", kind: "enum", T: proto3.getEnumType(Task) },
     { no: 2, name: "item", kind: "message", T: ReviewItem },
     { no: 3, name: "evidence", kind: "message", T: Content },
-    { no: 4, name: "summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 5, name: "subject", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 6, name: "explanation", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 7, name: "opinion_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
@@ -1403,11 +1382,6 @@ export class EvaluationRun extends Message<EvaluationRun> {
    */
   holdout = 0;
 
-  /**
-   * @generated from field: uint32 exact_steps = 22;
-   */
-  exactSteps = 0;
-
   constructor(data?: PartialMessage<EvaluationRun>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1437,7 +1411,6 @@ export class EvaluationRun extends Message<EvaluationRun> {
     { no: 19, name: "flips", kind: "message", T: ChangedCase, repeated: true },
     { no: 20, name: "pinned", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 21, name: "holdout", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
-    { no: 22, name: "exact_steps", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): EvaluationRun {

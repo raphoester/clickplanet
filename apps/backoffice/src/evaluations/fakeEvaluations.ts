@@ -117,8 +117,7 @@ export class FakeEvaluations implements Evaluations {
             original: Decision.APPROVE, reason: "A distinct design and name.",
         }, {
             data: new GetEvaluationResponse({
-                task: Task.CHAT_REPORT, item: {id: "chat-a", hasContext: true, canPin: true, capturedAt},
-                summary: "Previous 7 days · 1 chat offence · 0 GIF offences",
+                task: Task.CHAT_REPORT, item: {id: "chat-a", canPin: true, capturedAt},
                 evidence: {blocks: [{kind: {case: "text", value: "The message reported: [m2].\n[m1] 12:01 world REPORTER: Let's play!\n[m2] 12:02 world REPORTED: Meet at the bay."}}]},
             }),
             original: Decision.DISMISS, opinion: Decision.REVIEW, reason: "Game coordination.",

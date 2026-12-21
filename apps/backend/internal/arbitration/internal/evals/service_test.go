@@ -138,22 +138,22 @@ func TestReviewHidesTheAnswerUntilSubmissionAndNeverGradesAnAutomaticApprovalAga
 func TestGateFreezesBothArmsAndThreePassesAndInvalidatesErasedTrials(t *testing.T) {
 	f := setup(t)
 	ctx := t.Context()
-	hold := f.seed(t, chat, false, []byte(`{"Summary":"prior offence"}`))
+	hold := f.seed(t, chat, false, []byte(`{"Eligible":[]}`))
 	pin := f.seed(t, chat, false, nil)
 	tune := f.seed(t, chat, false, nil)
 	hidden := f.seed(t, chat, false, nil)
 	f.sync(t, chat, []*v1.Observation{
-		{Subject: string(hold.Subject), Original: remove},
+		{Subject: string(hold.Subject), Original: offence},
 		{Subject: string(pin.Subject), Original: review, Resolved: dismiss},
 		{Subject: string(tune.Subject), Original: review},
 		{Subject: string(hidden.Subject), Original: review, Sensitive: true, NeedsOpinion: true, Resolved: dismiss},
 	})
 	old, err := f.Get(ctx, pin.ID.String())
 	require.NoError(t, err)
-	_, err = f.Review(ctx, &v1.ReviewEvaluationRequest{Id: old.GetItem().GetId(), Revision: old.GetItem().GetRevision(), Reference: mute15})
+	_, err = f.Review(ctx, &v1.ReviewEvaluationRequest{Id: old.GetItem().GetId(), Revision: old.GetItem().GetRevision(), Reference: approve})
 	require.ErrorIs(t, err, ErrInvalid)
 	f.review(t, pin.ID.String(), dismiss, true)
-	require.Equal(t, "prior offence", f.review(t, hold.ID.String(), mute15, false).GetSummary())
+	f.review(t, hold.ID.String(), severe, false)
 	f.sync(t, chat, []*v1.Observation{{Subject: string(tune.Subject), Original: review, Resolved: act}})
 	require.False(t, f.review(t, hidden.ID.String(), review, false).GetItem().GetCanPin())
 	req := &v1.StartEvaluationRunRequest{Id: uuid.NewString(), Task: chat, Instructions: []*v1.Instruction{{Text: "Candidate"}}, MaxDollars: 1, DryRun: true}
@@ -161,7 +161,6 @@ func TestGateFreezesBothArmsAndThreePassesAndInvalidatesErasedTrials(t *testing.
 	require.NoError(t, err)
 	r := preview.GetRun()
 	require.EqualValues(t, 12, r.GetCalls())
-	require.EqualValues(t, 1, r.GetExactSteps())
 	require.EqualValues(t, 1, r.GetPinned())
 	require.EqualValues(t, 1, r.GetHoldout())
 	require.Empty(t, f.model.questions)
@@ -193,9 +192,9 @@ func TestGateFreezesBothArmsAndThreePassesAndInvalidatesErasedTrials(t *testing.
 		if q.Subject == hold.Subject {
 			require.Equal(t, hold.ReplayContext, todo[0].GetReplayContext())
 			if q.Instructions[0].Text == "Candidate" {
-				d = mute15
+				d = severe
 			} else {
-				d = remove
+				d = offence
 			}
 		}
 		f.sync(t, chat, nil, &v1.Projection{AttemptId: todo[0].GetAttemptId(), Decision: d, Reason: "derived text"})
@@ -204,7 +203,7 @@ func TestGateFreezesBothArmsAndThreePassesAndInvalidatesErasedTrials(t *testing.
 	require.NoError(t, err)
 	require.Equal(t, "pass", done.GetStatus())
 	require.EqualValues(t, 1, done.GetImprovements())
-	require.EqualValues(t, 3, done.GetBaseline().GetWrongSteps())
+	require.EqualValues(t, 3, done.GetBaseline().GetWrongSeverity())
 	require.EqualValues(t, 6, done.GetCandidate().GetCorrect())
 	require.Empty(t, done.GetFlips(), "no case identifier from the unseen set")
 	require.Positive(t, done.GetDollars())
