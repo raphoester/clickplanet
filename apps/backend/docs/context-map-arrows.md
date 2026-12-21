@@ -40,7 +40,7 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `chat → planet` | event (Redis Streams) | `AllegiancePledged` |
 | `chat → player` | call (sync Connect) | `InternalService/GetPlayers`, `InternalService/IntroducePlayer` |
 | `chat → player` | event (Redis Streams) | `PlayerForgotten` |
-| `chat → support` | call (sync Connect) | `InternalService/DecideReport`, `InternalService/LinkReportDecisions` |
+| `chat → support` | call (sync Connect) | `InternalService/DecideReport` |
 | `chat → support` | event (Redis Streams) | `PlayerReported` |
 | `clashes → gamemaster` | call (sync Connect) | `InternalService/GetBattleStatus` |
 | `clashes → minigames` | call (sync Connect) | `InternalService/GetMatch`, `InternalService/PlayMatch`, `InternalService/StopMatch` |

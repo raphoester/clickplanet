@@ -3,9 +3,9 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AddTimeRequest, AddTimeResponse, AdminGrantCreditRequest, AdminGrantCreditResponse, ApproveSubmissionRequest, ApproveSubmissionResponse, BackfillSubmissionDecisionIdsRequest, BackfillSubmissionDecisionIdsResponse, CloseFlagRequest, CloseFlagResponse, CreateFlagUploadRequest, CreateFlagUploadResponse, DeleteRejectedPictureRequest, DeleteRejectedPictureResponse, ListCreditsRequest, ListCreditsResponse, ListSubmissionsRequest, ListSubmissionsResponse, OpenFlagRequest, OpenFlagResponse, OpenSubmittedFlagRequest, OpenSubmittedFlagResponse, RejectSubmissionRequest, RejectSubmissionResponse, RenameFlagRequest, RenameFlagResponse, ReopenSubmissionRequest, ReopenSubmissionResponse } from "./admin_pb.js";
-import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 import { ListFlagsRequest, ListFlagsResponse } from "./flags_pb.js";
+import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
+import { AddTimeRequest, AddTimeResponse, AdminGrantCreditRequest, AdminGrantCreditResponse, ApproveSubmissionRequest, ApproveSubmissionResponse, CloseFlagRequest, CloseFlagResponse, CreateFlagUploadRequest, CreateFlagUploadResponse, DeleteRejectedPictureRequest, DeleteRejectedPictureResponse, ListCreditsRequest, ListCreditsResponse, ListSubmissionsRequest, ListSubmissionsResponse, OpenFlagRequest, OpenFlagResponse, OpenSubmittedFlagRequest, OpenSubmittedFlagResponse, RejectSubmissionRequest, RejectSubmissionResponse, RenameFlagRequest, RenameFlagResponse, ReopenSubmissionRequest, ReopenSubmissionResponse } from "./admin_pb.js";
 
 /**
  * No authentication of its own: served on the console listener, and on the admin listener behind its gate. Never the public router.
@@ -15,17 +15,6 @@ import { ListFlagsRequest, ListFlagsResponse } from "./flags_pb.js";
 export const AdminService = {
   typeName: "flags.v1.AdminService",
   methods: {
-    /**
-     * Links old judgements to the latest decision for each subject. With dry_run, counts matches without writing.
-     *
-     * @generated from rpc flags.v1.AdminService.BackfillSubmissionDecisionIds
-     */
-    backfillSubmissionDecisionIds: {
-      name: "BackfillSubmissionDecisionIds",
-      I: BackfillSubmissionDecisionIdsRequest,
-      O: BackfillSubmissionDecisionIdsResponse,
-      kind: MethodKind.Unary,
-    },
     /**
      * Every flag a player may play for or once played for: the ones the game ships with, in their order, then the ones
      * opened since, by name, each with its picture, its end and, once closed, when. A closed flag stays: no player may

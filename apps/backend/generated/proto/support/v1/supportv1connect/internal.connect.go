@@ -33,9 +33,6 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// InternalServiceLinkReportDecisionsProcedure is the fully-qualified name of the InternalService's
-	// LinkReportDecisions RPC.
-	InternalServiceLinkReportDecisionsProcedure = "/support.v1.InternalService/LinkReportDecisions"
 	// InternalServiceDecideReportProcedure is the fully-qualified name of the InternalService's
 	// DecideReport RPC.
 	InternalServiceDecideReportProcedure = "/support.v1.InternalService/DecideReport"
@@ -43,7 +40,6 @@ const (
 
 // InternalServiceClient is a client for the support.v1.InternalService service.
 type InternalServiceClient interface {
-	LinkReportDecisions(context.Context, *connect.Request[v1.LinkReportDecisionsRequest]) (*connect.Response[v1.LinkReportDecisionsResponse], error)
 	// Closes a report, as AdminService/DecideReport does, once: report_id is the call's key, so a report decided already,
 	// by the operator or by this call made again, keeps its decision. FailedPrecondition for a report no longer kept;
 	// InvalidArgument for a bad id or no outcome.
@@ -61,13 +57,6 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 	baseURL = strings.TrimRight(baseURL, "/")
 	internalServiceMethods := v1.File_support_v1_internal_proto.Services().ByName("InternalService").Methods()
 	return &internalServiceClient{
-		linkReportDecisions: connect.NewClient[v1.LinkReportDecisionsRequest, v1.LinkReportDecisionsResponse](
-			httpClient,
-			baseURL+InternalServiceLinkReportDecisionsProcedure,
-			connect.WithSchema(internalServiceMethods.ByName("LinkReportDecisions")),
-			connect.WithIdempotency(connect.IdempotencyIdempotent),
-			connect.WithClientOptions(opts...),
-		),
 		decideReport: connect.NewClient[v1.InternalDecideReportRequest, v1.InternalDecideReportResponse](
 			httpClient,
 			baseURL+InternalServiceDecideReportProcedure,
@@ -80,13 +69,7 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 
 // internalServiceClient implements InternalServiceClient.
 type internalServiceClient struct {
-	linkReportDecisions *connect.Client[v1.LinkReportDecisionsRequest, v1.LinkReportDecisionsResponse]
-	decideReport        *connect.Client[v1.InternalDecideReportRequest, v1.InternalDecideReportResponse]
-}
-
-// LinkReportDecisions calls support.v1.InternalService.LinkReportDecisions.
-func (c *internalServiceClient) LinkReportDecisions(ctx context.Context, req *connect.Request[v1.LinkReportDecisionsRequest]) (*connect.Response[v1.LinkReportDecisionsResponse], error) {
-	return c.linkReportDecisions.CallUnary(ctx, req)
+	decideReport *connect.Client[v1.InternalDecideReportRequest, v1.InternalDecideReportResponse]
 }
 
 // DecideReport calls support.v1.InternalService.DecideReport.
@@ -96,7 +79,6 @@ func (c *internalServiceClient) DecideReport(ctx context.Context, req *connect.R
 
 // InternalServiceHandler is an implementation of the support.v1.InternalService service.
 type InternalServiceHandler interface {
-	LinkReportDecisions(context.Context, *connect.Request[v1.LinkReportDecisionsRequest]) (*connect.Response[v1.LinkReportDecisionsResponse], error)
 	// Closes a report, as AdminService/DecideReport does, once: report_id is the call's key, so a report decided already,
 	// by the operator or by this call made again, keeps its decision. FailedPrecondition for a report no longer kept;
 	// InvalidArgument for a bad id or no outcome.
@@ -110,13 +92,6 @@ type InternalServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	internalServiceMethods := v1.File_support_v1_internal_proto.Services().ByName("InternalService").Methods()
-	internalServiceLinkReportDecisionsHandler := connect.NewUnaryHandler(
-		InternalServiceLinkReportDecisionsProcedure,
-		svc.LinkReportDecisions,
-		connect.WithSchema(internalServiceMethods.ByName("LinkReportDecisions")),
-		connect.WithIdempotency(connect.IdempotencyIdempotent),
-		connect.WithHandlerOptions(opts...),
-	)
 	internalServiceDecideReportHandler := connect.NewUnaryHandler(
 		InternalServiceDecideReportProcedure,
 		svc.DecideReport,
@@ -126,8 +101,6 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 	)
 	return "/support.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case InternalServiceLinkReportDecisionsProcedure:
-			internalServiceLinkReportDecisionsHandler.ServeHTTP(w, r)
 		case InternalServiceDecideReportProcedure:
 			internalServiceDecideReportHandler.ServeHTTP(w, r)
 		default:
@@ -138,10 +111,6 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 
 // UnimplementedInternalServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedInternalServiceHandler struct{}
-
-func (UnimplementedInternalServiceHandler) LinkReportDecisions(context.Context, *connect.Request[v1.LinkReportDecisionsRequest]) (*connect.Response[v1.LinkReportDecisionsResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("support.v1.InternalService.LinkReportDecisions is not implemented"))
-}
 
 func (UnimplementedInternalServiceHandler) DecideReport(context.Context, *connect.Request[v1.InternalDecideReportRequest]) (*connect.Response[v1.InternalDecideReportResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("support.v1.InternalService.DecideReport is not implemented"))

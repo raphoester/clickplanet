@@ -17,7 +17,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/get_decision_handler/decision_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/get_decision_picture_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/get_decision_picture_handler/picture_query"
-	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/latest_decisions_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/list_decisions_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/list_decisions_handler/decisions_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/list_tasks_handler"
@@ -80,8 +79,6 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 	store := postgres_decision_store.New(db)
 	internal := arbitrationv1controller.InternalService{
-		LatestDecisionsHandler: latest_decisions_handler.LatestDecisionsHandler{DB: db},
-
 		ArbitrateHandler: arbitrate_handler.New(log_arbitrate.New(
 			arbitrate_usecase.New(decisions.NewDesk(settings, store), model, store, clock), props.Logger)),
 	}

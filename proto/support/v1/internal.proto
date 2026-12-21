@@ -6,10 +6,6 @@ import "support/v1/admin.proto";
 
 // What another backend module asks of support. Never the public router.
 service InternalService {
-  rpc LinkReportDecisions(LinkReportDecisionsRequest) returns (LinkReportDecisionsResponse) {
-    option idempotency_level = IDEMPOTENT;
-  }
-
   // Closes a report, as AdminService/DecideReport does, once: report_id is the call's key, so a report decided already,
   // by the operator or by this call made again, keeps its decision. FailedPrecondition for a report no longer kept;
   // InvalidArgument for a bad id or no outcome.
@@ -27,9 +23,3 @@ message InternalDecideReportRequest {
 }
 
 message InternalDecideReportResponse {}
-
-message LinkReportDecisionsRequest {
-  repeated InternalDecideReportRequest decisions = 1;
-}
-
-message LinkReportDecisionsResponse {}

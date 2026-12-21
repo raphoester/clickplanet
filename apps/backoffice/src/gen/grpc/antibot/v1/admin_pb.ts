@@ -4,7 +4,7 @@
 // @ts-nocheck
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
-import { Duration, Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
+import { Duration, Message, proto3, Timestamp } from "@bufbuild/protobuf";
 import { Rules } from "./rules_pb.js";
 
 /**
@@ -1857,86 +1857,6 @@ export class JuryVerdict extends Message<JuryVerdict> {
 
   static equals(a: JuryVerdict | PlainMessage<JuryVerdict> | undefined, b: JuryVerdict | PlainMessage<JuryVerdict> | undefined): boolean {
     return proto3.util.equals(JuryVerdict, a, b);
-  }
-}
-
-/**
- * @generated from message antibot.v1.BackfillCheatingReportDecisionIdsRequest
- */
-export class BackfillCheatingReportDecisionIdsRequest extends Message<BackfillCheatingReportDecisionIdsRequest> {
-  /**
-   * @generated from field: bool dry_run = 1;
-   */
-  dryRun = false;
-
-  constructor(data?: PartialMessage<BackfillCheatingReportDecisionIdsRequest>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "antibot.v1.BackfillCheatingReportDecisionIdsRequest";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "dry_run", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BackfillCheatingReportDecisionIdsRequest {
-    return new BackfillCheatingReportDecisionIdsRequest().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BackfillCheatingReportDecisionIdsRequest {
-    return new BackfillCheatingReportDecisionIdsRequest().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BackfillCheatingReportDecisionIdsRequest {
-    return new BackfillCheatingReportDecisionIdsRequest().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: BackfillCheatingReportDecisionIdsRequest | PlainMessage<BackfillCheatingReportDecisionIdsRequest> | undefined, b: BackfillCheatingReportDecisionIdsRequest | PlainMessage<BackfillCheatingReportDecisionIdsRequest> | undefined): boolean {
-    return proto3.util.equals(BackfillCheatingReportDecisionIdsRequest, a, b);
-  }
-}
-
-/**
- * @generated from message antibot.v1.BackfillCheatingReportDecisionIdsResponse
- */
-export class BackfillCheatingReportDecisionIdsResponse extends Message<BackfillCheatingReportDecisionIdsResponse> {
-  /**
-   * @generated from field: uint64 filled = 1;
-   */
-  filled = protoInt64.zero;
-
-  /**
-   * @generated from field: uint64 unmatched = 2;
-   */
-  unmatched = protoInt64.zero;
-
-  constructor(data?: PartialMessage<BackfillCheatingReportDecisionIdsResponse>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "antibot.v1.BackfillCheatingReportDecisionIdsResponse";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "filled", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
-    { no: 2, name: "unmatched", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BackfillCheatingReportDecisionIdsResponse {
-    return new BackfillCheatingReportDecisionIdsResponse().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BackfillCheatingReportDecisionIdsResponse {
-    return new BackfillCheatingReportDecisionIdsResponse().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BackfillCheatingReportDecisionIdsResponse {
-    return new BackfillCheatingReportDecisionIdsResponse().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: BackfillCheatingReportDecisionIdsResponse | PlainMessage<BackfillCheatingReportDecisionIdsResponse> | undefined, b: BackfillCheatingReportDecisionIdsResponse | PlainMessage<BackfillCheatingReportDecisionIdsResponse> | undefined): boolean {
-    return proto3.util.equals(BackfillCheatingReportDecisionIdsResponse, a, b);
   }
 }
 

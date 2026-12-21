@@ -65,9 +65,6 @@ func TestEveryAdminMethodIsATool(t *testing.T) {
 	assert.Equal(t, "/arbitration.v1.AdminService/GetDecision", names["arbitration_get_decision"])
 	assert.Equal(t, "/arbitration.v1.AdminService/GetDecisionPicture", names["arbitration_get_decision_picture"])
 	assert.Equal(t, "/arbitration.v1.AdminService/MarkDecisionWrong", names["arbitration_mark_decision_wrong"])
-	assert.Equal(t, "/flags.v1.AdminService/BackfillSubmissionDecisionIds", names["flags_backfill_submission_decision_ids"])
-	assert.Equal(t, "/chat.v1.AdminService/BackfillChatDecisionIds", names["chat_backfill_chat_decision_ids"])
-	assert.Equal(t, "/antibot.v1.AdminService/BackfillCheatingReportDecisionIds", names["antibot_backfill_cheating_report_decision_ids"])
 	assert.Equal(t, "/arbitration.v1.AdminService/EraseDecision", names["arbitration_erase_decision"])
 	for _, hidden := range []string{
 		"shop_get_commerce_report", "shop_save_commerce_inputs", "shop_get_journey_funnel",

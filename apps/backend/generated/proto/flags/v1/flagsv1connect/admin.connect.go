@@ -33,9 +33,6 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// AdminServiceBackfillSubmissionDecisionIdsProcedure is the fully-qualified name of the
-	// AdminService's BackfillSubmissionDecisionIds RPC.
-	AdminServiceBackfillSubmissionDecisionIdsProcedure = "/flags.v1.AdminService/BackfillSubmissionDecisionIds"
 	// AdminServiceListFlagsProcedure is the fully-qualified name of the AdminService's ListFlags RPC.
 	AdminServiceListFlagsProcedure = "/flags.v1.AdminService/ListFlags"
 	// AdminServiceCreateFlagUploadProcedure is the fully-qualified name of the AdminService's
@@ -77,8 +74,6 @@ const (
 
 // AdminServiceClient is a client for the flags.v1.AdminService service.
 type AdminServiceClient interface {
-	// Links old judgements to the latest decision for each subject. With dry_run, counts matches without writing.
-	BackfillSubmissionDecisionIds(context.Context, *connect.Request[v1.BackfillSubmissionDecisionIdsRequest]) (*connect.Response[v1.BackfillSubmissionDecisionIdsResponse], error)
 	// Every flag a player may play for or once played for: the ones the game ships with, in their order, then the ones
 	// opened since, by name, each with its picture, its end and, once closed, when. A closed flag stays: no player may
 	// play for it.
@@ -157,12 +152,6 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 	baseURL = strings.TrimRight(baseURL, "/")
 	adminServiceMethods := v1.File_flags_v1_admin_proto.Services().ByName("AdminService").Methods()
 	return &adminServiceClient{
-		backfillSubmissionDecisionIds: connect.NewClient[v1.BackfillSubmissionDecisionIdsRequest, v1.BackfillSubmissionDecisionIdsResponse](
-			httpClient,
-			baseURL+AdminServiceBackfillSubmissionDecisionIdsProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("BackfillSubmissionDecisionIds")),
-			connect.WithClientOptions(opts...),
-		),
 		listFlags: connect.NewClient[v1.ListFlagsRequest, v1.ListFlagsResponse](
 			httpClient,
 			baseURL+AdminServiceListFlagsProcedure,
@@ -255,26 +244,20 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 
 // adminServiceClient implements AdminServiceClient.
 type adminServiceClient struct {
-	backfillSubmissionDecisionIds *connect.Client[v1.BackfillSubmissionDecisionIdsRequest, v1.BackfillSubmissionDecisionIdsResponse]
-	listFlags                     *connect.Client[v1.ListFlagsRequest, v1.ListFlagsResponse]
-	createFlagUpload              *connect.Client[v1.CreateFlagUploadRequest, v1.CreateFlagUploadResponse]
-	openFlag                      *connect.Client[v1.OpenFlagRequest, v1.OpenFlagResponse]
-	addTime                       *connect.Client[v1.AddTimeRequest, v1.AddTimeResponse]
-	closeFlag                     *connect.Client[v1.CloseFlagRequest, v1.CloseFlagResponse]
-	renameFlag                    *connect.Client[v1.RenameFlagRequest, v1.RenameFlagResponse]
-	listSubmissions               *connect.Client[v1.ListSubmissionsRequest, v1.ListSubmissionsResponse]
-	approveSubmission             *connect.Client[v1.ApproveSubmissionRequest, v1.ApproveSubmissionResponse]
-	rejectSubmission              *connect.Client[v1.RejectSubmissionRequest, v1.RejectSubmissionResponse]
-	reopenSubmission              *connect.Client[v1.ReopenSubmissionRequest, v1.ReopenSubmissionResponse]
-	deleteRejectedPicture         *connect.Client[v1.DeleteRejectedPictureRequest, v1.DeleteRejectedPictureResponse]
-	openSubmittedFlag             *connect.Client[v1.OpenSubmittedFlagRequest, v1.OpenSubmittedFlagResponse]
-	grantCredit                   *connect.Client[v1.AdminGrantCreditRequest, v1.AdminGrantCreditResponse]
-	listCredits                   *connect.Client[v1.ListCreditsRequest, v1.ListCreditsResponse]
-}
-
-// BackfillSubmissionDecisionIds calls flags.v1.AdminService.BackfillSubmissionDecisionIds.
-func (c *adminServiceClient) BackfillSubmissionDecisionIds(ctx context.Context, req *connect.Request[v1.BackfillSubmissionDecisionIdsRequest]) (*connect.Response[v1.BackfillSubmissionDecisionIdsResponse], error) {
-	return c.backfillSubmissionDecisionIds.CallUnary(ctx, req)
+	listFlags             *connect.Client[v1.ListFlagsRequest, v1.ListFlagsResponse]
+	createFlagUpload      *connect.Client[v1.CreateFlagUploadRequest, v1.CreateFlagUploadResponse]
+	openFlag              *connect.Client[v1.OpenFlagRequest, v1.OpenFlagResponse]
+	addTime               *connect.Client[v1.AddTimeRequest, v1.AddTimeResponse]
+	closeFlag             *connect.Client[v1.CloseFlagRequest, v1.CloseFlagResponse]
+	renameFlag            *connect.Client[v1.RenameFlagRequest, v1.RenameFlagResponse]
+	listSubmissions       *connect.Client[v1.ListSubmissionsRequest, v1.ListSubmissionsResponse]
+	approveSubmission     *connect.Client[v1.ApproveSubmissionRequest, v1.ApproveSubmissionResponse]
+	rejectSubmission      *connect.Client[v1.RejectSubmissionRequest, v1.RejectSubmissionResponse]
+	reopenSubmission      *connect.Client[v1.ReopenSubmissionRequest, v1.ReopenSubmissionResponse]
+	deleteRejectedPicture *connect.Client[v1.DeleteRejectedPictureRequest, v1.DeleteRejectedPictureResponse]
+	openSubmittedFlag     *connect.Client[v1.OpenSubmittedFlagRequest, v1.OpenSubmittedFlagResponse]
+	grantCredit           *connect.Client[v1.AdminGrantCreditRequest, v1.AdminGrantCreditResponse]
+	listCredits           *connect.Client[v1.ListCreditsRequest, v1.ListCreditsResponse]
 }
 
 // ListFlags calls flags.v1.AdminService.ListFlags.
@@ -349,8 +332,6 @@ func (c *adminServiceClient) ListCredits(ctx context.Context, req *connect.Reque
 
 // AdminServiceHandler is an implementation of the flags.v1.AdminService service.
 type AdminServiceHandler interface {
-	// Links old judgements to the latest decision for each subject. With dry_run, counts matches without writing.
-	BackfillSubmissionDecisionIds(context.Context, *connect.Request[v1.BackfillSubmissionDecisionIdsRequest]) (*connect.Response[v1.BackfillSubmissionDecisionIdsResponse], error)
 	// Every flag a player may play for or once played for: the ones the game ships with, in their order, then the ones
 	// opened since, by name, each with its picture, its end and, once closed, when. A closed flag stays: no player may
 	// play for it.
@@ -425,12 +406,6 @@ type AdminServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	adminServiceMethods := v1.File_flags_v1_admin_proto.Services().ByName("AdminService").Methods()
-	adminServiceBackfillSubmissionDecisionIdsHandler := connect.NewUnaryHandler(
-		AdminServiceBackfillSubmissionDecisionIdsProcedure,
-		svc.BackfillSubmissionDecisionIds,
-		connect.WithSchema(adminServiceMethods.ByName("BackfillSubmissionDecisionIds")),
-		connect.WithHandlerOptions(opts...),
-	)
 	adminServiceListFlagsHandler := connect.NewUnaryHandler(
 		AdminServiceListFlagsProcedure,
 		svc.ListFlags,
@@ -520,8 +495,6 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 	)
 	return "/flags.v1.AdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case AdminServiceBackfillSubmissionDecisionIdsProcedure:
-			adminServiceBackfillSubmissionDecisionIdsHandler.ServeHTTP(w, r)
 		case AdminServiceListFlagsProcedure:
 			adminServiceListFlagsHandler.ServeHTTP(w, r)
 		case AdminServiceCreateFlagUploadProcedure:
@@ -558,10 +531,6 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 
 // UnimplementedAdminServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedAdminServiceHandler struct{}
-
-func (UnimplementedAdminServiceHandler) BackfillSubmissionDecisionIds(context.Context, *connect.Request[v1.BackfillSubmissionDecisionIdsRequest]) (*connect.Response[v1.BackfillSubmissionDecisionIdsResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.AdminService.BackfillSubmissionDecisionIds is not implemented"))
-}
 
 func (UnimplementedAdminServiceHandler) ListFlags(context.Context, *connect.Request[v1.ListFlagsRequest]) (*connect.Response[v1.ListFlagsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("flags.v1.AdminService.ListFlags is not implemented"))

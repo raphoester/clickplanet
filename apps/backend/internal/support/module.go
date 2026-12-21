@@ -68,7 +68,6 @@ import (
 	admin_decide_report_handler "github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/decide_report_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/get_attachment_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/internal_decide_report_handler"
-	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/link_report_decisions_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/list_letters_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/list_letters_handler/letters_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/list_notes_handler"
@@ -243,8 +242,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return supportv1connect.NewInternalServiceHandler(supportv1controller.InternalService{
-			DecideReportHandler:        internal_decide_report_handler.New(decideReport),
-			LinkReportDecisionsHandler: link_report_decisions_handler.LinkReportDecisionsHandler{DB: db},
+			DecideReportHandler: internal_decide_report_handler.New(decideReport),
 		}, options...)
 	}); err != nil {
 		return fmt.Errorf("failed to mount support.v1.InternalService: %w", err)

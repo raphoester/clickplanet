@@ -8,9 +8,6 @@ import "google/protobuf/timestamp.proto";
 
 // No authentication of its own: served on the console listener, and on the admin listener behind its gate. Never the public router.
 service AdminService {
-  // Links old judgements to the latest decision for each subject. With dry_run, counts matches without writing.
-  rpc BackfillChatDecisionIds(BackfillChatDecisionIdsRequest) returns (BackfillChatDecisionIdsResponse);
-
   // Takes a player's chat away and leaves it the map: its account, and its network (the /64 of its latest message, or
   // the address over IPv4), are refused posts and reactions until the mute ends. The chat announces it. Of the kind
   // asked: the whole chat, or its GIFs alone. Each kind is a mute of its own, and neither ends the other. With
@@ -262,13 +259,4 @@ message RaidMode {
   google.protobuf.Timestamp ends_at = 2;
   // Empty for none.
   string reason = 3;
-}
-
-message BackfillChatDecisionIdsRequest {
-  bool dry_run = 1;
-}
-
-message BackfillChatDecisionIdsResponse {
-  uint64 filled = 1;
-  uint64 unmatched = 2;
 }

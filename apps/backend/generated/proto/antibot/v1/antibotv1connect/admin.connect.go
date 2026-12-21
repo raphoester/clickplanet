@@ -33,9 +33,6 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// AdminServiceBackfillCheatingReportDecisionIdsProcedure is the fully-qualified name of the
-	// AdminService's BackfillCheatingReportDecisionIds RPC.
-	AdminServiceBackfillCheatingReportDecisionIdsProcedure = "/antibot.v1.AdminService/BackfillCheatingReportDecisionIds"
 	// AdminServiceBanPlayerProcedure is the fully-qualified name of the AdminService's BanPlayer RPC.
 	AdminServiceBanPlayerProcedure = "/antibot.v1.AdminService/BanPlayer"
 	// AdminServiceUnbanPlayerProcedure is the fully-qualified name of the AdminService's UnbanPlayer
@@ -63,8 +60,6 @@ const (
 
 // AdminServiceClient is a client for the antibot.v1.AdminService service.
 type AdminServiceClient interface {
-	// Links old judgements to the latest decision for each subject. With dry_run, counts matches without writing.
-	BackfillCheatingReportDecisionIds(context.Context, *connect.Request[v1.BackfillCheatingReportDecisionIdsRequest]) (*connect.Response[v1.BackfillCheatingReportDecisionIdsResponse], error)
 	// A shadow ban: the caller's clicks and bombs are answered OK and dropped, so it learns nothing. Takes a scope or
 	// an account_id, never both; an account is banned alone, a scope bans everybody behind it. It counts as an offence,
 	// and an unset duration takes the next step of the ladder. Ban before planet's RevertPlayer, or the player repaints
@@ -128,12 +123,6 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 	baseURL = strings.TrimRight(baseURL, "/")
 	adminServiceMethods := v1.File_antibot_v1_admin_proto.Services().ByName("AdminService").Methods()
 	return &adminServiceClient{
-		backfillCheatingReportDecisionIds: connect.NewClient[v1.BackfillCheatingReportDecisionIdsRequest, v1.BackfillCheatingReportDecisionIdsResponse](
-			httpClient,
-			baseURL+AdminServiceBackfillCheatingReportDecisionIdsProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("BackfillCheatingReportDecisionIds")),
-			connect.WithClientOptions(opts...),
-		),
 		banPlayer: connect.NewClient[v1.BanPlayerRequest, v1.BanPlayerResponse](
 			httpClient,
 			baseURL+AdminServiceBanPlayerProcedure,
@@ -197,22 +186,15 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 
 // adminServiceClient implements AdminServiceClient.
 type adminServiceClient struct {
-	backfillCheatingReportDecisionIds *connect.Client[v1.BackfillCheatingReportDecisionIdsRequest, v1.BackfillCheatingReportDecisionIdsResponse]
-	banPlayer                         *connect.Client[v1.BanPlayerRequest, v1.BanPlayerResponse]
-	unbanPlayer                       *connect.Client[v1.UnbanPlayerRequest, v1.UnbanPlayerResponse]
-	listBans                          *connect.Client[v1.ListBansRequest, v1.ListBansResponse]
-	warnPlayer                        *connect.Client[v1.WarnPlayerRequest, v1.WarnPlayerResponse]
-	inspectPlayer                     *connect.Client[v1.InspectPlayerRequest, v1.InspectPlayerResponse]
-	getRules                          *connect.Client[v1.GetRulesRequest, v1.GetRulesResponse]
-	saveRuleSet                       *connect.Client[v1.SaveRuleSetRequest, v1.SaveRuleSetResponse]
-	getCheatingCase                   *connect.Client[v1.GetCheatingCaseRequest, v1.GetCheatingCaseResponse]
-	freezeCheatingReports             *connect.Client[v1.FreezeCheatingReportsRequest, v1.FreezeCheatingReportsResponse]
-}
-
-// BackfillCheatingReportDecisionIds calls
-// antibot.v1.AdminService.BackfillCheatingReportDecisionIds.
-func (c *adminServiceClient) BackfillCheatingReportDecisionIds(ctx context.Context, req *connect.Request[v1.BackfillCheatingReportDecisionIdsRequest]) (*connect.Response[v1.BackfillCheatingReportDecisionIdsResponse], error) {
-	return c.backfillCheatingReportDecisionIds.CallUnary(ctx, req)
+	banPlayer             *connect.Client[v1.BanPlayerRequest, v1.BanPlayerResponse]
+	unbanPlayer           *connect.Client[v1.UnbanPlayerRequest, v1.UnbanPlayerResponse]
+	listBans              *connect.Client[v1.ListBansRequest, v1.ListBansResponse]
+	warnPlayer            *connect.Client[v1.WarnPlayerRequest, v1.WarnPlayerResponse]
+	inspectPlayer         *connect.Client[v1.InspectPlayerRequest, v1.InspectPlayerResponse]
+	getRules              *connect.Client[v1.GetRulesRequest, v1.GetRulesResponse]
+	saveRuleSet           *connect.Client[v1.SaveRuleSetRequest, v1.SaveRuleSetResponse]
+	getCheatingCase       *connect.Client[v1.GetCheatingCaseRequest, v1.GetCheatingCaseResponse]
+	freezeCheatingReports *connect.Client[v1.FreezeCheatingReportsRequest, v1.FreezeCheatingReportsResponse]
 }
 
 // BanPlayer calls antibot.v1.AdminService.BanPlayer.
@@ -262,8 +244,6 @@ func (c *adminServiceClient) FreezeCheatingReports(ctx context.Context, req *con
 
 // AdminServiceHandler is an implementation of the antibot.v1.AdminService service.
 type AdminServiceHandler interface {
-	// Links old judgements to the latest decision for each subject. With dry_run, counts matches without writing.
-	BackfillCheatingReportDecisionIds(context.Context, *connect.Request[v1.BackfillCheatingReportDecisionIdsRequest]) (*connect.Response[v1.BackfillCheatingReportDecisionIdsResponse], error)
 	// A shadow ban: the caller's clicks and bombs are answered OK and dropped, so it learns nothing. Takes a scope or
 	// an account_id, never both; an account is banned alone, a scope bans everybody behind it. It counts as an offence,
 	// and an unset duration takes the next step of the ladder. Ban before planet's RevertPlayer, or the player repaints
@@ -323,12 +303,6 @@ type AdminServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	adminServiceMethods := v1.File_antibot_v1_admin_proto.Services().ByName("AdminService").Methods()
-	adminServiceBackfillCheatingReportDecisionIdsHandler := connect.NewUnaryHandler(
-		AdminServiceBackfillCheatingReportDecisionIdsProcedure,
-		svc.BackfillCheatingReportDecisionIds,
-		connect.WithSchema(adminServiceMethods.ByName("BackfillCheatingReportDecisionIds")),
-		connect.WithHandlerOptions(opts...),
-	)
 	adminServiceBanPlayerHandler := connect.NewUnaryHandler(
 		AdminServiceBanPlayerProcedure,
 		svc.BanPlayer,
@@ -389,8 +363,6 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 	)
 	return "/antibot.v1.AdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case AdminServiceBackfillCheatingReportDecisionIdsProcedure:
-			adminServiceBackfillCheatingReportDecisionIdsHandler.ServeHTTP(w, r)
 		case AdminServiceBanPlayerProcedure:
 			adminServiceBanPlayerHandler.ServeHTTP(w, r)
 		case AdminServiceUnbanPlayerProcedure:
@@ -417,10 +389,6 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 
 // UnimplementedAdminServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedAdminServiceHandler struct{}
-
-func (UnimplementedAdminServiceHandler) BackfillCheatingReportDecisionIds(context.Context, *connect.Request[v1.BackfillCheatingReportDecisionIdsRequest]) (*connect.Response[v1.BackfillCheatingReportDecisionIdsResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("antibot.v1.AdminService.BackfillCheatingReportDecisionIds is not implemented"))
-}
 
 func (UnimplementedAdminServiceHandler) BanPlayer(context.Context, *connect.Request[v1.BanPlayerRequest]) (*connect.Response[v1.BanPlayerResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("antibot.v1.AdminService.BanPlayer is not implemented"))
