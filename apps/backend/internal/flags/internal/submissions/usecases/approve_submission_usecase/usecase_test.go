@@ -114,3 +114,29 @@ func TestTheOperatorMovesTheCapitalBeforeTheApproval(t *testing.T) {
 	_, err = f.useCase.Execute(t.Context(), approve_submission_usecase.In{Submission: id.String(), Moved: true, Latitude: 95})
 	require.ErrorIs(t, err, catalog.ErrInvalidPin)
 }
+
+func TestCorrectingARejectionPreservesAnyRealAppealAndNeverReleasesPayment(t *testing.T) {
+	for _, appealed := range []bool{false, true} {
+		s := submissions.TestWaiting(id, ada, now.Add(-time.Hour))
+		s.Paid, s.Appealed = true, appealed
+		if !appealed {
+			s.State, s.Rejection = submissions.Rejected, submissions.Rejection{Reason: submissions.NotAPlace}
+		}
+		f := newFixture(t, s)
+		in := approve_submission_usecase.In{Submission: id.String(), ReversedRejection: true}
+		approved, err := f.useCase.Execute(t.Context(), in)
+		require.NoError(t, err)
+		require.Equal(t, submissions.Approved, approved.State)
+		require.Equal(t, appealed, approved.Appealed)
+		require.True(t, approved.Paid)
+		require.Empty(t, approved.Flag)
+		require.Empty(t, approved.Rejection)
+		require.Equal(t, f.drawn.PNG, f.bucket.Published()[f.drawn.Picture.Key()])
+		_, err = f.useCase.Execute(t.Context(), in)
+		require.ErrorIs(t, err, submissions.ErrNotRejected)
+		require.Len(t, f.outbox.Recorded(), 1)
+		require.True(t, proto.Equal(&flagsv1.SubmissionApproved{
+			SubmissionId: id.String(), ApprovedAt: timestamppb.New(now), ReversedRejection: true,
+		}, f.outbox.Recorded()[0]))
+	}
+}

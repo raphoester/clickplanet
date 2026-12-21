@@ -140,3 +140,26 @@ func (s *Store) Save(ctx context.Context, grant grants.Grant) error {
 	}
 	return nil
 }
+
+func (s *Store) Outstanding(ctx context.Context, flag catalog.FlagID) ([]grants.GrantID, error) {
+	rows, err := s.db.On(ctx).QueryContext(ctx, `
+        SELECT g.id FROM time_grants g WHERE g.flag = $1
+        AND NOT EXISTS (SELECT FROM time_takebacks t WHERE t.grant_id = g.id)
+        ORDER BY g.id`, flag.String())
+	if err != nil {
+		return nil, fmt.Errorf("read payments for %s: %w", flag, err)
+	}
+	defer func() { _ = rows.Close() }()
+	var ids []grants.GrantID
+	for rows.Next() {
+		var id grants.GrantID
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("scan grant: %w", err)
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read grants: %w", err)
+	}
+	return ids, nil
+}

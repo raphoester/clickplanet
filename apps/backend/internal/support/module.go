@@ -8,13 +8,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/get_report_outcomes_handler"
-
 	"connectrpc.com/connect"
 
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/player/v1/playerv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/support/v1/supportv1connect"
-
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpmail"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpoutbox"
@@ -71,6 +68,7 @@ import (
 	admin_decide_report_handler "github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/decide_report_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/get_attachment_rules_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/internal_decide_report_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/link_report_decisions_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/list_letters_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/list_letters_handler/letters_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support/internal/supportv1controller/list_notes_handler"
@@ -245,8 +243,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return supportv1connect.NewInternalServiceHandler(supportv1controller.InternalService{
-			GetReportOutcomesHandler: get_report_outcomes_handler.GetReportOutcomesHandler{DB: db},
-			DecideReportHandler:      internal_decide_report_handler.New(decideReport),
+			DecideReportHandler:        internal_decide_report_handler.New(decideReport),
+			LinkReportDecisionsHandler: link_report_decisions_handler.LinkReportDecisionsHandler{DB: db},
 		}, options...)
 	}); err != nil {
 		return fmt.Errorf("failed to mount support.v1.InternalService: %w", err)

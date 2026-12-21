@@ -25,7 +25,7 @@ export const LIMITS = [20, 50, 100, 500]
 export type Muted = {until: Date}
 export type Unmuted = {until: Date}
 // The mute that holds an account now, or none. `byNetwork`: it was given to another account on its network.
-export type Muting = {until: Date, byNetwork: boolean} | undefined
+export type Muting = {until: Date, byNetwork: boolean, decisionId?: string} | undefined
 // Each kind holds apart: an account may be muted from the whole chat, from its GIFs, or both.
 export type Mutings = {chat: Muting, gifs: Muting}
 export const UNMUTED: Mutings = {chat: undefined, gifs: undefined}
@@ -101,7 +101,7 @@ export async function mutingOf(
 ): Promise<Muting> {
     const answer = await chat.getMute({accountId, kind}, {signal})
     if (answer.mutedUntil === undefined) return undefined
-    return {until: answer.mutedUntil.toDate(), byNetwork: answer.mutedAccountId !== accountId}
+    return {until: answer.mutedUntil.toDate(), byNetwork: answer.mutedAccountId !== accountId, decisionId: answer.decisionId || undefined}
 }
 
 export async function mutingsOf(chat: ChatAdmin, accountId: string, signal?: AbortSignal): Promise<Mutings> {

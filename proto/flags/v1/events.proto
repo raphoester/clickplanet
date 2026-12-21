@@ -51,6 +51,7 @@ message AnthemChanged {
 
 // The operator approved a submission. One paid for while it waited opens its flag now, with the time paid.
 message SubmissionApproved {
+  bool reversed_rejection = 3;
   string submission_id = 1;
   google.protobuf.Timestamp approved_at = 2;
 }
@@ -59,6 +60,8 @@ message SubmissionApproved {
 message SubmissionRejected {
   string submission_id = 1;
   google.protobuf.Timestamp rejected_at = 2;
+  bool approval_withdrawn = 3;
+  repeated string held_grant_ids = 4;
 }
 
 // A submission waits on a person, the operator: its player asked a person to look again at the judge's rejection, or
@@ -79,4 +82,17 @@ enum ReviewCause {
   REVIEW_CAUSE_APPEAL = 1;
   // The judge was unsure, and its time is paid.
   REVIEW_CAUSE_UNSURE = 2;
+}
+
+message FlagApprovalWithdrawn {
+  string submission_id = 1;
+  string flag = 2;
+  repeated string grant_ids = 3;
+  google.protobuf.Timestamp withdrawn_at = 4;
+}
+
+message FlagRemoved {
+  string flag = 1;
+  repeated string submission_ids = 2;
+  google.protobuf.Timestamp removed_at = 3;
 }

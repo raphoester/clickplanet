@@ -14,6 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/wrapperspb"
 
+	v1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1"
+
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/admingate/admission"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/admingate/guard"
 	"github.com/raphoester/clickplanet.lol-backend/internal/auth/internal/admingate/guard/log_calls"
@@ -64,4 +66,18 @@ func TestEveryCallIsLoggedWithItsOperatorItsAppWhatItAskedAndItsOutcome(t *testi
 	assert.Contains(t, logs.String(),
 		`operator=0b7e5b6c-8f3a-4d2e-9c1a-2f6d8e4b7a10 client=Claude procedure=`)
 	assert.NotContains(t, logs.String(), "the-secret")
+}
+
+func TestTheAdminLogOmitsFreeTextNotes(t *testing.T) {
+	var logs bytes.Buffer
+	request := connect.NewRequest(&v1.MarkDecisionWrongRequest{DecisionId: "decision", Note: "sensitive detail", Learn: true})
+	logged := log_calls.New(slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{})))
+	call := logged.WrapUnary(func(_ context.Context, _ connect.AnyRequest) (connect.AnyResponse, error) {
+		return connect.NewResponse(&v1.MarkDecisionWrongResponse{}), nil
+	})
+	_, err := call(t.Context(), request)
+	require.NoError(t, err)
+	require.Contains(t, logs.String(), "decision")
+	require.NotContains(t, logs.String(), "sensitive detail")
+	require.Equal(t, "sensitive detail", request.Msg.GetNote())
 }

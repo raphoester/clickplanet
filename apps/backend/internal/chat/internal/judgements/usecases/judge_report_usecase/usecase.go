@@ -148,11 +148,6 @@ func (u *UseCase) Execute(ctx context.Context, report judgements.Report) (Out, e
 		return u.left(ctx, report, false, false, "the operator's own account is never acted on", now)
 	}
 
-	history, err := u.ports.History.ActionsOn(ctx, report.Reported, now.Add(-judgements.SlateWindow))
-	if err != nil {
-		return Out{}, fmt.Errorf("failed to read the player's moderation history: %w", err)
-	}
-
 	answer, err := u.ports.Judge.Judge(ctx, report, conversation)
 	switch {
 	case errors.Is(err, judgements.ErrCapped):
@@ -160,12 +155,27 @@ func (u *UseCase) Execute(ctx context.Context, report judgements.Report) (Out, e
 	case errors.Is(err, judgements.ErrNoJudge):
 		return u.left(ctx, report, false, false, "no judge: no ANTHROPIC_API_KEY", now)
 	case errors.Is(err, judgements.ErrUnjudgeable):
-		return u.left(ctx, report, true, true, "unsure: "+err.Error(), now)
+		decision := judgements.Decided(report, judgements.LeftOpen, true, true, "unsure: "+err.Error(), now)
+		decision.Judgement = decision.Judgement.WithDecision(answer.DecisionID)
+		return u.decided(ctx, decision)
 	case err != nil:
 		return Out{}, fmt.Errorf("failed to judge the report: %w", err)
 	}
 
-	return u.decided(ctx, judgements.Decide(report, conversation, answer, history, now))
+	var out Out
+	err = u.ports.Transactioner.InTx(ctx, func(ctx context.Context) error {
+		at := u.clock.Now()
+		history, err := u.ports.History.ActionsOn(ctx, report.Reported, at.Add(-judgements.SlateWindow))
+		if err != nil {
+			return fmt.Errorf("read moderation history: %w", err)
+		}
+		out, err = u.decided(ctx, judgements.Decide(report, conversation, answer, history, at))
+		return err
+	})
+	if err != nil {
+		return Out{}, fmt.Errorf("apply judgement: %w", err)
+	}
+	return out, nil
 }
 
 func (u *UseCase) left(
@@ -181,7 +191,7 @@ func (u *UseCase) decided(ctx context.Context, decision judgements.Decision) (Ou
 	err := u.ports.Transactioner.InTx(ctx, func(ctx context.Context) error {
 		for _, message := range decision.Remove {
 			if _, err := u.ports.Remover.Execute(ctx, remove_message_usecase.In{
-				Message: message, Reason: decision.Reason, By: judgements.By,
+				Message: message, Reason: decision.Reason, By: judgements.By.ForDecision(report.DecisionID),
 			}); err != nil {
 				return fmt.Errorf("failed to remove %q: %w", message, err)
 			}
@@ -189,11 +199,12 @@ func (u *UseCase) decided(ctx context.Context, decision judgements.Decision) (Ou
 		if decision.Mute > 0 {
 			mute, err := u.ports.Muter.Execute(ctx, mute_usecase.In{
 				Account: decision.Account, Kind: decision.Kind, Duration: decision.Mute, Reason: decision.Reason,
-				By: judgements.By,
+				By: judgements.By.ForDecision(report.DecisionID),
 			})
 			if err != nil {
 				return fmt.Errorf("failed to mute: %w", err)
 			}
+			judgement = judgement.WithMute(mute.ID())
 			if err := u.ports.Outbox.Record(ctx, publishing_mute.EventOf(mute)); err != nil {
 				return fmt.Errorf("failed to record the mute's announcement: %w", err)
 			}
@@ -203,7 +214,7 @@ func (u *UseCase) decided(ctx context.Context, decision judgements.Decision) (Ou
 		}
 		if outcome, closes := outcomeOf(report.Verdict); closes {
 			if err := u.ports.Outbox.Record(ctx, &chatv1.ReportJudged{
-				ReportId: report.Report.String(), Outcome: outcome, Comment: judgement.Comment(),
+				DecisionId: string(report.DecisionID), ReportId: report.Report.String(), Outcome: outcome, Comment: judgement.Comment(),
 				JudgedAt: timestamppb.New(report.At),
 			}); err != nil {
 				return fmt.Errorf("failed to record that the report was judged: %w", err)

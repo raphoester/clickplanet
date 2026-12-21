@@ -8,11 +8,10 @@ import {Copyable} from "../components/AccountId.tsx"
 import {FailureNotice} from "../components/FailureNotice.tsx"
 import {Fold} from "../components/Fold.tsx"
 import {Ago, When} from "../components/When.tsx"
+import {DecisionSource, WrongDecision} from "../decisions/WrongDecision.tsx"
 import {GetMessageResponse, KeptMessage} from "../gen/grpc/chat/v1/admin_pb.ts"
 import {Report} from "../gen/grpc/support/v1/admin_pb.ts"
 import {ReportReason} from "../gen/grpc/support/v1/support_pb.ts"
-import {Task} from "../gen/grpc/arbitration/v1/call_pb.ts"
-import {Opinion} from "../evaluations/Opinion.tsx"
 import {useOpenPlayer} from "../navigation.ts"
 import {mutingsOf, readingOf, UNMUTED} from "../players/actions.ts"
 import {whoOf} from "../players/caller.ts"
@@ -21,6 +20,7 @@ import {Standing} from "../players/Standing.tsx"
 import {outcomeLabel, reasonLabel} from "../support/labels.ts"
 import {Call, useCall} from "../useCall.ts"
 import {MESSAGE_GONE} from "./actions.ts"
+import {CheatingSuggestion} from "./CheatingSuggestion.tsx"
 import {DecisionLine} from "./DecisionLine.tsx"
 import {Closed} from "./verdict.ts"
 import {VerdictPanel} from "./VerdictPanel.tsx"
@@ -35,11 +35,12 @@ type Props = {
     onBack: () => void
     onOpen?: (reportId: string) => void
     onClosed?: (closed: Closed) => void
+    onMarked?: () => void
 }
 
 // One report, read top down as it is judged: what was said, who said it and where it stands, the verdict, then the
 // chat around it and everything else the reported account said.
-export function ReportDetail({report, related = [], clients = CLIENTS, onBack, onOpen, onClosed}: Props) {
+export function ReportDetail({report, related = [], clients = CLIENTS, onBack, onOpen, onClosed, onMarked}: Props) {
     const {chat, antibot} = clients
     const messageId = report.messageId
     const accountId = report.reportedAccountId
@@ -69,11 +70,16 @@ export function ReportDetail({report, related = [], clients = CLIENTS, onBack, o
         (signal: AbortSignal) => accountId === "" ? Promise.resolve(UNMUTED) : mutingsOf(chat, accountId, signal),
         [chat, accountId],
     )
-    const [muting] = useCall(readMuting)
+    const [muting, readMuteAgain] = useCall(readMuting)
+    const reload = () => {
+        readAgain()
+        readMuteAgain()
+        onMarked?.()
+    }
     const kept = message.state === "done" && "kept" in message.value && message.value.kept ? message.value.message : undefined
     const others = related.filter(other => other.decision === undefined)
 
-    return (
+    const detail = (
         <section className="detail report-detail" aria-label="Report">
             <button type="button" className="button-small back" onClick={onBack}>← All reports</button>
             <article className="card report-head">
@@ -82,6 +88,7 @@ export function ReportDetail({report, related = [], clients = CLIENTS, onBack, o
                     <When at={report.createdAt}/>
                 </div>
                 <Said message={message} again={readAgain}/>
+                {kept?.decisionId !== report.decision?.decisionId && <WrongDecision id={kept?.decisionId}/>}
                 {report.text !== "" && (
                     <p className="report-words"><span className="muted">{nameOf(report.reporterName)} wrote:</span> {report.text}</p>
                 )}
@@ -89,15 +96,13 @@ export function ReportDetail({report, related = [], clients = CLIENTS, onBack, o
                     <Party label="Reported" name={report.reportedName} id={accountId}/>
                     <Party label="By" name={report.reporterName} id={report.reporterAccountId}/>
                 </dl>
-                {accountId !== "" && <div className="standing-line"><Standing reading={standing} muting={muting}/></div>}
+                {accountId !== "" && <Standing reading={standing} muting={muting} shown={[report.decision?.decisionId, kept?.decisionId]}/>}
                 {related.length > 0 && <Related reports={related} onOpen={onOpen}/>}
                 {report.decision !== undefined && <DecisionLine decision={report.decision}/>}
+                <WrongDecision id={report.decision?.decisionId}/>
+                {report.reason === ReportReason.CHEATING && <CheatingSuggestion antibot={antibot} decisions={clients.decisions} reportId={report.id}/>}
             </article>
-            {report.decision === undefined && report.reason !== ReportReason.BAD_NAME && (
-                <Opinion key={`opinion-${report.id}`} evaluations={clients.evaluations} subject={report.id}
-                    task={report.reason === ReportReason.CHEATING ? Task.CHEATING_REPORT : Task.CHAT_REPORT}/>
-            )}
-            <VerdictPanel
+            {!report.decision?.decisionId && <VerdictPanel
                 key={report.id}
                 clients={clients}
                 report={report}
@@ -105,7 +110,7 @@ export function ReportDetail({report, related = [], clients = CLIENTS, onBack, o
                 removable={kept !== undefined && kept.removedAt === undefined}
                 others={others}
                 onClosed={closed => onClosed?.(closed)}
-            />
+            />}
             {kept !== undefined && (
                 <section className="panel" aria-label="The message">
                     <h2>The chat around it</h2>
@@ -130,6 +135,7 @@ export function ReportDetail({report, related = [], clients = CLIENTS, onBack, o
             )}
         </section>
     )
+    return <DecisionSource decisions={clients.decisions} onMarked={reload}>{detail}</DecisionSource>
 }
 
 // The reported line itself, quoted large: most reports are judged on it alone.
@@ -201,6 +207,7 @@ function keptOf(message: GetMessageResponse, report: Report): KeptMessage {
         {accountId: report.reporterAccountId, name: report.reporterName},
     ].find(each => each.accountId === message.accountId)?.name
     return new KeptMessage({
+        decisionId: message.decisionId,
         messageId: message.messageId,
         accountId: message.accountId,
         authorName: message.accountId === "" ? "" : name ?? "",

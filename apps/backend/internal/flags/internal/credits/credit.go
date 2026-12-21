@@ -1,6 +1,7 @@
 package credits
 
 import (
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"strings"
@@ -133,4 +134,13 @@ func (s Snapshot) Restore() (Credit, error) {
 		id: s.ID, account: s.Account, period: s.Period, source: s.Source, grantedAt: s.GrantedAt, used: s.Used,
 		usedAt: s.UsedAt,
 	}, nil
+}
+
+func SpentCredit(grant grants.GrantID) (CreditID, bool) {
+	id, ok := strings.CutPrefix(grant.String(), "credit:")
+	return CreditID(id), ok
+}
+
+func (id CreditID) Replacement() CreditID {
+	return CreditID(fmt.Sprintf("returned:%x", sha256.Sum256([]byte(id))))
 }

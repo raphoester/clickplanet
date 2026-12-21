@@ -28,6 +28,26 @@ func next(history []moderation.Snapshot, kind mutes.Kind, severe bool) judgement
 	return judgements.SlateOf(history, kind, now.Add(-judgements.SlateWindow)).Next(severe)
 }
 
+func TestLaterActionsStopCarryingTheNumberOfAReversedOffence(t *testing.T) {
+	earlier := now.Add(-time.Hour)
+	later := now.Add(-time.Minute)
+	history := []moderation.Snapshot{
+		mute(later, mutes.Chat, 24*time.Hour, "offence 4 (chat): last"),
+		removal(later, "offence 4 (chat): last"),
+		removal(earlier, "offence 3 (chat): second"),
+	}
+	history[0].By = judgements.By.ForDecision("last")
+	history[1].By = judgements.By.ForDecision("last")
+	history[2].By = judgements.By.ForDecision("second")
+	steps := judgements.Recount(history, earlier.Add(-time.Hour))
+	assert.Equal(t, map[moderation.DecisionID]int{"second": 1, "last": 2}, steps)
+	assert.Equal(t, judgements.Step{Offence: 3, Mute: time.Hour}, next(history, mutes.Chat, false))
+	history[2].Severe = true
+	steps = judgements.Recount(history, earlier.Add(-time.Hour))
+	assert.Equal(t, map[moderation.DecisionID]int{"second": 3, "last": 4}, steps)
+	assert.Equal(t, judgements.Step{Offence: 5, ForOperator: true}, next(history, mutes.Chat, false))
+}
+
 func TestTheStepsAreThePolicysTable(t *testing.T) {
 	for offences, want := range []judgements.Step{
 		{Offence: 1},

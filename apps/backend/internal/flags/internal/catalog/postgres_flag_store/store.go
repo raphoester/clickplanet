@@ -37,8 +37,11 @@ const (
 )
 
 func (s *Store) Flag(ctx context.Context, id catalog.FlagID) (catalog.Flag, error) {
-	// Locked to the end of the transaction a change reads it in, so two changes never undo each other.
-	row := s.db.On(ctx).QueryRowContext(ctx, `SELECT `+columns+from+` WHERE f.id = $1 FOR UPDATE OF f`, id.String())
+	db := s.db.On(ctx)
+	if _, err := db.ExecContext(ctx, `SELECT id FROM flags WHERE id=$1 FOR UPDATE`, id.String()); err != nil {
+		return catalog.Flag{}, fmt.Errorf("lock flag: %w", err)
+	}
+	row := db.QueryRowContext(ctx, `SELECT `+columns+from+` WHERE f.id = $1`, id.String())
 	flag, err := flagOf(row.Scan)
 	if errors.Is(err, sql.ErrNoRows) {
 		return catalog.Flag{}, fmt.Errorf("%s: %w", id, catalog.ErrUnknownFlag)

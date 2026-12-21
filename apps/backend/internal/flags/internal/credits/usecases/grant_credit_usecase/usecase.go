@@ -55,3 +55,15 @@ func (u *UseCase) Execute(ctx context.Context, in In) error {
 	}
 	return nil
 }
+
+func (u *UseCase) Replace(ctx context.Context, id credits.CreditID) error {
+	original, err := u.store.Credit(ctx, id)
+	if err != nil {
+		return fmt.Errorf("read spent credit: %w", err)
+	}
+	kept := original.TakeSnapshot()
+	if !kept.Used {
+		return nil
+	}
+	return u.Execute(ctx, In{Credit: id.Replacement(), Account: kept.Account, Period: kept.Period, Source: kept.Source})
+}

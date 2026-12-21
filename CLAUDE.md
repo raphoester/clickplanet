@@ -59,5 +59,5 @@ Read the relevant app's `CLAUDE.md` before working inside `apps/` — this file 
 - [A sold flag's anthem](docs/flag-anthems.md) — never on the player's word; the game's library; Commons not built yet.
 - [Marketing emails](docs/emails.md) — opt-out, `news@`, no sign-in links, promo alone sends, caps in code.
 - [Web push](docs/web-push.md) — caps shared with Discord, a facts-only payload, allowed push hosts, the ask's rules.
-- [Chat moderation](docs/moderation.md) — the policy the chat judge sends Claude and the daily audit reads. It is
+- [Chat moderation](docs/moderation.md) — the policy the chat judge sends Claude. It is
   embedded in the backend's prompt (`make moderation`): a change here changes the judge.

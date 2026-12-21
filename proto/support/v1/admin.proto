@@ -157,6 +157,7 @@ enum ReportOutcome {
 }
 
 message ReportDecision {
+  string decision_id = 4;
   ReportOutcome outcome = 1;
   // Optional: why, in the operator's words.
   string comment = 2;

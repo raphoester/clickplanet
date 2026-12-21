@@ -83,7 +83,7 @@ func TestARejectedFlagIsRefundedInFullAndItsRenewalCancelled(t *testing.T) {
 	require.NoError(t, opened.Save(t.Context(), checkouts.Legacy(checkouts.Page{Session: "cs_open"}, target, "", at.Add(-time.Minute))))
 
 	require.NoError(t, refund_rejected_usecase.New(cptime.NewFixedClock(at), opened, paid, renewed, gate).Execute(
-		t.Context(), rejected,
+		t.Context(), rejected, at,
 	))
 
 	assert.Equal(t, []checkouts.SessionID{"cs_open"}, gate.expired, "a page a day old closed on its own")
@@ -96,7 +96,7 @@ func TestAFailedRefundIsToldAgain(t *testing.T) {
 	pay(t, paid, "in_1", "pi_1", rejected)
 
 	err := refund_rejected_usecase.New(cptime.NewFixedClock(at), checkouts.NewMemoryStore(), paid,
-		renewals.NewMemoryStore(), gate).Execute(t.Context(), rejected)
+		renewals.NewMemoryStore(), gate).Execute(t.Context(), rejected, at)
 
 	require.Error(t, err, "the event comes again")
 }

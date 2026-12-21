@@ -4,6 +4,7 @@ import {cleanup, fireEvent, render, screen, waitFor, within} from "@testing-libr
 import {useState} from "react"
 import {afterEach, describe, expect, it} from "vitest"
 import {AT, FakeAdmin} from "../fakeAdmin.ts"
+import {GetDecisionResponse} from "../gen/grpc/arbitration/v1/admin_pb.ts"
 import {Report, ReportDecision, ReportOutcome} from "../gen/grpc/support/v1/admin_pb.ts"
 import {ReportReason} from "../gen/grpc/support/v1/support_pb.ts"
 import {MAX_REPORTS, ReportsView} from "./ReportsView.tsx"
@@ -43,6 +44,30 @@ function list() {
 }
 
 describe("the reports inbox", () => {
+    it("replaces a chat judge's verdict form and reloads the removal and outcome after marking", async () => {
+        const admin = withReports()
+        const decision = new ReportDecision({decisionId: "chat", outcome: ReportOutcome.ACTED})
+        admin.reports[0].decision = decision
+        admin.message.removedAt = Timestamp.fromDate(AT)
+        admin.message.decisionId = "chat"
+        admin.decisions.records.push(new GetDecisionResponse({facts: {decisionId: "chat"}}))
+        admin.decisions.onMarked = () => {
+            decision.comment = "Restored"
+            admin.message.removedAt = undefined
+            admin.message.decisionId = ""
+        }
+        render(<Inbox admin={admin} first="report-1"/>)
+        const item = within(await screen.findByRole("region", {name: "Report"}))
+        expect(item.queryByRole("region", {name: "Verdict"})).toBeNull()
+        fireEvent.click(await item.findByText("Mark as wrong"))
+        fireEvent.click(item.getByText("Yes, mark as wrong"))
+        expect(await screen.findByText("Restored")).toBeTruthy()
+        expect(await screen.findByText("Marked wrong")).toBeTruthy()
+        expect(admin.askedFor("listReports")).toHaveLength(2)
+        expect(admin.askedFor("decideReport")).toEqual([])
+        expect(admin.askedFor("unmute")).toEqual([])
+    })
+
     it("lists the open reports with what was said, each account's count, and reads every report once", async () => {
         const admin = withReports()
         render(<Inbox admin={admin}/>)

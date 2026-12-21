@@ -25,6 +25,8 @@ type UseCase struct {
 }
 
 type In struct {
+	DecisionID decisions.DecisionID
+
 	Report  reports.ReportID
 	Outcome decisions.Outcome
 	Comment string
@@ -33,7 +35,7 @@ type In struct {
 }
 
 func (u *UseCase) Execute(ctx context.Context, in In) (time.Time, error) {
-	decision, err := decisions.NewDecision(in.Report, in.Outcome, in.Comment, u.clock.Now())
+	decision, err := decisions.NewDecision(in.Report, in.Outcome, in.Comment, u.clock.Now(), in.DecisionID)
 	if err != nil {
 		return time.Time{}, fmt.Errorf("failed to decide the report: %w", err)
 	}

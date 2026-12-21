@@ -45,5 +45,12 @@ func (u *UseCase) Execute(ctx context.Context, id payments.PaymentID) error {
 	if !ok {
 		return nil
 	}
+	claimed, err := u.paid.ClaimReturn(ctx, id, payments.Provider)
+	if err != nil {
+		return fmt.Errorf("reserve refused payment refund: %w", err)
+	}
+	if !claimed {
+		return nil
+	}
 	return u.stripe.Refund(ctx, intent) //nolint:wrapcheck // the gateway names it.
 }

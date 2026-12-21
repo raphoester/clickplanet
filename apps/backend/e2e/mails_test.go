@@ -63,7 +63,6 @@ func (s *testSuite) TestAFlagWaitingIsMailedAndItsFirstClickKept() {
 	_, err = emails.MailClicked(ctx, connect.NewRequest(&promov1.MailClickedRequest{MailId: mail.GetId()}))
 	require.NoError(t, err)
 
-	// The stack's shop is off, so no Stripe page opens: written here as CreateCheckout keeps one with the visit's source.
 	_, err = s.game.schema(t, "shop").On(ctx).ExecContext(ctx, `
 		INSERT INTO checkouts (session_id, target_kind, target, source, opened_at)
 		VALUES ($1, 'submission', $2, $3, now())

@@ -13,6 +13,7 @@ import (
 	flagsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog/usecases/close_flag_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
@@ -33,7 +34,7 @@ func newFixture(t *testing.T) fixture {
 	store, outbox := catalog.NewMemoryStore(), &cpatomic.FakeOutbox{}
 	require.NoError(t, store.Save(t.Context(), catalog.OpenFlag("r-0000000001", "Rennes", openedAt)))
 	return fixture{store: store, outbox: outbox, useCase: close_flag_usecase.New(
-		cptime.NewFixedClock(now), cpatomic.FakeTransactioner{}, store, outbox)}
+		cptime.NewFixedClock(now), cpatomic.FakeTransactioner{}, store, submissions.NewMemoryStore(), outbox)}
 }
 
 func TestAFlagRemovedIsKeptRemovedAndToldClosed(t *testing.T) {
@@ -47,7 +48,8 @@ func TestAFlagRemovedIsKeptRemovedAndToldClosed(t *testing.T) {
 	assert.Equal(t, catalog.Removed, kept.TakeSnapshot().State, "removed, never deleted")
 	assert.Equal(t, now, kept.TakeSnapshot().DecidedAt)
 	assert.Equal(t, kept.TakeSnapshot(), answered)
-	require.Len(t, f.outbox.Recorded(), 1)
+	require.Len(t, f.outbox.Recorded(), 2)
+	assert.True(t, proto.Equal(&flagsv1.FlagRemoved{Flag: "r-0000000001", RemovedAt: timestamppb.New(now)}, f.outbox.Recorded()[1]))
 	assert.True(t, proto.Equal(&flagsv1.FlagClosed{Flag: "r-0000000001", ClosedAt: timestamppb.New(now)},
 		f.outbox.Recorded()[0]), "%v", f.outbox.Recorded()[0])
 }
@@ -60,7 +62,7 @@ func TestAFlagRemovedAlreadyIsNotRemovedAgain(t *testing.T) {
 	_, err = f.useCase.Execute(t.Context(), close_flag_usecase.In{Flag: "r-0000000001", Note: " Broke the rules. "})
 
 	require.ErrorIs(t, err, catalog.ErrRemoved)
-	assert.Len(t, f.outbox.Recorded(), 1)
+	assert.Len(t, f.outbox.Recorded(), 2)
 }
 
 func TestAFlagWhoseTimeEndedIsRemovedToo(t *testing.T) {
@@ -77,7 +79,7 @@ func TestAFlagWhoseTimeEndedIsRemovedToo(t *testing.T) {
 	kept, err := f.store.Flag(t.Context(), "r-0000000001")
 	require.NoError(t, err)
 	assert.Equal(t, catalog.Removed, kept.TakeSnapshot().State, "nobody may claim it")
-	require.Len(t, f.outbox.Recorded(), 1, "told closed again, so the pages hear it removed")
+	require.Len(t, f.outbox.Recorded(), 2, "told closed again, so the pages hear it removed")
 }
 
 func TestOnlyAFlagOpenedSinceTheGameShippedCanBeRemoved(t *testing.T) {

@@ -5,6 +5,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/moderation"
 )
 
 // What the model may answer of a report, and nothing else: the schema of its structured output lists these.
@@ -30,6 +31,8 @@ var Categories = []Category{
 
 // The model's judgement of a report. What it leads to is Decide's, by the policy's steps.
 type Answer struct {
+	DecisionID moderation.DecisionID
+
 	Category Category
 	// A racial, ethnic or religious slur, a Nazi symbol or slogan, a threat, sexual content aimed at a player, personal
 	// information, porn or gore.

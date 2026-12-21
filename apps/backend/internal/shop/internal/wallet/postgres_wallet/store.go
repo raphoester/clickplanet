@@ -28,7 +28,8 @@ var _ wallet.Store = Store{}
 
 func (s Store) HasOrders(ctx context.Context) (bool, error) {
 	var exists bool
-	if err := s.db.On(ctx).QueryRowContext(ctx, `SELECT EXISTS (SELECT FROM wallet_orders)`).Scan(&exists); err != nil {
+	if err := s.db.On(ctx).QueryRowContext(ctx, `SELECT EXISTS (SELECT FROM wallet_orders)
+		OR EXISTS (SELECT FROM wallet_direct_returns)`).Scan(&exists); err != nil {
 		return false, fmt.Errorf("check for wallet orders: %w", err)
 	}
 	return exists, nil
@@ -64,8 +65,13 @@ func lockBuyer(ctx context.Context, db cppg.Querier, buyer orders.AccountID) err
 
 func (s Store) Balance(ctx context.Context, buyer orders.AccountID) (int64, error) {
 	var balance int64
-	if err := s.db.On(ctx).QueryRowContext(ctx, `SELECT COALESCE(sum(e.delta),0) FROM wallet_entries e
-	JOIN wallet_orders o ON o.id=e.order_id WHERE e.account_id=$1 AND o.livemode=$2`,
+	if err := s.db.On(ctx).QueryRowContext(ctx, `SELECT COALESCE(sum(delta),0) FROM (
+		SELECT e.delta FROM wallet_entries e JOIN wallet_orders o ON o.id=e.order_id
+		WHERE e.account_id=$1 AND o.livemode=$2
+		UNION ALL
+		SELECT r.delta FROM wallet_direct_returns r JOIN payments p ON p.id=r.payment_id
+		WHERE p.account_id=$1 AND p.livemode=$2
+	) entries`,
 		buyer.String(), s.live).Scan(&balance); err != nil {
 		return 0, fmt.Errorf("sum wallet entries: %w", err)
 	}
@@ -73,14 +79,18 @@ func (s Store) Balance(ctx context.Context, buyer orders.AccountID) (int64, erro
 }
 
 func (s Store) Activity(ctx context.Context, buyer orders.AccountID) ([]wallet.Activity, error) {
-	rows, err := s.db.On(ctx).QueryContext(ctx, `SELECT id,request_id,sku,COALESCE(net,0),cents-refunded_cents,
+	rows, err := s.db.On(ctx).QueryContext(ctx, `(SELECT id,request_id,sku,COALESCE(net,0),cents-refunded_cents,
 	refunded_cents,COALESCE(revoked,0),COALESCE(returned,0),state,agreed_at FROM wallet_orders o
 	CROSS JOIN LATERAL (
 		SELECT sum(delta) AS net, -sum(delta) FILTER (WHERE reason='reversal') AS revoked,
-			sum(delta) FILTER (WHERE reason='refund') AS returned
+			sum(delta) FILTER (WHERE reason IN ('refund','flag_withdrawn')) AS returned
 		FROM wallet_entries WHERE order_id=o.id
 	) postings
-	WHERE account_id=$1 AND livemode=$2 ORDER BY agreed_at DESC,id DESC LIMIT 50`, buyer.String(), s.live)
+	WHERE account_id=$1 AND livemode=$2 ORDER BY agreed_at DESC,id DESC LIMIT 50)
+	UNION ALL
+	SELECT r.id,r.id,'flag.'||p.plan::text,r.delta,0,0,0,r.delta,'refunded',r.recorded_at
+	FROM wallet_direct_returns r JOIN payments p ON p.id=r.payment_id WHERE p.account_id=$1 AND p.livemode=$2
+	ORDER BY agreed_at DESC,id DESC LIMIT 50`, buyer.String(), s.live)
 	if err != nil {
 		return nil, fmt.Errorf("query recent wallet orders: %w", err)
 	}

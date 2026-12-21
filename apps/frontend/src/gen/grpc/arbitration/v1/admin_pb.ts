@@ -5,7 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
-import { Instruction, Picture, PictureLink, Task } from "./call_pb.js";
+import { Instruction, Picture, PictureLink } from "./decision_pb.js";
 
 /**
  * @generated from enum arbitration.v1.Origin
@@ -17,7 +17,7 @@ export enum Origin {
   UNSPECIFIED = 0,
 
   /**
-   * Recorded at the call: exactly what was sent and answered.
+   * Recorded at the decision: exactly what was sent and answered.
    *
    * @generated from enum value: ORIGIN_LIVE = 1;
    */
@@ -38,18 +38,296 @@ proto3.util.setEnumType(Origin, "arbitration.v1.Origin", [
 ]);
 
 /**
- * @generated from message arbitration.v1.CallFacts
+ * @generated from message arbitration.v1.ListTasksRequest
  */
-export class CallFacts extends Message<CallFacts> {
+export class ListTasksRequest extends Message<ListTasksRequest> {
+  constructor(data?: PartialMessage<ListTasksRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "arbitration.v1.ListTasksRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListTasksRequest {
+    return new ListTasksRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListTasksRequest {
+    return new ListTasksRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListTasksRequest {
+    return new ListTasksRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListTasksRequest | PlainMessage<ListTasksRequest> | undefined, b: ListTasksRequest | PlainMessage<ListTasksRequest> | undefined): boolean {
+    return proto3.util.equals(ListTasksRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message arbitration.v1.ListTasksResponse
+ */
+export class ListTasksResponse extends Message<ListTasksResponse> {
   /**
-   * @generated from field: string call_id = 1;
+   * @generated from field: repeated arbitration.v1.TaskStats tasks = 1;
    */
-  callId = "";
+  tasks: TaskStats[] = [];
+
+  constructor(data?: PartialMessage<ListTasksResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "arbitration.v1.ListTasksResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "tasks", kind: "message", T: TaskStats, repeated: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListTasksResponse {
+    return new ListTasksResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListTasksResponse {
+    return new ListTasksResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListTasksResponse {
+    return new ListTasksResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ListTasksResponse | PlainMessage<ListTasksResponse> | undefined, b: ListTasksResponse | PlainMessage<ListTasksResponse> | undefined): boolean {
+    return proto3.util.equals(ListTasksResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message arbitration.v1.TaskStats
+ */
+export class TaskStats extends Message<TaskStats> {
+  /**
+   * @generated from field: string task_name = 1;
+   */
+  taskName = "";
 
   /**
-   * @generated from field: arbitration.v1.Task task = 2;
+   * @generated from field: uint64 decisions = 2;
    */
-  task = Task.UNSPECIFIED;
+  decisions = protoInt64.zero;
+
+  /**
+   * @generated from field: uint64 marked_wrong = 3;
+   */
+  markedWrong = protoInt64.zero;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp last_decision_at = 4;
+   */
+  lastDecisionAt?: Timestamp;
+
+  /**
+   * @generated from field: double dollars = 5;
+   */
+  dollars = 0;
+
+  constructor(data?: PartialMessage<TaskStats>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "arbitration.v1.TaskStats";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "task_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "decisions", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 3, name: "marked_wrong", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 4, name: "last_decision_at", kind: "message", T: Timestamp },
+    { no: 5, name: "dollars", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TaskStats {
+    return new TaskStats().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): TaskStats {
+    return new TaskStats().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): TaskStats {
+    return new TaskStats().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: TaskStats | PlainMessage<TaskStats> | undefined, b: TaskStats | PlainMessage<TaskStats> | undefined): boolean {
+    return proto3.util.equals(TaskStats, a, b);
+  }
+}
+
+/**
+ * @generated from message arbitration.v1.MarkDecisionWrongRequest
+ */
+export class MarkDecisionWrongRequest extends Message<MarkDecisionWrongRequest> {
+  /**
+   * @generated from field: string decision_id = 1;
+   */
+  decisionId = "";
+
+  /**
+   * Why the decision was wrong.
+   *
+   * @generated from field: string note = 2;
+   */
+  note = "";
+
+  /**
+   * Count this mistake as feedback for future prompt work.
+   *
+   * @generated from field: bool learn = 3;
+   */
+  learn = false;
+
+  constructor(data?: PartialMessage<MarkDecisionWrongRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "arbitration.v1.MarkDecisionWrongRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "decision_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "note", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "learn", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MarkDecisionWrongRequest {
+    return new MarkDecisionWrongRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MarkDecisionWrongRequest {
+    return new MarkDecisionWrongRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MarkDecisionWrongRequest {
+    return new MarkDecisionWrongRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MarkDecisionWrongRequest | PlainMessage<MarkDecisionWrongRequest> | undefined, b: MarkDecisionWrongRequest | PlainMessage<MarkDecisionWrongRequest> | undefined): boolean {
+    return proto3.util.equals(MarkDecisionWrongRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message arbitration.v1.MarkDecisionWrongResponse
+ */
+export class MarkDecisionWrongResponse extends Message<MarkDecisionWrongResponse> {
+  /**
+   * @generated from field: arbitration.v1.DecisionFacts facts = 1;
+   */
+  facts?: DecisionFacts;
+
+  constructor(data?: PartialMessage<MarkDecisionWrongResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "arbitration.v1.MarkDecisionWrongResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "facts", kind: "message", T: DecisionFacts },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MarkDecisionWrongResponse {
+    return new MarkDecisionWrongResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): MarkDecisionWrongResponse {
+    return new MarkDecisionWrongResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): MarkDecisionWrongResponse {
+    return new MarkDecisionWrongResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: MarkDecisionWrongResponse | PlainMessage<MarkDecisionWrongResponse> | undefined, b: MarkDecisionWrongResponse | PlainMessage<MarkDecisionWrongResponse> | undefined): boolean {
+    return proto3.util.equals(MarkDecisionWrongResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message arbitration.v1.WrongMark
+ */
+export class WrongMark extends Message<WrongMark> {
+  /**
+   * @generated from field: string note = 1;
+   */
+  note = "";
+
+  /**
+   * @generated from field: bool learn = 2;
+   */
+  learn = false;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp marked_at = 3;
+   */
+  markedAt?: Timestamp;
+
+  constructor(data?: PartialMessage<WrongMark>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "arbitration.v1.WrongMark";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "note", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "learn", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 3, name: "marked_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WrongMark {
+    return new WrongMark().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WrongMark {
+    return new WrongMark().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WrongMark {
+    return new WrongMark().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: WrongMark | PlainMessage<WrongMark> | undefined, b: WrongMark | PlainMessage<WrongMark> | undefined): boolean {
+    return proto3.util.equals(WrongMark, a, b);
+  }
+}
+
+/**
+ * @generated from message arbitration.v1.DecisionFacts
+ */
+export class DecisionFacts extends Message<DecisionFacts> {
+  /**
+   * @generated from field: arbitration.v1.WrongMark mark = 16;
+   */
+  mark?: WrongMark;
+
+  /**
+   * @generated from field: string excerpt = 17;
+   */
+  excerpt = "";
+
+  /**
+   * @generated from field: string decision_id = 1;
+   */
+  decisionId = "";
+
+  /**
+   * @generated from field: string task_name = 2;
+   */
+  taskName = "";
 
   /**
    * @generated from field: string subject = 3;
@@ -62,21 +340,21 @@ export class CallFacts extends Message<CallFacts> {
   origin = Origin.UNSPECIFIED;
 
   /**
-   * Empty for a backfilled call.
+   * Empty for a backfilled decision.
    *
    * @generated from field: string model = 5;
    */
   model = "";
 
   /**
-   * Empty for a backfilled call.
+   * Empty for a backfilled decision.
    *
    * @generated from field: string effort = 6;
    */
   effort = "";
 
   /**
-   * Empty for a backfilled call.
+   * Empty for a backfilled decision.
    *
    * @generated from field: string stop_reason = 7;
    */
@@ -103,7 +381,7 @@ export class CallFacts extends Message<CallFacts> {
   outputTokens = protoInt64.zero;
 
   /**
-   * In US dollars, at the prices of the model when the call was made.
+   * In US dollars, at the prices of the model when the decision was made.
    *
    * @generated from field: double dollars = 12;
    */
@@ -126,16 +404,18 @@ export class CallFacts extends Message<CallFacts> {
    */
   erasedAt?: Timestamp;
 
-  constructor(data?: PartialMessage<CallFacts>) {
+  constructor(data?: PartialMessage<DecisionFacts>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "arbitration.v1.CallFacts";
+  static readonly typeName = "arbitration.v1.DecisionFacts";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "call_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 2, name: "task", kind: "enum", T: proto3.getEnumType(Task) },
+    { no: 16, name: "mark", kind: "message", T: WrongMark },
+    { no: 17, name: "excerpt", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 1, name: "decision_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "task_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "subject", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 4, name: "origin", kind: "enum", T: proto3.getEnumType(Origin) },
     { no: 5, name: "model", kind: "scalar", T: 9 /* ScalarType.STRING */ },
@@ -151,151 +431,175 @@ export class CallFacts extends Message<CallFacts> {
     { no: 15, name: "erased_at", kind: "message", T: Timestamp },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CallFacts {
-    return new CallFacts().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): DecisionFacts {
+    return new DecisionFacts().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CallFacts {
-    return new CallFacts().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): DecisionFacts {
+    return new DecisionFacts().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CallFacts {
-    return new CallFacts().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): DecisionFacts {
+    return new DecisionFacts().fromJsonString(jsonString, options);
   }
 
-  static equals(a: CallFacts | PlainMessage<CallFacts> | undefined, b: CallFacts | PlainMessage<CallFacts> | undefined): boolean {
-    return proto3.util.equals(CallFacts, a, b);
+  static equals(a: DecisionFacts | PlainMessage<DecisionFacts> | undefined, b: DecisionFacts | PlainMessage<DecisionFacts> | undefined): boolean {
+    return proto3.util.equals(DecisionFacts, a, b);
   }
 }
 
 /**
- * @generated from message arbitration.v1.ListCallsRequest
+ * @generated from message arbitration.v1.ListDecisionsRequest
  */
-export class ListCallsRequest extends Message<ListCallsRequest> {
+export class ListDecisionsRequest extends Message<ListDecisionsRequest> {
   /**
-   * @generated from field: arbitration.v1.Task task = 1;
+   * @generated from field: bool marked_wrong_only = 3;
    */
-  task = Task.UNSPECIFIED;
+  markedWrongOnly = false;
+
+  /**
+   * @generated from field: string cursor = 4;
+   */
+  cursor = "";
+
+  /**
+   * @generated from field: uint32 limit = 5;
+   */
+  limit = 0;
+
+  /**
+   * @generated from field: string task_name = 1;
+   */
+  taskName = "";
 
   /**
    * @generated from field: string subject = 2;
    */
   subject = "";
 
-  constructor(data?: PartialMessage<ListCallsRequest>) {
+  constructor(data?: PartialMessage<ListDecisionsRequest>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "arbitration.v1.ListCallsRequest";
+  static readonly typeName = "arbitration.v1.ListDecisionsRequest";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "task", kind: "enum", T: proto3.getEnumType(Task) },
+    { no: 3, name: "marked_wrong_only", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "cursor", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "limit", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 1, name: "task_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "subject", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListCallsRequest {
-    return new ListCallsRequest().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListDecisionsRequest {
+    return new ListDecisionsRequest().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListCallsRequest {
-    return new ListCallsRequest().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListDecisionsRequest {
+    return new ListDecisionsRequest().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListCallsRequest {
-    return new ListCallsRequest().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListDecisionsRequest {
+    return new ListDecisionsRequest().fromJsonString(jsonString, options);
   }
 
-  static equals(a: ListCallsRequest | PlainMessage<ListCallsRequest> | undefined, b: ListCallsRequest | PlainMessage<ListCallsRequest> | undefined): boolean {
-    return proto3.util.equals(ListCallsRequest, a, b);
+  static equals(a: ListDecisionsRequest | PlainMessage<ListDecisionsRequest> | undefined, b: ListDecisionsRequest | PlainMessage<ListDecisionsRequest> | undefined): boolean {
+    return proto3.util.equals(ListDecisionsRequest, a, b);
   }
 }
 
 /**
- * @generated from message arbitration.v1.ListCallsResponse
+ * @generated from message arbitration.v1.ListDecisionsResponse
  */
-export class ListCallsResponse extends Message<ListCallsResponse> {
+export class ListDecisionsResponse extends Message<ListDecisionsResponse> {
   /**
-   * @generated from field: repeated arbitration.v1.CallFacts calls = 1;
+   * @generated from field: string next_cursor = 2;
    */
-  calls: CallFacts[] = [];
+  nextCursor = "";
 
-  constructor(data?: PartialMessage<ListCallsResponse>) {
+  /**
+   * @generated from field: repeated arbitration.v1.DecisionFacts decisions = 1;
+   */
+  decisions: DecisionFacts[] = [];
+
+  constructor(data?: PartialMessage<ListDecisionsResponse>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "arbitration.v1.ListCallsResponse";
+  static readonly typeName = "arbitration.v1.ListDecisionsResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "calls", kind: "message", T: CallFacts, repeated: true },
+    { no: 2, name: "next_cursor", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 1, name: "decisions", kind: "message", T: DecisionFacts, repeated: true },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListCallsResponse {
-    return new ListCallsResponse().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListDecisionsResponse {
+    return new ListDecisionsResponse().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListCallsResponse {
-    return new ListCallsResponse().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListDecisionsResponse {
+    return new ListDecisionsResponse().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListCallsResponse {
-    return new ListCallsResponse().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListDecisionsResponse {
+    return new ListDecisionsResponse().fromJsonString(jsonString, options);
   }
 
-  static equals(a: ListCallsResponse | PlainMessage<ListCallsResponse> | undefined, b: ListCallsResponse | PlainMessage<ListCallsResponse> | undefined): boolean {
-    return proto3.util.equals(ListCallsResponse, a, b);
+  static equals(a: ListDecisionsResponse | PlainMessage<ListDecisionsResponse> | undefined, b: ListDecisionsResponse | PlainMessage<ListDecisionsResponse> | undefined): boolean {
+    return proto3.util.equals(ListDecisionsResponse, a, b);
   }
 }
 
 /**
- * @generated from message arbitration.v1.GetCallRequest
+ * @generated from message arbitration.v1.GetDecisionRequest
  */
-export class GetCallRequest extends Message<GetCallRequest> {
+export class GetDecisionRequest extends Message<GetDecisionRequest> {
   /**
-   * @generated from field: string call_id = 1;
+   * @generated from field: string decision_id = 1;
    */
-  callId = "";
+  decisionId = "";
 
-  constructor(data?: PartialMessage<GetCallRequest>) {
+  constructor(data?: PartialMessage<GetDecisionRequest>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "arbitration.v1.GetCallRequest";
+  static readonly typeName = "arbitration.v1.GetDecisionRequest";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "call_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 1, name: "decision_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetCallRequest {
-    return new GetCallRequest().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetDecisionRequest {
+    return new GetDecisionRequest().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetCallRequest {
-    return new GetCallRequest().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetDecisionRequest {
+    return new GetDecisionRequest().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetCallRequest {
-    return new GetCallRequest().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetDecisionRequest {
+    return new GetDecisionRequest().fromJsonString(jsonString, options);
   }
 
-  static equals(a: GetCallRequest | PlainMessage<GetCallRequest> | undefined, b: GetCallRequest | PlainMessage<GetCallRequest> | undefined): boolean {
-    return proto3.util.equals(GetCallRequest, a, b);
+  static equals(a: GetDecisionRequest | PlainMessage<GetDecisionRequest> | undefined, b: GetDecisionRequest | PlainMessage<GetDecisionRequest> | undefined): boolean {
+    return proto3.util.equals(GetDecisionRequest, a, b);
   }
 }
 
 /**
- * @generated from message arbitration.v1.GetCallResponse
+ * @generated from message arbitration.v1.GetDecisionResponse
  */
-export class GetCallResponse extends Message<GetCallResponse> {
+export class GetDecisionResponse extends Message<GetDecisionResponse> {
   /**
-   * @generated from field: arbitration.v1.CallFacts facts = 1;
+   * @generated from field: arbitration.v1.DecisionFacts facts = 1;
    */
-  facts?: CallFacts;
+  facts?: DecisionFacts;
 
   /**
-   * The system blocks, in order. None for a backfilled call.
+   * The system blocks, in order. None for a backfilled decision.
    *
    * @generated from field: repeated arbitration.v1.Instruction instructions = 2;
    */
@@ -319,22 +623,22 @@ export class GetCallResponse extends Message<GetCallResponse> {
   maxTokens = 0;
 
   /**
-   * The API's whole answer as JSON for a live call; what the game module kept, as JSON, for a backfilled one. Empty once
+   * The API's whole answer as JSON for a live decision; what the game module kept, as JSON, for a backfilled one. Empty once
    * erased.
    *
    * @generated from field: string answer = 6;
    */
   answer = "";
 
-  constructor(data?: PartialMessage<GetCallResponse>) {
+  constructor(data?: PartialMessage<GetDecisionResponse>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "arbitration.v1.GetCallResponse";
+  static readonly typeName = "arbitration.v1.GetDecisionResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "facts", kind: "message", T: CallFacts },
+    { no: 1, name: "facts", kind: "message", T: DecisionFacts },
     { no: 2, name: "instructions", kind: "message", T: Instruction, repeated: true },
     { no: 3, name: "content", kind: "message", T: ShownBlock, repeated: true },
     { no: 4, name: "answer_schema", kind: "scalar", T: 9 /* ScalarType.STRING */ },
@@ -342,20 +646,20 @@ export class GetCallResponse extends Message<GetCallResponse> {
     { no: 6, name: "answer", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetCallResponse {
-    return new GetCallResponse().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetDecisionResponse {
+    return new GetDecisionResponse().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetCallResponse {
-    return new GetCallResponse().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetDecisionResponse {
+    return new GetDecisionResponse().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetCallResponse {
-    return new GetCallResponse().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetDecisionResponse {
+    return new GetDecisionResponse().fromJsonString(jsonString, options);
   }
 
-  static equals(a: GetCallResponse | PlainMessage<GetCallResponse> | undefined, b: GetCallResponse | PlainMessage<GetCallResponse> | undefined): boolean {
-    return proto3.util.equals(GetCallResponse, a, b);
+  static equals(a: GetDecisionResponse | PlainMessage<GetDecisionResponse> | undefined, b: GetDecisionResponse | PlainMessage<GetDecisionResponse> | undefined): boolean {
+    return proto3.util.equals(GetDecisionResponse, a, b);
   }
 }
 
@@ -468,13 +772,13 @@ export class PictureShown extends Message<PictureShown> {
 }
 
 /**
- * @generated from message arbitration.v1.GetCallPictureRequest
+ * @generated from message arbitration.v1.GetDecisionPictureRequest
  */
-export class GetCallPictureRequest extends Message<GetCallPictureRequest> {
+export class GetDecisionPictureRequest extends Message<GetDecisionPictureRequest> {
   /**
-   * @generated from field: string call_id = 1;
+   * @generated from field: string decision_id = 1;
    */
-  callId = "";
+  decisionId = "";
 
   /**
    * The block's place in the content, from 0.
@@ -483,143 +787,143 @@ export class GetCallPictureRequest extends Message<GetCallPictureRequest> {
    */
   position = 0;
 
-  constructor(data?: PartialMessage<GetCallPictureRequest>) {
+  constructor(data?: PartialMessage<GetDecisionPictureRequest>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "arbitration.v1.GetCallPictureRequest";
+  static readonly typeName = "arbitration.v1.GetDecisionPictureRequest";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "call_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 1, name: "decision_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "position", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetCallPictureRequest {
-    return new GetCallPictureRequest().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetDecisionPictureRequest {
+    return new GetDecisionPictureRequest().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetCallPictureRequest {
-    return new GetCallPictureRequest().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetDecisionPictureRequest {
+    return new GetDecisionPictureRequest().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetCallPictureRequest {
-    return new GetCallPictureRequest().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetDecisionPictureRequest {
+    return new GetDecisionPictureRequest().fromJsonString(jsonString, options);
   }
 
-  static equals(a: GetCallPictureRequest | PlainMessage<GetCallPictureRequest> | undefined, b: GetCallPictureRequest | PlainMessage<GetCallPictureRequest> | undefined): boolean {
-    return proto3.util.equals(GetCallPictureRequest, a, b);
+  static equals(a: GetDecisionPictureRequest | PlainMessage<GetDecisionPictureRequest> | undefined, b: GetDecisionPictureRequest | PlainMessage<GetDecisionPictureRequest> | undefined): boolean {
+    return proto3.util.equals(GetDecisionPictureRequest, a, b);
   }
 }
 
 /**
- * @generated from message arbitration.v1.GetCallPictureResponse
+ * @generated from message arbitration.v1.GetDecisionPictureResponse
  */
-export class GetCallPictureResponse extends Message<GetCallPictureResponse> {
+export class GetDecisionPictureResponse extends Message<GetDecisionPictureResponse> {
   /**
    * @generated from field: arbitration.v1.Picture picture = 1;
    */
   picture?: Picture;
 
-  constructor(data?: PartialMessage<GetCallPictureResponse>) {
+  constructor(data?: PartialMessage<GetDecisionPictureResponse>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "arbitration.v1.GetCallPictureResponse";
+  static readonly typeName = "arbitration.v1.GetDecisionPictureResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "picture", kind: "message", T: Picture },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetCallPictureResponse {
-    return new GetCallPictureResponse().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetDecisionPictureResponse {
+    return new GetDecisionPictureResponse().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetCallPictureResponse {
-    return new GetCallPictureResponse().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetDecisionPictureResponse {
+    return new GetDecisionPictureResponse().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetCallPictureResponse {
-    return new GetCallPictureResponse().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetDecisionPictureResponse {
+    return new GetDecisionPictureResponse().fromJsonString(jsonString, options);
   }
 
-  static equals(a: GetCallPictureResponse | PlainMessage<GetCallPictureResponse> | undefined, b: GetCallPictureResponse | PlainMessage<GetCallPictureResponse> | undefined): boolean {
-    return proto3.util.equals(GetCallPictureResponse, a, b);
+  static equals(a: GetDecisionPictureResponse | PlainMessage<GetDecisionPictureResponse> | undefined, b: GetDecisionPictureResponse | PlainMessage<GetDecisionPictureResponse> | undefined): boolean {
+    return proto3.util.equals(GetDecisionPictureResponse, a, b);
   }
 }
 
 /**
- * @generated from message arbitration.v1.EraseCallRequest
+ * @generated from message arbitration.v1.EraseDecisionRequest
  */
-export class EraseCallRequest extends Message<EraseCallRequest> {
+export class EraseDecisionRequest extends Message<EraseDecisionRequest> {
   /**
-   * @generated from field: string call_id = 1;
+   * @generated from field: string decision_id = 1;
    */
-  callId = "";
+  decisionId = "";
 
-  constructor(data?: PartialMessage<EraseCallRequest>) {
+  constructor(data?: PartialMessage<EraseDecisionRequest>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "arbitration.v1.EraseCallRequest";
+  static readonly typeName = "arbitration.v1.EraseDecisionRequest";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "call_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 1, name: "decision_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): EraseCallRequest {
-    return new EraseCallRequest().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): EraseDecisionRequest {
+    return new EraseDecisionRequest().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): EraseCallRequest {
-    return new EraseCallRequest().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): EraseDecisionRequest {
+    return new EraseDecisionRequest().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): EraseCallRequest {
-    return new EraseCallRequest().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): EraseDecisionRequest {
+    return new EraseDecisionRequest().fromJsonString(jsonString, options);
   }
 
-  static equals(a: EraseCallRequest | PlainMessage<EraseCallRequest> | undefined, b: EraseCallRequest | PlainMessage<EraseCallRequest> | undefined): boolean {
-    return proto3.util.equals(EraseCallRequest, a, b);
+  static equals(a: EraseDecisionRequest | PlainMessage<EraseDecisionRequest> | undefined, b: EraseDecisionRequest | PlainMessage<EraseDecisionRequest> | undefined): boolean {
+    return proto3.util.equals(EraseDecisionRequest, a, b);
   }
 }
 
 /**
- * @generated from message arbitration.v1.EraseCallResponse
+ * @generated from message arbitration.v1.EraseDecisionResponse
  */
-export class EraseCallResponse extends Message<EraseCallResponse> {
+export class EraseDecisionResponse extends Message<EraseDecisionResponse> {
   /**
-   * @generated from field: arbitration.v1.CallFacts facts = 1;
+   * @generated from field: arbitration.v1.DecisionFacts facts = 1;
    */
-  facts?: CallFacts;
+  facts?: DecisionFacts;
 
-  constructor(data?: PartialMessage<EraseCallResponse>) {
+  constructor(data?: PartialMessage<EraseDecisionResponse>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "arbitration.v1.EraseCallResponse";
+  static readonly typeName = "arbitration.v1.EraseDecisionResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "facts", kind: "message", T: CallFacts },
+    { no: 1, name: "facts", kind: "message", T: DecisionFacts },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): EraseCallResponse {
-    return new EraseCallResponse().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): EraseDecisionResponse {
+    return new EraseDecisionResponse().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): EraseCallResponse {
-    return new EraseCallResponse().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): EraseDecisionResponse {
+    return new EraseDecisionResponse().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): EraseCallResponse {
-    return new EraseCallResponse().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): EraseDecisionResponse {
+    return new EraseDecisionResponse().fromJsonString(jsonString, options);
   }
 
-  static equals(a: EraseCallResponse | PlainMessage<EraseCallResponse> | undefined, b: EraseCallResponse | PlainMessage<EraseCallResponse> | undefined): boolean {
-    return proto3.util.equals(EraseCallResponse, a, b);
+  static equals(a: EraseDecisionResponse | PlainMessage<EraseDecisionResponse> | undefined, b: EraseDecisionResponse | PlainMessage<EraseDecisionResponse> | undefined): boolean {
+    return proto3.util.equals(EraseDecisionResponse, a, b);
   }
 }
 

@@ -2,6 +2,7 @@ package postgres_grant_store_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -67,4 +68,17 @@ func (s inTx) Held(ctx context.Context, submission submissions.SubmissionID) ([]
 
 func (s inTx) Save(ctx context.Context, grant grants.Grant) error {
 	return s.db.InTx(ctx, func(ctx context.Context) error { return s.store.Save(ctx, grant) })
+}
+
+func (s inTx) Outstanding(ctx context.Context, flag catalog.FlagID) ([]grants.GrantID, error) {
+	var ids []grants.GrantID
+	err := s.db.InTx(ctx, func(ctx context.Context) error {
+		var err error
+		ids, err = s.store.Outstanding(ctx, flag)
+		if err != nil {
+			return fmt.Errorf("read outstanding grants: %w", err)
+		}
+		return nil
+	})
+	return ids, err
 }

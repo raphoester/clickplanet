@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { BanPlayerRequest, BanPlayerResponse, FreezeCheatingReportsRequest, FreezeCheatingReportsResponse, GetCheatingCaseRequest, GetCheatingCaseResponse, GetRulesRequest, GetRulesResponse, InspectPlayerRequest, InspectPlayerResponse, ListBansRequest, ListBansResponse, SaveRuleSetRequest, SaveRuleSetResponse, UnbanPlayerRequest, UnbanPlayerResponse, WarnPlayerRequest, WarnPlayerResponse } from "./admin_pb.js";
+import { BackfillCheatingReportDecisionIdsRequest, BackfillCheatingReportDecisionIdsResponse, BanPlayerRequest, BanPlayerResponse, FreezeCheatingReportsRequest, FreezeCheatingReportsResponse, GetCheatingCaseRequest, GetCheatingCaseResponse, GetRulesRequest, GetRulesResponse, InspectPlayerRequest, InspectPlayerResponse, ListBansRequest, ListBansResponse, SaveRuleSetRequest, SaveRuleSetResponse, UnbanPlayerRequest, UnbanPlayerResponse, WarnPlayerRequest, WarnPlayerResponse } from "./admin_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -16,6 +16,17 @@ import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 export const AdminService = {
   typeName: "antibot.v1.AdminService",
   methods: {
+    /**
+     * Links old judgements to the latest decision for each subject. With dry_run, counts matches without writing.
+     *
+     * @generated from rpc antibot.v1.AdminService.BackfillCheatingReportDecisionIds
+     */
+    backfillCheatingReportDecisionIds: {
+      name: "BackfillCheatingReportDecisionIds",
+      I: BackfillCheatingReportDecisionIdsRequest,
+      O: BackfillCheatingReportDecisionIdsResponse,
+      kind: MethodKind.Unary,
+    },
     /**
      * A shadow ban: the caller's clicks and bombs are answered OK and dropped, so it learns nothing. Takes a scope or
      * an account_id, never both; an account is banned alone, a scope bans everybody behind it. It counts as an offence,

@@ -12,6 +12,11 @@ import { ReportOutcome } from "./admin_pb.js";
  */
 export class InternalDecideReportRequest extends Message<InternalDecideReportRequest> {
   /**
+   * @generated from field: string decision_id = 4;
+   */
+  decisionId = "";
+
+  /**
    * @generated from field: string report_id = 1;
    */
   reportId = "";
@@ -36,6 +41,7 @@ export class InternalDecideReportRequest extends Message<InternalDecideReportReq
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "support.v1.InternalDecideReportRequest";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 4, name: "decision_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 1, name: "report_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "outcome", kind: "enum", T: proto3.getEnumType(ReportOutcome) },
     { no: 3, name: "comment", kind: "scalar", T: 9 /* ScalarType.STRING */ },
@@ -90,76 +96,70 @@ export class InternalDecideReportResponse extends Message<InternalDecideReportRe
 }
 
 /**
- * @generated from message support.v1.GetReportOutcomesRequest
+ * @generated from message support.v1.LinkReportDecisionsRequest
  */
-export class GetReportOutcomesRequest extends Message<GetReportOutcomesRequest> {
+export class LinkReportDecisionsRequest extends Message<LinkReportDecisionsRequest> {
   /**
-   * @generated from field: repeated string report_ids = 1;
+   * @generated from field: repeated support.v1.InternalDecideReportRequest decisions = 1;
    */
-  reportIds: string[] = [];
+  decisions: InternalDecideReportRequest[] = [];
 
-  constructor(data?: PartialMessage<GetReportOutcomesRequest>) {
+  constructor(data?: PartialMessage<LinkReportDecisionsRequest>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "support.v1.GetReportOutcomesRequest";
+  static readonly typeName = "support.v1.LinkReportDecisionsRequest";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "report_ids", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 1, name: "decisions", kind: "message", T: InternalDecideReportRequest, repeated: true },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetReportOutcomesRequest {
-    return new GetReportOutcomesRequest().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LinkReportDecisionsRequest {
+    return new LinkReportDecisionsRequest().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetReportOutcomesRequest {
-    return new GetReportOutcomesRequest().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LinkReportDecisionsRequest {
+    return new LinkReportDecisionsRequest().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetReportOutcomesRequest {
-    return new GetReportOutcomesRequest().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LinkReportDecisionsRequest {
+    return new LinkReportDecisionsRequest().fromJsonString(jsonString, options);
   }
 
-  static equals(a: GetReportOutcomesRequest | PlainMessage<GetReportOutcomesRequest> | undefined, b: GetReportOutcomesRequest | PlainMessage<GetReportOutcomesRequest> | undefined): boolean {
-    return proto3.util.equals(GetReportOutcomesRequest, a, b);
+  static equals(a: LinkReportDecisionsRequest | PlainMessage<LinkReportDecisionsRequest> | undefined, b: LinkReportDecisionsRequest | PlainMessage<LinkReportDecisionsRequest> | undefined): boolean {
+    return proto3.util.equals(LinkReportDecisionsRequest, a, b);
   }
 }
 
 /**
- * @generated from message support.v1.GetReportOutcomesResponse
+ * @generated from message support.v1.LinkReportDecisionsResponse
  */
-export class GetReportOutcomesResponse extends Message<GetReportOutcomesResponse> {
-  /**
-   * @generated from field: map<string, support.v1.ReportOutcome> outcomes = 1;
-   */
-  outcomes: { [key: string]: ReportOutcome } = {};
-
-  constructor(data?: PartialMessage<GetReportOutcomesResponse>) {
+export class LinkReportDecisionsResponse extends Message<LinkReportDecisionsResponse> {
+  constructor(data?: PartialMessage<LinkReportDecisionsResponse>) {
     super();
     proto3.util.initPartial(data, this);
   }
 
   static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "support.v1.GetReportOutcomesResponse";
+  static readonly typeName = "support.v1.LinkReportDecisionsResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "outcomes", kind: "map", K: 9 /* ScalarType.STRING */, V: {kind: "enum", T: proto3.getEnumType(ReportOutcome)} },
   ]);
 
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetReportOutcomesResponse {
-    return new GetReportOutcomesResponse().fromBinary(bytes, options);
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): LinkReportDecisionsResponse {
+    return new LinkReportDecisionsResponse().fromBinary(bytes, options);
   }
 
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetReportOutcomesResponse {
-    return new GetReportOutcomesResponse().fromJson(jsonValue, options);
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): LinkReportDecisionsResponse {
+    return new LinkReportDecisionsResponse().fromJson(jsonValue, options);
   }
 
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetReportOutcomesResponse {
-    return new GetReportOutcomesResponse().fromJsonString(jsonString, options);
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): LinkReportDecisionsResponse {
+    return new LinkReportDecisionsResponse().fromJsonString(jsonString, options);
   }
 
-  static equals(a: GetReportOutcomesResponse | PlainMessage<GetReportOutcomesResponse> | undefined, b: GetReportOutcomesResponse | PlainMessage<GetReportOutcomesResponse> | undefined): boolean {
-    return proto3.util.equals(GetReportOutcomesResponse, a, b);
+  static equals(a: LinkReportDecisionsResponse | PlainMessage<LinkReportDecisionsResponse> | undefined, b: LinkReportDecisionsResponse | PlainMessage<LinkReportDecisionsResponse> | undefined): boolean {
+    return proto3.util.equals(LinkReportDecisionsResponse, a, b);
   }
 }
 

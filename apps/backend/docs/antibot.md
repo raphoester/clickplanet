@@ -204,7 +204,9 @@ A cheating report is judged by a person, days later, and the ledger in memory ke
 cheating (`support.v1.PlayerReported`, reason `CHEATING`) freezes what the ledger holds of it then, in a typed read
 projection (`cheating_cases`, no domain package: no rule reads it). `GetCheatingCase` reads it.
 
-[Evaluation](evaluations.md) sends a bounded numerical summary of a live freeze to a second judge.
+The antibot asks [arbitration](arbitration.md) for advice under `antibot.cheating_report` when it freezes
+new evidence. The advice and decision id stay with that window so a later lookup never spends another request.
+The allowance is two requests an hour. Marking advice wrong has no sanction to undo.
 Only the reported account and up to 19 neighbours qualify. Account labels, age in hours, activity,
 network counts and overlap or switches involving A1 suffice. The model sees no account identifiers,
 addresses, tiles or reporter text. Reconstructed windows, a missing reported account and larger groups

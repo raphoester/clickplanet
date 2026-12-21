@@ -27,9 +27,9 @@ var _ moderation.Storage = (*Store)(nil)
 func (s *Store) Record(ctx context.Context, action moderation.Action) error {
 	if _, err := s.db.On(ctx).ExecContext(ctx, `
 		INSERT INTO moderation (account_id, action, acted_at, mute_kind, seconds, message_id, text, gif_url, gif_width,
-			gif_height, reason, operator_id, client)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-		ON CONFLICT (message_id) WHERE action = 'removal' DO NOTHING
+			gif_height, reason, operator_id, client,decision_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,$14)
+		ON CONFLICT (message_id, decision_id) WHERE action = 'removal' AND NOT reversed DO NOTHING
 	`, row(action.TakeSnapshot())...); err != nil {
 		return fmt.Errorf("failed to record a moderation action: %w", err)
 	}
@@ -90,7 +90,7 @@ func row(action moderation.Snapshot) []any {
 		height,
 		string(action.Reason),
 		account(action.By.Account()),
-		action.By.Client(),
+		action.By.Client(), string(action.By.DecisionID),
 	}
 }
 
@@ -106,10 +106,12 @@ func account(id messages.AccountID) uuid.NullUUID {
 func (s *Store) ActionsOn(ctx context.Context, account messages.AccountID, since time.Time) ([]moderation.Snapshot, error) {
 	rows, err := s.db.On(ctx).QueryContext(ctx, `
 		SELECT action::text, acted_at, COALESCE(mute_kind::text, ''), COALESCE(seconds, 0), COALESCE(message_id, ''),
-			reason, operator_id, client
+			reason, operator_id, client, decision_id, corrected_step,
+            EXISTS (SELECT 1 FROM judgements j WHERE j.decision_id = moderation.decision_id
+                AND j.decision_id <> '' AND j.judged AND j.flagged AND j.verdict = 'acted')
 		FROM moderation
-		WHERE account_id = $1 AND acted_at >= $2
-		ORDER BY acted_at DESC, id DESC
+		WHERE account_id = $1 AND NOT reversed AND acted_at >= $2
+		ORDER BY acted_at DESC, id DESC FOR UPDATE OF moderation
 	`, uuid.UUID(account), since.UTC())
 	if err != nil {
 		return nil, fmt.Errorf("failed to read the account's moderation history: %w", err)
@@ -124,7 +126,7 @@ func (s *Store) ActionsOn(ctx context.Context, account messages.AccountID, since
 			operator                                uuid.NullUUID
 			action                                  = moderation.Snapshot{Account: account}
 		)
-		if err := rows.Scan(&kind, &action.At, &muteKind, &seconds, &message, &reason, &operator, &client); err != nil {
+		if err := rows.Scan(&kind, &action.At, &muteKind, &seconds, &message, &reason, &operator, &client, &action.By.DecisionID, &action.CorrectedStep, &action.Severe); err != nil {
 			return nil, fmt.Errorf("failed to read a moderation action: %w", err)
 		}
 		action.Kind = kindOf(kind)
@@ -134,7 +136,7 @@ func (s *Store) ActionsOn(ctx context.Context, account messages.AccountID, since
 		}
 		action.At, action.Duration = action.At.UTC(), time.Duration(seconds)*time.Second
 		action.Message, action.Reason = messages.MessageID(message), moderation.Reason(reason)
-		action.By = moderation.OperatorOf(messages.AccountID(operator.UUID), client)
+		action.By = moderation.OperatorOf(messages.AccountID(operator.UUID), client).ForDecision(action.By.DecisionID)
 		actions = append(actions, action)
 	}
 	if err := rows.Err(); err != nil {

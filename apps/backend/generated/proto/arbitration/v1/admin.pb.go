@@ -26,7 +26,7 @@ type Origin int32
 
 const (
 	Origin_ORIGIN_UNSPECIFIED Origin = 0
-	// Recorded at the call: exactly what was sent and answered.
+	// Recorded at the decision: exactly what was sent and answered.
 	Origin_ORIGIN_LIVE Origin = 1
 	// Recorded later from what the game module kept: never what was sent.
 	Origin_ORIGIN_BACKFILLED Origin = 2
@@ -73,23 +73,347 @@ func (Origin) EnumDescriptor() ([]byte, []int) {
 	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{0}
 }
 
-type CallFacts struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	CallId  string                 `protobuf:"bytes,1,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
-	Task    Task                   `protobuf:"varint,2,opt,name=task,proto3,enum=arbitration.v1.Task" json:"task,omitempty"`
-	Subject string                 `protobuf:"bytes,3,opt,name=subject,proto3" json:"subject,omitempty"`
-	Origin  Origin                 `protobuf:"varint,4,opt,name=origin,proto3,enum=arbitration.v1.Origin" json:"origin,omitempty"`
-	// Empty for a backfilled call.
+type ListTasksRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListTasksRequest) Reset() {
+	*x = ListTasksRequest{}
+	mi := &file_arbitration_v1_admin_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListTasksRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListTasksRequest) ProtoMessage() {}
+
+func (x *ListTasksRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_arbitration_v1_admin_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListTasksRequest.ProtoReflect.Descriptor instead.
+func (*ListTasksRequest) Descriptor() ([]byte, []int) {
+	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{0}
+}
+
+type ListTasksResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tasks         []*TaskStats           `protobuf:"bytes,1,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListTasksResponse) Reset() {
+	*x = ListTasksResponse{}
+	mi := &file_arbitration_v1_admin_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListTasksResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListTasksResponse) ProtoMessage() {}
+
+func (x *ListTasksResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_arbitration_v1_admin_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListTasksResponse.ProtoReflect.Descriptor instead.
+func (*ListTasksResponse) Descriptor() ([]byte, []int) {
+	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ListTasksResponse) GetTasks() []*TaskStats {
+	if x != nil {
+		return x.Tasks
+	}
+	return nil
+}
+
+type TaskStats struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	TaskName       string                 `protobuf:"bytes,1,opt,name=task_name,json=taskName,proto3" json:"task_name,omitempty"`
+	Decisions      uint64                 `protobuf:"varint,2,opt,name=decisions,proto3" json:"decisions,omitempty"`
+	MarkedWrong    uint64                 `protobuf:"varint,3,opt,name=marked_wrong,json=markedWrong,proto3" json:"marked_wrong,omitempty"`
+	LastDecisionAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=last_decision_at,json=lastDecisionAt,proto3" json:"last_decision_at,omitempty"`
+	Dollars        float64                `protobuf:"fixed64,5,opt,name=dollars,proto3" json:"dollars,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *TaskStats) Reset() {
+	*x = TaskStats{}
+	mi := &file_arbitration_v1_admin_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TaskStats) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TaskStats) ProtoMessage() {}
+
+func (x *TaskStats) ProtoReflect() protoreflect.Message {
+	mi := &file_arbitration_v1_admin_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TaskStats.ProtoReflect.Descriptor instead.
+func (*TaskStats) Descriptor() ([]byte, []int) {
+	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *TaskStats) GetTaskName() string {
+	if x != nil {
+		return x.TaskName
+	}
+	return ""
+}
+
+func (x *TaskStats) GetDecisions() uint64 {
+	if x != nil {
+		return x.Decisions
+	}
+	return 0
+}
+
+func (x *TaskStats) GetMarkedWrong() uint64 {
+	if x != nil {
+		return x.MarkedWrong
+	}
+	return 0
+}
+
+func (x *TaskStats) GetLastDecisionAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastDecisionAt
+	}
+	return nil
+}
+
+func (x *TaskStats) GetDollars() float64 {
+	if x != nil {
+		return x.Dollars
+	}
+	return 0
+}
+
+type MarkDecisionWrongRequest struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	DecisionId string                 `protobuf:"bytes,1,opt,name=decision_id,json=decisionId,proto3" json:"decision_id,omitempty"`
+	// Why the decision was wrong.
+	Note string `protobuf:"bytes,2,opt,name=note,proto3" json:"note,omitempty"`
+	// Count this mistake as feedback for future prompt work.
+	Learn         bool `protobuf:"varint,3,opt,name=learn,proto3" json:"learn,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MarkDecisionWrongRequest) Reset() {
+	*x = MarkDecisionWrongRequest{}
+	mi := &file_arbitration_v1_admin_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MarkDecisionWrongRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MarkDecisionWrongRequest) ProtoMessage() {}
+
+func (x *MarkDecisionWrongRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_arbitration_v1_admin_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MarkDecisionWrongRequest.ProtoReflect.Descriptor instead.
+func (*MarkDecisionWrongRequest) Descriptor() ([]byte, []int) {
+	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *MarkDecisionWrongRequest) GetDecisionId() string {
+	if x != nil {
+		return x.DecisionId
+	}
+	return ""
+}
+
+func (x *MarkDecisionWrongRequest) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
+}
+
+func (x *MarkDecisionWrongRequest) GetLearn() bool {
+	if x != nil {
+		return x.Learn
+	}
+	return false
+}
+
+type MarkDecisionWrongResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Facts         *DecisionFacts         `protobuf:"bytes,1,opt,name=facts,proto3" json:"facts,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MarkDecisionWrongResponse) Reset() {
+	*x = MarkDecisionWrongResponse{}
+	mi := &file_arbitration_v1_admin_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MarkDecisionWrongResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MarkDecisionWrongResponse) ProtoMessage() {}
+
+func (x *MarkDecisionWrongResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_arbitration_v1_admin_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MarkDecisionWrongResponse.ProtoReflect.Descriptor instead.
+func (*MarkDecisionWrongResponse) Descriptor() ([]byte, []int) {
+	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *MarkDecisionWrongResponse) GetFacts() *DecisionFacts {
+	if x != nil {
+		return x.Facts
+	}
+	return nil
+}
+
+type WrongMark struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Note          string                 `protobuf:"bytes,1,opt,name=note,proto3" json:"note,omitempty"`
+	Learn         bool                   `protobuf:"varint,2,opt,name=learn,proto3" json:"learn,omitempty"`
+	MarkedAt      *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=marked_at,json=markedAt,proto3" json:"marked_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WrongMark) Reset() {
+	*x = WrongMark{}
+	mi := &file_arbitration_v1_admin_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WrongMark) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WrongMark) ProtoMessage() {}
+
+func (x *WrongMark) ProtoReflect() protoreflect.Message {
+	mi := &file_arbitration_v1_admin_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WrongMark.ProtoReflect.Descriptor instead.
+func (*WrongMark) Descriptor() ([]byte, []int) {
+	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *WrongMark) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
+}
+
+func (x *WrongMark) GetLearn() bool {
+	if x != nil {
+		return x.Learn
+	}
+	return false
+}
+
+func (x *WrongMark) GetMarkedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.MarkedAt
+	}
+	return nil
+}
+
+type DecisionFacts struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Mark       *WrongMark             `protobuf:"bytes,16,opt,name=mark,proto3" json:"mark,omitempty"`
+	Excerpt    string                 `protobuf:"bytes,17,opt,name=excerpt,proto3" json:"excerpt,omitempty"`
+	DecisionId string                 `protobuf:"bytes,1,opt,name=decision_id,json=decisionId,proto3" json:"decision_id,omitempty"`
+	TaskName   string                 `protobuf:"bytes,2,opt,name=task_name,json=taskName,proto3" json:"task_name,omitempty"`
+	Subject    string                 `protobuf:"bytes,3,opt,name=subject,proto3" json:"subject,omitempty"`
+	Origin     Origin                 `protobuf:"varint,4,opt,name=origin,proto3,enum=arbitration.v1.Origin" json:"origin,omitempty"`
+	// Empty for a backfilled decision.
 	Model string `protobuf:"bytes,5,opt,name=model,proto3" json:"model,omitempty"`
-	// Empty for a backfilled call.
+	// Empty for a backfilled decision.
 	Effort string `protobuf:"bytes,6,opt,name=effort,proto3" json:"effort,omitempty"`
-	// Empty for a backfilled call.
+	// Empty for a backfilled decision.
 	StopReason       string `protobuf:"bytes,7,opt,name=stop_reason,json=stopReason,proto3" json:"stop_reason,omitempty"`
 	InputTokens      uint64 `protobuf:"varint,8,opt,name=input_tokens,json=inputTokens,proto3" json:"input_tokens,omitempty"`
 	CacheWriteTokens uint64 `protobuf:"varint,9,opt,name=cache_write_tokens,json=cacheWriteTokens,proto3" json:"cache_write_tokens,omitempty"`
 	CacheReadTokens  uint64 `protobuf:"varint,10,opt,name=cache_read_tokens,json=cacheReadTokens,proto3" json:"cache_read_tokens,omitempty"`
 	OutputTokens     uint64 `protobuf:"varint,11,opt,name=output_tokens,json=outputTokens,proto3" json:"output_tokens,omitempty"`
-	// In US dollars, at the prices of the model when the call was made.
+	// In US dollars, at the prices of the model when the decision was made.
 	Dollars    float64                `protobuf:"fixed64,12,opt,name=dollars,proto3" json:"dollars,omitempty"`
 	AskedAt    *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=asked_at,json=askedAt,proto3" json:"asked_at,omitempty"`
 	AnsweredAt *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=answered_at,json=answeredAt,proto3" json:"answered_at,omitempty"`
@@ -99,21 +423,21 @@ type CallFacts struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *CallFacts) Reset() {
-	*x = CallFacts{}
-	mi := &file_arbitration_v1_admin_proto_msgTypes[0]
+func (x *DecisionFacts) Reset() {
+	*x = DecisionFacts{}
+	mi := &file_arbitration_v1_admin_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *CallFacts) String() string {
+func (x *DecisionFacts) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*CallFacts) ProtoMessage() {}
+func (*DecisionFacts) ProtoMessage() {}
 
-func (x *CallFacts) ProtoReflect() protoreflect.Message {
-	mi := &file_arbitration_v1_admin_proto_msgTypes[0]
+func (x *DecisionFacts) ProtoReflect() protoreflect.Message {
+	mi := &file_arbitration_v1_admin_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -124,139 +448,156 @@ func (x *CallFacts) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use CallFacts.ProtoReflect.Descriptor instead.
-func (*CallFacts) Descriptor() ([]byte, []int) {
-	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{0}
+// Deprecated: Use DecisionFacts.ProtoReflect.Descriptor instead.
+func (*DecisionFacts) Descriptor() ([]byte, []int) {
+	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{6}
 }
 
-func (x *CallFacts) GetCallId() string {
+func (x *DecisionFacts) GetMark() *WrongMark {
 	if x != nil {
-		return x.CallId
+		return x.Mark
+	}
+	return nil
+}
+
+func (x *DecisionFacts) GetExcerpt() string {
+	if x != nil {
+		return x.Excerpt
 	}
 	return ""
 }
 
-func (x *CallFacts) GetTask() Task {
+func (x *DecisionFacts) GetDecisionId() string {
 	if x != nil {
-		return x.Task
+		return x.DecisionId
 	}
-	return Task_TASK_UNSPECIFIED
+	return ""
 }
 
-func (x *CallFacts) GetSubject() string {
+func (x *DecisionFacts) GetTaskName() string {
+	if x != nil {
+		return x.TaskName
+	}
+	return ""
+}
+
+func (x *DecisionFacts) GetSubject() string {
 	if x != nil {
 		return x.Subject
 	}
 	return ""
 }
 
-func (x *CallFacts) GetOrigin() Origin {
+func (x *DecisionFacts) GetOrigin() Origin {
 	if x != nil {
 		return x.Origin
 	}
 	return Origin_ORIGIN_UNSPECIFIED
 }
 
-func (x *CallFacts) GetModel() string {
+func (x *DecisionFacts) GetModel() string {
 	if x != nil {
 		return x.Model
 	}
 	return ""
 }
 
-func (x *CallFacts) GetEffort() string {
+func (x *DecisionFacts) GetEffort() string {
 	if x != nil {
 		return x.Effort
 	}
 	return ""
 }
 
-func (x *CallFacts) GetStopReason() string {
+func (x *DecisionFacts) GetStopReason() string {
 	if x != nil {
 		return x.StopReason
 	}
 	return ""
 }
 
-func (x *CallFacts) GetInputTokens() uint64 {
+func (x *DecisionFacts) GetInputTokens() uint64 {
 	if x != nil {
 		return x.InputTokens
 	}
 	return 0
 }
 
-func (x *CallFacts) GetCacheWriteTokens() uint64 {
+func (x *DecisionFacts) GetCacheWriteTokens() uint64 {
 	if x != nil {
 		return x.CacheWriteTokens
 	}
 	return 0
 }
 
-func (x *CallFacts) GetCacheReadTokens() uint64 {
+func (x *DecisionFacts) GetCacheReadTokens() uint64 {
 	if x != nil {
 		return x.CacheReadTokens
 	}
 	return 0
 }
 
-func (x *CallFacts) GetOutputTokens() uint64 {
+func (x *DecisionFacts) GetOutputTokens() uint64 {
 	if x != nil {
 		return x.OutputTokens
 	}
 	return 0
 }
 
-func (x *CallFacts) GetDollars() float64 {
+func (x *DecisionFacts) GetDollars() float64 {
 	if x != nil {
 		return x.Dollars
 	}
 	return 0
 }
 
-func (x *CallFacts) GetAskedAt() *timestamppb.Timestamp {
+func (x *DecisionFacts) GetAskedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.AskedAt
 	}
 	return nil
 }
 
-func (x *CallFacts) GetAnsweredAt() *timestamppb.Timestamp {
+func (x *DecisionFacts) GetAnsweredAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.AnsweredAt
 	}
 	return nil
 }
 
-func (x *CallFacts) GetErasedAt() *timestamppb.Timestamp {
+func (x *DecisionFacts) GetErasedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.ErasedAt
 	}
 	return nil
 }
 
-type ListCallsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Task          Task                   `protobuf:"varint,1,opt,name=task,proto3,enum=arbitration.v1.Task" json:"task,omitempty"`
-	Subject       string                 `protobuf:"bytes,2,opt,name=subject,proto3" json:"subject,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+type ListDecisionsRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	MarkedWrongOnly bool                   `protobuf:"varint,3,opt,name=marked_wrong_only,json=markedWrongOnly,proto3" json:"marked_wrong_only,omitempty"`
+	Cursor          string                 `protobuf:"bytes,4,opt,name=cursor,proto3" json:"cursor,omitempty"`
+	Limit           uint32                 `protobuf:"varint,5,opt,name=limit,proto3" json:"limit,omitempty"`
+	TaskName        string                 `protobuf:"bytes,1,opt,name=task_name,json=taskName,proto3" json:"task_name,omitempty"`
+	Subject         string                 `protobuf:"bytes,2,opt,name=subject,proto3" json:"subject,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
-func (x *ListCallsRequest) Reset() {
-	*x = ListCallsRequest{}
-	mi := &file_arbitration_v1_admin_proto_msgTypes[1]
+func (x *ListDecisionsRequest) Reset() {
+	*x = ListDecisionsRequest{}
+	mi := &file_arbitration_v1_admin_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ListCallsRequest) String() string {
+func (x *ListDecisionsRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ListCallsRequest) ProtoMessage() {}
+func (*ListDecisionsRequest) ProtoMessage() {}
 
-func (x *ListCallsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arbitration_v1_admin_proto_msgTypes[1]
+func (x *ListDecisionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_arbitration_v1_admin_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -267,47 +608,69 @@ func (x *ListCallsRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ListCallsRequest.ProtoReflect.Descriptor instead.
-func (*ListCallsRequest) Descriptor() ([]byte, []int) {
-	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{1}
+// Deprecated: Use ListDecisionsRequest.ProtoReflect.Descriptor instead.
+func (*ListDecisionsRequest) Descriptor() ([]byte, []int) {
+	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{7}
 }
 
-func (x *ListCallsRequest) GetTask() Task {
+func (x *ListDecisionsRequest) GetMarkedWrongOnly() bool {
 	if x != nil {
-		return x.Task
+		return x.MarkedWrongOnly
 	}
-	return Task_TASK_UNSPECIFIED
+	return false
 }
 
-func (x *ListCallsRequest) GetSubject() string {
+func (x *ListDecisionsRequest) GetCursor() string {
+	if x != nil {
+		return x.Cursor
+	}
+	return ""
+}
+
+func (x *ListDecisionsRequest) GetLimit() uint32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *ListDecisionsRequest) GetTaskName() string {
+	if x != nil {
+		return x.TaskName
+	}
+	return ""
+}
+
+func (x *ListDecisionsRequest) GetSubject() string {
 	if x != nil {
 		return x.Subject
 	}
 	return ""
 }
 
-type ListCallsResponse struct {
+type ListDecisionsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Calls         []*CallFacts           `protobuf:"bytes,1,rep,name=calls,proto3" json:"calls,omitempty"`
+	NextCursor    string                 `protobuf:"bytes,2,opt,name=next_cursor,json=nextCursor,proto3" json:"next_cursor,omitempty"`
+	Decisions     []*DecisionFacts       `protobuf:"bytes,1,rep,name=decisions,proto3" json:"decisions,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ListCallsResponse) Reset() {
-	*x = ListCallsResponse{}
-	mi := &file_arbitration_v1_admin_proto_msgTypes[2]
+func (x *ListDecisionsResponse) Reset() {
+	*x = ListDecisionsResponse{}
+	mi := &file_arbitration_v1_admin_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ListCallsResponse) String() string {
+func (x *ListDecisionsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ListCallsResponse) ProtoMessage() {}
+func (*ListDecisionsResponse) ProtoMessage() {}
 
-func (x *ListCallsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arbitration_v1_admin_proto_msgTypes[2]
+func (x *ListDecisionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_arbitration_v1_admin_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -318,93 +681,100 @@ func (x *ListCallsResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ListCallsResponse.ProtoReflect.Descriptor instead.
-func (*ListCallsResponse) Descriptor() ([]byte, []int) {
-	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{2}
+// Deprecated: Use ListDecisionsResponse.ProtoReflect.Descriptor instead.
+func (*ListDecisionsResponse) Descriptor() ([]byte, []int) {
+	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{8}
 }
 
-func (x *ListCallsResponse) GetCalls() []*CallFacts {
+func (x *ListDecisionsResponse) GetNextCursor() string {
 	if x != nil {
-		return x.Calls
-	}
-	return nil
-}
-
-type GetCallRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	CallId        string                 `protobuf:"bytes,1,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetCallRequest) Reset() {
-	*x = GetCallRequest{}
-	mi := &file_arbitration_v1_admin_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetCallRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetCallRequest) ProtoMessage() {}
-
-func (x *GetCallRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arbitration_v1_admin_proto_msgTypes[3]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetCallRequest.ProtoReflect.Descriptor instead.
-func (*GetCallRequest) Descriptor() ([]byte, []int) {
-	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *GetCallRequest) GetCallId() string {
-	if x != nil {
-		return x.CallId
+		return x.NextCursor
 	}
 	return ""
 }
 
-type GetCallResponse struct {
+func (x *ListDecisionsResponse) GetDecisions() []*DecisionFacts {
+	if x != nil {
+		return x.Decisions
+	}
+	return nil
+}
+
+type GetDecisionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DecisionId    string                 `protobuf:"bytes,1,opt,name=decision_id,json=decisionId,proto3" json:"decision_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDecisionRequest) Reset() {
+	*x = GetDecisionRequest{}
+	mi := &file_arbitration_v1_admin_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDecisionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDecisionRequest) ProtoMessage() {}
+
+func (x *GetDecisionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_arbitration_v1_admin_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDecisionRequest.ProtoReflect.Descriptor instead.
+func (*GetDecisionRequest) Descriptor() ([]byte, []int) {
+	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *GetDecisionRequest) GetDecisionId() string {
+	if x != nil {
+		return x.DecisionId
+	}
+	return ""
+}
+
+type GetDecisionResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Facts *CallFacts             `protobuf:"bytes,1,opt,name=facts,proto3" json:"facts,omitempty"`
-	// The system blocks, in order. None for a backfilled call.
+	Facts *DecisionFacts         `protobuf:"bytes,1,opt,name=facts,proto3" json:"facts,omitempty"`
+	// The system blocks, in order. None for a backfilled decision.
 	Instructions []*Instruction `protobuf:"bytes,2,rep,name=instructions,proto3" json:"instructions,omitempty"`
 	// The user's message, a picture shown by its type, size and hash. Empty once erased.
 	Content      []*ShownBlock `protobuf:"bytes,3,rep,name=content,proto3" json:"content,omitempty"`
 	AnswerSchema string        `protobuf:"bytes,4,opt,name=answer_schema,json=answerSchema,proto3" json:"answer_schema,omitempty"`
 	MaxTokens    uint32        `protobuf:"varint,5,opt,name=max_tokens,json=maxTokens,proto3" json:"max_tokens,omitempty"`
-	// The API's whole answer as JSON for a live call; what the game module kept, as JSON, for a backfilled one. Empty once
+	// The API's whole answer as JSON for a live decision; what the game module kept, as JSON, for a backfilled one. Empty once
 	// erased.
 	Answer        string `protobuf:"bytes,6,opt,name=answer,proto3" json:"answer,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *GetCallResponse) Reset() {
-	*x = GetCallResponse{}
-	mi := &file_arbitration_v1_admin_proto_msgTypes[4]
+func (x *GetDecisionResponse) Reset() {
+	*x = GetDecisionResponse{}
+	mi := &file_arbitration_v1_admin_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *GetCallResponse) String() string {
+func (x *GetDecisionResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*GetCallResponse) ProtoMessage() {}
+func (*GetDecisionResponse) ProtoMessage() {}
 
-func (x *GetCallResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arbitration_v1_admin_proto_msgTypes[4]
+func (x *GetDecisionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_arbitration_v1_admin_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -415,47 +785,47 @@ func (x *GetCallResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use GetCallResponse.ProtoReflect.Descriptor instead.
-func (*GetCallResponse) Descriptor() ([]byte, []int) {
-	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{4}
+// Deprecated: Use GetDecisionResponse.ProtoReflect.Descriptor instead.
+func (*GetDecisionResponse) Descriptor() ([]byte, []int) {
+	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{10}
 }
 
-func (x *GetCallResponse) GetFacts() *CallFacts {
+func (x *GetDecisionResponse) GetFacts() *DecisionFacts {
 	if x != nil {
 		return x.Facts
 	}
 	return nil
 }
 
-func (x *GetCallResponse) GetInstructions() []*Instruction {
+func (x *GetDecisionResponse) GetInstructions() []*Instruction {
 	if x != nil {
 		return x.Instructions
 	}
 	return nil
 }
 
-func (x *GetCallResponse) GetContent() []*ShownBlock {
+func (x *GetDecisionResponse) GetContent() []*ShownBlock {
 	if x != nil {
 		return x.Content
 	}
 	return nil
 }
 
-func (x *GetCallResponse) GetAnswerSchema() string {
+func (x *GetDecisionResponse) GetAnswerSchema() string {
 	if x != nil {
 		return x.AnswerSchema
 	}
 	return ""
 }
 
-func (x *GetCallResponse) GetMaxTokens() uint32 {
+func (x *GetDecisionResponse) GetMaxTokens() uint32 {
 	if x != nil {
 		return x.MaxTokens
 	}
 	return 0
 }
 
-func (x *GetCallResponse) GetAnswer() string {
+func (x *GetDecisionResponse) GetAnswer() string {
 	if x != nil {
 		return x.Answer
 	}
@@ -476,7 +846,7 @@ type ShownBlock struct {
 
 func (x *ShownBlock) Reset() {
 	*x = ShownBlock{}
-	mi := &file_arbitration_v1_admin_proto_msgTypes[5]
+	mi := &file_arbitration_v1_admin_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -488,7 +858,7 @@ func (x *ShownBlock) String() string {
 func (*ShownBlock) ProtoMessage() {}
 
 func (x *ShownBlock) ProtoReflect() protoreflect.Message {
-	mi := &file_arbitration_v1_admin_proto_msgTypes[5]
+	mi := &file_arbitration_v1_admin_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -501,7 +871,7 @@ func (x *ShownBlock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShownBlock.ProtoReflect.Descriptor instead.
 func (*ShownBlock) Descriptor() ([]byte, []int) {
-	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{5}
+	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ShownBlock) GetKind() isShownBlock_Kind {
@@ -572,7 +942,7 @@ type PictureShown struct {
 
 func (x *PictureShown) Reset() {
 	*x = PictureShown{}
-	mi := &file_arbitration_v1_admin_proto_msgTypes[6]
+	mi := &file_arbitration_v1_admin_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -584,7 +954,7 @@ func (x *PictureShown) String() string {
 func (*PictureShown) ProtoMessage() {}
 
 func (x *PictureShown) ProtoReflect() protoreflect.Message {
-	mi := &file_arbitration_v1_admin_proto_msgTypes[6]
+	mi := &file_arbitration_v1_admin_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -597,7 +967,7 @@ func (x *PictureShown) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PictureShown.ProtoReflect.Descriptor instead.
 func (*PictureShown) Descriptor() ([]byte, []int) {
-	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{6}
+	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *PictureShown) GetMediaType() string {
@@ -621,30 +991,30 @@ func (x *PictureShown) GetSha256() string {
 	return ""
 }
 
-type GetCallPictureRequest struct {
-	state  protoimpl.MessageState `protogen:"open.v1"`
-	CallId string                 `protobuf:"bytes,1,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+type GetDecisionPictureRequest struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	DecisionId string                 `protobuf:"bytes,1,opt,name=decision_id,json=decisionId,proto3" json:"decision_id,omitempty"`
 	// The block's place in the content, from 0.
 	Position      uint32 `protobuf:"varint,2,opt,name=position,proto3" json:"position,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *GetCallPictureRequest) Reset() {
-	*x = GetCallPictureRequest{}
-	mi := &file_arbitration_v1_admin_proto_msgTypes[7]
+func (x *GetDecisionPictureRequest) Reset() {
+	*x = GetDecisionPictureRequest{}
+	mi := &file_arbitration_v1_admin_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *GetCallPictureRequest) String() string {
+func (x *GetDecisionPictureRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*GetCallPictureRequest) ProtoMessage() {}
+func (*GetDecisionPictureRequest) ProtoMessage() {}
 
-func (x *GetCallPictureRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arbitration_v1_admin_proto_msgTypes[7]
+func (x *GetDecisionPictureRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_arbitration_v1_admin_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -655,47 +1025,47 @@ func (x *GetCallPictureRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use GetCallPictureRequest.ProtoReflect.Descriptor instead.
-func (*GetCallPictureRequest) Descriptor() ([]byte, []int) {
-	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{7}
+// Deprecated: Use GetDecisionPictureRequest.ProtoReflect.Descriptor instead.
+func (*GetDecisionPictureRequest) Descriptor() ([]byte, []int) {
+	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{13}
 }
 
-func (x *GetCallPictureRequest) GetCallId() string {
+func (x *GetDecisionPictureRequest) GetDecisionId() string {
 	if x != nil {
-		return x.CallId
+		return x.DecisionId
 	}
 	return ""
 }
 
-func (x *GetCallPictureRequest) GetPosition() uint32 {
+func (x *GetDecisionPictureRequest) GetPosition() uint32 {
 	if x != nil {
 		return x.Position
 	}
 	return 0
 }
 
-type GetCallPictureResponse struct {
+type GetDecisionPictureResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Picture       *Picture               `protobuf:"bytes,1,opt,name=picture,proto3" json:"picture,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *GetCallPictureResponse) Reset() {
-	*x = GetCallPictureResponse{}
-	mi := &file_arbitration_v1_admin_proto_msgTypes[8]
+func (x *GetDecisionPictureResponse) Reset() {
+	*x = GetDecisionPictureResponse{}
+	mi := &file_arbitration_v1_admin_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *GetCallPictureResponse) String() string {
+func (x *GetDecisionPictureResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*GetCallPictureResponse) ProtoMessage() {}
+func (*GetDecisionPictureResponse) ProtoMessage() {}
 
-func (x *GetCallPictureResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arbitration_v1_admin_proto_msgTypes[8]
+func (x *GetDecisionPictureResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_arbitration_v1_admin_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -706,40 +1076,40 @@ func (x *GetCallPictureResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use GetCallPictureResponse.ProtoReflect.Descriptor instead.
-func (*GetCallPictureResponse) Descriptor() ([]byte, []int) {
-	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{8}
+// Deprecated: Use GetDecisionPictureResponse.ProtoReflect.Descriptor instead.
+func (*GetDecisionPictureResponse) Descriptor() ([]byte, []int) {
+	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{14}
 }
 
-func (x *GetCallPictureResponse) GetPicture() *Picture {
+func (x *GetDecisionPictureResponse) GetPicture() *Picture {
 	if x != nil {
 		return x.Picture
 	}
 	return nil
 }
 
-type EraseCallRequest struct {
+type EraseDecisionRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	CallId        string                 `protobuf:"bytes,1,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	DecisionId    string                 `protobuf:"bytes,1,opt,name=decision_id,json=decisionId,proto3" json:"decision_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *EraseCallRequest) Reset() {
-	*x = EraseCallRequest{}
-	mi := &file_arbitration_v1_admin_proto_msgTypes[9]
+func (x *EraseDecisionRequest) Reset() {
+	*x = EraseDecisionRequest{}
+	mi := &file_arbitration_v1_admin_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *EraseCallRequest) String() string {
+func (x *EraseDecisionRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*EraseCallRequest) ProtoMessage() {}
+func (*EraseDecisionRequest) ProtoMessage() {}
 
-func (x *EraseCallRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arbitration_v1_admin_proto_msgTypes[9]
+func (x *EraseDecisionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_arbitration_v1_admin_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -750,40 +1120,40 @@ func (x *EraseCallRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use EraseCallRequest.ProtoReflect.Descriptor instead.
-func (*EraseCallRequest) Descriptor() ([]byte, []int) {
-	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{9}
+// Deprecated: Use EraseDecisionRequest.ProtoReflect.Descriptor instead.
+func (*EraseDecisionRequest) Descriptor() ([]byte, []int) {
+	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{15}
 }
 
-func (x *EraseCallRequest) GetCallId() string {
+func (x *EraseDecisionRequest) GetDecisionId() string {
 	if x != nil {
-		return x.CallId
+		return x.DecisionId
 	}
 	return ""
 }
 
-type EraseCallResponse struct {
+type EraseDecisionResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Facts         *CallFacts             `protobuf:"bytes,1,opt,name=facts,proto3" json:"facts,omitempty"`
+	Facts         *DecisionFacts         `protobuf:"bytes,1,opt,name=facts,proto3" json:"facts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *EraseCallResponse) Reset() {
-	*x = EraseCallResponse{}
-	mi := &file_arbitration_v1_admin_proto_msgTypes[10]
+func (x *EraseDecisionResponse) Reset() {
+	*x = EraseDecisionResponse{}
+	mi := &file_arbitration_v1_admin_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *EraseCallResponse) String() string {
+func (x *EraseDecisionResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*EraseCallResponse) ProtoMessage() {}
+func (*EraseDecisionResponse) ProtoMessage() {}
 
-func (x *EraseCallResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arbitration_v1_admin_proto_msgTypes[10]
+func (x *EraseDecisionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_arbitration_v1_admin_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -794,12 +1164,12 @@ func (x *EraseCallResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use EraseCallResponse.ProtoReflect.Descriptor instead.
-func (*EraseCallResponse) Descriptor() ([]byte, []int) {
-	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{10}
+// Deprecated: Use EraseDecisionResponse.ProtoReflect.Descriptor instead.
+func (*EraseDecisionResponse) Descriptor() ([]byte, []int) {
+	return file_arbitration_v1_admin_proto_rawDescGZIP(), []int{16}
 }
 
-func (x *EraseCallResponse) GetFacts() *CallFacts {
+func (x *EraseDecisionResponse) GetFacts() *DecisionFacts {
 	if x != nil {
 		return x.Facts
 	}
@@ -810,10 +1180,33 @@ var File_arbitration_v1_admin_proto protoreflect.FileDescriptor
 
 const file_arbitration_v1_admin_proto_rawDesc = "" +
 	"\n" +
-	"\x1aarbitration/v1/admin.proto\x12\x0earbitration.v1\x1a\x19arbitration/v1/call.proto\x1a\x1farbitration/v1/evaluation.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd0\x04\n" +
-	"\tCallFacts\x12\x17\n" +
-	"\acall_id\x18\x01 \x01(\tR\x06callId\x12(\n" +
-	"\x04task\x18\x02 \x01(\x0e2\x14.arbitration.v1.TaskR\x04task\x12\x18\n" +
+	"\x1aarbitration/v1/admin.proto\x12\x0earbitration.v1\x1a\x1darbitration/v1/decision.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x12\n" +
+	"\x10ListTasksRequest\"D\n" +
+	"\x11ListTasksResponse\x12/\n" +
+	"\x05tasks\x18\x01 \x03(\v2\x19.arbitration.v1.TaskStatsR\x05tasks\"\xc9\x01\n" +
+	"\tTaskStats\x12\x1b\n" +
+	"\ttask_name\x18\x01 \x01(\tR\btaskName\x12\x1c\n" +
+	"\tdecisions\x18\x02 \x01(\x04R\tdecisions\x12!\n" +
+	"\fmarked_wrong\x18\x03 \x01(\x04R\vmarkedWrong\x12D\n" +
+	"\x10last_decision_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x0elastDecisionAt\x12\x18\n" +
+	"\adollars\x18\x05 \x01(\x01R\adollars\"e\n" +
+	"\x18MarkDecisionWrongRequest\x12\x1f\n" +
+	"\vdecision_id\x18\x01 \x01(\tR\n" +
+	"decisionId\x12\x12\n" +
+	"\x04note\x18\x02 \x01(\tR\x04note\x12\x14\n" +
+	"\x05learn\x18\x03 \x01(\bR\x05learn\"P\n" +
+	"\x19MarkDecisionWrongResponse\x123\n" +
+	"\x05facts\x18\x01 \x01(\v2\x1d.arbitration.v1.DecisionFactsR\x05facts\"n\n" +
+	"\tWrongMark\x12\x12\n" +
+	"\x04note\x18\x01 \x01(\tR\x04note\x12\x14\n" +
+	"\x05learn\x18\x02 \x01(\bR\x05learn\x127\n" +
+	"\tmarked_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bmarkedAt\"\x98\x05\n" +
+	"\rDecisionFacts\x12-\n" +
+	"\x04mark\x18\x10 \x01(\v2\x19.arbitration.v1.WrongMarkR\x04mark\x12\x18\n" +
+	"\aexcerpt\x18\x11 \x01(\tR\aexcerpt\x12\x1f\n" +
+	"\vdecision_id\x18\x01 \x01(\tR\n" +
+	"decisionId\x12\x1b\n" +
+	"\ttask_name\x18\x02 \x01(\tR\btaskName\x12\x18\n" +
 	"\asubject\x18\x03 \x01(\tR\asubject\x12.\n" +
 	"\x06origin\x18\x04 \x01(\x0e2\x16.arbitration.v1.OriginR\x06origin\x12\x14\n" +
 	"\x05model\x18\x05 \x01(\tR\x05model\x12\x16\n" +
@@ -829,16 +1222,22 @@ const file_arbitration_v1_admin_proto_rawDesc = "" +
 	"\basked_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\aaskedAt\x12;\n" +
 	"\vanswered_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"answeredAt\x127\n" +
-	"\terased_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\berasedAt\"V\n" +
-	"\x10ListCallsRequest\x12(\n" +
-	"\x04task\x18\x01 \x01(\x0e2\x14.arbitration.v1.TaskR\x04task\x12\x18\n" +
-	"\asubject\x18\x02 \x01(\tR\asubject\"D\n" +
-	"\x11ListCallsResponse\x12/\n" +
-	"\x05calls\x18\x01 \x03(\v2\x19.arbitration.v1.CallFactsR\x05calls\")\n" +
-	"\x0eGetCallRequest\x12\x17\n" +
-	"\acall_id\x18\x01 \x01(\tR\x06callId\"\x95\x02\n" +
-	"\x0fGetCallResponse\x12/\n" +
-	"\x05facts\x18\x01 \x01(\v2\x19.arbitration.v1.CallFactsR\x05facts\x12?\n" +
+	"\terased_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\berasedAt\"\xa7\x01\n" +
+	"\x14ListDecisionsRequest\x12*\n" +
+	"\x11marked_wrong_only\x18\x03 \x01(\bR\x0fmarkedWrongOnly\x12\x16\n" +
+	"\x06cursor\x18\x04 \x01(\tR\x06cursor\x12\x14\n" +
+	"\x05limit\x18\x05 \x01(\rR\x05limit\x12\x1b\n" +
+	"\ttask_name\x18\x01 \x01(\tR\btaskName\x12\x18\n" +
+	"\asubject\x18\x02 \x01(\tR\asubject\"u\n" +
+	"\x15ListDecisionsResponse\x12\x1f\n" +
+	"\vnext_cursor\x18\x02 \x01(\tR\n" +
+	"nextCursor\x12;\n" +
+	"\tdecisions\x18\x01 \x03(\v2\x1d.arbitration.v1.DecisionFactsR\tdecisions\"5\n" +
+	"\x12GetDecisionRequest\x12\x1f\n" +
+	"\vdecision_id\x18\x01 \x01(\tR\n" +
+	"decisionId\"\x9d\x02\n" +
+	"\x13GetDecisionResponse\x123\n" +
+	"\x05facts\x18\x01 \x01(\v2\x1d.arbitration.v1.DecisionFactsR\x05facts\x12?\n" +
 	"\finstructions\x18\x02 \x03(\v2\x1b.arbitration.v1.InstructionR\finstructions\x124\n" +
 	"\acontent\x18\x03 \x03(\v2\x1a.arbitration.v1.ShownBlockR\acontent\x12#\n" +
 	"\ranswer_schema\x18\x04 \x01(\tR\fanswerSchema\x12\x1d\n" +
@@ -855,33 +1254,29 @@ const file_arbitration_v1_admin_proto_rawDesc = "" +
 	"\n" +
 	"media_type\x18\x01 \x01(\tR\tmediaType\x12\x12\n" +
 	"\x04size\x18\x02 \x01(\x04R\x04size\x12\x16\n" +
-	"\x06sha256\x18\x03 \x01(\tR\x06sha256\"L\n" +
-	"\x15GetCallPictureRequest\x12\x17\n" +
-	"\acall_id\x18\x01 \x01(\tR\x06callId\x12\x1a\n" +
-	"\bposition\x18\x02 \x01(\rR\bposition\"K\n" +
-	"\x16GetCallPictureResponse\x121\n" +
-	"\apicture\x18\x01 \x01(\v2\x17.arbitration.v1.PictureR\apicture\"+\n" +
-	"\x10EraseCallRequest\x12\x17\n" +
-	"\acall_id\x18\x01 \x01(\tR\x06callId\"D\n" +
-	"\x11EraseCallResponse\x12/\n" +
-	"\x05facts\x18\x01 \x01(\v2\x19.arbitration.v1.CallFactsR\x05facts*H\n" +
+	"\x06sha256\x18\x03 \x01(\tR\x06sha256\"X\n" +
+	"\x19GetDecisionPictureRequest\x12\x1f\n" +
+	"\vdecision_id\x18\x01 \x01(\tR\n" +
+	"decisionId\x12\x1a\n" +
+	"\bposition\x18\x02 \x01(\rR\bposition\"O\n" +
+	"\x1aGetDecisionPictureResponse\x121\n" +
+	"\apicture\x18\x01 \x01(\v2\x17.arbitration.v1.PictureR\apicture\"7\n" +
+	"\x14EraseDecisionRequest\x12\x1f\n" +
+	"\vdecision_id\x18\x01 \x01(\tR\n" +
+	"decisionId\"L\n" +
+	"\x15EraseDecisionResponse\x123\n" +
+	"\x05facts\x18\x01 \x01(\v2\x1d.arbitration.v1.DecisionFactsR\x05facts*H\n" +
 	"\x06Origin\x12\x16\n" +
 	"\x12ORIGIN_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vORIGIN_LIVE\x10\x01\x12\x15\n" +
-	"\x11ORIGIN_BACKFILLED\x10\x022\xd4\b\n" +
-	"\fAdminService\x12y\n" +
-	"\x15GetEvaluationOverview\x12,.arbitration.v1.GetEvaluationOverviewRequest\x1a-.arbitration.v1.GetEvaluationOverviewResponse\"\x03\x90\x02\x01\x12g\n" +
-	"\x0fListEvaluations\x12&.arbitration.v1.ListEvaluationsRequest\x1a'.arbitration.v1.ListEvaluationsResponse\"\x03\x90\x02\x01\x12a\n" +
-	"\rGetEvaluation\x12$.arbitration.v1.GetEvaluationRequest\x1a%.arbitration.v1.GetEvaluationResponse\"\x03\x90\x02\x01\x12e\n" +
-	"\x10ReviewEvaluation\x12'.arbitration.v1.ReviewEvaluationRequest\x1a(.arbitration.v1.ReviewEvaluationResponse\x12X\n" +
-	"\n" +
-	"GetOpinion\x12!.arbitration.v1.GetOpinionRequest\x1a\".arbitration.v1.GetOpinionResponse\"\x03\x90\x02\x01\x12k\n" +
-	"\x12StartEvaluationRun\x12).arbitration.v1.StartEvaluationRunRequest\x1a*.arbitration.v1.StartEvaluationRunResponse\x12j\n" +
-	"\x10GetEvaluationRun\x12'.arbitration.v1.GetEvaluationRunRequest\x1a(.arbitration.v1.GetEvaluationRunResponse\"\x03\x90\x02\x01\x12U\n" +
-	"\tListCalls\x12 .arbitration.v1.ListCallsRequest\x1a!.arbitration.v1.ListCallsResponse\"\x03\x90\x02\x01\x12O\n" +
-	"\aGetCall\x12\x1e.arbitration.v1.GetCallRequest\x1a\x1f.arbitration.v1.GetCallResponse\"\x03\x90\x02\x01\x12d\n" +
-	"\x0eGetCallPicture\x12%.arbitration.v1.GetCallPictureRequest\x1a&.arbitration.v1.GetCallPictureResponse\"\x03\x90\x02\x01\x12U\n" +
-	"\tEraseCall\x12 .arbitration.v1.EraseCallRequest\x1a!.arbitration.v1.EraseCallResponse\"\x03\x90\x02\x02B\xd5\x01\n" +
+	"\x11ORIGIN_BACKFILLED\x10\x022\xe9\x04\n" +
+	"\fAdminService\x12U\n" +
+	"\tListTasks\x12 .arbitration.v1.ListTasksRequest\x1a!.arbitration.v1.ListTasksResponse\"\x03\x90\x02\x01\x12a\n" +
+	"\rListDecisions\x12$.arbitration.v1.ListDecisionsRequest\x1a%.arbitration.v1.ListDecisionsResponse\"\x03\x90\x02\x01\x12[\n" +
+	"\vGetDecision\x12\".arbitration.v1.GetDecisionRequest\x1a#.arbitration.v1.GetDecisionResponse\"\x03\x90\x02\x01\x12p\n" +
+	"\x12GetDecisionPicture\x12).arbitration.v1.GetDecisionPictureRequest\x1a*.arbitration.v1.GetDecisionPictureResponse\"\x03\x90\x02\x01\x12a\n" +
+	"\rEraseDecision\x12$.arbitration.v1.EraseDecisionRequest\x1a%.arbitration.v1.EraseDecisionResponse\"\x03\x90\x02\x02\x12m\n" +
+	"\x11MarkDecisionWrong\x12(.arbitration.v1.MarkDecisionWrongRequest\x1a).arbitration.v1.MarkDecisionWrongResponse\"\x03\x90\x02\x02B\xd5\x01\n" +
 	"\x12com.arbitration.v1B\n" +
 	"AdminProtoP\x01ZZgithub.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1;arbitrationv1\xa2\x02\x03AXX\xaa\x02\x0eArbitration.V1\xca\x02\x0eArbitration\\V1\xe2\x02\x1aArbitration\\V1\\GPBMetadata\xea\x02\x0fArbitration::V1b\x06proto3"
 
@@ -898,82 +1293,66 @@ func file_arbitration_v1_admin_proto_rawDescGZIP() []byte {
 }
 
 var file_arbitration_v1_admin_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_arbitration_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_arbitration_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_arbitration_v1_admin_proto_goTypes = []any{
-	(Origin)(0),                           // 0: arbitration.v1.Origin
-	(*CallFacts)(nil),                     // 1: arbitration.v1.CallFacts
-	(*ListCallsRequest)(nil),              // 2: arbitration.v1.ListCallsRequest
-	(*ListCallsResponse)(nil),             // 3: arbitration.v1.ListCallsResponse
-	(*GetCallRequest)(nil),                // 4: arbitration.v1.GetCallRequest
-	(*GetCallResponse)(nil),               // 5: arbitration.v1.GetCallResponse
-	(*ShownBlock)(nil),                    // 6: arbitration.v1.ShownBlock
-	(*PictureShown)(nil),                  // 7: arbitration.v1.PictureShown
-	(*GetCallPictureRequest)(nil),         // 8: arbitration.v1.GetCallPictureRequest
-	(*GetCallPictureResponse)(nil),        // 9: arbitration.v1.GetCallPictureResponse
-	(*EraseCallRequest)(nil),              // 10: arbitration.v1.EraseCallRequest
-	(*EraseCallResponse)(nil),             // 11: arbitration.v1.EraseCallResponse
-	(Task)(0),                             // 12: arbitration.v1.Task
-	(*timestamppb.Timestamp)(nil),         // 13: google.protobuf.Timestamp
-	(*Instruction)(nil),                   // 14: arbitration.v1.Instruction
-	(*PictureLink)(nil),                   // 15: arbitration.v1.PictureLink
-	(*Picture)(nil),                       // 16: arbitration.v1.Picture
-	(*GetEvaluationOverviewRequest)(nil),  // 17: arbitration.v1.GetEvaluationOverviewRequest
-	(*ListEvaluationsRequest)(nil),        // 18: arbitration.v1.ListEvaluationsRequest
-	(*GetEvaluationRequest)(nil),          // 19: arbitration.v1.GetEvaluationRequest
-	(*ReviewEvaluationRequest)(nil),       // 20: arbitration.v1.ReviewEvaluationRequest
-	(*GetOpinionRequest)(nil),             // 21: arbitration.v1.GetOpinionRequest
-	(*StartEvaluationRunRequest)(nil),     // 22: arbitration.v1.StartEvaluationRunRequest
-	(*GetEvaluationRunRequest)(nil),       // 23: arbitration.v1.GetEvaluationRunRequest
-	(*GetEvaluationOverviewResponse)(nil), // 24: arbitration.v1.GetEvaluationOverviewResponse
-	(*ListEvaluationsResponse)(nil),       // 25: arbitration.v1.ListEvaluationsResponse
-	(*GetEvaluationResponse)(nil),         // 26: arbitration.v1.GetEvaluationResponse
-	(*ReviewEvaluationResponse)(nil),      // 27: arbitration.v1.ReviewEvaluationResponse
-	(*GetOpinionResponse)(nil),            // 28: arbitration.v1.GetOpinionResponse
-	(*StartEvaluationRunResponse)(nil),    // 29: arbitration.v1.StartEvaluationRunResponse
-	(*GetEvaluationRunResponse)(nil),      // 30: arbitration.v1.GetEvaluationRunResponse
+	(Origin)(0),                        // 0: arbitration.v1.Origin
+	(*ListTasksRequest)(nil),           // 1: arbitration.v1.ListTasksRequest
+	(*ListTasksResponse)(nil),          // 2: arbitration.v1.ListTasksResponse
+	(*TaskStats)(nil),                  // 3: arbitration.v1.TaskStats
+	(*MarkDecisionWrongRequest)(nil),   // 4: arbitration.v1.MarkDecisionWrongRequest
+	(*MarkDecisionWrongResponse)(nil),  // 5: arbitration.v1.MarkDecisionWrongResponse
+	(*WrongMark)(nil),                  // 6: arbitration.v1.WrongMark
+	(*DecisionFacts)(nil),              // 7: arbitration.v1.DecisionFacts
+	(*ListDecisionsRequest)(nil),       // 8: arbitration.v1.ListDecisionsRequest
+	(*ListDecisionsResponse)(nil),      // 9: arbitration.v1.ListDecisionsResponse
+	(*GetDecisionRequest)(nil),         // 10: arbitration.v1.GetDecisionRequest
+	(*GetDecisionResponse)(nil),        // 11: arbitration.v1.GetDecisionResponse
+	(*ShownBlock)(nil),                 // 12: arbitration.v1.ShownBlock
+	(*PictureShown)(nil),               // 13: arbitration.v1.PictureShown
+	(*GetDecisionPictureRequest)(nil),  // 14: arbitration.v1.GetDecisionPictureRequest
+	(*GetDecisionPictureResponse)(nil), // 15: arbitration.v1.GetDecisionPictureResponse
+	(*EraseDecisionRequest)(nil),       // 16: arbitration.v1.EraseDecisionRequest
+	(*EraseDecisionResponse)(nil),      // 17: arbitration.v1.EraseDecisionResponse
+	(*timestamppb.Timestamp)(nil),      // 18: google.protobuf.Timestamp
+	(*Instruction)(nil),                // 19: arbitration.v1.Instruction
+	(*PictureLink)(nil),                // 20: arbitration.v1.PictureLink
+	(*Picture)(nil),                    // 21: arbitration.v1.Picture
 }
 var file_arbitration_v1_admin_proto_depIdxs = []int32{
-	12, // 0: arbitration.v1.CallFacts.task:type_name -> arbitration.v1.Task
-	0,  // 1: arbitration.v1.CallFacts.origin:type_name -> arbitration.v1.Origin
-	13, // 2: arbitration.v1.CallFacts.asked_at:type_name -> google.protobuf.Timestamp
-	13, // 3: arbitration.v1.CallFacts.answered_at:type_name -> google.protobuf.Timestamp
-	13, // 4: arbitration.v1.CallFacts.erased_at:type_name -> google.protobuf.Timestamp
-	12, // 5: arbitration.v1.ListCallsRequest.task:type_name -> arbitration.v1.Task
-	1,  // 6: arbitration.v1.ListCallsResponse.calls:type_name -> arbitration.v1.CallFacts
-	1,  // 7: arbitration.v1.GetCallResponse.facts:type_name -> arbitration.v1.CallFacts
-	14, // 8: arbitration.v1.GetCallResponse.instructions:type_name -> arbitration.v1.Instruction
-	6,  // 9: arbitration.v1.GetCallResponse.content:type_name -> arbitration.v1.ShownBlock
-	7,  // 10: arbitration.v1.ShownBlock.picture:type_name -> arbitration.v1.PictureShown
-	15, // 11: arbitration.v1.ShownBlock.picture_link:type_name -> arbitration.v1.PictureLink
-	16, // 12: arbitration.v1.GetCallPictureResponse.picture:type_name -> arbitration.v1.Picture
-	1,  // 13: arbitration.v1.EraseCallResponse.facts:type_name -> arbitration.v1.CallFacts
-	17, // 14: arbitration.v1.AdminService.GetEvaluationOverview:input_type -> arbitration.v1.GetEvaluationOverviewRequest
-	18, // 15: arbitration.v1.AdminService.ListEvaluations:input_type -> arbitration.v1.ListEvaluationsRequest
-	19, // 16: arbitration.v1.AdminService.GetEvaluation:input_type -> arbitration.v1.GetEvaluationRequest
-	20, // 17: arbitration.v1.AdminService.ReviewEvaluation:input_type -> arbitration.v1.ReviewEvaluationRequest
-	21, // 18: arbitration.v1.AdminService.GetOpinion:input_type -> arbitration.v1.GetOpinionRequest
-	22, // 19: arbitration.v1.AdminService.StartEvaluationRun:input_type -> arbitration.v1.StartEvaluationRunRequest
-	23, // 20: arbitration.v1.AdminService.GetEvaluationRun:input_type -> arbitration.v1.GetEvaluationRunRequest
-	2,  // 21: arbitration.v1.AdminService.ListCalls:input_type -> arbitration.v1.ListCallsRequest
-	4,  // 22: arbitration.v1.AdminService.GetCall:input_type -> arbitration.v1.GetCallRequest
-	8,  // 23: arbitration.v1.AdminService.GetCallPicture:input_type -> arbitration.v1.GetCallPictureRequest
-	10, // 24: arbitration.v1.AdminService.EraseCall:input_type -> arbitration.v1.EraseCallRequest
-	24, // 25: arbitration.v1.AdminService.GetEvaluationOverview:output_type -> arbitration.v1.GetEvaluationOverviewResponse
-	25, // 26: arbitration.v1.AdminService.ListEvaluations:output_type -> arbitration.v1.ListEvaluationsResponse
-	26, // 27: arbitration.v1.AdminService.GetEvaluation:output_type -> arbitration.v1.GetEvaluationResponse
-	27, // 28: arbitration.v1.AdminService.ReviewEvaluation:output_type -> arbitration.v1.ReviewEvaluationResponse
-	28, // 29: arbitration.v1.AdminService.GetOpinion:output_type -> arbitration.v1.GetOpinionResponse
-	29, // 30: arbitration.v1.AdminService.StartEvaluationRun:output_type -> arbitration.v1.StartEvaluationRunResponse
-	30, // 31: arbitration.v1.AdminService.GetEvaluationRun:output_type -> arbitration.v1.GetEvaluationRunResponse
-	3,  // 32: arbitration.v1.AdminService.ListCalls:output_type -> arbitration.v1.ListCallsResponse
-	5,  // 33: arbitration.v1.AdminService.GetCall:output_type -> arbitration.v1.GetCallResponse
-	9,  // 34: arbitration.v1.AdminService.GetCallPicture:output_type -> arbitration.v1.GetCallPictureResponse
-	11, // 35: arbitration.v1.AdminService.EraseCall:output_type -> arbitration.v1.EraseCallResponse
-	25, // [25:36] is the sub-list for method output_type
-	14, // [14:25] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	3,  // 0: arbitration.v1.ListTasksResponse.tasks:type_name -> arbitration.v1.TaskStats
+	18, // 1: arbitration.v1.TaskStats.last_decision_at:type_name -> google.protobuf.Timestamp
+	7,  // 2: arbitration.v1.MarkDecisionWrongResponse.facts:type_name -> arbitration.v1.DecisionFacts
+	18, // 3: arbitration.v1.WrongMark.marked_at:type_name -> google.protobuf.Timestamp
+	6,  // 4: arbitration.v1.DecisionFacts.mark:type_name -> arbitration.v1.WrongMark
+	0,  // 5: arbitration.v1.DecisionFacts.origin:type_name -> arbitration.v1.Origin
+	18, // 6: arbitration.v1.DecisionFacts.asked_at:type_name -> google.protobuf.Timestamp
+	18, // 7: arbitration.v1.DecisionFacts.answered_at:type_name -> google.protobuf.Timestamp
+	18, // 8: arbitration.v1.DecisionFacts.erased_at:type_name -> google.protobuf.Timestamp
+	7,  // 9: arbitration.v1.ListDecisionsResponse.decisions:type_name -> arbitration.v1.DecisionFacts
+	7,  // 10: arbitration.v1.GetDecisionResponse.facts:type_name -> arbitration.v1.DecisionFacts
+	19, // 11: arbitration.v1.GetDecisionResponse.instructions:type_name -> arbitration.v1.Instruction
+	12, // 12: arbitration.v1.GetDecisionResponse.content:type_name -> arbitration.v1.ShownBlock
+	13, // 13: arbitration.v1.ShownBlock.picture:type_name -> arbitration.v1.PictureShown
+	20, // 14: arbitration.v1.ShownBlock.picture_link:type_name -> arbitration.v1.PictureLink
+	21, // 15: arbitration.v1.GetDecisionPictureResponse.picture:type_name -> arbitration.v1.Picture
+	7,  // 16: arbitration.v1.EraseDecisionResponse.facts:type_name -> arbitration.v1.DecisionFacts
+	1,  // 17: arbitration.v1.AdminService.ListTasks:input_type -> arbitration.v1.ListTasksRequest
+	8,  // 18: arbitration.v1.AdminService.ListDecisions:input_type -> arbitration.v1.ListDecisionsRequest
+	10, // 19: arbitration.v1.AdminService.GetDecision:input_type -> arbitration.v1.GetDecisionRequest
+	14, // 20: arbitration.v1.AdminService.GetDecisionPicture:input_type -> arbitration.v1.GetDecisionPictureRequest
+	16, // 21: arbitration.v1.AdminService.EraseDecision:input_type -> arbitration.v1.EraseDecisionRequest
+	4,  // 22: arbitration.v1.AdminService.MarkDecisionWrong:input_type -> arbitration.v1.MarkDecisionWrongRequest
+	2,  // 23: arbitration.v1.AdminService.ListTasks:output_type -> arbitration.v1.ListTasksResponse
+	9,  // 24: arbitration.v1.AdminService.ListDecisions:output_type -> arbitration.v1.ListDecisionsResponse
+	11, // 25: arbitration.v1.AdminService.GetDecision:output_type -> arbitration.v1.GetDecisionResponse
+	15, // 26: arbitration.v1.AdminService.GetDecisionPicture:output_type -> arbitration.v1.GetDecisionPictureResponse
+	17, // 27: arbitration.v1.AdminService.EraseDecision:output_type -> arbitration.v1.EraseDecisionResponse
+	5,  // 28: arbitration.v1.AdminService.MarkDecisionWrong:output_type -> arbitration.v1.MarkDecisionWrongResponse
+	23, // [23:29] is the sub-list for method output_type
+	17, // [17:23] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_arbitration_v1_admin_proto_init() }
@@ -981,9 +1360,8 @@ func file_arbitration_v1_admin_proto_init() {
 	if File_arbitration_v1_admin_proto != nil {
 		return
 	}
-	file_arbitration_v1_call_proto_init()
-	file_arbitration_v1_evaluation_proto_init()
-	file_arbitration_v1_admin_proto_msgTypes[5].OneofWrappers = []any{
+	file_arbitration_v1_decision_proto_init()
+	file_arbitration_v1_admin_proto_msgTypes[11].OneofWrappers = []any{
 		(*ShownBlock_Text)(nil),
 		(*ShownBlock_Picture)(nil),
 		(*ShownBlock_PictureLink)(nil),
@@ -994,7 +1372,7 @@ func file_arbitration_v1_admin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_arbitration_v1_admin_proto_rawDesc), len(file_arbitration_v1_admin_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   11,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

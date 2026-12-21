@@ -167,7 +167,7 @@ func (q PostgresQuery) judgements(
 		ids = append(ids, uuid.UUID(row.ID))
 	}
 	read, err := q.db.On(ctx).QueryContext(ctx, `
-		SELECT submission_id, verdict::text, why, judged_at FROM judgements WHERE submission_id = ANY($1)
+		SELECT submission_id, verdict::text, why, judged_at,decision_id FROM judgements WHERE submission_id = ANY($1)
 	`, pq.Array(ids))
 	if err != nil {
 		return nil, fmt.Errorf("failed to read the judgements: %w", err)
@@ -177,7 +177,7 @@ func (q PostgresQuery) judgements(
 		var id uuid.UUID
 		var verdict string
 		var judgement judgements.Snapshot
-		if err := read.Scan(&id, &verdict, &judgement.Why, &judgement.JudgedAt); err != nil {
+		if err := read.Scan(&id, &verdict, &judgement.Why, &judgement.JudgedAt, &judgement.DecisionID); err != nil {
 			_ = read.Close()
 			return nil, fmt.Errorf("failed to read a judgement: %w", err)
 		}

@@ -14,10 +14,9 @@ import (
 
 	arbitrationv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/arbitrate_handler"
-	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/arbitrationv1controller/tasks"
-	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/calls"
-	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/calls/claude_model"
-	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/calls/usecases/arbitrate_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/decisions"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/decisions/claude_model"
+	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/decisions/usecases/arbitrate_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
@@ -42,11 +41,11 @@ func SentBody(t *testing.T, request *arbitrationv1.ArbitrateRequest, task TaskCo
 	settings := task.settings()
 	require.NoError(t, settings.Validate())
 
-	named, err := tasks.Of(request.GetTask())
-	require.NoError(t, err)
+	named := decisions.Task(request.GetTaskName())
+	store := decisions.NewMemoryStore()
 	handler := arbitrate_handler.New(arbitrate_usecase.New(
-		calls.NewDesk(map[calls.Task]calls.Settings{named: settings}, map[calls.Task]calls.Limiter{}),
-		claude_model.New(client), calls.NewMemoryStore(), cptime.SystemClock{}))
+		decisions.NewDesk(map[decisions.Task]decisions.Settings{named: settings}, store),
+		claude_model.New(client), store, cptime.SystemClock{}))
 	_, err = handler.Arbitrate(t.Context(), connect.NewRequest(request))
 	require.NoError(t, err)
 	return body

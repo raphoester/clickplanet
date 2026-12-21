@@ -12,7 +12,7 @@ export type Actor = {kind: "app", name: string} | {kind: "operator", accountId: 
 
 // One line of an account's moderation history: what was done, why, and by whom.
 export type Moderated = {
-    id: string, at: Date, what: string, reason: string, by: Actor,
+    id: string, at: Date, what: string, reason: string, by: Actor, decisionId?: string,
     // What a removed message said, copied with its removal, or its GIF's address.
     said?: {text: string} | {gifUrl: string},
 }
@@ -41,7 +41,7 @@ export function actorOf(operatorAccountId: string, client: string): Actor {
 function moderatedOf(action: ModerationAction): Moderated {
     const base = {
         id: `chat-${action.actionId}`, at: dateOf(action.actedAt), reason: action.reason,
-        by: actorOf(action.operatorAccountId, action.client),
+        by: actorOf(action.operatorAccountId, action.client), decisionId: action.decisionId,
     }
     switch (action.action.case) {
     case "mute":

@@ -33,67 +33,39 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// AdminServiceGetEvaluationOverviewProcedure is the fully-qualified name of the AdminService's
-	// GetEvaluationOverview RPC.
-	AdminServiceGetEvaluationOverviewProcedure = "/arbitration.v1.AdminService/GetEvaluationOverview"
-	// AdminServiceListEvaluationsProcedure is the fully-qualified name of the AdminService's
-	// ListEvaluations RPC.
-	AdminServiceListEvaluationsProcedure = "/arbitration.v1.AdminService/ListEvaluations"
-	// AdminServiceGetEvaluationProcedure is the fully-qualified name of the AdminService's
-	// GetEvaluation RPC.
-	AdminServiceGetEvaluationProcedure = "/arbitration.v1.AdminService/GetEvaluation"
-	// AdminServiceReviewEvaluationProcedure is the fully-qualified name of the AdminService's
-	// ReviewEvaluation RPC.
-	AdminServiceReviewEvaluationProcedure = "/arbitration.v1.AdminService/ReviewEvaluation"
-	// AdminServiceGetOpinionProcedure is the fully-qualified name of the AdminService's GetOpinion RPC.
-	AdminServiceGetOpinionProcedure = "/arbitration.v1.AdminService/GetOpinion"
-	// AdminServiceStartEvaluationRunProcedure is the fully-qualified name of the AdminService's
-	// StartEvaluationRun RPC.
-	AdminServiceStartEvaluationRunProcedure = "/arbitration.v1.AdminService/StartEvaluationRun"
-	// AdminServiceGetEvaluationRunProcedure is the fully-qualified name of the AdminService's
-	// GetEvaluationRun RPC.
-	AdminServiceGetEvaluationRunProcedure = "/arbitration.v1.AdminService/GetEvaluationRun"
-	// AdminServiceListCallsProcedure is the fully-qualified name of the AdminService's ListCalls RPC.
-	AdminServiceListCallsProcedure = "/arbitration.v1.AdminService/ListCalls"
-	// AdminServiceGetCallProcedure is the fully-qualified name of the AdminService's GetCall RPC.
-	AdminServiceGetCallProcedure = "/arbitration.v1.AdminService/GetCall"
-	// AdminServiceGetCallPictureProcedure is the fully-qualified name of the AdminService's
-	// GetCallPicture RPC.
-	AdminServiceGetCallPictureProcedure = "/arbitration.v1.AdminService/GetCallPicture"
-	// AdminServiceEraseCallProcedure is the fully-qualified name of the AdminService's EraseCall RPC.
-	AdminServiceEraseCallProcedure = "/arbitration.v1.AdminService/EraseCall"
+	// AdminServiceListTasksProcedure is the fully-qualified name of the AdminService's ListTasks RPC.
+	AdminServiceListTasksProcedure = "/arbitration.v1.AdminService/ListTasks"
+	// AdminServiceListDecisionsProcedure is the fully-qualified name of the AdminService's
+	// ListDecisions RPC.
+	AdminServiceListDecisionsProcedure = "/arbitration.v1.AdminService/ListDecisions"
+	// AdminServiceGetDecisionProcedure is the fully-qualified name of the AdminService's GetDecision
+	// RPC.
+	AdminServiceGetDecisionProcedure = "/arbitration.v1.AdminService/GetDecision"
+	// AdminServiceGetDecisionPictureProcedure is the fully-qualified name of the AdminService's
+	// GetDecisionPicture RPC.
+	AdminServiceGetDecisionPictureProcedure = "/arbitration.v1.AdminService/GetDecisionPicture"
+	// AdminServiceEraseDecisionProcedure is the fully-qualified name of the AdminService's
+	// EraseDecision RPC.
+	AdminServiceEraseDecisionProcedure = "/arbitration.v1.AdminService/EraseDecision"
+	// AdminServiceMarkDecisionWrongProcedure is the fully-qualified name of the AdminService's
+	// MarkDecisionWrong RPC.
+	AdminServiceMarkDecisionWrongProcedure = "/arbitration.v1.AdminService/MarkDecisionWrong"
 )
 
 // AdminServiceClient is a client for the arbitration.v1.AdminService service.
 type AdminServiceClient interface {
-	// Counts for the backoffice home page. Never fetches case content.
-	GetEvaluationOverview(context.Context, *connect.Request[v1.GetEvaluationOverviewRequest]) (*connect.Response[v1.GetEvaluationOverviewResponse], error)
-	// A task's scorecard and blind review queue. Does not disclose predictions on unlabelled cases.
-	ListEvaluations(context.Context, *connect.Request[v1.ListEvaluationsRequest]) (*connect.Response[v1.ListEvaluationsResponse], error)
-	// The stored evidence for a blind review. Predictions are revealed only once the case has a reference.
-	GetEvaluation(context.Context, *connect.Request[v1.GetEvaluationRequest]) (*connect.Response[v1.GetEvaluationResponse], error)
-	// Records an independent reference, or sets a case aside. Never moderates a player.
-	ReviewEvaluation(context.Context, *connect.Request[v1.ReviewEvaluationRequest]) (*connect.Response[v1.ReviewEvaluationResponse], error)
-	// The advisory second opinion, if one is available on an operational case. It cannot change the case.
-	GetOpinion(context.Context, *connect.Request[v1.GetOpinionRequest]) (*connect.Response[v1.GetOpinionResponse], error)
-	// Freezes a tuning or gate run for a candidate. Only the private console may launch paid comparisons.
-	StartEvaluationRun(context.Context, *connect.Request[v1.StartEvaluationRunRequest]) (*connect.Response[v1.StartEvaluationRunResponse], error)
-	// Aggregate scores for a frozen comparison. No player content is returned to the runner.
-	GetEvaluationRun(context.Context, *connect.Request[v1.GetEvaluationRunRequest]) (*connect.Response[v1.GetEvaluationRunResponse], error)
-	// The calls recorded for one case, newest first: the task, the model, the effort, the tokens, the cost and the times,
-	// with no content. A subject is the game module's id of the case: a flag submission id, a chat report id.
-	ListCalls(context.Context, *connect.Request[v1.ListCallsRequest]) (*connect.Response[v1.ListCallsResponse], error)
-	// One call as it was sent and answered: the instructions, the content with each picture's type, size and hash (a
-	// link's URL as it is), the answer, the model and its cost. A backfilled call says so: its model, effort and
-	// instructions are unknown, and its content is what the game module renders now. NotFound for an unknown call.
-	GetCall(context.Context, *connect.Request[v1.GetCallRequest]) (*connect.Response[v1.GetCallResponse], error)
-	// The bytes of one picture sent in a call, at its place in the content (from 0). NotFound for an unknown call or a
-	// place with no picture sent with its bytes; FailedPrecondition for an erased call.
-	GetCallPicture(context.Context, *connect.Request[v1.GetCallPictureRequest]) (*connect.Response[v1.GetCallPictureResponse], error)
-	// Removes for good the content of one call, its text and its pictures, and the answer. The facts stay: the task, the
-	// subject, the model, the tokens, the cost, the times, marked erased. A second erase changes nothing. NotFound for an
-	// unknown call.
-	EraseCall(context.Context, *connect.Request[v1.EraseCallRequest]) (*connect.Response[v1.EraseCallResponse], error)
+	// Lists every task with recorded decisions, totals and spend in US dollars.
+	ListTasks(context.Context, *connect.Request[v1.ListTasksRequest]) (*connect.Response[v1.ListTasksResponse], error)
+	// Lists a task's decisions newest first, optionally for one subject or only those marked wrong. Pass next_cursor to continue.
+	ListDecisions(context.Context, *connect.Request[v1.ListDecisionsRequest]) (*connect.Response[v1.ListDecisionsResponse], error)
+	// Reads a decision with its request, picture metadata, answer, cost and any mark.
+	GetDecision(context.Context, *connect.Request[v1.GetDecisionRequest]) (*connect.Response[v1.GetDecisionResponse], error)
+	// Reads a picture by its zero-based position in the decision's content.
+	GetDecisionPicture(context.Context, *connect.Request[v1.GetDecisionPictureRequest]) (*connect.Response[v1.GetDecisionPictureResponse], error)
+	// Permanently erases the content and answer, retaining the decision's facts.
+	EraseDecision(context.Context, *connect.Request[v1.EraseDecisionRequest]) (*connect.Response[v1.EraseDecisionResponse], error)
+	// Marks a decision wrong once. Its owner may undo the action even when learn is false. The first mark is final.
+	MarkDecisionWrong(context.Context, *connect.Request[v1.MarkDecisionWrongRequest]) (*connect.Response[v1.MarkDecisionWrongResponse], error)
 }
 
 // NewAdminServiceClient constructs a client for the arbitration.v1.AdminService service. By
@@ -107,78 +79,45 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 	baseURL = strings.TrimRight(baseURL, "/")
 	adminServiceMethods := v1.File_arbitration_v1_admin_proto.Services().ByName("AdminService").Methods()
 	return &adminServiceClient{
-		getEvaluationOverview: connect.NewClient[v1.GetEvaluationOverviewRequest, v1.GetEvaluationOverviewResponse](
+		listTasks: connect.NewClient[v1.ListTasksRequest, v1.ListTasksResponse](
 			httpClient,
-			baseURL+AdminServiceGetEvaluationOverviewProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("GetEvaluationOverview")),
+			baseURL+AdminServiceListTasksProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListTasks")),
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
-		listEvaluations: connect.NewClient[v1.ListEvaluationsRequest, v1.ListEvaluationsResponse](
+		listDecisions: connect.NewClient[v1.ListDecisionsRequest, v1.ListDecisionsResponse](
 			httpClient,
-			baseURL+AdminServiceListEvaluationsProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("ListEvaluations")),
+			baseURL+AdminServiceListDecisionsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ListDecisions")),
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
-		getEvaluation: connect.NewClient[v1.GetEvaluationRequest, v1.GetEvaluationResponse](
+		getDecision: connect.NewClient[v1.GetDecisionRequest, v1.GetDecisionResponse](
 			httpClient,
-			baseURL+AdminServiceGetEvaluationProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("GetEvaluation")),
+			baseURL+AdminServiceGetDecisionProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetDecision")),
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
-		reviewEvaluation: connect.NewClient[v1.ReviewEvaluationRequest, v1.ReviewEvaluationResponse](
+		getDecisionPicture: connect.NewClient[v1.GetDecisionPictureRequest, v1.GetDecisionPictureResponse](
 			httpClient,
-			baseURL+AdminServiceReviewEvaluationProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("ReviewEvaluation")),
-			connect.WithClientOptions(opts...),
-		),
-		getOpinion: connect.NewClient[v1.GetOpinionRequest, v1.GetOpinionResponse](
-			httpClient,
-			baseURL+AdminServiceGetOpinionProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("GetOpinion")),
+			baseURL+AdminServiceGetDecisionPictureProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetDecisionPicture")),
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
-		startEvaluationRun: connect.NewClient[v1.StartEvaluationRunRequest, v1.StartEvaluationRunResponse](
+		eraseDecision: connect.NewClient[v1.EraseDecisionRequest, v1.EraseDecisionResponse](
 			httpClient,
-			baseURL+AdminServiceStartEvaluationRunProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("StartEvaluationRun")),
+			baseURL+AdminServiceEraseDecisionProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("EraseDecision")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
-		getEvaluationRun: connect.NewClient[v1.GetEvaluationRunRequest, v1.GetEvaluationRunResponse](
+		markDecisionWrong: connect.NewClient[v1.MarkDecisionWrongRequest, v1.MarkDecisionWrongResponse](
 			httpClient,
-			baseURL+AdminServiceGetEvaluationRunProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("GetEvaluationRun")),
-			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
-			connect.WithClientOptions(opts...),
-		),
-		listCalls: connect.NewClient[v1.ListCallsRequest, v1.ListCallsResponse](
-			httpClient,
-			baseURL+AdminServiceListCallsProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("ListCalls")),
-			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
-			connect.WithClientOptions(opts...),
-		),
-		getCall: connect.NewClient[v1.GetCallRequest, v1.GetCallResponse](
-			httpClient,
-			baseURL+AdminServiceGetCallProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("GetCall")),
-			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
-			connect.WithClientOptions(opts...),
-		),
-		getCallPicture: connect.NewClient[v1.GetCallPictureRequest, v1.GetCallPictureResponse](
-			httpClient,
-			baseURL+AdminServiceGetCallPictureProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("GetCallPicture")),
-			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
-			connect.WithClientOptions(opts...),
-		),
-		eraseCall: connect.NewClient[v1.EraseCallRequest, v1.EraseCallResponse](
-			httpClient,
-			baseURL+AdminServiceEraseCallProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("EraseCall")),
+			baseURL+AdminServiceMarkDecisionWrongProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("MarkDecisionWrong")),
 			connect.WithIdempotency(connect.IdempotencyIdempotent),
 			connect.WithClientOptions(opts...),
 		),
@@ -187,104 +126,58 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 
 // adminServiceClient implements AdminServiceClient.
 type adminServiceClient struct {
-	getEvaluationOverview *connect.Client[v1.GetEvaluationOverviewRequest, v1.GetEvaluationOverviewResponse]
-	listEvaluations       *connect.Client[v1.ListEvaluationsRequest, v1.ListEvaluationsResponse]
-	getEvaluation         *connect.Client[v1.GetEvaluationRequest, v1.GetEvaluationResponse]
-	reviewEvaluation      *connect.Client[v1.ReviewEvaluationRequest, v1.ReviewEvaluationResponse]
-	getOpinion            *connect.Client[v1.GetOpinionRequest, v1.GetOpinionResponse]
-	startEvaluationRun    *connect.Client[v1.StartEvaluationRunRequest, v1.StartEvaluationRunResponse]
-	getEvaluationRun      *connect.Client[v1.GetEvaluationRunRequest, v1.GetEvaluationRunResponse]
-	listCalls             *connect.Client[v1.ListCallsRequest, v1.ListCallsResponse]
-	getCall               *connect.Client[v1.GetCallRequest, v1.GetCallResponse]
-	getCallPicture        *connect.Client[v1.GetCallPictureRequest, v1.GetCallPictureResponse]
-	eraseCall             *connect.Client[v1.EraseCallRequest, v1.EraseCallResponse]
+	listTasks          *connect.Client[v1.ListTasksRequest, v1.ListTasksResponse]
+	listDecisions      *connect.Client[v1.ListDecisionsRequest, v1.ListDecisionsResponse]
+	getDecision        *connect.Client[v1.GetDecisionRequest, v1.GetDecisionResponse]
+	getDecisionPicture *connect.Client[v1.GetDecisionPictureRequest, v1.GetDecisionPictureResponse]
+	eraseDecision      *connect.Client[v1.EraseDecisionRequest, v1.EraseDecisionResponse]
+	markDecisionWrong  *connect.Client[v1.MarkDecisionWrongRequest, v1.MarkDecisionWrongResponse]
 }
 
-// GetEvaluationOverview calls arbitration.v1.AdminService.GetEvaluationOverview.
-func (c *adminServiceClient) GetEvaluationOverview(ctx context.Context, req *connect.Request[v1.GetEvaluationOverviewRequest]) (*connect.Response[v1.GetEvaluationOverviewResponse], error) {
-	return c.getEvaluationOverview.CallUnary(ctx, req)
+// ListTasks calls arbitration.v1.AdminService.ListTasks.
+func (c *adminServiceClient) ListTasks(ctx context.Context, req *connect.Request[v1.ListTasksRequest]) (*connect.Response[v1.ListTasksResponse], error) {
+	return c.listTasks.CallUnary(ctx, req)
 }
 
-// ListEvaluations calls arbitration.v1.AdminService.ListEvaluations.
-func (c *adminServiceClient) ListEvaluations(ctx context.Context, req *connect.Request[v1.ListEvaluationsRequest]) (*connect.Response[v1.ListEvaluationsResponse], error) {
-	return c.listEvaluations.CallUnary(ctx, req)
+// ListDecisions calls arbitration.v1.AdminService.ListDecisions.
+func (c *adminServiceClient) ListDecisions(ctx context.Context, req *connect.Request[v1.ListDecisionsRequest]) (*connect.Response[v1.ListDecisionsResponse], error) {
+	return c.listDecisions.CallUnary(ctx, req)
 }
 
-// GetEvaluation calls arbitration.v1.AdminService.GetEvaluation.
-func (c *adminServiceClient) GetEvaluation(ctx context.Context, req *connect.Request[v1.GetEvaluationRequest]) (*connect.Response[v1.GetEvaluationResponse], error) {
-	return c.getEvaluation.CallUnary(ctx, req)
+// GetDecision calls arbitration.v1.AdminService.GetDecision.
+func (c *adminServiceClient) GetDecision(ctx context.Context, req *connect.Request[v1.GetDecisionRequest]) (*connect.Response[v1.GetDecisionResponse], error) {
+	return c.getDecision.CallUnary(ctx, req)
 }
 
-// ReviewEvaluation calls arbitration.v1.AdminService.ReviewEvaluation.
-func (c *adminServiceClient) ReviewEvaluation(ctx context.Context, req *connect.Request[v1.ReviewEvaluationRequest]) (*connect.Response[v1.ReviewEvaluationResponse], error) {
-	return c.reviewEvaluation.CallUnary(ctx, req)
+// GetDecisionPicture calls arbitration.v1.AdminService.GetDecisionPicture.
+func (c *adminServiceClient) GetDecisionPicture(ctx context.Context, req *connect.Request[v1.GetDecisionPictureRequest]) (*connect.Response[v1.GetDecisionPictureResponse], error) {
+	return c.getDecisionPicture.CallUnary(ctx, req)
 }
 
-// GetOpinion calls arbitration.v1.AdminService.GetOpinion.
-func (c *adminServiceClient) GetOpinion(ctx context.Context, req *connect.Request[v1.GetOpinionRequest]) (*connect.Response[v1.GetOpinionResponse], error) {
-	return c.getOpinion.CallUnary(ctx, req)
+// EraseDecision calls arbitration.v1.AdminService.EraseDecision.
+func (c *adminServiceClient) EraseDecision(ctx context.Context, req *connect.Request[v1.EraseDecisionRequest]) (*connect.Response[v1.EraseDecisionResponse], error) {
+	return c.eraseDecision.CallUnary(ctx, req)
 }
 
-// StartEvaluationRun calls arbitration.v1.AdminService.StartEvaluationRun.
-func (c *adminServiceClient) StartEvaluationRun(ctx context.Context, req *connect.Request[v1.StartEvaluationRunRequest]) (*connect.Response[v1.StartEvaluationRunResponse], error) {
-	return c.startEvaluationRun.CallUnary(ctx, req)
-}
-
-// GetEvaluationRun calls arbitration.v1.AdminService.GetEvaluationRun.
-func (c *adminServiceClient) GetEvaluationRun(ctx context.Context, req *connect.Request[v1.GetEvaluationRunRequest]) (*connect.Response[v1.GetEvaluationRunResponse], error) {
-	return c.getEvaluationRun.CallUnary(ctx, req)
-}
-
-// ListCalls calls arbitration.v1.AdminService.ListCalls.
-func (c *adminServiceClient) ListCalls(ctx context.Context, req *connect.Request[v1.ListCallsRequest]) (*connect.Response[v1.ListCallsResponse], error) {
-	return c.listCalls.CallUnary(ctx, req)
-}
-
-// GetCall calls arbitration.v1.AdminService.GetCall.
-func (c *adminServiceClient) GetCall(ctx context.Context, req *connect.Request[v1.GetCallRequest]) (*connect.Response[v1.GetCallResponse], error) {
-	return c.getCall.CallUnary(ctx, req)
-}
-
-// GetCallPicture calls arbitration.v1.AdminService.GetCallPicture.
-func (c *adminServiceClient) GetCallPicture(ctx context.Context, req *connect.Request[v1.GetCallPictureRequest]) (*connect.Response[v1.GetCallPictureResponse], error) {
-	return c.getCallPicture.CallUnary(ctx, req)
-}
-
-// EraseCall calls arbitration.v1.AdminService.EraseCall.
-func (c *adminServiceClient) EraseCall(ctx context.Context, req *connect.Request[v1.EraseCallRequest]) (*connect.Response[v1.EraseCallResponse], error) {
-	return c.eraseCall.CallUnary(ctx, req)
+// MarkDecisionWrong calls arbitration.v1.AdminService.MarkDecisionWrong.
+func (c *adminServiceClient) MarkDecisionWrong(ctx context.Context, req *connect.Request[v1.MarkDecisionWrongRequest]) (*connect.Response[v1.MarkDecisionWrongResponse], error) {
+	return c.markDecisionWrong.CallUnary(ctx, req)
 }
 
 // AdminServiceHandler is an implementation of the arbitration.v1.AdminService service.
 type AdminServiceHandler interface {
-	// Counts for the backoffice home page. Never fetches case content.
-	GetEvaluationOverview(context.Context, *connect.Request[v1.GetEvaluationOverviewRequest]) (*connect.Response[v1.GetEvaluationOverviewResponse], error)
-	// A task's scorecard and blind review queue. Does not disclose predictions on unlabelled cases.
-	ListEvaluations(context.Context, *connect.Request[v1.ListEvaluationsRequest]) (*connect.Response[v1.ListEvaluationsResponse], error)
-	// The stored evidence for a blind review. Predictions are revealed only once the case has a reference.
-	GetEvaluation(context.Context, *connect.Request[v1.GetEvaluationRequest]) (*connect.Response[v1.GetEvaluationResponse], error)
-	// Records an independent reference, or sets a case aside. Never moderates a player.
-	ReviewEvaluation(context.Context, *connect.Request[v1.ReviewEvaluationRequest]) (*connect.Response[v1.ReviewEvaluationResponse], error)
-	// The advisory second opinion, if one is available on an operational case. It cannot change the case.
-	GetOpinion(context.Context, *connect.Request[v1.GetOpinionRequest]) (*connect.Response[v1.GetOpinionResponse], error)
-	// Freezes a tuning or gate run for a candidate. Only the private console may launch paid comparisons.
-	StartEvaluationRun(context.Context, *connect.Request[v1.StartEvaluationRunRequest]) (*connect.Response[v1.StartEvaluationRunResponse], error)
-	// Aggregate scores for a frozen comparison. No player content is returned to the runner.
-	GetEvaluationRun(context.Context, *connect.Request[v1.GetEvaluationRunRequest]) (*connect.Response[v1.GetEvaluationRunResponse], error)
-	// The calls recorded for one case, newest first: the task, the model, the effort, the tokens, the cost and the times,
-	// with no content. A subject is the game module's id of the case: a flag submission id, a chat report id.
-	ListCalls(context.Context, *connect.Request[v1.ListCallsRequest]) (*connect.Response[v1.ListCallsResponse], error)
-	// One call as it was sent and answered: the instructions, the content with each picture's type, size and hash (a
-	// link's URL as it is), the answer, the model and its cost. A backfilled call says so: its model, effort and
-	// instructions are unknown, and its content is what the game module renders now. NotFound for an unknown call.
-	GetCall(context.Context, *connect.Request[v1.GetCallRequest]) (*connect.Response[v1.GetCallResponse], error)
-	// The bytes of one picture sent in a call, at its place in the content (from 0). NotFound for an unknown call or a
-	// place with no picture sent with its bytes; FailedPrecondition for an erased call.
-	GetCallPicture(context.Context, *connect.Request[v1.GetCallPictureRequest]) (*connect.Response[v1.GetCallPictureResponse], error)
-	// Removes for good the content of one call, its text and its pictures, and the answer. The facts stay: the task, the
-	// subject, the model, the tokens, the cost, the times, marked erased. A second erase changes nothing. NotFound for an
-	// unknown call.
-	EraseCall(context.Context, *connect.Request[v1.EraseCallRequest]) (*connect.Response[v1.EraseCallResponse], error)
+	// Lists every task with recorded decisions, totals and spend in US dollars.
+	ListTasks(context.Context, *connect.Request[v1.ListTasksRequest]) (*connect.Response[v1.ListTasksResponse], error)
+	// Lists a task's decisions newest first, optionally for one subject or only those marked wrong. Pass next_cursor to continue.
+	ListDecisions(context.Context, *connect.Request[v1.ListDecisionsRequest]) (*connect.Response[v1.ListDecisionsResponse], error)
+	// Reads a decision with its request, picture metadata, answer, cost and any mark.
+	GetDecision(context.Context, *connect.Request[v1.GetDecisionRequest]) (*connect.Response[v1.GetDecisionResponse], error)
+	// Reads a picture by its zero-based position in the decision's content.
+	GetDecisionPicture(context.Context, *connect.Request[v1.GetDecisionPictureRequest]) (*connect.Response[v1.GetDecisionPictureResponse], error)
+	// Permanently erases the content and answer, retaining the decision's facts.
+	EraseDecision(context.Context, *connect.Request[v1.EraseDecisionRequest]) (*connect.Response[v1.EraseDecisionResponse], error)
+	// Marks a decision wrong once. Its owner may undo the action even when learn is false. The first mark is final.
+	MarkDecisionWrong(context.Context, *connect.Request[v1.MarkDecisionWrongRequest]) (*connect.Response[v1.MarkDecisionWrongResponse], error)
 }
 
 // NewAdminServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -294,105 +187,62 @@ type AdminServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	adminServiceMethods := v1.File_arbitration_v1_admin_proto.Services().ByName("AdminService").Methods()
-	adminServiceGetEvaluationOverviewHandler := connect.NewUnaryHandler(
-		AdminServiceGetEvaluationOverviewProcedure,
-		svc.GetEvaluationOverview,
-		connect.WithSchema(adminServiceMethods.ByName("GetEvaluationOverview")),
+	adminServiceListTasksHandler := connect.NewUnaryHandler(
+		AdminServiceListTasksProcedure,
+		svc.ListTasks,
+		connect.WithSchema(adminServiceMethods.ByName("ListTasks")),
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
-	adminServiceListEvaluationsHandler := connect.NewUnaryHandler(
-		AdminServiceListEvaluationsProcedure,
-		svc.ListEvaluations,
-		connect.WithSchema(adminServiceMethods.ByName("ListEvaluations")),
+	adminServiceListDecisionsHandler := connect.NewUnaryHandler(
+		AdminServiceListDecisionsProcedure,
+		svc.ListDecisions,
+		connect.WithSchema(adminServiceMethods.ByName("ListDecisions")),
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
-	adminServiceGetEvaluationHandler := connect.NewUnaryHandler(
-		AdminServiceGetEvaluationProcedure,
-		svc.GetEvaluation,
-		connect.WithSchema(adminServiceMethods.ByName("GetEvaluation")),
+	adminServiceGetDecisionHandler := connect.NewUnaryHandler(
+		AdminServiceGetDecisionProcedure,
+		svc.GetDecision,
+		connect.WithSchema(adminServiceMethods.ByName("GetDecision")),
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
-	adminServiceReviewEvaluationHandler := connect.NewUnaryHandler(
-		AdminServiceReviewEvaluationProcedure,
-		svc.ReviewEvaluation,
-		connect.WithSchema(adminServiceMethods.ByName("ReviewEvaluation")),
-		connect.WithHandlerOptions(opts...),
-	)
-	adminServiceGetOpinionHandler := connect.NewUnaryHandler(
-		AdminServiceGetOpinionProcedure,
-		svc.GetOpinion,
-		connect.WithSchema(adminServiceMethods.ByName("GetOpinion")),
+	adminServiceGetDecisionPictureHandler := connect.NewUnaryHandler(
+		AdminServiceGetDecisionPictureProcedure,
+		svc.GetDecisionPicture,
+		connect.WithSchema(adminServiceMethods.ByName("GetDecisionPicture")),
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
-	adminServiceStartEvaluationRunHandler := connect.NewUnaryHandler(
-		AdminServiceStartEvaluationRunProcedure,
-		svc.StartEvaluationRun,
-		connect.WithSchema(adminServiceMethods.ByName("StartEvaluationRun")),
+	adminServiceEraseDecisionHandler := connect.NewUnaryHandler(
+		AdminServiceEraseDecisionProcedure,
+		svc.EraseDecision,
+		connect.WithSchema(adminServiceMethods.ByName("EraseDecision")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
-	adminServiceGetEvaluationRunHandler := connect.NewUnaryHandler(
-		AdminServiceGetEvaluationRunProcedure,
-		svc.GetEvaluationRun,
-		connect.WithSchema(adminServiceMethods.ByName("GetEvaluationRun")),
-		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
-		connect.WithHandlerOptions(opts...),
-	)
-	adminServiceListCallsHandler := connect.NewUnaryHandler(
-		AdminServiceListCallsProcedure,
-		svc.ListCalls,
-		connect.WithSchema(adminServiceMethods.ByName("ListCalls")),
-		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
-		connect.WithHandlerOptions(opts...),
-	)
-	adminServiceGetCallHandler := connect.NewUnaryHandler(
-		AdminServiceGetCallProcedure,
-		svc.GetCall,
-		connect.WithSchema(adminServiceMethods.ByName("GetCall")),
-		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
-		connect.WithHandlerOptions(opts...),
-	)
-	adminServiceGetCallPictureHandler := connect.NewUnaryHandler(
-		AdminServiceGetCallPictureProcedure,
-		svc.GetCallPicture,
-		connect.WithSchema(adminServiceMethods.ByName("GetCallPicture")),
-		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
-		connect.WithHandlerOptions(opts...),
-	)
-	adminServiceEraseCallHandler := connect.NewUnaryHandler(
-		AdminServiceEraseCallProcedure,
-		svc.EraseCall,
-		connect.WithSchema(adminServiceMethods.ByName("EraseCall")),
+	adminServiceMarkDecisionWrongHandler := connect.NewUnaryHandler(
+		AdminServiceMarkDecisionWrongProcedure,
+		svc.MarkDecisionWrong,
+		connect.WithSchema(adminServiceMethods.ByName("MarkDecisionWrong")),
 		connect.WithIdempotency(connect.IdempotencyIdempotent),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/arbitration.v1.AdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case AdminServiceGetEvaluationOverviewProcedure:
-			adminServiceGetEvaluationOverviewHandler.ServeHTTP(w, r)
-		case AdminServiceListEvaluationsProcedure:
-			adminServiceListEvaluationsHandler.ServeHTTP(w, r)
-		case AdminServiceGetEvaluationProcedure:
-			adminServiceGetEvaluationHandler.ServeHTTP(w, r)
-		case AdminServiceReviewEvaluationProcedure:
-			adminServiceReviewEvaluationHandler.ServeHTTP(w, r)
-		case AdminServiceGetOpinionProcedure:
-			adminServiceGetOpinionHandler.ServeHTTP(w, r)
-		case AdminServiceStartEvaluationRunProcedure:
-			adminServiceStartEvaluationRunHandler.ServeHTTP(w, r)
-		case AdminServiceGetEvaluationRunProcedure:
-			adminServiceGetEvaluationRunHandler.ServeHTTP(w, r)
-		case AdminServiceListCallsProcedure:
-			adminServiceListCallsHandler.ServeHTTP(w, r)
-		case AdminServiceGetCallProcedure:
-			adminServiceGetCallHandler.ServeHTTP(w, r)
-		case AdminServiceGetCallPictureProcedure:
-			adminServiceGetCallPictureHandler.ServeHTTP(w, r)
-		case AdminServiceEraseCallProcedure:
-			adminServiceEraseCallHandler.ServeHTTP(w, r)
+		case AdminServiceListTasksProcedure:
+			adminServiceListTasksHandler.ServeHTTP(w, r)
+		case AdminServiceListDecisionsProcedure:
+			adminServiceListDecisionsHandler.ServeHTTP(w, r)
+		case AdminServiceGetDecisionProcedure:
+			adminServiceGetDecisionHandler.ServeHTTP(w, r)
+		case AdminServiceGetDecisionPictureProcedure:
+			adminServiceGetDecisionPictureHandler.ServeHTTP(w, r)
+		case AdminServiceEraseDecisionProcedure:
+			adminServiceEraseDecisionHandler.ServeHTTP(w, r)
+		case AdminServiceMarkDecisionWrongProcedure:
+			adminServiceMarkDecisionWrongHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -402,46 +252,26 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 // UnimplementedAdminServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedAdminServiceHandler struct{}
 
-func (UnimplementedAdminServiceHandler) GetEvaluationOverview(context.Context, *connect.Request[v1.GetEvaluationOverviewRequest]) (*connect.Response[v1.GetEvaluationOverviewResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("arbitration.v1.AdminService.GetEvaluationOverview is not implemented"))
+func (UnimplementedAdminServiceHandler) ListTasks(context.Context, *connect.Request[v1.ListTasksRequest]) (*connect.Response[v1.ListTasksResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("arbitration.v1.AdminService.ListTasks is not implemented"))
 }
 
-func (UnimplementedAdminServiceHandler) ListEvaluations(context.Context, *connect.Request[v1.ListEvaluationsRequest]) (*connect.Response[v1.ListEvaluationsResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("arbitration.v1.AdminService.ListEvaluations is not implemented"))
+func (UnimplementedAdminServiceHandler) ListDecisions(context.Context, *connect.Request[v1.ListDecisionsRequest]) (*connect.Response[v1.ListDecisionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("arbitration.v1.AdminService.ListDecisions is not implemented"))
 }
 
-func (UnimplementedAdminServiceHandler) GetEvaluation(context.Context, *connect.Request[v1.GetEvaluationRequest]) (*connect.Response[v1.GetEvaluationResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("arbitration.v1.AdminService.GetEvaluation is not implemented"))
+func (UnimplementedAdminServiceHandler) GetDecision(context.Context, *connect.Request[v1.GetDecisionRequest]) (*connect.Response[v1.GetDecisionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("arbitration.v1.AdminService.GetDecision is not implemented"))
 }
 
-func (UnimplementedAdminServiceHandler) ReviewEvaluation(context.Context, *connect.Request[v1.ReviewEvaluationRequest]) (*connect.Response[v1.ReviewEvaluationResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("arbitration.v1.AdminService.ReviewEvaluation is not implemented"))
+func (UnimplementedAdminServiceHandler) GetDecisionPicture(context.Context, *connect.Request[v1.GetDecisionPictureRequest]) (*connect.Response[v1.GetDecisionPictureResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("arbitration.v1.AdminService.GetDecisionPicture is not implemented"))
 }
 
-func (UnimplementedAdminServiceHandler) GetOpinion(context.Context, *connect.Request[v1.GetOpinionRequest]) (*connect.Response[v1.GetOpinionResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("arbitration.v1.AdminService.GetOpinion is not implemented"))
+func (UnimplementedAdminServiceHandler) EraseDecision(context.Context, *connect.Request[v1.EraseDecisionRequest]) (*connect.Response[v1.EraseDecisionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("arbitration.v1.AdminService.EraseDecision is not implemented"))
 }
 
-func (UnimplementedAdminServiceHandler) StartEvaluationRun(context.Context, *connect.Request[v1.StartEvaluationRunRequest]) (*connect.Response[v1.StartEvaluationRunResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("arbitration.v1.AdminService.StartEvaluationRun is not implemented"))
-}
-
-func (UnimplementedAdminServiceHandler) GetEvaluationRun(context.Context, *connect.Request[v1.GetEvaluationRunRequest]) (*connect.Response[v1.GetEvaluationRunResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("arbitration.v1.AdminService.GetEvaluationRun is not implemented"))
-}
-
-func (UnimplementedAdminServiceHandler) ListCalls(context.Context, *connect.Request[v1.ListCallsRequest]) (*connect.Response[v1.ListCallsResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("arbitration.v1.AdminService.ListCalls is not implemented"))
-}
-
-func (UnimplementedAdminServiceHandler) GetCall(context.Context, *connect.Request[v1.GetCallRequest]) (*connect.Response[v1.GetCallResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("arbitration.v1.AdminService.GetCall is not implemented"))
-}
-
-func (UnimplementedAdminServiceHandler) GetCallPicture(context.Context, *connect.Request[v1.GetCallPictureRequest]) (*connect.Response[v1.GetCallPictureResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("arbitration.v1.AdminService.GetCallPicture is not implemented"))
-}
-
-func (UnimplementedAdminServiceHandler) EraseCall(context.Context, *connect.Request[v1.EraseCallRequest]) (*connect.Response[v1.EraseCallResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("arbitration.v1.AdminService.EraseCall is not implemented"))
+func (UnimplementedAdminServiceHandler) MarkDecisionWrong(context.Context, *connect.Request[v1.MarkDecisionWrongRequest]) (*connect.Response[v1.MarkDecisionWrongResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("arbitration.v1.AdminService.MarkDecisionWrong is not implemented"))
 }

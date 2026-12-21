@@ -24,7 +24,8 @@ Each module's operator calls are its `AdminService`, in its `admin.proto`, serve
     cookie is host-only on the API's domain, and travels from the admin page because both are one site.
   - **Then the operator**: auth's `GetOperator`, with the cookie. The flag is read on every call.
   - **A bearer token is the connector's**, judged by the token alone: see [Claude as a connector](connector.md).
-  - **One `admin call` line per admitted call**, with the operator, the procedure, the request and the code. The audit
+  - **One `admin call` line per admitted call**, with the operator, the procedure, the request without free-text notes and the code.
+    The audit
     decorators say what a call did; this line says who asked.
   - **Who called reaches the module** as `cpctx.Operator` (the account, and the app's name for a token: `Claude`), so the
     chat and player keep who made each mute, removal and rename.

@@ -18,6 +18,8 @@
 - **The moderation history says who acted**: Claude (the app the operator connected), Operator (this page) or Console (a
   script on the box), with the reason. The backend keeps it 90 days, past the chat's own retention, so a removed
   message's text is still there once the chat pruned the message.
+- **An automatic mute or removal** links to its [AI decision](decisions.md) in the standing, history and chat.
+  For a mute tied to a decision, the Unmute tab offers the same correction as the standing.
 - **Mute, Unmute and Name take an optional reason**, cut as the server keeps it (500 characters), and kept with the action
   in the history.
 - **A guest the jury banned is banned on its account and on its scope, and an unban lifts one key.** The player's page

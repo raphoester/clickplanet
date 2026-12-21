@@ -30,9 +30,7 @@ func (l *Logged) Execute(ctx context.Context, report judgements.Report) (judge_r
 
 	judged := out.Judgement.TakeSnapshot()
 	attributes := []any{
-		slog.String("report", report.ID.String()), slog.String("message", string(report.Message)),
-		slog.String("account", report.Reported.String()), slog.String("verdict", judged.Verdict.String()),
-		slog.String("reason", judged.Reason),
+		slog.String("report", report.ID.String()), slog.String("verdict", judged.Verdict.String()),
 	}
 
 	switch {

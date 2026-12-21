@@ -20,10 +20,20 @@ type MemoryStore struct {
 	mu      sync.Mutex
 	rows    map[PaymentID]Snapshot
 	granted map[PaymentID]time.Time
+	returns map[PaymentID]ReturnRoute
 }
 
 func NewMemoryStore() *MemoryStore {
-	return &MemoryStore{rows: map[PaymentID]Snapshot{}, granted: map[PaymentID]time.Time{}}
+	return &MemoryStore{rows: map[PaymentID]Snapshot{}, granted: map[PaymentID]time.Time{}, returns: map[PaymentID]ReturnRoute{}}
+}
+
+func (m *MemoryStore) ClaimReturn(_ context.Context, id PaymentID, route ReturnRoute) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, ok := m.returns[id]; !ok {
+		m.returns[id] = route
+	}
+	return m.returns[id] == route, nil
 }
 
 func (m *MemoryStore) Payment(_ context.Context, id PaymentID) (Payment, error) {

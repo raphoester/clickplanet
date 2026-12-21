@@ -21,13 +21,12 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `announcements → planet` | event (Redis Streams) | `BoardSwitched`, `BombLanded`, `FlagKnockedOut`, `Fortified`, `RallyCalled`, `TilesMoved` |
 | `announcements → player` | call (sync Connect) | `InternalService/IntroducePlayer` |
 | `announcements → scoring` | call (sync Connect) | `InternalService/GetTable`, `ScoringService/GetRound` |
-| `antibot → arbitration` | call (sync Connect) | `InternalService/SyncEvaluations` |
+| `antibot → arbitration` | call (sync Connect) | `InternalService/Arbitrate` |
 | `antibot → boxes` | event (Redis Streams) | `BoxCaught`, `BoxLapsed`, `ForeignBoxClaimed` |
 | `antibot → planet` | call (sync Connect) | `InternalService/AdmitCaller`, `InternalService/GetSharedScopeTakes`, `InternalService/RefuseCaller` |
 | `antibot → planet` | event (Redis Streams) | `ClickTried`, `MapRead`, `StreamOpened` |
 | `antibot → player` | call (sync Connect) | `InternalService/GetAccounts` |
 | `antibot → player` | event (Redis Streams) | `PlayerForgotten` |
-| `antibot → support` | call (sync Connect) | `InternalService/GetReportOutcomes` |
 | `antibot → support` | event (Redis Streams) | `PlayerReported` |
 | `bonuses → boxes` | event (Redis Streams) | `BoxClaimed` |
 | `bonuses → planet` | call (sync Connect) | `InternalService/FillCharges`, `InternalService/GrantCharges` |
@@ -35,12 +34,13 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `bonuses → quizzes` | event (Redis Streams) | `QuizAnswered` |
 | `boxes → planet` | call (sync Connect) | `InternalService/GetFreeze` |
 | `boxes → planet` | event (Redis Streams) | `ClickTried` |
-| `chat → arbitration` | call (sync Connect) | `InternalService/Arbitrate`, `InternalService/SyncEvaluations` |
+| `chat → arbitration` | call (sync Connect) | `InternalService/Arbitrate` |
+| `chat → arbitration` | event (Redis Streams) | `DecisionMarkedWrong` |
 | `chat → planet` | call (sync Connect) | `InternalService/GetAllegianceOf` |
 | `chat → planet` | event (Redis Streams) | `AllegiancePledged` |
 | `chat → player` | call (sync Connect) | `InternalService/GetPlayers`, `InternalService/IntroducePlayer` |
 | `chat → player` | event (Redis Streams) | `PlayerForgotten` |
-| `chat → support` | call (sync Connect) | `InternalService/DecideReport`, `InternalService/GetReportOutcomes` |
+| `chat → support` | call (sync Connect) | `InternalService/DecideReport`, `InternalService/LinkReportDecisions` |
 | `chat → support` | event (Redis Streams) | `PlayerReported` |
 | `clashes → gamemaster` | call (sync Connect) | `InternalService/GetBattleStatus` |
 | `clashes → minigames` | call (sync Connect) | `InternalService/GetMatch`, `InternalService/PlayMatch`, `InternalService/StopMatch` |
@@ -61,7 +61,8 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `flagmissions → planet` | call (sync Connect) | `InternalService/GetAllegianceOf`, `InternalService/GetCountrySizes`, `InternalService/GetTerritories` |
 | `flagmissions → planet` | event (Redis Streams) | `ShieldsStruck`, `TilesTaken` |
 | `flagmissions → scoring` | call (sync Connect) | `InternalService/GetTable`, `InternalService/GrantPoints` |
-| `flags → arbitration` | call (sync Connect) | `InternalService/Arbitrate`, `InternalService/SyncEvaluations` |
+| `flags → arbitration` | call (sync Connect) | `InternalService/Arbitrate` |
+| `flags → arbitration` | event (Redis Streams) | `DecisionMarkedWrong` |
 | `gamemaster → antibot` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
 | `gamemaster → bonuses` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
 | `gamemaster → boxes` | call (sync Connect) | `InternalService/GetRuleSetNames`, `InternalService/PlayRuleSet` |
@@ -112,7 +113,7 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `scoring → planet` | event (Redis Streams) | `TilesTaken` |
 | `scoring → player` | event (Redis Streams) | `PlayerCreated`, `PlayerForgotten`, `PlayerLeaving`, `PlayerReturned` |
 | `shop → flags` | call (sync Connect) | `InternalService/GetPayable`, `InternalService/GrantTime`, `InternalService/TakeBackTime`, `InternalService/UseCredit` |
-| `shop → flags` | event (Redis Streams) | `SubmissionRejected` |
+| `shop → flags` | event (Redis Streams) | `FlagApprovalWithdrawn`, `FlagRemoved`, `SubmissionRejected` |
 | `shop → progression` | call (sync Connect) | `InternalService/GrantFreezes` |
 | `support → player` | call (sync Connect) | `InternalService/GetEmail`, `InternalService/GetPlayers` |
 | `support → player` | event (Redis Streams) | `PlayerForgotten` |

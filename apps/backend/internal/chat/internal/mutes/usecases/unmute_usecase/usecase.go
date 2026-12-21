@@ -26,6 +26,8 @@ type Executor interface {
 }
 
 type In struct {
+	Only mutes.MuteID
+
 	Account messages.AccountID
 	Kind    mutes.Kind
 	Reason  string
@@ -70,7 +72,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) (time.Time, error) {
 			return fmt.Errorf("failed to read the account's mutes: %w", err)
 		}
 		for _, mute := range given {
-			if mute.Ended(now) {
+			if mute.Ended(now) || (in.Only != (mutes.MuteID{}) && in.Only != mute.ID()) {
 				continue
 			}
 			if err := u.store.Save(ctx, mute.Lifted(now)); err != nil {

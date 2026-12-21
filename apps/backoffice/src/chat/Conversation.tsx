@@ -1,3 +1,4 @@
+import {WrongDecision} from "../decisions/WrongDecision.tsx"
 import {useCallback, useLayoutEffect, useRef, useState} from "react"
 import {ChatAdmin} from "../clients.ts"
 import {FailureNotice} from "../components/FailureNotice.tsx"
@@ -181,6 +182,7 @@ export function LineBody({line, parties, day, mark, removedAt}: LineProps) {
             </div>
             {line.replyTo !== undefined && <Quote quote={line.replyTo}/>}
             <LineWords body={line.body} removed={removed !== undefined}/>
+            {mark === undefined && <WrongDecision id={line.decisionId}/>}
             {removed !== undefined && mark === undefined && <p className="hint">Removed at {timeOf(removed)}.</p>}
         </>
     )
@@ -219,11 +221,12 @@ function Sent({at, day}: {at: Date | undefined, day: Date | undefined}) {
 function Quote({quote}: {quote: KeptQuote}) {
     const removed = quote.removedAt !== undefined
     return (
-        <p className="line-quote">
+        <div className="line-quote">
             In reply to <span className="name">{quote.authorName === "" ? "no name" : quote.authorName}</span>:{" "}
             <span className={removed ? "line-removed" : undefined}>{wordsIn(quote.body)}</span>
             {removed && " (removed)"}
-        </p>
+            <WrongDecision id={quote.decisionId}/>
+        </div>
     )
 }
 

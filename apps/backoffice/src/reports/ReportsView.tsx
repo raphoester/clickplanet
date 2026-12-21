@@ -1,3 +1,4 @@
+import {useRefreshAfterMark} from "../decisions/useRefreshAfterMark.ts"
 import {Timestamp} from "@bufbuild/protobuf"
 import {useCallback, useState} from "react"
 import {Clients, CLIENTS} from "../clients.ts"
@@ -26,6 +27,7 @@ export function ReportsView({opened, onOpen, clients = CLIENTS}: Props) {
         [clients.support],
     )
     const [call, again] = useCall(list)
+    const marked = useRefreshAfterMark(opened, again)
     // The decisions made on this page since the list was read.
     const [decided, setDecided] = useState(new Map<string, ReportDecision>())
     const [last, setLast] = useState<Closed | undefined>(undefined)
@@ -90,6 +92,7 @@ export function ReportsView({opened, onOpen, clients = CLIENTS}: Props) {
                         onBack={() => pick("")}
                         onOpen={pick}
                         onClosed={closed}
+                        onMarked={marked}
                     />
                 )}
                 {report === undefined && opened !== "" && <p className="muted">This report is not kept any more.</p>}

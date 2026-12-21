@@ -26,10 +26,11 @@ type MemoryStore struct {
 	mu       sync.Mutex
 	rows     []Snapshot
 	attempts []Attempt
+	removed  map[orders.Target]time.Time
 }
 
 func NewMemoryStore() *MemoryStore {
-	return &MemoryStore{}
+	return &MemoryStore{removed: make(map[orders.Target]time.Time)}
 }
 
 func (m *MemoryStore) Save(_ context.Context, checkout Checkout) error {
@@ -125,4 +126,20 @@ func (m *MemoryStore) Owns(_ context.Context, buyer orders.AccountID, target ord
 		}
 	}
 	return false, nil
+}
+
+func (m *MemoryStore) Remove(_ context.Context, target orders.Target, at time.Time) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if at.After(m.removed[target]) {
+		m.removed[target] = at
+	}
+	return nil
+}
+
+func (m *MemoryStore) Removed(_ context.Context, order orders.Snapshot) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	at, found := m.removed[order.Target]
+	return found && !order.AgreedAt.After(at), nil
 }

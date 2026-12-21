@@ -53,7 +53,7 @@ type PostgresQuery struct {
 
 const reports = `
 	SELECT reports.id, reporter_account_id, reported_account_id, reason, text, message_id, created_at,
-		report_decisions.outcome, report_decisions.comment, report_decisions.decided_at
+		report_decisions.outcome, report_decisions.comment, report_decisions.decided_at,coalesce(report_decisions.decision_id,'')
 	FROM reports
 	LEFT JOIN report_decisions ON report_decisions.report_id = reports.id
 	WHERE ($1::timestamptz IS NULL OR created_at >= $1) AND (NOT $3 OR report_decisions.report_id IS NULL)
@@ -105,10 +105,11 @@ func (q *PostgresQuery) rows(ctx context.Context, since time.Time, limit uint32,
 			reason             string
 			at                 time.Time
 			outcome, comment   sql.NullString
+			decisionID         string
 			decidedAt          sql.NullTime
 		)
 		if err := found.Scan(&report.Id, &reporter, &reported, &reason, &report.Text, &report.MessageId, &at,
-			&outcome, &comment, &decidedAt); err != nil {
+			&outcome, &comment, &decidedAt, &decisionID); err != nil {
 			return nil, fmt.Errorf("failed to read a report: %w", err)
 		}
 
@@ -125,7 +126,7 @@ func (q *PostgresQuery) rows(ctx context.Context, since time.Time, limit uint32,
 				return nil, fmt.Errorf("%w: %q", ErrUnknownOutcome, outcome.String)
 			}
 			report.Decision = &supportv1.ReportDecision{
-				Outcome: decided, Comment: comment.String, DecidedAt: timestamppb.New(decidedAt.Time),
+				DecisionId: decisionID, Outcome: decided, Comment: comment.String, DecidedAt: timestamppb.New(decidedAt.Time),
 			}
 		}
 		read = append(read, row{report: report, reporter: cpsession.AccountID(reporter), reported: cpsession.AccountID(reported)})

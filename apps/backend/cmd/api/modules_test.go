@@ -53,6 +53,14 @@ var readModuleEdges = sync.OnceValues(func() (map[string][]string, error) {
 			}
 			for _, imported := range file.Imports {
 				importPath := strings.Trim(imported.Path.Value, `"`)
+				if name == "arbitration" {
+					if local, ok := strings.CutPrefix(importPath, "github.com/raphoester/clickplanet.lol-backend/internal/"); ok {
+						owner, _, _ := strings.Cut(local, "/")
+						if owner != "shared" && owner != name {
+							return fmt.Errorf("%s imports %s outside arbitration", path, owner)
+						}
+					}
+				}
 				match := protoPackage.FindStringSubmatch(importPath)
 				if match == nil {
 					continue
@@ -186,11 +194,11 @@ func TestTheModulesThatPlayHearOrReadTheQuizzesSpeakTheirLanguage(t *testing.T) 
 	}
 }
 
-// Shop asks flags to grant time and progression to grant a freeze. Only promo asks shop about sales.
-func TestShopCallsFlagsAndProgressionAndOnlyPromoAsksShop(t *testing.T) {
+func TestShopHearsFlagsAndCallsFlagsAndProgressionAndOnlyPromoAsksShop(t *testing.T) {
 	edges := moduleEdges(t)
 
 	assert.ElementsMatch(t, []string{"flags", "progression"}, edges["shop"])
+	assert.NotContains(t, edges["flags"], "shop", "flags publishes removals and withdrawn approvals without calling the wallet")
 	for module, upstream := range edges {
 		if module == "promo" {
 			assert.Contains(t, upstream, "shop", module)
@@ -200,10 +208,7 @@ func TestShopCallsFlagsAndProgressionAndOnlyPromoAsksShop(t *testing.T) {
 	}
 }
 
-// The flags module hears no module and calls arbitration alone, for its judge. The flags the game ships with and the
-// shape of a code are the platform's (cpflags), not the flags module's language: chat, scoring and player read them
-// and speak no flags.
-func TestTheFlagsSpeakNoModulesLanguageAndTheShippedFlagsAreNotTheirs(t *testing.T) {
+func TestFlagsDependOnlyOnArbitration(t *testing.T) {
 	edges := moduleEdges(t)
 
 	assert.Equal(t, []string{"arbitration"}, edges["flags"])
@@ -247,9 +252,7 @@ func TestTheChatSpeaksNoGameAndNoModuleSpeaksTheAnnouncements(t *testing.T) {
 	}
 }
 
-// Arbitration is upstream of the game modules whose judges it calls the model for: it knows none of them, and only
-// they speak its language.
-func TestArbitrationSpeaksNoModuleAndOnlyTheJudgesSpeakIt(t *testing.T) {
+func TestArbitrationIsUpstreamOfItsCallersAndListeners(t *testing.T) {
 	edges := moduleEdges(t)
 
 	assert.Empty(t, edges["arbitration"])

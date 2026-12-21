@@ -35,7 +35,13 @@ func (k Kind) String() string {
 
 // Who did it: the operator's account, and the app it connected ("Claude"), empty for its own page. Nobody for a call
 // on the console listener.
+type DecisionID string
+
+func (o Operator) ForDecision(id DecisionID) Operator { o.DecisionID = id; return o }
+
 type Operator struct {
+	DecisionID DecisionID
+
 	account messages.AccountID
 	client  string
 }
@@ -54,9 +60,11 @@ type Action struct {
 }
 
 type Snapshot struct {
-	Account messages.AccountID
-	At      time.Time
-	Kind    Kind
+	CorrectedStep int
+	Severe        bool
+	Account       messages.AccountID
+	At            time.Time
+	Kind          Kind
 	// A mute's and an unmute's.
 	MuteKind mutes.Kind
 	// A mute's.

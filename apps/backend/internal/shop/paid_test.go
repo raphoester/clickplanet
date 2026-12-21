@@ -151,7 +151,7 @@ func TestStripesEventsReachTheFlagsModuleAsCallsOnceAndARefusalIsRefunded(t *tes
 		receive_notice_usecase.New(
 			pay_usecase.New(db, inbox, paid, intents{}, cpoutbox.New(db)),
 			take_back_usecase.New(db, inbox, paid, cpoutbox.New(db)),
-			hear_renewal_usecase.New(db, inbox, renewed),
+			hear_renewal_usecase.New(db, inbox, renewed, postgres_checkout_store.New(db), stripeAPI),
 			inbox,
 		), 1<<20)
 
@@ -241,15 +241,16 @@ func TestAFlagRejectedAfterItsPaymentIsRefundedAndItsRenewalCancelled(t *testing
 
 	paid, renewed, inbox := postgres_payment_store.New(db), postgres_renewal_store.New(db), postgres_inbox.New(db)
 	stripeAPI := &refunds{}
-	rejected, err := cpredis.Subscribe(t.Context(), streams, "shop-refund-rejected", rejected_subscriber.New(
-		refund_rejected_usecase.New(cptime.SystemClock{}, postgres_checkout_store.New(db), paid, renewed, stripeAPI)))
+	rejected, err := cpredis.Subscribe(t.Context(), streams, "shop-refund-rejected", rejected_subscriber.Subscriber{
+		Refund: refund_rejected_usecase.New(cptime.SystemClock{}, postgres_checkout_store.New(db), paid, renewed, stripeAPI),
+	})
 	require.NoError(t, err)
 	running(t, rejected)
 	endpoint := receive_notice_handler.New(stripe_gateway.NewReader(stripe_gateway.TestSecret),
 		receive_notice_usecase.New(
 			pay_usecase.New(db, inbox, paid, intents{}, cpoutbox.New(db)),
 			take_back_usecase.New(db, inbox, paid, cpoutbox.New(db)),
-			hear_renewal_usecase.New(db, inbox, renewed),
+			hear_renewal_usecase.New(db, inbox, renewed, postgres_checkout_store.New(db), stripeAPI),
 			inbox,
 		), 1<<20)
 

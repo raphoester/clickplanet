@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/notices"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/renewals"
 )
@@ -15,14 +16,20 @@ type In struct {
 	Told  renewals.Told
 }
 
-func New(db cpatomic.Transactioner, inbox notices.Inbox, store renewals.Store) *UseCase {
-	return &UseCase{db: db, inbox: inbox, store: store}
+type Gateway interface {
+	Cancel(ctx context.Context, id renewals.SubscriptionID) error
+}
+
+func New(db cpatomic.Transactioner, inbox notices.Inbox, store renewals.Store, removals checkouts.Removals, gateway Gateway) *UseCase {
+	return &UseCase{db: db, inbox: inbox, store: store, removals: removals, gateway: gateway}
 }
 
 type UseCase struct {
-	db    cpatomic.Transactioner
-	inbox notices.Inbox
-	store renewals.Store
+	db       cpatomic.Transactioner
+	inbox    notices.Inbox
+	store    renewals.Store
+	removals checkouts.Removals
+	gateway  Gateway
 }
 
 // Execute keeps what Stripe told last of a subscription: begun, stopped by its buyer here or on Link, or ended.
@@ -47,6 +54,17 @@ func (u *UseCase) Execute(ctx context.Context, in In) error {
 		return nil
 	}); err != nil {
 		return fmt.Errorf("failed to hear the subscription %s: %w", in.Told.ID, err)
+	}
+	if in.Told.State != renewals.Ended {
+		removed, err := u.removals.Removed(ctx, in.Told.Order)
+		if err != nil {
+			return fmt.Errorf("check flag after renewal: %w", err)
+		}
+		if removed {
+			if err := u.gateway.Cancel(ctx, in.Told.ID); err != nil {
+				return fmt.Errorf("cancel late subscription: %w", err)
+			}
+		}
 	}
 	return nil
 }

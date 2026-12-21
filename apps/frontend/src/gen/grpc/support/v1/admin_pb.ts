@@ -618,6 +618,11 @@ export class Report extends Message<Report> {
  */
 export class ReportDecision extends Message<ReportDecision> {
   /**
+   * @generated from field: string decision_id = 4;
+   */
+  decisionId = "";
+
+  /**
    * @generated from field: support.v1.ReportOutcome outcome = 1;
    */
   outcome = ReportOutcome.UNSPECIFIED;
@@ -642,6 +647,7 @@ export class ReportDecision extends Message<ReportDecision> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "support.v1.ReportDecision";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 4, name: "decision_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 1, name: "outcome", kind: "enum", T: proto3.getEnumType(ReportOutcome) },
     { no: 2, name: "comment", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "decided_at", kind: "message", T: Timestamp },

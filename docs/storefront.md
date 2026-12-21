@@ -94,7 +94,11 @@ Show the item cost and balance after spending before committing a purchase. Fund
 the buyer ever confirming that item.
 
 Shop owns the balance and permanent grants. Flags still owns time and approval. A rejected flag returns
-the Shekels once. Progression still decides whether it can accept a freeze. Refusal restores the debit.
+the Shekels once. If an approval is withdrawn after opening, Shop returns the initial purchase and added
+time once each. Wallet spends get their original Shekels back. Eligible direct payments get the matching
+duration's catalog price in Shekels. Flags replaces spent flag credits. Only support can decide to refund
+real money for a withdrawn approval. A removal also stops renewals and closes outstanding checkout pages.
+Progression still decides whether it can accept a freeze. Refusal restores the debit.
 Bonuses remain available for earned Coins only. No new subscription or direct item checkout can start in
 wallet mode. Existing flag rights, credits, receipts, pending grants and cancellation remain valid.
 

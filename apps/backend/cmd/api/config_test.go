@@ -40,7 +40,6 @@ func TestTheExampleConfigStillReachesTheStructs(t *testing.T) {
 
 	assert.False(t, config.Auth.Connector.Enabled, "the example connects nothing")
 	assert.False(t, config.MCP.Enabled, "the example connects nothing")
-	assert.False(t, config.Arbitration.Evaluations.Enabled, "local reviews never schedule paid calls by default")
 
 	assert.Equal(t, 72*time.Hour, config.Planet.Ledger.Retention)
 	assert.Equal(t, 5*time.Minute, config.Planet.Ledger.SweepInterval)
@@ -183,9 +182,12 @@ announcements:
   redis: {address: localhost:6379}
 arbitration:
   database: {host: localhost, port: "5432", user: postgres, dbName: postgres, sslMode: disable, schema: arbitration}
+  redis: {address: localhost:6379}
+  defaults: {model: claude-haiku-5-5, effort: medium, maxTokens: 4000, timeout: 1m, retries: 1, callsPerHour: 6}
   tasks:
-    flagSubmission: {model: claude-haiku-5-5, effort: medium, maxTokens: 4000, timeout: 45s, retries: 1}
-    chatReport: {model: claude-haiku-5-5, effort: medium, maxTokens: 4000, timeout: 1m, retries: 1, callsPerHour: 6}
+    antibot.cheating_report: {model: claude-sonnet-5-5, effort: medium, maxTokens: 1500, timeout: 1m, retries: 0, callsPerHour: 2}
+    flags.submission: {model: claude-haiku-5-5, effort: medium, maxTokens: 4000, timeout: 45s, retries: 1}
+    chat.report: {model: claude-haiku-5-5, effort: medium, maxTokens: 4000, timeout: 1m, retries: 1, callsPerHour: 6}
 auth:
   enabled: true
   secret: "%s"
@@ -716,7 +718,7 @@ func TestEveryModuleOfProductionTalksToTheSameRedis(t *testing.T) {
 	config := productionConfig(t)
 
 	for name, redis := range map[string]cpredis.Config{
-		"auth": config.Auth.Redis, "chat": config.Chat.Redis, "announcements": config.Announcements.Redis,
+		"arbitration": config.Arbitration.Redis, "auth": config.Auth.Redis, "chat": config.Chat.Redis, "announcements": config.Announcements.Redis,
 		"player":      config.Player.Redis,
 		"progression": config.Progression.Redis,
 		"guides":      config.Guides.Redis,
@@ -820,25 +822,6 @@ func TestTheProductionConfigConnectsClaudeOnTheAPIsDomain(t *testing.T) {
 	assert.NotEmpty(t, config.HTTPServer.AdminBindAddress, "the connector is served on the admin listener")
 }
 
-func TestProductionEvaluationsFitTheArbitrationBudget(t *testing.T) {
-	file := loadYAML(t, "../../../../deploy/vps/backend.yaml")
-	var config arbitration.Config
-	require.NoError(t, file.UnmarshalWithConf("arbitration.evaluations", &config.Evaluations, koanf.UnmarshalConf{
-		DecoderConfig: &mapstructure.DecoderConfig{ErrorUnused: true, Result: &config.Evaluations},
-	}))
-	c := config.Evaluations
-	require.True(t, c.Enabled)
-	require.NoError(t, c.Validate())
-	assert.InDelta(t, 2, c.MonthlyDollars, 0.0001)
-	assert.InDelta(t, 10, c.ArbitrationDollars, 0.0001)
-	assert.InDelta(t, 1, c.MaxRunDollars, 0.0001)
-	assert.Equal(t, 2, c.AdvicePerHour)
-	assert.Equal(t, 1, c.FlagSubmission.DailySample)
-	assert.Equal(t, 1, c.ChatReport.DailySample)
-	assert.Zero(t, c.CheatingReport.DailySample)
-	assert.Equal(t, 3, c.CheatingReport.CalibrationLimit)
-}
-
 // The judges' tests prove that arbitration sends the API what the judges sent before it, with these settings: the
 // production config must be them, or the model reads something else.
 func TestProductionJudgesWithTheSettingsTheJudgesHadBeforeArbitration(t *testing.T) {
@@ -853,8 +836,9 @@ func TestProductionJudgesWithTheSettingsTheJudgesHadBeforeArbitration(t *testing
 
 	assert.Equal(t, arbitration.TaskConfig{
 		Model: "claude-haiku-5-5", Effort: "medium", MaxTokens: 4000, Timeout: 45 * time.Second, Retries: 1,
-	}, tasks.FlagSubmission)
+	}, tasks["flags.submission"])
 	assert.Equal(t, arbitration.TaskConfig{
 		Model: "claude-haiku-5-5", Effort: "medium", MaxTokens: 4000, Timeout: time.Minute, Retries: 1, CallsPerHour: 6,
-	}, tasks.ChatReport)
+	}, tasks["chat.report"])
+	assert.Equal(t, arbitration.TaskConfig{Model: "claude-sonnet-5-5", Effort: "medium", MaxTokens: 1500, Timeout: time.Minute, CallsPerHour: 2}, tasks["antibot.cheating_report"])
 }

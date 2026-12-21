@@ -1,3 +1,4 @@
+import {useRefreshAfterMark} from "../decisions/useRefreshAfterMark.ts"
 import {useCallback, useEffect, useState} from "react"
 import {Clients, CLIENTS} from "../clients.ts"
 import {FailureNotice} from "../components/FailureNotice.tsx"
@@ -21,7 +22,7 @@ type Props = {
 // What the operator did last, said above the next one.
 type Done = {who: string, said: string}
 
-// The submissions a verdict or a reopen changed since the list was read, over that read.
+// The submissions a verdict changed since the list was read, over that read.
 type Changed = {on: Listed | undefined, submissions: Map<string, KeptSubmission>}
 
 const FILTERS: {filter: Filter, label: string}[] = [
@@ -38,6 +39,7 @@ export function SubmissionsView({opened, onOpen, clients = CLIENTS, ground: read
     const {flags, player, planet, support} = clients
     const list = useCallback((signal: AbortSignal) => listOf(flags, player, signal), [flags, player])
     const [read, again] = useCall(list)
+    const marked = useRefreshAfterMark(opened, again)
     // The lists as last read stay while they are read again.
     const [kept, setKept] = useState<Listed>()
     useEffect(() => {
@@ -80,11 +82,6 @@ export function SubmissionsView({opened, onOpen, clients = CLIENTS, ground: read
         keep(done)
         setLast({who: done.name, said})
         onOpen(nextOf(before, done.id))
-    }
-    // It stays open, waiting again, for the verdict.
-    const reopened = (done: KeptSubmission) => {
-        keep(done)
-        setLast({who: done.name, said: "Reopened. It waits for your verdict."})
     }
     const openedFlag = (flag: Flag) => {
         const until = flag.sold?.endsAt?.toDate()
@@ -153,7 +150,7 @@ export function SubmissionsView({opened, onOpen, clients = CLIENTS, ground: read
                         onBack={() => pick("")}
                         onOpen={pick}
                         onDecided={decided}
-                        onReopened={reopened}
+                        onMarked={marked}
                         onOpened={openedFlag}
                         onLettersChanged={readRepliedAgain}
                     />

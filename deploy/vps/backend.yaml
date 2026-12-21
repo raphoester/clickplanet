@@ -430,39 +430,25 @@ arbitration:
     dbName: clickplanet
     sslMode: disable
     schema: arbitration
-    # A row per call, a few dozen a day.
+    # A row per decision, a few dozen a day.
     pool:
       maxOpenConns: 1
   anthropic:
     apiKey: env://ANTHROPIC_API_KEY
-  # Optional shadow work only. Stop at either spend limit without interrupting live moderation.
-  evaluations:
-    enabled: true
-    monthlyDollars: 2
-    arbitrationDollars: 10
-    maxRunDollars: 1
-    advicePerHour: 2
-    flagSubmission:
-      model: claude-sonnet-5-5
-      dailySample: 1
-      calibrationLimit: 3
-    chatReport:
-      model: claude-sonnet-5-5
-      dailySample: 1
-      calibrationLimit: 3
-    cheatingReport:
-      model: claude-sonnet-5-5
-      calibrationLimit: 3
-  # One entry per task: what judges it, how long one call may take, and the most calls in an hour (0: no cap).
+  redis:
+    address: redis:6379
+    password: env://REDIS_PASSWORD
+  defaults: {model: claude-haiku-5-5, effort: medium, maxTokens: 4000, timeout: 1m, retries: 1, callsPerHour: 6}
   tasks:
-    flagSubmission:
+    antibot.cheating_report: {model: claude-sonnet-5-5, effort: medium, maxTokens: 1500, timeout: 1m, retries: 0, callsPerHour: 2}
+    flags.submission:
       model: claude-haiku-5-5
       effort: medium
       maxTokens: 4000
       timeout: 45s
       retries: 1
       callsPerHour: 0
-    chatReport:
+    chat.report:
       model: claude-haiku-5-5
       effort: medium
       maxTokens: 4000

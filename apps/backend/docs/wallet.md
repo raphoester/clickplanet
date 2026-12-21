@@ -255,7 +255,8 @@ block above with `liveMode: false`, and a `cloudflared` quick tunnel to the admi
 
 ## Posting and reversing funds
 
-`wallet_orders` preserves the quote and consent. The balance is the sum of append-only `wallet_entries`.
+`wallet_orders` preserves the quote and consent. The balance sums append-only `wallet_entries` and
+`wallet_direct_returns` for the buyer in the current environment.
 Every posting holds the same transaction-scoped buyer lock as [permanent cosmetics](cosmetics.md).
 Payment and reversal also take the intent lock first. An early reversal leaves a digest of the unknown
 intent so a later verification can post the credit and compensation in one commit.
@@ -299,6 +300,28 @@ transaction, including already delivered time. An earlier preflight cannot slip 
 An appeal can accept a later purchase. Shop retries `TakeBackTime` until acknowledged before restoring
 funds. Flags remembers cancellation even before the grant arrives. Late grant replies cannot overwrite
 revocation, and recovery continues after the event subscriber stops retrying.
+
+## Withdrawn flag approvals
+
+Shop matches the grant ids in `FlagApprovalWithdrawn` to purchases for the submission or flag. Before opening,
+a rejection that withdraws approval identifies held grants for the submission alone.
+
+- A wallet spend gets its actual debit back, even if the successful grant response was lost. The buyer lock
+  and a unique index shared with ordinary returns prevent two credits for one spend.
+- A direct Stripe receipt still paid gets the catalog cost of that duration in Shekels. There is no currency
+  conversion. The payment id keys a separate posting because direct purchases have no wallet order. The
+  original cash receipt stays paid. Its live or test mode must be known and match the running environment.
+  Leave unclassified receipts or products without a catalog price to support. Test receipts cannot fund a live wallet.
+- Flags replaces spent time credits itself. No provider refund follows from this event.
+
+The first automatic return reserves its method in `payment_returns`, keyed by payment id. The provider path
+commits the reservation before contacting Stripe, since a lost reply can still mean money moved. The wallet
+path commits it together with the posting. A later support refund leaves the Shekels in place.
+
+The consumer retries failed writes, unknown grants and missing prices. It processes the other grants even
+when one fails. Each committed payment survives and a replay skips it.
+If retries run out, inspect `events:dead` before replaying the fact. Older game pages see the existing returned
+amount and receipt state. The new reason is internal to the ledger.
 
 ## Recovery limits
 

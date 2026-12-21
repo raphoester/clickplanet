@@ -35,7 +35,7 @@ func SlateOf(history []moderation.Snapshot, kind mutes.Kind, since time.Time) Sl
 		if action.At.Before(since) {
 			continue
 		}
-		if action.Kind == moderation.Muted && action.MuteKind == kind && action.Duration >= MaxMute {
+		if action.Kind == moderation.Muted && action.MuteKind == kind && action.Duration >= MaxMute && (action.CorrectedStep == 0 || action.CorrectedStep >= 4) {
 			slate.dayMuted = true
 		}
 		reason := string(action.Reason)
@@ -46,11 +46,43 @@ func SlateOf(history []moderation.Snapshot, kind mutes.Kind, since time.Time) Sl
 		if matched == nil || matched[2] != kind.String() {
 			continue
 		}
-		if n, err := strconv.Atoi(matched[1]); err == nil && n > slate.offences {
-			slate.offences = n
+		n, err := strconv.Atoi(matched[1])
+		if err != nil {
+			continue
 		}
+		if action.CorrectedStep > 0 {
+			n = action.CorrectedStep
+		}
+		slate.offences = max(slate.offences, n)
 	}
 	return slate
+}
+
+func Recount(history []moderation.Snapshot, since time.Time) map[moderation.DecisionID]int {
+	steps := map[moderation.DecisionID]int{}
+	for i := len(history) - 1; i >= 0; i-- {
+		action := &history[i]
+		id := action.By.DecisionID
+		if id == "" || action.At.Before(since) {
+			continue
+		}
+		if step, seen := steps[id]; seen {
+			action.CorrectedStep = step
+			continue
+		}
+		match := offenceReason.FindStringSubmatch(string(action.Reason))
+		if match == nil {
+			continue
+		}
+		kind := mutes.Chat
+		if match[2] == mutes.Gifs.String() {
+			kind = mutes.Gifs
+		}
+		prior := SlateOf(history[i+1:], kind, action.At.Add(-SlateWindow))
+		action.CorrectedStep = prior.Next(action.Severe).Offence
+		steps[id] = action.CorrectedStep
+	}
+	return steps
 }
 
 // No step mutes longer: longer is the operator's call.

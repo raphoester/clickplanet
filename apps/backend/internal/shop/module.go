@@ -24,6 +24,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts/postgres_checkout_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts/usecases/check_expiry_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts/usecases/stop_sales_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/commerce/postgres_inputs"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/commerce/usecases/save_inputs_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/cosmetics"
@@ -72,6 +73,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/stripecontroller/receive_notice_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/subscribers/refused_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/subscribers/rejected_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/subscribers/removed_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/subscribers/taken_back_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/subscribers/taken_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/wallet"
@@ -90,11 +92,19 @@ const (
 )
 
 func NewModule(config Config) cpbootstrap.Module {
+	return newModule(config, provider)
+}
+
+func newModule(config Config, makeGateway func(Config) (gateway, error)) cpbootstrap.Module {
 	return cpbootstrap.Module{
 		Name:    moduleName,
 		Enabled: true,
 		DiSequence: func(ctx context.Context, props cpbootstrap.Props) error {
-			return build(ctx, config, props)
+			stripeAPI, err := makeGateway(config)
+			if err != nil {
+				return fmt.Errorf("shop provider: %w", err)
+			}
+			return build(ctx, config, props, stripeAPI)
 		},
 	}
 }
@@ -109,7 +119,7 @@ type gateway interface {
 	refund_rejected_usecase.Refunder
 }
 
-func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
+func build(ctx context.Context, config Config, props cpbootstrap.Props, stripeAPI gateway) error {
 	clock := cptime.SystemClock{}
 	catalog, err := config.directPlans()
 	if err != nil {
@@ -128,17 +138,6 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return fmt.Errorf("shop.wallet: %w", err)
 	}
 	walletLive := config.walletLiveMode()
-	var stripeAPI gateway = stripe_gateway.Off{}
-	if config.Stripe.on() {
-		returnURL, err := url.Parse(config.Stripe.ReturnURL)
-		if err != nil {
-			return fmt.Errorf("shop.stripe.returnURL: %w", err)
-		}
-		stripeAPI = stripe_gateway.New(stripe.NewClient(config.Stripe.SecretKey, stripe.WithBackends(
-			stripe.NewBackendsWithConfig(&stripe.BackendConfig{HTTPClient: &http.Client{Timeout: stripeTimeout}}),
-		)), returnURL).WithCosmeticMode(config.Cosmetics.LiveMode).
-			WithTopUps(config.Stripe.SecretKey, walletLive)
-	}
 
 	internal, baseURL, err := props.Internal.Dial()
 	if err != nil {
@@ -171,10 +170,31 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		return fmt.Errorf("failed to connect the shop to redis: %w", err)
 	}
 	paid, renewed, opened := postgres_payment_store.New(db), postgres_renewal_store.New(db), postgres_checkout_store.New(db)
+	salesStop := removed_subscriber.Subscriber{
+		Removals: opened,
+		Stop:     stop_sales_usecase.UseCase{Clock: clock, Pages: opened, Renewals: renewed, Gateway: stripeAPI},
+	}
+	removed, err := cpredis.Subscribe(ctx, streams, "shop-stop-removed-flags", salesStop)
+	if err != nil {
+		_ = streams.Close()
+		_ = db.Close()
+		return fmt.Errorf("subscribe to removed flags: %w", err)
+	}
+	_, modeKnown := config.Stripe.keyMode()
+	returns := fulfillment.Withdrawn{
+		Returns: wallet.FlagReturns{Tx: db, Payments: paid, Store: walletStore, Live: walletLive, ModeKnown: modeKnown},
+	}
+	withdrawn, err := cpredis.Subscribe(ctx, streams, "shop-return-withdrawn-flags", returns)
+	if err != nil {
+		_ = streams.Close()
+		_ = db.Close()
+		return fmt.Errorf("subscribe to withdrawn flag approvals: %w", err)
+	}
 	// A flag rejected after it was paid for is refunded, and its renewal cancelled.
-	rejected, err := cpredis.Subscribe(ctx, streams, "shop-refund-rejected", rejected_subscriber.New(
-		log_refund_rejected.New(refund_rejected_usecase.New(clock, opened, paid, renewed, stripeAPI), props.Logger),
-	))
+	rejected, err := cpredis.Subscribe(ctx, streams, "shop-refund-rejected", rejected_subscriber.Subscriber{
+		Refund: log_refund_rejected.New(refund_rejected_usecase.New(clock, opened, paid, renewed, stripeAPI), props.Logger),
+		Sales:  salesStop, Returns: returns,
+	})
 	if err != nil {
 		_ = streams.Close()
 		_ = db.Close()
@@ -208,7 +228,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		create_checkout_usecase.Stores{DB: db, Renewals: renewed, Checkouts: opened}, stripeAPI)
 	sales := cosmetics.New(clock, config.directCosmetics(decorationCatalog), collection, stripeAPI)
 	reports := postgres_journey_store.New(db, clock, props.Logger)
-	subscribers := []cpbootstrap.Runner{rejected, granted, takenBack, refused, cpoutbox.NewRelay("shop-outbox", db, streams, props.Logger)}
+	subscribers := []cpbootstrap.Runner{removed, withdrawn, rejected, granted, takenBack, refused, cpoutbox.NewRelay("shop-outbox", db, streams, props.Logger)}
 	var shekels *wallet.Service
 	if needsWallet {
 		checkout.CheckPendingWith(walletStore)
@@ -308,7 +328,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		planNotices := receive_notice_usecase.New(
 			pay_usecase.New(db, inbox, paid, stripeAPI, cpoutbox.New(db)),
 			take_back_usecase.New(db, inbox, paid, cpoutbox.New(db)),
-			hear_renewal_usecase.New(db, inbox, renewed),
+			hear_renewal_usecase.New(db, inbox, renewed, opened, stripeAPI),
 			inbox,
 		)
 		var receiver log_receive_notice.Executor = planNotices
@@ -492,4 +512,20 @@ func (c Config) Validate() error {
 			"https://clickplanet.lol/play", stripeConfig.ReturnURL))
 	}
 	return errors.Join(errs...)
+}
+
+func provider(config Config) (gateway, error) {
+	walletLive := config.walletLiveMode()
+	var stripeAPI gateway = stripe_gateway.Off{}
+	if config.Stripe.on() {
+		returnURL, err := url.Parse(config.Stripe.ReturnURL)
+		if err != nil {
+			return stripeAPI, fmt.Errorf("shop.stripe.returnURL: %w", err)
+		}
+		stripeAPI = stripe_gateway.New(stripe.NewClient(config.Stripe.SecretKey, stripe.WithBackends(
+			stripe.NewBackendsWithConfig(&stripe.BackendConfig{HTTPClient: &http.Client{Timeout: stripeTimeout}}),
+		)), returnURL).WithCosmeticMode(config.Cosmetics.LiveMode).
+			WithTopUps(config.Stripe.SecretKey, walletLive)
+	}
+	return stripeAPI, nil
 }

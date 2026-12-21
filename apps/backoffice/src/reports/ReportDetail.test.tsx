@@ -5,6 +5,8 @@ import {Code} from "@connectrpc/connect"
 import {cleanup, fireEvent, render, screen, waitFor, within} from "@testing-library/react"
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {AT, FakeAdmin} from "../fakeAdmin.ts"
+import {GetCheatingCaseResponse} from "../gen/grpc/antibot/v1/admin_pb.ts"
+import {GetDecisionResponse} from "../gen/grpc/arbitration/v1/admin_pb.ts"
 import {KeptMessage} from "../gen/grpc/chat/v1/admin_pb.ts"
 import {Gif, MuteKind} from "../gen/grpc/chat/v1/chat_pb.ts"
 import {Report, ReportDecision, ReportOutcome} from "../gen/grpc/support/v1/admin_pb.ts"
@@ -14,6 +16,23 @@ import {ReportDetail} from "./ReportDetail.tsx"
 import {Closed} from "./verdict.ts"
 
 afterEach(cleanup)
+
+it("marks advice on a cheating report without changing its open verdict", async () => {
+    const admin = new FakeAdmin()
+    admin.antibot.cheatingCases.set(report.id, new GetCheatingCaseResponse({
+        decisionId: "advice", suggestion: "investigate", why: "Repeated switches",
+    }))
+    admin.decisions.records.push(new GetDecisionResponse({facts: {decisionId: "advice"}}))
+    open(admin, new Report({...report, reason: ReportReason.CHEATING, messageId: ""}))
+    const advice = within(await screen.findByRole("complementary", {name: "Antibot suggestion"}))
+    expect(advice.getByText("Repeated switches")).toBeTruthy()
+    fireEvent.click(await advice.findByText("Mark as wrong"))
+    fireEvent.click(advice.getByText("Yes, mark as wrong"))
+    expect(await screen.findByText("Marked wrong")).toBeTruthy()
+    expect(verdict().getByRole("button", {name: "Dismiss"})).toBeTruthy()
+    expect(admin.askedFor("decideReport")).toEqual([])
+    expect(admin.askedFor("banPlayer")).toEqual([])
+})
 
 const report = new Report({
     id: "report-1",
@@ -108,6 +127,23 @@ describe("ReportDetail", () => {
         expect(within(shown[1]).queryByText(/^report(er|ed)$/)).toBeNull()
         expect(within(shown[2]).getByText("reported")).toBeTruthy()
         expect(within(shown[3]).getByText("reporter")).toBeTruthy()
+    })
+
+    it("links both a removed line and its quotation, leaving older lines alone", async () => {
+        const admin = new FakeAdmin()
+        for (const message of [admin.chat[0], admin.chat[1].replyTo!]) {
+            message.removedAt = Timestamp.fromDate(AT)
+            message.decisionId = "removal"
+        }
+        admin.decisions.records.push(new GetDecisionResponse({facts: {decisionId: "removal"}}))
+        open(admin)
+        const shown = await lines()
+        for (const line of shown.slice(0, 2)) {
+            expect(await within(line).findByText("Mark as wrong")).toBeTruthy()
+            expect(within(line).getByText("AI decision").getAttribute("href")).toBe("#/decisions/removal")
+        }
+        expect(within(shown[3]).queryByText("AI decision")).toBeNull()
+        expect(admin.askedFor("getDecision")).toHaveLength(1)
     })
 
     it("names each author and its country, and what a message answers", async () => {

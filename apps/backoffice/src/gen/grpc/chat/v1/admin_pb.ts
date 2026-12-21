@@ -4,7 +4,7 @@
 // @ts-nocheck
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
-import { Duration, Message, proto3, Timestamp } from "@bufbuild/protobuf";
+import { Duration, Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
 import { Gif, MuteKind } from "./chat_pb.js";
 
 /**
@@ -256,6 +256,11 @@ export class GetMuteRequest extends Message<GetMuteRequest> {
  */
 export class GetMuteResponse extends Message<GetMuteResponse> {
   /**
+   * @generated from field: string decision_id = 3;
+   */
+  decisionId = "";
+
+  /**
    * Unset when no mute holds the account.
    *
    * @generated from field: google.protobuf.Timestamp muted_until = 1;
@@ -277,6 +282,7 @@ export class GetMuteResponse extends Message<GetMuteResponse> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "chat.v1.GetMuteResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 3, name: "decision_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 1, name: "muted_until", kind: "message", T: Timestamp },
     { no: 2, name: "muted_account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
@@ -422,6 +428,11 @@ export class GetMessageRequest extends Message<GetMessageRequest> {
  */
 export class GetMessageResponse extends Message<GetMessageResponse> {
   /**
+   * @generated from field: string decision_id = 10;
+   */
+  decisionId = "";
+
+  /**
    * @generated from field: string message_id = 1;
    */
   messageId = "";
@@ -487,6 +498,7 @@ export class GetMessageResponse extends Message<GetMessageResponse> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "chat.v1.GetMessageResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 10, name: "decision_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 1, name: "message_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "text", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "body" },
@@ -624,6 +636,11 @@ export class ListMessagesResponse extends Message<ListMessagesResponse> {
  */
 export class KeptMessage extends Message<KeptMessage> {
   /**
+   * @generated from field: string decision_id = 12;
+   */
+  decisionId = "";
+
+  /**
    * @generated from field: string message_id = 1;
    */
   messageId = "";
@@ -703,6 +720,7 @@ export class KeptMessage extends Message<KeptMessage> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "chat.v1.KeptMessage";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 12, name: "decision_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 1, name: "message_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "author_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
@@ -739,6 +757,11 @@ export class KeptMessage extends Message<KeptMessage> {
  * @generated from message chat.v1.KeptQuote
  */
 export class KeptQuote extends Message<KeptQuote> {
+  /**
+   * @generated from field: string decision_id = 6;
+   */
+  decisionId = "";
+
   /**
    * @generated from field: string message_id = 1;
    */
@@ -783,6 +806,7 @@ export class KeptQuote extends Message<KeptQuote> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "chat.v1.KeptQuote";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 6, name: "decision_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 1, name: "message_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "author_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "text", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "body" },
@@ -908,6 +932,11 @@ export class ListModerationResponse extends Message<ListModerationResponse> {
  */
 export class ModerationAction extends Message<ModerationAction> {
   /**
+   * @generated from field: string decision_id = 10;
+   */
+  decisionId = "";
+
+  /**
    * @generated from field: string action_id = 1;
    */
   actionId = "";
@@ -976,6 +1005,7 @@ export class ModerationAction extends Message<ModerationAction> {
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = "chat.v1.ModerationAction";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 10, name: "decision_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 1, name: "action_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "acted_at", kind: "message", T: Timestamp },
@@ -1350,6 +1380,86 @@ export class RaidMode extends Message<RaidMode> {
 
   static equals(a: RaidMode | PlainMessage<RaidMode> | undefined, b: RaidMode | PlainMessage<RaidMode> | undefined): boolean {
     return proto3.util.equals(RaidMode, a, b);
+  }
+}
+
+/**
+ * @generated from message chat.v1.BackfillChatDecisionIdsRequest
+ */
+export class BackfillChatDecisionIdsRequest extends Message<BackfillChatDecisionIdsRequest> {
+  /**
+   * @generated from field: bool dry_run = 1;
+   */
+  dryRun = false;
+
+  constructor(data?: PartialMessage<BackfillChatDecisionIdsRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chat.v1.BackfillChatDecisionIdsRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "dry_run", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BackfillChatDecisionIdsRequest {
+    return new BackfillChatDecisionIdsRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BackfillChatDecisionIdsRequest {
+    return new BackfillChatDecisionIdsRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BackfillChatDecisionIdsRequest {
+    return new BackfillChatDecisionIdsRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: BackfillChatDecisionIdsRequest | PlainMessage<BackfillChatDecisionIdsRequest> | undefined, b: BackfillChatDecisionIdsRequest | PlainMessage<BackfillChatDecisionIdsRequest> | undefined): boolean {
+    return proto3.util.equals(BackfillChatDecisionIdsRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message chat.v1.BackfillChatDecisionIdsResponse
+ */
+export class BackfillChatDecisionIdsResponse extends Message<BackfillChatDecisionIdsResponse> {
+  /**
+   * @generated from field: uint64 filled = 1;
+   */
+  filled = protoInt64.zero;
+
+  /**
+   * @generated from field: uint64 unmatched = 2;
+   */
+  unmatched = protoInt64.zero;
+
+  constructor(data?: PartialMessage<BackfillChatDecisionIdsResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chat.v1.BackfillChatDecisionIdsResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "filled", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 2, name: "unmatched", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BackfillChatDecisionIdsResponse {
+    return new BackfillChatDecisionIdsResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BackfillChatDecisionIdsResponse {
+    return new BackfillChatDecisionIdsResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BackfillChatDecisionIdsResponse {
+    return new BackfillChatDecisionIdsResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: BackfillChatDecisionIdsResponse | PlainMessage<BackfillChatDecisionIdsResponse> | undefined, b: BackfillChatDecisionIdsResponse | PlainMessage<BackfillChatDecisionIdsResponse> | undefined): boolean {
+    return proto3.util.equals(BackfillChatDecisionIdsResponse, a, b);
   }
 }
 

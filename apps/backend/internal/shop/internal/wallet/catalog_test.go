@@ -10,6 +10,7 @@ import (
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/margins"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/packsale"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/plans"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/wallet"
 )
 
@@ -170,4 +171,10 @@ func TestASaleThatWouldSellAPackAtALossIsRefused(t *testing.T) {
 	require.NoError(t, err)
 	_, err = wallet.NewPricing(packsale.Sale{}, strict)
 	require.ErrorIs(t, err, wallet.ErrInvalid, "the 50 pack's €2 would leave nothing")
+}
+
+func TestAnUnpricedFlagDurationRequiresReview(t *testing.T) {
+	value, err := wallet.FlagValue(plans.Plan("unpriced"))
+	require.ErrorIs(t, err, wallet.ErrUnknown)
+	require.Zero(t, value)
 }

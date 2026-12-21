@@ -78,20 +78,33 @@ new funding while players spend existing balances.
   A refused `TakeBackTime` is logged and acked. Any other error is no answer: the fact comes again.
 - **Shop asks progression to grant a purchased streak freeze.** Progression owns the cap and answers how
   many were kept. Only promo asks the shop for `GetSale` and `GetSourceFunnel`.
-  `TestShopCallsFlagsAndProgressionAndOnlyPromoAsksShop` pins these dependencies.
+  `TestShopHearsFlagsAndCallsFlagsAndProgressionAndOnlyPromoAsksShop` pins these dependencies.
 - **No time for a submission whose name another flag took**: its flag could never open, and the payment would be
   refunded.
 - **No second plan while a renewal of the flag runs, whoever bought it** (a `past_due` one too, while Stripe tries the
   card again): it would charge the holder twice, and another player may not claim a flag whose renewal still runs.
 
+## When Flags removes a flag
+
+On `FlagRemoved`, Shop expires open Stripe pages and cancels subscriptions for both the flag and its
+submissions. It remembers the removal time so a late checkout response or subscription notice also stops.
+A purchase agreed after the removal belongs to a later opening. A repeated expiry or cancellation is safe.
+This applies equally to manual removal and withdrawal of a wrong approval.
+
+For an open flag, `FlagApprovalWithdrawn` asks for a [wallet return](wallet.md#withdrawn-flag-approvals).
+Before opening, `SubmissionRejected` with `approval_withdrawn` stops sales and names any grants held for
+review. Both paths return eligible purchases in Shekels. Support decides separately whether to refund real money.
+
 ## Refunds the shop makes itself
 
-**Shop refunds direct payments for a rejected flag in full.** On `SubmissionRejected`, it takes these steps.
+**Shop refunds direct payments for an ordinary rejection in full.** The rejection time limits the affected
+orders so a delayed event cannot refund a new purchase after an appeal.
 
 1. Close each Stripe page opened for it less than a day ago (`expire`), so the buyer cannot pay. The judge often
    rejects while the buyer is on Stripe's page.
 2. Cancel its renewals that may still charge.
-3. Refund every payment for it still kept (idempotency key `refund-<intent>`).
+3. Reserve the provider refund in `payment_returns`, then refund each eligible payment (idempotency key
+   `refund-<intent>`). A refusal uses the same reservation. A Shekel return already reserved bars both paths.
 
 Stripe's answers for a page already paid or expired, a renewal already cancelled (`resource_missing`) and a charge
 already refunded are no errors. Any other Stripe failure fails the event, which comes again up to the dead letters,

@@ -7,19 +7,17 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1/arbitrationv1connect"
-	"github.com/raphoester/clickplanet.lol-backend/generated/proto/support/v1/supportv1connect"
-	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/cheating_cases/rotation"
-
 	"connectrpc.com/connect"
 
 	antibotv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/antibot/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/antibot/v1/antibotv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1/arbitrationv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/player/v1/playerv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/acknowledge_notice_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/acknowledge_warning_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/backfill_decision_ids_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/ban_player_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/freeze_cheating_reports_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/get_cheating_case_handler"
@@ -45,6 +43,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/bans/rpc_planet_refusals"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/bans/rpc_planet_refusals/log_planet_refusals"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/cheating_cases"
+	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/cheating_cases/rotation"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/cheating_cases/rpc_planet_shared_scope_takes"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/cheating_cases/rpc_player_accounts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/cheating_cases/usecases/forget_cases_usecase"
@@ -173,7 +172,11 @@ func NewModule(config Config) cpbootstrap.Module {
 				rpc_planet_shared_scope_takes.New(planet),
 				rpc_player_accounts.New(playerv1connect.NewInternalServiceClient(internal, baseURL)),
 				config.CheatingCases, clock), props.Logger)
-			reports, err := cpredis.Subscribe(ctx, streams, "antibot-cheating-reports", player_reported_subscriber.New(freezeCase))
+			arbitration := arbitrationv1connect.NewInternalServiceClient(internal, baseURL)
+			reader := cheating_case_query.NewPostgresQuery(db)
+			advisor := rotation.Advisor{Client: arbitration, Cases: reader, DB: db}
+			reports, err := cpredis.Subscribe(ctx, streams, "antibot-cheating-reports",
+				player_reported_subscriber.New(freezeCase, advisor))
 			if err != nil {
 				closeStores()
 				return fmt.Errorf("failed to subscribe the cheating cases to support.v1.PlayerReported: %w", err)
@@ -195,13 +198,12 @@ func NewModule(config Config) cpbootstrap.Module {
 				prune_ban_history_usecase.New(banHistoryRetention, clock, history), props.Logger))
 
 			// Not closers: the evidence and the outbox keep being written until the last fact is handled.
-			opinions := rotation.Evaluations(arbitrationv1connect.NewInternalServiceClient(internal, baseURL),
-				db, supportv1connect.NewInternalServiceClient(internal, baseURL), props.Logger)
-			props.Runners.Add(cppg.CloseAfter(db, props.Logger, prune, opinions, cpredis.CloseAfter(streams, props.Logger,
+			props.Runners.Add(cppg.CloseAfter(db, props.Logger, prune, cpredis.CloseAfter(streams, props.Logger,
 				watchdogs.Hearing(feeds...), bansChanged, cpoutbox.NewRelay(moduleName, db, streams, props.Logger),
 				reports, forgotten, forgottenBans)))
 
 			admin := antibotv1controller.AdminService{
+				BackfillHandler: backfill_decision_ids_handler.BackfillHandler{DB: db, Client: arbitration},
 				BanPlayerHandler: ban_player_handler.New(
 					audit_ban.New(ban_player_usecase.New(watchdogs), props.Logger)),
 				UnbanPlayerHandler: unban_player_handler.New(
@@ -214,7 +216,7 @@ func NewModule(config Config) cpbootstrap.Module {
 				SaveRuleSetHandler: save_rule_set_handler.New(
 					cprules.NewAuditedSave(cprules.NewSaveUseCase(db, ruleSets, parts, playRules), props.Logger,
 						cprules.SaveLog{Saved: "admin antibot rule set saved", Refused: "admin antibot rule set refused"})),
-				GetCheatingCaseHandler: get_cheating_case_handler.New(cheating_case_query.NewPostgresQuery(db)),
+				GetCheatingCaseHandler: get_cheating_case_handler.New(reader),
 				FreezeCheatingReportsHandler: freeze_cheating_reports_handler.New(
 					audit_freeze_reports.New(freeze_reports_usecase.New(freezeCase), props.Logger)),
 			}

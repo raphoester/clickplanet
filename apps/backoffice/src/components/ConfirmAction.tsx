@@ -15,10 +15,11 @@ type Props<T> = {
     refusal: (err: unknown) => string
     onDone?: (value: T) => void
     disabled?: boolean
+    confirmDisabled?: boolean
     tone?: "danger"
 }
 
-export function ConfirmAction<T>({label, question, run, said, refusal, onDone, disabled, tone}: Props<T>) {
+export function ConfirmAction<T>({label, question, run, said, refusal, onDone, disabled, confirmDisabled, tone}: Props<T>) {
     const [state, setState] = useState<Step<T>>({step: "idle"})
 
     // A question whose inputs changed under it until it no longer holds (a dry run of other inputs) is taken back.
@@ -45,7 +46,7 @@ export function ConfirmAction<T>({label, question, run, said, refusal, onDone, d
                     <button
                         type="button"
                         className={`button ${tone === "danger" ? "button-danger" : "button-primary"}`}
-                        disabled={state.step === "running"}
+                        disabled={state.step === "running" || confirmDisabled}
                         onClick={confirm}
                     >
                         {state.step === "running" ? "Working…" : `Yes, ${label.toLowerCase()}`}

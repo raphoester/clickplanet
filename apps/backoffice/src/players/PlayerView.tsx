@@ -1,3 +1,5 @@
+import {useRefreshAfterMark} from "../decisions/useRefreshAfterMark.ts"
+import {DecisionSource} from "../decisions/WrongDecision.tsx"
 import {useCallback, useState} from "react"
 import {theirTitleOf} from "../chat/theirConversations.ts"
 import {TheirMessages} from "../chat/TheirMessages.tsx"
@@ -9,7 +11,7 @@ import {Ago} from "../components/When.tsx"
 import {Player} from "../gen/grpc/planet/v1/admin_pb.ts"
 import {Opened} from "../navigation.ts"
 import {Call, useCall} from "../useCall.ts"
-import {ANTIBOT_OFF, mutingsOf, Profile, profileOf, readingOf, UNMUTED} from "./actions.ts"
+import {ANTIBOT_OFF, Mutings, mutingsOf, Profile, profileOf, readingOf, UNMUTED} from "./actions.ts"
 import {Caller, idOf, isAccount, whoOf} from "./caller.ts"
 import {CoinsPanel} from "./CoinsPanel.tsx"
 import {DiscordPanel} from "./DiscordPanel.tsx"
@@ -68,6 +70,7 @@ export function PlayerView({clients, opened, onBack, onOpen}: Props) {
         [clients.chat, clients.player, caller],
     )
     const [history, readHistoryAgain] = useCall(readHistory)
+    const [chatRevision, setChatRevision] = useState(0)
     const muted = useCallback(() => {
         readMutingAgain()
         readHistoryAgain()
@@ -95,8 +98,12 @@ export function PlayerView({clients, opened, onBack, onOpen}: Props) {
         readBansAgain()
     }, [readAgain, readBansAgain])
     const openCaller = useCallback((opening: Caller) => onOpen({caller: opening}), [onOpen])
+    const marked = useRefreshAfterMark(idOf(caller), () => {
+        muted()
+        setChatRevision(n => n + 1)
+    })
 
-    return (
+    const detail = (
         <section className="detail" aria-label="Player">
             <button type="button" className="button-small back" onClick={onBack}>← Players</button>
             <article className="card player-head">
@@ -133,6 +140,7 @@ export function PlayerView({clients, opened, onBack, onOpen}: Props) {
                 clients={clients}
                 caller={caller}
                 who={who}
+                muting={muting}
                 onBanned={banned}
                 onMuted={muted}
                 onRenamed={renamed}
@@ -153,19 +161,21 @@ export function PlayerView({clients, opened, onBack, onOpen}: Props) {
             </div>
             {isAccount(caller) && (
                 <Fold label="Their messages" title={theirTitleOf(name)} sub={messagesOf(kept)}>
-                    <TheirMessages chat={clients.chat} accountId={caller.accountId} parties={undefined}/>
+                    <TheirMessages key={chatRevision} chat={clients.chat} accountId={caller.accountId} parties={undefined}/>
                 </Fold>
             )}
         </section>
     )
+    return <DecisionSource decisions={clients.decisions} onMarked={marked}>{detail}</DecisionSource>
 }
 
 type ToolsProps = {
+    muting: Call<Mutings>
     clients: Clients, caller: Caller, who: string, onBanned: () => void, onMuted: () => void, onRenamed: () => void,
 }
 
 // Every tool on one player, one at a time: the page stays short, and the one in use sits under the player.
-function Tools({clients, caller, who, onBanned, onMuted, onRenamed}: ToolsProps) {
+function Tools({clients, caller, who, muting, onBanned, onMuted, onRenamed}: ToolsProps) {
     const [tool, setTool] = useState<Tool>("ban")
     const tools: {key: Tool, label: string}[] = [
         {key: "ban", label: "Ban"},
@@ -215,7 +225,8 @@ function Tools({clients, caller, who, onBanned, onMuted, onRenamed}: ToolsProps)
                     <MuteAction chat={clients.chat} accountId={caller.accountId} who={who} onDone={onMuted}/>
                 )}
                 {tool === "unmute" && isAccount(caller) && (
-                    <UnmuteAction chat={clients.chat} accountId={caller.accountId} who={who} onDone={onMuted}/>
+                    <UnmuteAction chat={clients.chat} accountId={caller.accountId} who={who} onDone={onMuted}
+                        mutings={muting.state === "done" ? muting.value : undefined}/>
                 )}
                 {tool === "revert" && <RevertPanel planet={clients.planet} caller={caller} who={who}/>}
                 {tool === "charges" && isAccount(caller) && <GrantPanel planet={clients.planet} accountId={caller.accountId} who={who}/>}

@@ -8,6 +8,7 @@ import {afterEach, describe, expect, it, onTestFinished, vi} from "vitest"
 import {AROUND} from "../chat/theirConversations.ts"
 import {timeOf} from "../components/time.ts"
 import {ACCOUNT, AT, FakeAdmin} from "../fakeAdmin.ts"
+import {GetDecisionResponse} from "../gen/grpc/arbitration/v1/admin_pb.ts"
 import {AdminGetPlayerResponse, FormerName} from "../gen/grpc/player/v1/admin_pb.ts"
 import {GetMuteResponse, KeptMessage} from "../gen/grpc/chat/v1/admin_pb.ts"
 import {MuteKind} from "../gen/grpc/chat/v1/chat_pb.ts"
@@ -686,6 +687,26 @@ describe("one player", () => {
         render(<Page admin={admin} first={address}/>)
         expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Ban", "Unban", "Revert"])
         expect(screen.queryByText("Not muted")).toBeNull()
+    })
+
+    it("shares the mark between an active mute, its tool and history, then refreshes both reads", async () => {
+        const admin = new FakeAdmin()
+        admin.muting = new GetMuteResponse({mutedUntil: Timestamp.fromDate(AT), mutedAccountId: ACCOUNT, decisionId: "mute"})
+        admin.moderation[0].decisionId = "mute"
+        admin.decisions.records.push(new GetDecisionResponse({facts: {decisionId: "mute"}}))
+        admin.decisions.onMarked = () => { admin.muting = new GetMuteResponse() }
+        render(<Page admin={admin} first={account}/>)
+        await waitFor(() => expect(screen.getAllByText("Mark as wrong")).toHaveLength(2))
+        tool("Unmute")
+        const panel = within(screen.getByRole("tabpanel", {name: "Unmute"}))
+        expect(panel.queryByRole("button", {name: "Unmute"})).toBeNull()
+        fireEvent.click(await panel.findByText("Mark as wrong"))
+        expect(admin.askedFor("getDecision")).toHaveLength(1)
+        fireEvent.click(panel.getByText("Yes, mark as wrong"))
+        expect(await screen.findByText("Not muted")).toBeTruthy()
+        expect(await screen.findByText("Marked wrong")).toBeTruthy()
+        expect(admin.askedFor("listModeration")).toHaveLength(2)
+        expect(admin.askedFor("unmute")).toEqual([])
     })
 
     it("says until when an account is muted, unmutes it, and reads it again", async () => {

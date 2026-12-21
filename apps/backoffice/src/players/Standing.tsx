@@ -1,19 +1,20 @@
+import {WrongDecision} from "../decisions/WrongDecision.tsx"
 import {endOf} from "./permanent.ts"
 import {timeOf} from "../components/time.ts"
 import {Call} from "../useCall.ts"
 import {MuteKind} from "../gen/grpc/chat/v1/chat_pb.ts"
 import {confirmedWords, Muting, Mutings, muteWordsOf, Reading} from "./actions.ts"
 
-type Props = {reading: Call<Reading>, muting?: Call<Mutings>}
+type Props = {reading: Call<Reading>, muting?: Call<Mutings>, shown?: (string | undefined)[]}
 
 // Where a player stands, at a glance: banned or not, its offences, the jury's opinion, its warning, its notice for
 // sharing a connection, and muted or not for an account, from the whole chat or from its GIFs.
-export function Standing({reading, muting}: Props) {
+export function Standing({reading, muting, shown}: Props) {
     return (
-        <span className="standing">
+        <div className="standing">
             <Antibot reading={reading}/>
-            {muting !== undefined && <Mute muting={muting}/>}
-        </span>
+            {muting !== undefined && <Mute muting={muting} shown={shown}/>}
+        </div>
     )
 }
 
@@ -52,7 +53,7 @@ function Antibot({reading}: {reading: Call<Reading>}) {
     )
 }
 
-function Mute({muting}: {muting: Call<Mutings>}) {
+function Mute({muting, shown}: {muting: Call<Mutings>, shown?: Props["shown"]}) {
     if (muting.state === "loading") return <span className="muted">Reading the chat…</span>
     if (muting.state === "failed") return <span className="muted">The mute could not be read.</span>
     const {chat, gifs} = muting.value
@@ -60,16 +61,19 @@ function Mute({muting}: {muting: Call<Mutings>}) {
         <>
             {chat === undefined
                 ? <span className="status status-good">Not muted</span>
-                : <Muted kind={MuteKind.CHAT} muting={chat}/>}
-            {gifs !== undefined && <Muted kind={MuteKind.GIFS} muting={gifs}/>}
+                : <Muted kind={MuteKind.CHAT} muting={chat} shown={shown}/>}
+            {gifs !== undefined && <Muted kind={MuteKind.GIFS} muting={gifs} shown={shown}/>}
         </>
     )
 }
 
-function Muted({kind, muting}: {kind: MuteKind, muting: NonNullable<Muting>}) {
+function Muted({kind, muting, shown}: {kind: MuteKind, muting: NonNullable<Muting>, shown?: Props["shown"]}) {
     return (
-        <span className="status status-bad">
-            {muteWordsOf(kind).muted} {endOf(muting.until)}{muting.byNetwork && ", by a mute on its network"}
-        </span>
+        <>
+            <span className="status status-bad">
+                {muteWordsOf(kind).muted} {endOf(muting.until)}{muting.byNetwork && ", by a mute on its network"}
+            </span>
+            {!shown?.includes(muting.decisionId) && <WrongDecision id={muting.decisionId}/>}
+        </>
     )
 }

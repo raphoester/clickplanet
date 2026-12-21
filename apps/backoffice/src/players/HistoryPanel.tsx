@@ -1,3 +1,4 @@
+import {WrongDecision} from "../decisions/WrongDecision.tsx"
 import {FailureNotice} from "../components/FailureNotice.tsx"
 import {When} from "../components/When.tsx"
 import {Call} from "../useCall.ts"
@@ -52,6 +53,7 @@ function Line({line}: {line: Moderated}) {
             {line.reason === ""
                 ? <p className="muted">No reason given.</p>
                 : <p><span className="muted">Reason: </span><span>{line.reason}</span></p>}
+            <WrongDecision id={line.decisionId}/>
         </li>
     )
 }

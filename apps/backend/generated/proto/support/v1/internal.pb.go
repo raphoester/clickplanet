@@ -22,9 +22,10 @@ const (
 )
 
 type InternalDecideReportRequest struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	ReportId string                 `protobuf:"bytes,1,opt,name=report_id,json=reportId,proto3" json:"report_id,omitempty"`
-	Outcome  ReportOutcome          `protobuf:"varint,2,opt,name=outcome,proto3,enum=support.v1.ReportOutcome" json:"outcome,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	DecisionId string                 `protobuf:"bytes,4,opt,name=decision_id,json=decisionId,proto3" json:"decision_id,omitempty"`
+	ReportId   string                 `protobuf:"bytes,1,opt,name=report_id,json=reportId,proto3" json:"report_id,omitempty"`
+	Outcome    ReportOutcome          `protobuf:"varint,2,opt,name=outcome,proto3,enum=support.v1.ReportOutcome" json:"outcome,omitempty"`
 	// Optional: why, in the decider's words.
 	Comment       string `protobuf:"bytes,3,opt,name=comment,proto3" json:"comment,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -59,6 +60,13 @@ func (x *InternalDecideReportRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use InternalDecideReportRequest.ProtoReflect.Descriptor instead.
 func (*InternalDecideReportRequest) Descriptor() ([]byte, []int) {
 	return file_support_v1_internal_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *InternalDecideReportRequest) GetDecisionId() string {
+	if x != nil {
+		return x.DecisionId
+	}
+	return ""
 }
 
 func (x *InternalDecideReportRequest) GetReportId() string {
@@ -118,27 +126,27 @@ func (*InternalDecideReportResponse) Descriptor() ([]byte, []int) {
 	return file_support_v1_internal_proto_rawDescGZIP(), []int{1}
 }
 
-type GetReportOutcomesRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ReportIds     []string               `protobuf:"bytes,1,rep,name=report_ids,json=reportIds,proto3" json:"report_ids,omitempty"`
+type LinkReportDecisionsRequest struct {
+	state         protoimpl.MessageState         `protogen:"open.v1"`
+	Decisions     []*InternalDecideReportRequest `protobuf:"bytes,1,rep,name=decisions,proto3" json:"decisions,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *GetReportOutcomesRequest) Reset() {
-	*x = GetReportOutcomesRequest{}
+func (x *LinkReportDecisionsRequest) Reset() {
+	*x = LinkReportDecisionsRequest{}
 	mi := &file_support_v1_internal_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *GetReportOutcomesRequest) String() string {
+func (x *LinkReportDecisionsRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*GetReportOutcomesRequest) ProtoMessage() {}
+func (*LinkReportDecisionsRequest) ProtoMessage() {}
 
-func (x *GetReportOutcomesRequest) ProtoReflect() protoreflect.Message {
+func (x *LinkReportDecisionsRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_support_v1_internal_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -150,39 +158,38 @@ func (x *GetReportOutcomesRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use GetReportOutcomesRequest.ProtoReflect.Descriptor instead.
-func (*GetReportOutcomesRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use LinkReportDecisionsRequest.ProtoReflect.Descriptor instead.
+func (*LinkReportDecisionsRequest) Descriptor() ([]byte, []int) {
 	return file_support_v1_internal_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *GetReportOutcomesRequest) GetReportIds() []string {
+func (x *LinkReportDecisionsRequest) GetDecisions() []*InternalDecideReportRequest {
 	if x != nil {
-		return x.ReportIds
+		return x.Decisions
 	}
 	return nil
 }
 
-type GetReportOutcomesResponse struct {
-	state         protoimpl.MessageState   `protogen:"open.v1"`
-	Outcomes      map[string]ReportOutcome `protobuf:"bytes,1,rep,name=outcomes,proto3" json:"outcomes,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value,enum=support.v1.ReportOutcome"`
+type LinkReportDecisionsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *GetReportOutcomesResponse) Reset() {
-	*x = GetReportOutcomesResponse{}
+func (x *LinkReportDecisionsResponse) Reset() {
+	*x = LinkReportDecisionsResponse{}
 	mi := &file_support_v1_internal_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *GetReportOutcomesResponse) String() string {
+func (x *LinkReportDecisionsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*GetReportOutcomesResponse) ProtoMessage() {}
+func (*LinkReportDecisionsResponse) ProtoMessage() {}
 
-func (x *GetReportOutcomesResponse) ProtoReflect() protoreflect.Message {
+func (x *LinkReportDecisionsResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_support_v1_internal_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -194,16 +201,9 @@ func (x *GetReportOutcomesResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use GetReportOutcomesResponse.ProtoReflect.Descriptor instead.
-func (*GetReportOutcomesResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use LinkReportDecisionsResponse.ProtoReflect.Descriptor instead.
+func (*LinkReportDecisionsResponse) Descriptor() ([]byte, []int) {
 	return file_support_v1_internal_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *GetReportOutcomesResponse) GetOutcomes() map[string]ReportOutcome {
-	if x != nil {
-		return x.Outcomes
-	}
-	return nil
 }
 
 var File_support_v1_internal_proto protoreflect.FileDescriptor
@@ -211,22 +211,19 @@ var File_support_v1_internal_proto protoreflect.FileDescriptor
 const file_support_v1_internal_proto_rawDesc = "" +
 	"\n" +
 	"\x19support/v1/internal.proto\x12\n" +
-	"support.v1\x1a\x16support/v1/admin.proto\"\x89\x01\n" +
-	"\x1bInternalDecideReportRequest\x12\x1b\n" +
+	"support.v1\x1a\x16support/v1/admin.proto\"\xaa\x01\n" +
+	"\x1bInternalDecideReportRequest\x12\x1f\n" +
+	"\vdecision_id\x18\x04 \x01(\tR\n" +
+	"decisionId\x12\x1b\n" +
 	"\treport_id\x18\x01 \x01(\tR\breportId\x123\n" +
 	"\aoutcome\x18\x02 \x01(\x0e2\x19.support.v1.ReportOutcomeR\aoutcome\x12\x18\n" +
 	"\acomment\x18\x03 \x01(\tR\acomment\"\x1e\n" +
-	"\x1cInternalDecideReportResponse\"9\n" +
-	"\x18GetReportOutcomesRequest\x12\x1d\n" +
-	"\n" +
-	"report_ids\x18\x01 \x03(\tR\treportIds\"\xc4\x01\n" +
-	"\x19GetReportOutcomesResponse\x12O\n" +
-	"\boutcomes\x18\x01 \x03(\v23.support.v1.GetReportOutcomesResponse.OutcomesEntryR\boutcomes\x1aV\n" +
-	"\rOutcomesEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12/\n" +
-	"\x05value\x18\x02 \x01(\x0e2\x19.support.v1.ReportOutcomeR\x05value:\x028\x012\xe0\x01\n" +
-	"\x0fInternalService\x12e\n" +
-	"\x11GetReportOutcomes\x12$.support.v1.GetReportOutcomesRequest\x1a%.support.v1.GetReportOutcomesResponse\"\x03\x90\x02\x01\x12f\n" +
+	"\x1cInternalDecideReportResponse\"c\n" +
+	"\x1aLinkReportDecisionsRequest\x12E\n" +
+	"\tdecisions\x18\x01 \x03(\v2'.support.v1.InternalDecideReportRequestR\tdecisions\"\x1d\n" +
+	"\x1bLinkReportDecisionsResponse2\xe6\x01\n" +
+	"\x0fInternalService\x12k\n" +
+	"\x13LinkReportDecisions\x12&.support.v1.LinkReportDecisionsRequest\x1a'.support.v1.LinkReportDecisionsResponse\"\x03\x90\x02\x02\x12f\n" +
 	"\fDecideReport\x12'.support.v1.InternalDecideReportRequest\x1a(.support.v1.InternalDecideReportResponse\"\x03\x90\x02\x02B\xbc\x01\n" +
 	"\x0ecom.support.v1B\rInternalProtoP\x01ZRgithub.com/raphoester/clickplanet.lol-backend/generated/proto/support/v1;supportv1\xa2\x02\x03SXX\xaa\x02\n" +
 	"Support.V1\xca\x02\n" +
@@ -244,28 +241,26 @@ func file_support_v1_internal_proto_rawDescGZIP() []byte {
 	return file_support_v1_internal_proto_rawDescData
 }
 
-var file_support_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_support_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_support_v1_internal_proto_goTypes = []any{
 	(*InternalDecideReportRequest)(nil),  // 0: support.v1.InternalDecideReportRequest
 	(*InternalDecideReportResponse)(nil), // 1: support.v1.InternalDecideReportResponse
-	(*GetReportOutcomesRequest)(nil),     // 2: support.v1.GetReportOutcomesRequest
-	(*GetReportOutcomesResponse)(nil),    // 3: support.v1.GetReportOutcomesResponse
-	nil,                                  // 4: support.v1.GetReportOutcomesResponse.OutcomesEntry
-	(ReportOutcome)(0),                   // 5: support.v1.ReportOutcome
+	(*LinkReportDecisionsRequest)(nil),   // 2: support.v1.LinkReportDecisionsRequest
+	(*LinkReportDecisionsResponse)(nil),  // 3: support.v1.LinkReportDecisionsResponse
+	(ReportOutcome)(0),                   // 4: support.v1.ReportOutcome
 }
 var file_support_v1_internal_proto_depIdxs = []int32{
-	5, // 0: support.v1.InternalDecideReportRequest.outcome:type_name -> support.v1.ReportOutcome
-	4, // 1: support.v1.GetReportOutcomesResponse.outcomes:type_name -> support.v1.GetReportOutcomesResponse.OutcomesEntry
-	5, // 2: support.v1.GetReportOutcomesResponse.OutcomesEntry.value:type_name -> support.v1.ReportOutcome
-	2, // 3: support.v1.InternalService.GetReportOutcomes:input_type -> support.v1.GetReportOutcomesRequest
-	0, // 4: support.v1.InternalService.DecideReport:input_type -> support.v1.InternalDecideReportRequest
-	3, // 5: support.v1.InternalService.GetReportOutcomes:output_type -> support.v1.GetReportOutcomesResponse
-	1, // 6: support.v1.InternalService.DecideReport:output_type -> support.v1.InternalDecideReportResponse
-	5, // [5:7] is the sub-list for method output_type
-	3, // [3:5] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	4, // 0: support.v1.InternalDecideReportRequest.outcome:type_name -> support.v1.ReportOutcome
+	0, // 1: support.v1.LinkReportDecisionsRequest.decisions:type_name -> support.v1.InternalDecideReportRequest
+	2, // 2: support.v1.InternalService.LinkReportDecisions:input_type -> support.v1.LinkReportDecisionsRequest
+	0, // 3: support.v1.InternalService.DecideReport:input_type -> support.v1.InternalDecideReportRequest
+	3, // 4: support.v1.InternalService.LinkReportDecisions:output_type -> support.v1.LinkReportDecisionsResponse
+	1, // 5: support.v1.InternalService.DecideReport:output_type -> support.v1.InternalDecideReportResponse
+	4, // [4:6] is the sub-list for method output_type
+	2, // [2:4] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_support_v1_internal_proto_init() }
@@ -280,7 +275,7 @@ func file_support_v1_internal_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_support_v1_internal_proto_rawDesc), len(file_support_v1_internal_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

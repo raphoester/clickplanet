@@ -1,3 +1,4 @@
+import {DecisionSource, WrongDecision} from "../decisions/WrongDecision.tsx"
 import {useMemo, useState} from "react"
 import {Clients} from "../clients.ts"
 import {Copyable} from "../components/AccountId.tsx"
@@ -8,8 +9,6 @@ import {When} from "../components/When.tsx"
 import {countryLabel} from "../countries.ts"
 import {globeLinkOf, kmWords, Place, placeWords} from "../flags/pin.ts"
 import {KeptSubmission} from "../gen/grpc/flags/v1/admin_pb.ts"
-import {Task} from "../gen/grpc/arbitration/v1/call_pb.ts"
-import {Opinion} from "../evaluations/Opinion.tsx"
 import {Flag, RejectionReason, SubmissionState} from "../gen/grpc/flags/v1/flags_pb.ts"
 import {useOpenPlayer} from "../navigation.ts"
 import {LetterPanel} from "../support/LetterPanel.tsx"
@@ -17,11 +16,10 @@ import {Call} from "../useCall.ts"
 import {CapitalMap, Mark} from "./CapitalMap.tsx"
 import {FlagFigure} from "./FlagFigure.tsx"
 import {OpenSubmittedPanel} from "./OpenSubmittedPanel.tsx"
-import {ReopenPanel} from "./ReopenPanel.tsx"
 import {SubmissionVerdict} from "./SubmissionVerdict.tsx"
 import {
     anthemWords, Around, aroundOf, founderOf, Ground, judgementLabel, looksLikePhoto, NEAR_KM, nearOf, Other, reasonLabel,
-    reopenable, sameNameOf, stateLabel, toOpen, waiting,
+    sameNameOf, stateLabel, toOpen, waiting,
 } from "./submissions.ts"
 
 type Props = {
@@ -36,17 +34,16 @@ type Props = {
     onBack: () => void
     onOpen: (submissionId: string) => void
     onDecided: (decided: KeptSubmission, said: string) => void
-    // Claude's rejection, waiting again for the operator's verdict.
-    onReopened: (reopened: KeptSubmission) => void
+    onMarked: () => void
     onOpened: (flag: Flag) => void
     onLettersChanged: () => void
 }
 
 // One submission, read top down as it is judged: the picture, the name, who sent it, its capital on a map and the
-// capitals near it, the flags of the same name; then the verdict, the reopen of Claude's rejection, or the open of an
+// capitals near it, the flags of the same name; then the verdict, or the open of an
 // approved new flag. A waiting one's capital moves on the map before the verdict.
 export function SubmissionDetail({
-    submission, submissions, flags, names, ground, clients, onBack, onOpen, onDecided, onReopened, onOpened,
+    submission, submissions, flags, names, ground, clients, onBack, onOpen, onDecided, onMarked, onOpened,
     onLettersChanged,
 }: Props) {
     const {pin, rejection} = submission
@@ -74,6 +71,15 @@ export function SubmissionDetail({
                 )}
                 <FlagFigure picture={submission.picture} name={submission.name}/>
                 <h3 className="submission-name">{submission.name}</h3>
+                {submission.judgement !== undefined && (
+                    <div className="submission-judgement">
+                        <strong>Claude · {judgementLabel(submission.judgement.verdict)}</strong>
+                        {submission.judgement.why !== "" && <p className="text">{submission.judgement.why}</p>}
+                        <DecisionSource decisions={clients.decisions} onMarked={onMarked}>
+                            <WrongDecision id={submission.judgement.decisionId}/>
+                        </DecisionSource>
+                    </div>
+                )}
                 <dl className="facts">
                     <Fact label="Founder"><Founder accountId={submission.accountId} name={names?.get(submission.accountId) ?? ""}/></Fact>
                     <Fact label="Submitted"><When at={submission.submittedAt}/></Fact>
@@ -88,12 +94,6 @@ export function SubmissionDetail({
                     </Fact>
                     <Fact label="Anthem">{anthemWords(submission.anthem)}</Fact>
                     {submission.flag !== "" && <Fact label="Flag"><FlagMark id={submission.flag}/> <Copyable text={submission.flag}/></Fact>}
-                    {submission.judgement !== undefined && (
-                        <Fact label="Claude">
-                            {judgementLabel(submission.judgement.verdict)}
-                            {submission.judgement.why !== "" && <> · <span className="text">{submission.judgement.why}</span></>}
-                        </Fact>
-                    )}
                     {submission.appeal !== undefined && (
                         <Fact label="Appeal">
                             Asked <When at={submission.appeal.askedAt}/> of Claude's rejection:{" "}
@@ -175,9 +175,6 @@ export function SubmissionDetail({
                 />
             )}
             {waiting(submission) && (
-                <Opinion key={`opinion-${submission.id}`} evaluations={clients.evaluations} subject={submission.id} task={Task.FLAG_SUBMISSION}/>
-            )}
-            {waiting(submission) && (
                 <SubmissionVerdict
                     key={submission.id}
                     flags={clients.flags}
@@ -186,7 +183,6 @@ export function SubmissionDetail({
                     onDecided={onDecided}
                 />
             )}
-            {reopenable(submission) && <ReopenPanel flags={clients.flags} submission={submission} onReopened={onReopened}/>}
             {toOpen(submission) && <OpenSubmittedPanel flags={clients.flags} submission={submission} onOpened={onOpened}/>}
         </section>
     )

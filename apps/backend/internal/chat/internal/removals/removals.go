@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/moderation"
 )
 
 var ErrUnknownMessage = errors.New("no message kept under this id")
@@ -21,6 +22,8 @@ func NewRemoval(message messages.MessageID, at time.Time) Removal {
 }
 
 type Snapshot struct {
+	DecisionID moderation.DecisionID
+
 	MessageID messages.MessageID
 	RemovedAt time.Time
 }

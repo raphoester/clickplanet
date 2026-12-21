@@ -1,0 +1,10 @@
+ALTER TABLE judgements ADD COLUMN decision_id text NOT NULL DEFAULT '';
+ALTER TABLE judgements ADD COLUMN mute_id uuid, ADD COLUMN reversed boolean NOT NULL DEFAULT false;
+CREATE UNIQUE INDEX judgement_mute ON judgements (mute_id) WHERE mute_id IS NOT NULL;
+ALTER TABLE removals ADD COLUMN decision_id text NOT NULL DEFAULT '';
+ALTER TABLE moderation ADD COLUMN corrected_step integer NOT NULL DEFAULT 0;
+CREATE INDEX judgement_decision ON judgements (decision_id) WHERE decision_id <> '';
+ALTER TABLE moderation ADD COLUMN decision_id text NOT NULL DEFAULT '', ADD COLUMN reversed boolean NOT NULL DEFAULT false;
+CREATE INDEX moderation_decision ON moderation (decision_id) WHERE decision_id <> '';
+DROP INDEX moderation_removal_key;
+CREATE UNIQUE INDEX moderation_removal_key ON moderation (message_id, decision_id) WHERE action='removal' AND NOT reversed;

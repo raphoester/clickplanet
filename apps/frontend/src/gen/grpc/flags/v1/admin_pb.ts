@@ -861,6 +861,11 @@ export class Judgement extends Message<Judgement> {
    */
   judgedAt?: Timestamp;
 
+  /**
+   * @generated from field: string decision_id = 4;
+   */
+  decisionId = "";
+
   constructor(data?: PartialMessage<Judgement>) {
     super();
     proto3.util.initPartial(data, this);
@@ -872,6 +877,7 @@ export class Judgement extends Message<Judgement> {
     { no: 1, name: "verdict", kind: "enum", T: proto3.getEnumType(JudgementVerdict) },
     { no: 2, name: "why", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "judged_at", kind: "message", T: Timestamp },
+    { no: 4, name: "decision_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Judgement {
@@ -1284,6 +1290,86 @@ export class OpenSubmittedFlagResponse extends Message<OpenSubmittedFlagResponse
 
   static equals(a: OpenSubmittedFlagResponse | PlainMessage<OpenSubmittedFlagResponse> | undefined, b: OpenSubmittedFlagResponse | PlainMessage<OpenSubmittedFlagResponse> | undefined): boolean {
     return proto3.util.equals(OpenSubmittedFlagResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.BackfillSubmissionDecisionIdsRequest
+ */
+export class BackfillSubmissionDecisionIdsRequest extends Message<BackfillSubmissionDecisionIdsRequest> {
+  /**
+   * @generated from field: bool dry_run = 1;
+   */
+  dryRun = false;
+
+  constructor(data?: PartialMessage<BackfillSubmissionDecisionIdsRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.BackfillSubmissionDecisionIdsRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "dry_run", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BackfillSubmissionDecisionIdsRequest {
+    return new BackfillSubmissionDecisionIdsRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BackfillSubmissionDecisionIdsRequest {
+    return new BackfillSubmissionDecisionIdsRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BackfillSubmissionDecisionIdsRequest {
+    return new BackfillSubmissionDecisionIdsRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: BackfillSubmissionDecisionIdsRequest | PlainMessage<BackfillSubmissionDecisionIdsRequest> | undefined, b: BackfillSubmissionDecisionIdsRequest | PlainMessage<BackfillSubmissionDecisionIdsRequest> | undefined): boolean {
+    return proto3.util.equals(BackfillSubmissionDecisionIdsRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message flags.v1.BackfillSubmissionDecisionIdsResponse
+ */
+export class BackfillSubmissionDecisionIdsResponse extends Message<BackfillSubmissionDecisionIdsResponse> {
+  /**
+   * @generated from field: uint64 filled = 1;
+   */
+  filled = protoInt64.zero;
+
+  /**
+   * @generated from field: uint64 unmatched = 2;
+   */
+  unmatched = protoInt64.zero;
+
+  constructor(data?: PartialMessage<BackfillSubmissionDecisionIdsResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "flags.v1.BackfillSubmissionDecisionIdsResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "filled", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 2, name: "unmatched", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BackfillSubmissionDecisionIdsResponse {
+    return new BackfillSubmissionDecisionIdsResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BackfillSubmissionDecisionIdsResponse {
+    return new BackfillSubmissionDecisionIdsResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BackfillSubmissionDecisionIdsResponse {
+    return new BackfillSubmissionDecisionIdsResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: BackfillSubmissionDecisionIdsResponse | PlainMessage<BackfillSubmissionDecisionIdsResponse> | undefined, b: BackfillSubmissionDecisionIdsResponse | PlainMessage<BackfillSubmissionDecisionIdsResponse> | undefined): boolean {
+    return proto3.util.equals(BackfillSubmissionDecisionIdsResponse, a, b);
   }
 }
 

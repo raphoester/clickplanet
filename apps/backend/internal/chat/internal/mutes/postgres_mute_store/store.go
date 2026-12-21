@@ -71,6 +71,7 @@ func (s *Store) MutesOf(ctx context.Context, account messages.AccountID, kind mu
 		SELECT id, account_id, scope, muted_at, muted_until
 		FROM mutes
 		WHERE account_id = $1 AND kind = $2
+		ORDER BY id FOR UPDATE
 	`, uuid.UUID(account), kind.String())
 	if err != nil {
 		return nil, fmt.Errorf("failed to read the account's mutes: %w", err)

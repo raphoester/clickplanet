@@ -6,10 +6,8 @@ import "support/v1/admin.proto";
 
 // What another backend module asks of support. Never the public router.
 service InternalService {
-  // The outcomes of at most 100 reports, for the judges' review of decisions left to a person.
-  // Unknown and open reports have no entry. No names, accounts or comments leave support.
-  rpc GetReportOutcomes(GetReportOutcomesRequest) returns (GetReportOutcomesResponse) {
-    option idempotency_level = NO_SIDE_EFFECTS;
+  rpc LinkReportDecisions(LinkReportDecisionsRequest) returns (LinkReportDecisionsResponse) {
+    option idempotency_level = IDEMPOTENT;
   }
 
   // Closes a report, as AdminService/DecideReport does, once: report_id is the call's key, so a report decided already,
@@ -21,6 +19,7 @@ service InternalService {
 }
 
 message InternalDecideReportRequest {
+  string decision_id = 4;
   string report_id = 1;
   ReportOutcome outcome = 2;
   // Optional: why, in the decider's words.
@@ -29,10 +28,8 @@ message InternalDecideReportRequest {
 
 message InternalDecideReportResponse {}
 
-message GetReportOutcomesRequest {
-  repeated string report_ids = 1;
+message LinkReportDecisionsRequest {
+  repeated InternalDecideReportRequest decisions = 1;
 }
 
-message GetReportOutcomesResponse {
-  map<string, ReportOutcome> outcomes = 1;
-}
+message LinkReportDecisionsResponse {}

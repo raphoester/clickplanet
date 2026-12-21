@@ -2,7 +2,7 @@ import {createContext, useContext} from "react"
 import {Player} from "./gen/grpc/planet/v1/admin_pb.ts"
 import {Caller} from "./players/caller.ts"
 
-export type ModerationPage = "notes" | "reports" | "players" | "graffiti" | "submissions" | "evals"
+export type ModerationPage = "notes" | "reports" | "players" | "graffiti" | "submissions" | "decisions"
 export type ClipsPage = "clips" | "lab" | "videos"
 export type OperationsPage =
     | "titles" | "discord" | "rules" | "bonusRules" | "antibotRules" | "missionRules" | "coinRules"
@@ -22,7 +22,7 @@ export const MENU: MenuGroup[] = [
             {page: "players", label: "Players"},
             {page: "graffiti", label: "Graffiti"},
             {page: "submissions", label: "Flag submissions"},
-            {page: "evals", label: "AI evaluations"},
+            {page: "decisions", label: "AI decisions"},
         ],
     },
     {label: "Map", pages: [{page: "replay", label: "Download a replay"}]},

@@ -10,6 +10,9 @@ import "google/protobuf/timestamp.proto";
 // its gate. Never the public router. Each message reads on the wire as the planet.v1 one of the same name, which
 // served these calls until the antibot was a module of its own.
 service AdminService {
+  // Links old judgements to the latest decision for each subject. With dry_run, counts matches without writing.
+  rpc BackfillCheatingReportDecisionIds(BackfillCheatingReportDecisionIdsRequest) returns (BackfillCheatingReportDecisionIdsResponse);
+
   // A shadow ban: the caller's clicks and bombs are answered OK and dropped, so it learns nothing. Takes a scope or
   // an account_id, never both; an account is banned alone, a scope bans everybody behind it. It counts as an offence,
   // and an unset duration takes the next step of the ladder. Ban before planet's RevertPlayer, or the player repaints
@@ -100,6 +103,9 @@ message GetCheatingCaseResponse {
   repeated CaseAccount accounts = 9;
   // Each pair once, by label.
   repeated CasePair pairs = 10;
+  string decision_id = 11;
+  string suggestion = 12;
+  string why = 13;
 }
 
 message CaseAccount {
@@ -373,4 +379,13 @@ message JuryVerdict {
   google.protobuf.Duration longest_gap = 8;
   string top_country = 9;
   uint32 top_country_clicks = 10;
+}
+
+message BackfillCheatingReportDecisionIdsRequest {
+  bool dry_run = 1;
+}
+
+message BackfillCheatingReportDecisionIdsResponse {
+  uint64 filled = 1;
+  uint64 unmatched = 2;
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/pictures"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions/usecases/delete_rejected_picture_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 )
 
 var at = time.Date(2026, 12, 24, 9, 0, 0, 0, time.UTC)
@@ -29,7 +30,7 @@ func TestOnlyTheNamedRejectedPictureIsDeleted(t *testing.T) {
 	for _, id := range []submissions.SubmissionID{named, other} {
 		require.NoError(t, bucket.Hold(t.Context(), id.PictureKey(), []byte("png")))
 	}
-	useCase := delete_rejected_picture_usecase.New(store, pictures.NewGallery(bucket, pictures.Rules{MaxBytes: 5 << 20}))
+	useCase := delete_rejected_picture_usecase.New(cpatomic.FakeTransactioner{}, store, pictures.NewGallery(bucket, pictures.Rules{MaxBytes: 5 << 20}))
 
 	deleted, err := useCase.Execute(t.Context(), delete_rejected_picture_usecase.In{Submission: named.String()})
 	require.NoError(t, err)
@@ -52,7 +53,7 @@ func TestAPictureThatWaitsIsNotDeleted(t *testing.T) {
 	store.Seed(submissions.TestWaiting(id, catalog.AccountID{15: 1}, at))
 	require.NoError(t, bucket.Hold(t.Context(), id.PictureKey(), []byte("png")))
 
-	_, err := delete_rejected_picture_usecase.New(store, pictures.NewGallery(bucket, pictures.Rules{MaxBytes: 5 << 20})).
+	_, err := delete_rejected_picture_usecase.New(cpatomic.FakeTransactioner{}, store, pictures.NewGallery(bucket, pictures.Rules{MaxBytes: 5 << 20})).
 		Execute(t.Context(), delete_rejected_picture_usecase.In{Submission: id.String()})
 
 	require.ErrorIs(t, err, submissions.ErrNotRejected)

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/catalog"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/submissions"
 )
 
@@ -76,4 +77,17 @@ func (m *MemoryStore) Save(_ context.Context, grant Grant) error {
 	}
 	m.rows[row.ID] = kept
 	return nil
+}
+
+func (m *MemoryStore) Outstanding(_ context.Context, flag catalog.FlagID) ([]GrantID, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var ids []GrantID
+	for _, row := range m.rows {
+		if row.Granted && row.Flag == flag && !row.TakenBack {
+			ids = append(ids, row.ID)
+		}
+	}
+	slices.Sort(ids)
+	return ids, nil
 }

@@ -73,6 +73,7 @@ type gameStack struct {
 	consoleURL   string
 	adminURL     string
 	fakes        auth.FakeProviders
+	provider     *shop.FakeProvider
 	postgres     *cppgtest.Server
 	flagMissions *cppg.Postgres
 	auth         *cppg.Postgres
@@ -139,29 +140,19 @@ func startGame(t *testing.T) gameStack {
 	seasonRuns(t, gamemasterConfig.Database)
 
 	arbitrationConfig := arbitration.Config{
-		Database:  postgres.ConfigFor("arbitration"),
+		Database: postgres.ConfigFor("arbitration"), Redis: redis,
 		Anthropic: cpanthropic.Config{APIKey: judgeKey, BaseURL: startJudge(t)},
-		Tasks: arbitration.TasksConfig{
-			FlagSubmission: arbitration.TaskConfig{
-				Model: "claude-haiku-5-5", Effort: "medium", MaxTokens: 4000, Timeout: 5 * time.Second,
-			},
-			ChatReport: arbitration.TaskConfig{
-				Model: "claude-haiku-5-5", Effort: "medium", MaxTokens: 4000, Timeout: 5 * time.Second, CallsPerHour: 60,
-			},
+		Defaults: arbitration.TaskConfig{
+			Model: "claude-haiku-5-5", Effort: "medium", MaxTokens: 4000, Timeout: 5 * time.Second, CallsPerHour: 60,
 		},
 	}
-
-	// All calls stay on the local stand-in. Only an explicit comparison needs a second model.
-	evals := &arbitrationConfig.Evaluations
-	evals.Enabled, evals.MonthlyDollars, evals.MaxRunDollars, evals.ArbitrationDollars, evals.AdvicePerHour = true, 2, 1, 10, 2
-	evals.FlagSubmission.Model, evals.ChatReport.Model, evals.CheatingReport.Model = comparisonModel, comparisonModel, comparisonModel
-
 	chatConfig := chat.Config{Database: postgres.ConfigFor("chat"), Redis: redis}
 	chatConfig.RateLimiter.PerSecond = 100
 	chatConfig.RateLimiter.Burst = 100
 
 	bucket := startBucket(t)
 	supportConfig := support.Config{Database: postgres.ConfigFor("support"), Redis: redis}
+	supportConfig.RateLimiter.Burst = 10
 	supportConfig.Attachments.Enabled = true
 	supportConfig.Mailroom.Secret = mailroomSecret
 	supportConfig.Attachments.Bucket.Endpoint = bucket.url
@@ -173,6 +164,8 @@ func startGame(t *testing.T) gameStack {
 	flagsConfig := flags.Config{Database: postgres.ConfigFor("flags"), Redis: redis}
 	// A flag's picture is public there once approved: a mail shows it.
 	flagsConfig.Pictures.PublicBaseURL = mediaOrigin
+	flagsConfig.Pictures.Enabled = true
+	flagsConfig.Pictures.Bucket = supportConfig.Attachments.Bucket
 
 	promoConfig := promo.Config{Database: postgres.ConfigFor("promo"), Redis: redis}
 	promoConfig.Backgrounds.Enabled = true
@@ -183,6 +176,9 @@ func startGame(t *testing.T) gameStack {
 
 	// Off with no Stripe key: promo asks it for the sale, and none runs.
 	shopConfig := shop.Config{Database: postgres.ConfigFor("shop"), Redis: redis}
+	shopConfig.Stripe = shop.StripeConfig{SecretKey: "rk_test_example", WebhookSecret: "whsec_example", ReturnURL: "https://game.example/play"}
+	shopConfig.Wallet = shop.WalletConfig{Enabled: true, PauseTopUps: true}
+	shopModule, provider := shop.NewModuleWithFakeProvider(shopConfig)
 
 	minigamesConfig := minigames.Config{Database: postgres.ConfigFor("minigames"), Practice: minigames.PracticeConfig{
 		Enabled: true, Board: "earth-2", Province: practiceProvince, StartDelay: time.Second,
@@ -214,7 +210,7 @@ func startGame(t *testing.T) gameStack {
 				chat.NewModule(chatConfig), announcements.NewModule(announcements.Config{Redis: redis}),
 				scoring.NewModule(scoringConfig), support.NewModule(supportConfig),
 				missions.NewModule(missionsConfig), flagmissions.NewModule(flagMissionsConfig), gamemaster.NewModule(gamemasterConfig), promo.NewModule(promoConfig),
-				shop.NewModule(shopConfig), minigames.NewModuleWithRound(minigamesConfig, matchRound), clashes.NewModule(clashesConfig),
+				shopModule, minigames.NewModuleWithRound(minigamesConfig, matchRound), clashes.NewModule(clashesConfig),
 				mcp.NewModule(mcp.Config{Enabled: true, URL: "http://" + server.AdminBindAddress + "/mcp"}),
 			},
 			AdminGate: gate,
@@ -233,6 +229,7 @@ func startGame(t *testing.T) gameStack {
 		consoleURL:  "http://" + server.ConsoleBindAddress,
 		adminURL:    "http://" + server.AdminBindAddress,
 		fakes:       fakes,
+		provider:    provider,
 		postgres:    postgres,
 		redis:       redis,
 	}
@@ -398,6 +395,8 @@ func (b *fakeBucket) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		b.files[r.URL.Path] = storedFile{contentType: r.Header.Get("Content-Type"), body: body}
+	case http.MethodDelete:
+		delete(b.files, r.URL.Path)
 	case http.MethodGet, http.MethodHead:
 		file, kept := b.files[r.URL.Path]
 		if !kept {
