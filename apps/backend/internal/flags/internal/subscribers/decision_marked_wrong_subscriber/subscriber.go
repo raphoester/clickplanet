@@ -30,6 +30,7 @@ func (s Subscriber) Handle(ctx context.Context, event *v1.DecisionMarkedWrong) e
 	if err != nil {
 		return nil
 	}
+	var approved submissions.Snapshot
 	err = s.Tx.InTx(ctx, func(ctx context.Context) error {
 		j, err := s.Judgements.Judgement(ctx, id)
 		if err != nil {
@@ -41,13 +42,18 @@ func (s Subscriber) Handle(ctx context.Context, event *v1.DecisionMarkedWrong) e
 		if _, err := s.Reopen.Execute(ctx, reopen_submission_usecase.In{Submission: id.String()}); err != nil {
 			return fmt.Errorf("reopen rejection: %w", err)
 		}
-		if _, err := s.Approve.Execute(ctx, approve_submission_usecase.In{Submission: id.String(), ReversedRejection: true}); err != nil {
+		if approved, err = s.Approve.Execute(ctx, approve_submission_usecase.In{Submission: id.String(), ReversedRejection: true}); err != nil {
 			return fmt.Errorf("approve appeal: %w", err)
 		}
 		return nil
 	})
 	switch {
-	case err == nil, errors.Is(err, judgements.ErrUnjudged), errors.Is(err, submissions.ErrUnknownSubmission),
+	case err == nil:
+		if approved.State == submissions.Approved {
+			s.Approve.DropPrivatePicture(ctx, id)
+		}
+		return nil
+	case errors.Is(err, judgements.ErrUnjudged), errors.Is(err, submissions.ErrUnknownSubmission),
 		errors.Is(err, submissions.ErrNotRejected), errors.Is(err, appeals.ErrAskedAlready),
 		errors.Is(err, submissions.ErrPictureGone), errors.Is(err, catalog.ErrNameTaken):
 		return nil

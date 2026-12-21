@@ -99,7 +99,12 @@ func (u *UseCase) Execute(ctx context.Context, in In) (submissions.Snapshot, err
 	}); err != nil {
 		return submissions.Snapshot{}, err //nolint:wrapcheck // the transaction named it.
 	}
-	// The picture is public: the private copy is no longer read.
-	_ = u.gallery.Drop(ctx, id.PictureKey())
+	if !in.ReversedRejection {
+		u.DropPrivatePicture(ctx, id)
+	}
 	return kept, nil
+}
+
+func (u *UseCase) DropPrivatePicture(ctx context.Context, id submissions.SubmissionID) {
+	_ = u.gallery.Drop(ctx, id.PictureKey())
 }
