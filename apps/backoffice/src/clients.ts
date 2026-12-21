@@ -32,7 +32,7 @@ export type ChatAdmin = Pick<
     PromiseClient<typeof ChatAdminService>,
     "getMessage" | "listMessages" | "removeMessage" | "mute" | "unmute" | "getMute" | "listModeration"
 >
-export type AntibotAdmin = Omit<PromiseClient<typeof AntibotAdminService>, "backfillCheatingReportDecisionIds">
+export type AntibotAdmin = PromiseClient<typeof AntibotAdminService>
 export type Decisions = Omit<PromiseClient<typeof ArbitrationAdminService>, "eraseDecision">
 export type AlertsAdmin = PromiseClient<typeof AlertsAdminService>
 // The rule sets of what a box caught or a right answer grants, and the sign-in refill.
@@ -78,7 +78,7 @@ export type PromoAdmin = Pick<
 export type VandalsquadAdmin = PromiseClient<typeof VandalsquadAdminService>
 
 // The flags the game ships with and the ones opened since, which name a code the page does not.
-export type FlagsAdmin = Omit<PromiseClient<typeof FlagsAdminService>, "backfillSubmissionDecisionIds" | "reopenSubmission">
+export type FlagsAdmin = Omit<PromiseClient<typeof FlagsAdminService>, "reopenSubmission">
 
 export type Clients = {
     decisions: Decisions,

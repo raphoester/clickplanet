@@ -153,13 +153,6 @@ Its actions leave the sanction ladder. The decision id ties removals to the exac
 lets chat lift just that mute. A later manual removal still stands. The restored text and reactions appear
 on the next history read. A dismissal leaves any further action to a person.
 
-The temporary backfill links a historical judgement by report id. Chat wrote one judgement and its actions
-in a single transaction. Only judge actions with that transaction's unique `xmin` and matching reason qualify.
-Chat matches those actions to removals and mutes by their exact time and target. A restored database or a later
-update can lose that transaction evidence. In that case the mark is still possible, but unproven actions stay in
-force. Support links the closure only if its outcome and comment still match the judge's. Run the backfill
-before enabling marks, since a mark is delivered only once.
-
 - **It is written in the action's transaction**: never an action without its record, nor a record without its action.
 - **A removal keeps a copy of what the message said** (its text or GIF address, never the sender's address), on purpose
   (the owner, 2026-11-06): Claude removes on its own, and the history reads alone. The copy is personal data, so the

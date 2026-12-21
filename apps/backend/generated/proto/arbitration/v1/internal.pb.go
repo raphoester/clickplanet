@@ -499,102 +499,6 @@ func (x *InvalidRequest) GetWhy() string {
 	return ""
 }
 
-type LatestDecisionsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	TaskName      string                 `protobuf:"bytes,1,opt,name=task_name,json=taskName,proto3" json:"task_name,omitempty"`
-	Subjects      []string               `protobuf:"bytes,2,rep,name=subjects,proto3" json:"subjects,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *LatestDecisionsRequest) Reset() {
-	*x = LatestDecisionsRequest{}
-	mi := &file_arbitration_v1_internal_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *LatestDecisionsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*LatestDecisionsRequest) ProtoMessage() {}
-
-func (x *LatestDecisionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_arbitration_v1_internal_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use LatestDecisionsRequest.ProtoReflect.Descriptor instead.
-func (*LatestDecisionsRequest) Descriptor() ([]byte, []int) {
-	return file_arbitration_v1_internal_proto_rawDescGZIP(), []int{8}
-}
-
-func (x *LatestDecisionsRequest) GetTaskName() string {
-	if x != nil {
-		return x.TaskName
-	}
-	return ""
-}
-
-func (x *LatestDecisionsRequest) GetSubjects() []string {
-	if x != nil {
-		return x.Subjects
-	}
-	return nil
-}
-
-type LatestDecisionsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	DecisionIds   map[string]string      `protobuf:"bytes,1,rep,name=decision_ids,json=decisionIds,proto3" json:"decision_ids,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *LatestDecisionsResponse) Reset() {
-	*x = LatestDecisionsResponse{}
-	mi := &file_arbitration_v1_internal_proto_msgTypes[9]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *LatestDecisionsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*LatestDecisionsResponse) ProtoMessage() {}
-
-func (x *LatestDecisionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_arbitration_v1_internal_proto_msgTypes[9]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use LatestDecisionsResponse.ProtoReflect.Descriptor instead.
-func (*LatestDecisionsResponse) Descriptor() ([]byte, []int) {
-	return file_arbitration_v1_internal_proto_rawDescGZIP(), []int{9}
-}
-
-func (x *LatestDecisionsResponse) GetDecisionIds() map[string]string {
-	if x != nil {
-		return x.DecisionIds
-	}
-	return nil
-}
-
 var File_arbitration_v1_internal_proto protoreflect.FileDescriptor
 
 const file_arbitration_v1_internal_proto_rawDesc = "" +
@@ -627,18 +531,9 @@ const file_arbitration_v1_internal_proto_rawDesc = "" +
 	"\x05NoKey\"\b\n" +
 	"\x06Capped\"\"\n" +
 	"\x0eInvalidRequest\x12\x10\n" +
-	"\x03why\x18\x01 \x01(\tR\x03why\"Q\n" +
-	"\x16LatestDecisionsRequest\x12\x1b\n" +
-	"\ttask_name\x18\x01 \x01(\tR\btaskName\x12\x1a\n" +
-	"\bsubjects\x18\x02 \x03(\tR\bsubjects\"\xb6\x01\n" +
-	"\x17LatestDecisionsResponse\x12[\n" +
-	"\fdecision_ids\x18\x01 \x03(\v28.arbitration.v1.LatestDecisionsResponse.DecisionIdsEntryR\vdecisionIds\x1a>\n" +
-	"\x10DecisionIdsEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x012\xcc\x01\n" +
+	"\x03why\x18\x01 \x01(\tR\x03why2c\n" +
 	"\x0fInternalService\x12P\n" +
-	"\tArbitrate\x12 .arbitration.v1.ArbitrateRequest\x1a!.arbitration.v1.ArbitrateResponse\x12g\n" +
-	"\x0fLatestDecisions\x12&.arbitration.v1.LatestDecisionsRequest\x1a'.arbitration.v1.LatestDecisionsResponse\"\x03\x90\x02\x01B\xd8\x01\n" +
+	"\tArbitrate\x12 .arbitration.v1.ArbitrateRequest\x1a!.arbitration.v1.ArbitrateResponseB\xd8\x01\n" +
 	"\x12com.arbitration.v1B\rInternalProtoP\x01ZZgithub.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1;arbitrationv1\xa2\x02\x03AXX\xaa\x02\x0eArbitration.V1\xca\x02\x0eArbitration\\V1\xe2\x02\x1aArbitration\\V1\\GPBMetadata\xea\x02\x0fArbitration::V1b\x06proto3"
 
 var (
@@ -653,41 +548,35 @@ func file_arbitration_v1_internal_proto_rawDescGZIP() []byte {
 	return file_arbitration_v1_internal_proto_rawDescData
 }
 
-var file_arbitration_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_arbitration_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_arbitration_v1_internal_proto_goTypes = []any{
-	(*ArbitrateRequest)(nil),        // 0: arbitration.v1.ArbitrateRequest
-	(*ArbitrateResponse)(nil),       // 1: arbitration.v1.ArbitrateResponse
-	(*Answered)(nil),                // 2: arbitration.v1.Answered
-	(*Refused)(nil),                 // 3: arbitration.v1.Refused
-	(*Stopped)(nil),                 // 4: arbitration.v1.Stopped
-	(*NoKey)(nil),                   // 5: arbitration.v1.NoKey
-	(*Capped)(nil),                  // 6: arbitration.v1.Capped
-	(*InvalidRequest)(nil),          // 7: arbitration.v1.InvalidRequest
-	(*LatestDecisionsRequest)(nil),  // 8: arbitration.v1.LatestDecisionsRequest
-	(*LatestDecisionsResponse)(nil), // 9: arbitration.v1.LatestDecisionsResponse
-	nil,                             // 10: arbitration.v1.LatestDecisionsResponse.DecisionIdsEntry
-	(*Instruction)(nil),             // 11: arbitration.v1.Instruction
-	(*Content)(nil),                 // 12: arbitration.v1.Content
+	(*ArbitrateRequest)(nil),  // 0: arbitration.v1.ArbitrateRequest
+	(*ArbitrateResponse)(nil), // 1: arbitration.v1.ArbitrateResponse
+	(*Answered)(nil),          // 2: arbitration.v1.Answered
+	(*Refused)(nil),           // 3: arbitration.v1.Refused
+	(*Stopped)(nil),           // 4: arbitration.v1.Stopped
+	(*NoKey)(nil),             // 5: arbitration.v1.NoKey
+	(*Capped)(nil),            // 6: arbitration.v1.Capped
+	(*InvalidRequest)(nil),    // 7: arbitration.v1.InvalidRequest
+	(*Instruction)(nil),       // 8: arbitration.v1.Instruction
+	(*Content)(nil),           // 9: arbitration.v1.Content
 }
 var file_arbitration_v1_internal_proto_depIdxs = []int32{
-	11, // 0: arbitration.v1.ArbitrateRequest.instructions:type_name -> arbitration.v1.Instruction
-	12, // 1: arbitration.v1.ArbitrateRequest.content:type_name -> arbitration.v1.Content
-	2,  // 2: arbitration.v1.ArbitrateResponse.answered:type_name -> arbitration.v1.Answered
-	3,  // 3: arbitration.v1.ArbitrateResponse.refused:type_name -> arbitration.v1.Refused
-	4,  // 4: arbitration.v1.ArbitrateResponse.stopped:type_name -> arbitration.v1.Stopped
-	5,  // 5: arbitration.v1.ArbitrateResponse.no_key:type_name -> arbitration.v1.NoKey
-	6,  // 6: arbitration.v1.ArbitrateResponse.capped:type_name -> arbitration.v1.Capped
-	7,  // 7: arbitration.v1.ArbitrateResponse.invalid_request:type_name -> arbitration.v1.InvalidRequest
-	10, // 8: arbitration.v1.LatestDecisionsResponse.decision_ids:type_name -> arbitration.v1.LatestDecisionsResponse.DecisionIdsEntry
-	0,  // 9: arbitration.v1.InternalService.Arbitrate:input_type -> arbitration.v1.ArbitrateRequest
-	8,  // 10: arbitration.v1.InternalService.LatestDecisions:input_type -> arbitration.v1.LatestDecisionsRequest
-	1,  // 11: arbitration.v1.InternalService.Arbitrate:output_type -> arbitration.v1.ArbitrateResponse
-	9,  // 12: arbitration.v1.InternalService.LatestDecisions:output_type -> arbitration.v1.LatestDecisionsResponse
-	11, // [11:13] is the sub-list for method output_type
-	9,  // [9:11] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	8, // 0: arbitration.v1.ArbitrateRequest.instructions:type_name -> arbitration.v1.Instruction
+	9, // 1: arbitration.v1.ArbitrateRequest.content:type_name -> arbitration.v1.Content
+	2, // 2: arbitration.v1.ArbitrateResponse.answered:type_name -> arbitration.v1.Answered
+	3, // 3: arbitration.v1.ArbitrateResponse.refused:type_name -> arbitration.v1.Refused
+	4, // 4: arbitration.v1.ArbitrateResponse.stopped:type_name -> arbitration.v1.Stopped
+	5, // 5: arbitration.v1.ArbitrateResponse.no_key:type_name -> arbitration.v1.NoKey
+	6, // 6: arbitration.v1.ArbitrateResponse.capped:type_name -> arbitration.v1.Capped
+	7, // 7: arbitration.v1.ArbitrateResponse.invalid_request:type_name -> arbitration.v1.InvalidRequest
+	0, // 8: arbitration.v1.InternalService.Arbitrate:input_type -> arbitration.v1.ArbitrateRequest
+	1, // 9: arbitration.v1.InternalService.Arbitrate:output_type -> arbitration.v1.ArbitrateResponse
+	9, // [9:10] is the sub-list for method output_type
+	8, // [8:9] is the sub-list for method input_type
+	8, // [8:8] is the sub-list for extension type_name
+	8, // [8:8] is the sub-list for extension extendee
+	0, // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_arbitration_v1_internal_proto_init() }
@@ -711,7 +600,7 @@ func file_arbitration_v1_internal_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_arbitration_v1_internal_proto_rawDesc), len(file_arbitration_v1_internal_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

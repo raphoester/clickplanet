@@ -17,7 +17,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/acknowledge_notice_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/acknowledge_warning_handler"
-	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/backfill_decision_ids_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/ban_player_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/freeze_cheating_reports_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/get_cheating_case_handler"
@@ -203,7 +202,6 @@ func NewModule(config Config) cpbootstrap.Module {
 				reports, forgotten, forgottenBans)))
 
 			admin := antibotv1controller.AdminService{
-				BackfillHandler: backfill_decision_ids_handler.BackfillHandler{DB: db, Client: arbitration},
 				BanPlayerHandler: ban_player_handler.New(
 					audit_ban.New(ban_player_usecase.New(watchdogs), props.Logger)),
 				UnbanPlayerHandler: unban_player_handler.New(

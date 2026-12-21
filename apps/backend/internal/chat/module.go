@@ -21,7 +21,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/usecases/announce_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/allow_writer_handler"
-	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/backfill_decision_ids_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/close_room_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/get_history_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/get_history_handler/history_query"
@@ -315,7 +314,6 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	adminService := chatv1controller.AdminService{
-		BackfillHandler: backfill_decision_ids_handler.BackfillHandler{DB: db, Client: arbitration, Support: support},
 		MuteHandler: mute_handler.New(audit_mute.New(publishing_mute.New(
 			mute_usecase.New(db, muteStore, moderationStore, messageStore, mute_ids.Provider{}, cptime.SystemClock{}),
 			streams), props.Logger)),

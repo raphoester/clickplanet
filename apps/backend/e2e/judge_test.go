@@ -135,28 +135,6 @@ func (s *testSuite) TestAReportIsJudgedTheMessageRemovedAndTheReportClosed() {
 		require.Equal(t, id, action.GetDecisionId())
 	}
 	db := s.game.schema(t, "chat")
-	_, err = db.On(t.Context()).ExecContext(t.Context(), `
-		WITH old_actions AS (UPDATE moderation SET decision_id = '' WHERE decision_id = $1),
-		     old_mutes AS (UPDATE mutes SET muted_at = muted_at WHERE id IN (SELECT mute_id FROM judgements WHERE decision_id = $1)),
-		     old_removals AS (UPDATE removals SET decision_id = '' WHERE decision_id = $1)
-		UPDATE judgements SET decision_id = '', mute_id = NULL WHERE decision_id = $1
-	`, id)
-	require.NoError(t, err)
-	support := s.game.schema(t, "support")
-	_, err = support.On(t.Context()).ExecContext(t.Context(), "UPDATE report_decisions SET decision_id='' WHERE report_id=$1", reportID)
-	require.NoError(t, err)
-	for _, dry := range []bool{true, false} {
-		result, err := chat.BackfillChatDecisionIds(t.Context(), connect.NewRequest(&chatv1.BackfillChatDecisionIdsRequest{DryRun: dry}))
-		require.NoError(t, err)
-		require.EqualValues(t, 1, result.Msg.GetFilled())
-		var linked string
-		require.NoError(t, support.On(t.Context()).QueryRowContext(t.Context(), "SELECT decision_id FROM report_decisions WHERE report_id=$1", reportID).Scan(&linked))
-		if dry {
-			require.Empty(t, linked)
-		} else {
-			require.Equal(t, id, linked)
-		}
-	}
 	s.markWrong("chat.report", reportID, id, false)
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		after, err := chat.GetMessage(t.Context(), message)
@@ -207,18 +185,6 @@ func (s *testSuite) TestAFrozenReportGetsAdviceWithoutClosingIt() {
 	require.Equal(t, subject, res.Msg.GetFacts().GetSubject())
 	require.NotContains(t, fmt.Sprint(res.Msg.GetContent()), account)
 	require.NotContains(t, fmt.Sprint(res.Msg.GetContent()), req.Msg.GetText())
-	db := s.game.schema(t, "antibot")
-	_, err = db.On(ctx).ExecContext(ctx, "UPDATE cheating_cases SET decision_id='' WHERE report_id=$1", subject)
-	require.NoError(t, err)
-	for _, dry := range []bool{true, false} {
-		result, err := bot.BackfillCheatingReportDecisionIds(ctx, connect.NewRequest(&antibotv1.BackfillCheatingReportDecisionIdsRequest{DryRun: dry}))
-		require.NoError(t, err)
-		require.EqualValues(t, 1, result.Msg.GetFilled())
-		require.Zero(t, result.Msg.GetUnmatched())
-	}
-	linked, err := bot.GetCheatingCase(ctx, connect.NewRequest(&antibotv1.GetCheatingCaseRequest{ReportId: subject}))
-	require.NoError(t, err)
-	require.Equal(t, id, linked.Msg.GetDecisionId())
 }
 
 func (s *testSuite) submitFlag(p *gamer, name string) string {
@@ -359,17 +325,9 @@ func (s *testSuite) TestWrongRejectionApprovesWithoutOpening() {
 	t := s.T()
 	p := s.game.newPlayer(t)
 	p.link("submission-founder")
-	admin := flagsv1connect.NewAdminServiceClient(http.DefaultClient, s.game.consoleURL)
 	id := s.submitFlag(p, "Example Valley")
 	decision := s.waitForSubmission(id, flagsv1.SubmissionState_SUBMISSION_STATE_REJECTED).GetJudgement().GetDecisionId()
 	db := s.game.schema(t, "flags")
-	_, err := db.On(t.Context()).ExecContext(t.Context(), "UPDATE judgements SET decision_id='' WHERE submission_id=$1", id)
-	require.NoError(t, err)
-	for _, dry := range []bool{true, false} {
-		result, err := admin.BackfillSubmissionDecisionIds(t.Context(), connect.NewRequest(&flagsv1.BackfillSubmissionDecisionIdsRequest{DryRun: dry}))
-		require.NoError(t, err)
-		require.EqualValues(t, 1, result.Msg.GetFilled())
-	}
 	s.markWrong("flags.submission", id, decision, true)
 	approved := s.waitForSubmission(id, flagsv1.SubmissionState_SUBMISSION_STATE_APPROVED)
 	require.Nil(t, approved.GetAppeal())

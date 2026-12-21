@@ -33,9 +33,6 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// AdminServiceBackfillChatDecisionIdsProcedure is the fully-qualified name of the AdminService's
-	// BackfillChatDecisionIds RPC.
-	AdminServiceBackfillChatDecisionIdsProcedure = "/chat.v1.AdminService/BackfillChatDecisionIds"
 	// AdminServiceMuteProcedure is the fully-qualified name of the AdminService's Mute RPC.
 	AdminServiceMuteProcedure = "/chat.v1.AdminService/Mute"
 	// AdminServiceUnmuteProcedure is the fully-qualified name of the AdminService's Unmute RPC.
@@ -63,8 +60,6 @@ const (
 
 // AdminServiceClient is a client for the chat.v1.AdminService service.
 type AdminServiceClient interface {
-	// Links old judgements to the latest decision for each subject. With dry_run, counts matches without writing.
-	BackfillChatDecisionIds(context.Context, *connect.Request[v1.BackfillChatDecisionIdsRequest]) (*connect.Response[v1.BackfillChatDecisionIdsResponse], error)
 	// Takes a player's chat away and leaves it the map: its account, and its network (the /64 of its latest message, or
 	// the address over IPv4), are refused posts and reactions until the mute ends. The chat announces it. Of the kind
 	// asked: the whole chat, or its GIFs alone. Each kind is a mute of its own, and neither ends the other. With
@@ -104,12 +99,6 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 	baseURL = strings.TrimRight(baseURL, "/")
 	adminServiceMethods := v1.File_chat_v1_admin_proto.Services().ByName("AdminService").Methods()
 	return &adminServiceClient{
-		backfillChatDecisionIds: connect.NewClient[v1.BackfillChatDecisionIdsRequest, v1.BackfillChatDecisionIdsResponse](
-			httpClient,
-			baseURL+AdminServiceBackfillChatDecisionIdsProcedure,
-			connect.WithSchema(adminServiceMethods.ByName("BackfillChatDecisionIds")),
-			connect.WithClientOptions(opts...),
-		),
 		mute: connect.NewClient[v1.MuteRequest, v1.MuteResponse](
 			httpClient,
 			baseURL+AdminServiceMuteProcedure,
@@ -174,21 +163,15 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 
 // adminServiceClient implements AdminServiceClient.
 type adminServiceClient struct {
-	backfillChatDecisionIds *connect.Client[v1.BackfillChatDecisionIdsRequest, v1.BackfillChatDecisionIdsResponse]
-	mute                    *connect.Client[v1.MuteRequest, v1.MuteResponse]
-	unmute                  *connect.Client[v1.UnmuteRequest, v1.UnmuteResponse]
-	getMute                 *connect.Client[v1.GetMuteRequest, v1.GetMuteResponse]
-	removeMessage           *connect.Client[v1.RemoveMessageRequest, v1.RemoveMessageResponse]
-	getMessage              *connect.Client[v1.GetMessageRequest, v1.GetMessageResponse]
-	listMessages            *connect.Client[v1.ListMessagesRequest, v1.ListMessagesResponse]
-	listModeration          *connect.Client[v1.ListModerationRequest, v1.ListModerationResponse]
-	setRaidMode             *connect.Client[v1.SetRaidModeRequest, v1.SetRaidModeResponse]
-	getRaidMode             *connect.Client[v1.GetRaidModeRequest, v1.GetRaidModeResponse]
-}
-
-// BackfillChatDecisionIds calls chat.v1.AdminService.BackfillChatDecisionIds.
-func (c *adminServiceClient) BackfillChatDecisionIds(ctx context.Context, req *connect.Request[v1.BackfillChatDecisionIdsRequest]) (*connect.Response[v1.BackfillChatDecisionIdsResponse], error) {
-	return c.backfillChatDecisionIds.CallUnary(ctx, req)
+	mute           *connect.Client[v1.MuteRequest, v1.MuteResponse]
+	unmute         *connect.Client[v1.UnmuteRequest, v1.UnmuteResponse]
+	getMute        *connect.Client[v1.GetMuteRequest, v1.GetMuteResponse]
+	removeMessage  *connect.Client[v1.RemoveMessageRequest, v1.RemoveMessageResponse]
+	getMessage     *connect.Client[v1.GetMessageRequest, v1.GetMessageResponse]
+	listMessages   *connect.Client[v1.ListMessagesRequest, v1.ListMessagesResponse]
+	listModeration *connect.Client[v1.ListModerationRequest, v1.ListModerationResponse]
+	setRaidMode    *connect.Client[v1.SetRaidModeRequest, v1.SetRaidModeResponse]
+	getRaidMode    *connect.Client[v1.GetRaidModeRequest, v1.GetRaidModeResponse]
 }
 
 // Mute calls chat.v1.AdminService.Mute.
@@ -238,8 +221,6 @@ func (c *adminServiceClient) GetRaidMode(ctx context.Context, req *connect.Reque
 
 // AdminServiceHandler is an implementation of the chat.v1.AdminService service.
 type AdminServiceHandler interface {
-	// Links old judgements to the latest decision for each subject. With dry_run, counts matches without writing.
-	BackfillChatDecisionIds(context.Context, *connect.Request[v1.BackfillChatDecisionIdsRequest]) (*connect.Response[v1.BackfillChatDecisionIdsResponse], error)
 	// Takes a player's chat away and leaves it the map: its account, and its network (the /64 of its latest message, or
 	// the address over IPv4), are refused posts and reactions until the mute ends. The chat announces it. Of the kind
 	// asked: the whole chat, or its GIFs alone. Each kind is a mute of its own, and neither ends the other. With
@@ -275,12 +256,6 @@ type AdminServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	adminServiceMethods := v1.File_chat_v1_admin_proto.Services().ByName("AdminService").Methods()
-	adminServiceBackfillChatDecisionIdsHandler := connect.NewUnaryHandler(
-		AdminServiceBackfillChatDecisionIdsProcedure,
-		svc.BackfillChatDecisionIds,
-		connect.WithSchema(adminServiceMethods.ByName("BackfillChatDecisionIds")),
-		connect.WithHandlerOptions(opts...),
-	)
 	adminServiceMuteHandler := connect.NewUnaryHandler(
 		AdminServiceMuteProcedure,
 		svc.Mute,
@@ -342,8 +317,6 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 	)
 	return "/chat.v1.AdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case AdminServiceBackfillChatDecisionIdsProcedure:
-			adminServiceBackfillChatDecisionIdsHandler.ServeHTTP(w, r)
 		case AdminServiceMuteProcedure:
 			adminServiceMuteHandler.ServeHTTP(w, r)
 		case AdminServiceUnmuteProcedure:
@@ -370,10 +343,6 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 
 // UnimplementedAdminServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedAdminServiceHandler struct{}
-
-func (UnimplementedAdminServiceHandler) BackfillChatDecisionIds(context.Context, *connect.Request[v1.BackfillChatDecisionIdsRequest]) (*connect.Response[v1.BackfillChatDecisionIdsResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.AdminService.BackfillChatDecisionIds is not implemented"))
-}
 
 func (UnimplementedAdminServiceHandler) Mute(context.Context, *connect.Request[v1.MuteRequest]) (*connect.Response[v1.MuteResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.AdminService.Mute is not implemented"))

@@ -2,7 +2,6 @@ package antibotv1controller
 
 import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/antibot/v1/antibotv1connect"
-	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/backfill_decision_ids_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/ban_player_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/freeze_cheating_reports_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/antibot/internal/antibotv1controller/get_cheating_case_handler"
@@ -15,7 +14,6 @@ import (
 )
 
 type AdminService struct {
-	backfill_decision_ids_handler.BackfillHandler
 	ban_player_handler.BanPlayerHandler
 	unban_player_handler.UnbanPlayerHandler
 	list_bans_handler.ListBansHandler

@@ -39,7 +39,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/admin_grant_credit_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/appeal_submission_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/approve_submission_handler"
-	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/backfill_decision_ids_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/close_flag_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/create_flag_upload_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/flags/internal/flagsv1controller/create_submission_upload_handler"
@@ -327,7 +326,6 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 	if err := props.AdminRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return flagsv1connect.NewAdminServiceHandler(flagsv1controller.AdminService{
-			BackfillHandler:         backfill_decision_ids_handler.BackfillHandler{DB: db, Client: arbitration},
 			ListFlagsHandler:        list,
 			CreateFlagUploadHandler: create_flag_upload_handler.New(uploads),
 			OpenFlagHandler: open_flag_handler.New(open_flag_usecase.New(

@@ -2,7 +2,7 @@
 
 What a player sends the operator (a suggestion, a bug report, a report of another player), the operator's answers by
 email, the player's replies, and the letters the operator writes first. It tells one event, `PlayerReported`, and
-answers `DecideReport` to close a report. An automatic closure carries its decision id so the operator can inspect the evidence. A person replacing that closure clears the link. The temporary `LinkReportDecisions` call only fills a missing link on an existing closure with the same outcome and comment. Support asks player for names and addresses, never auth.
+answers `DecideReport` to close a report. An automatic closure carries its decision id so the operator can inspect the evidence. A person replacing that closure clears the link. Support asks player for names and addresses, never auth.
 
 ## Notes
 

@@ -4,7 +4,7 @@
 // @ts-nocheck
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
-import { Duration, Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
+import { Duration, Message, proto3, Timestamp } from "@bufbuild/protobuf";
 import { Gif, MuteKind } from "./chat_pb.js";
 
 /**
@@ -1380,86 +1380,6 @@ export class RaidMode extends Message<RaidMode> {
 
   static equals(a: RaidMode | PlainMessage<RaidMode> | undefined, b: RaidMode | PlainMessage<RaidMode> | undefined): boolean {
     return proto3.util.equals(RaidMode, a, b);
-  }
-}
-
-/**
- * @generated from message chat.v1.BackfillChatDecisionIdsRequest
- */
-export class BackfillChatDecisionIdsRequest extends Message<BackfillChatDecisionIdsRequest> {
-  /**
-   * @generated from field: bool dry_run = 1;
-   */
-  dryRun = false;
-
-  constructor(data?: PartialMessage<BackfillChatDecisionIdsRequest>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "chat.v1.BackfillChatDecisionIdsRequest";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "dry_run", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BackfillChatDecisionIdsRequest {
-    return new BackfillChatDecisionIdsRequest().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BackfillChatDecisionIdsRequest {
-    return new BackfillChatDecisionIdsRequest().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BackfillChatDecisionIdsRequest {
-    return new BackfillChatDecisionIdsRequest().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: BackfillChatDecisionIdsRequest | PlainMessage<BackfillChatDecisionIdsRequest> | undefined, b: BackfillChatDecisionIdsRequest | PlainMessage<BackfillChatDecisionIdsRequest> | undefined): boolean {
-    return proto3.util.equals(BackfillChatDecisionIdsRequest, a, b);
-  }
-}
-
-/**
- * @generated from message chat.v1.BackfillChatDecisionIdsResponse
- */
-export class BackfillChatDecisionIdsResponse extends Message<BackfillChatDecisionIdsResponse> {
-  /**
-   * @generated from field: uint64 filled = 1;
-   */
-  filled = protoInt64.zero;
-
-  /**
-   * @generated from field: uint64 unmatched = 2;
-   */
-  unmatched = protoInt64.zero;
-
-  constructor(data?: PartialMessage<BackfillChatDecisionIdsResponse>) {
-    super();
-    proto3.util.initPartial(data, this);
-  }
-
-  static readonly runtime: typeof proto3 = proto3;
-  static readonly typeName = "chat.v1.BackfillChatDecisionIdsResponse";
-  static readonly fields: FieldList = proto3.util.newFieldList(() => [
-    { no: 1, name: "filled", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
-    { no: 2, name: "unmatched", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
-  ]);
-
-  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BackfillChatDecisionIdsResponse {
-    return new BackfillChatDecisionIdsResponse().fromBinary(bytes, options);
-  }
-
-  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): BackfillChatDecisionIdsResponse {
-    return new BackfillChatDecisionIdsResponse().fromJson(jsonValue, options);
-  }
-
-  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): BackfillChatDecisionIdsResponse {
-    return new BackfillChatDecisionIdsResponse().fromJsonString(jsonString, options);
-  }
-
-  static equals(a: BackfillChatDecisionIdsResponse | PlainMessage<BackfillChatDecisionIdsResponse> | undefined, b: BackfillChatDecisionIdsResponse | PlainMessage<BackfillChatDecisionIdsResponse> | undefined): boolean {
-    return proto3.util.equals(BackfillChatDecisionIdsResponse, a, b);
   }
 }
 

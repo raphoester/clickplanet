@@ -36,15 +36,11 @@ const (
 	// InternalServiceArbitrateProcedure is the fully-qualified name of the InternalService's Arbitrate
 	// RPC.
 	InternalServiceArbitrateProcedure = "/arbitration.v1.InternalService/Arbitrate"
-	// InternalServiceLatestDecisionsProcedure is the fully-qualified name of the InternalService's
-	// LatestDecisions RPC.
-	InternalServiceLatestDecisionsProcedure = "/arbitration.v1.InternalService/LatestDecisions"
 )
 
 // InternalServiceClient is a client for the arbitration.v1.InternalService service.
 type InternalServiceClient interface {
 	Arbitrate(context.Context, *connect.Request[v1.ArbitrateRequest]) (*connect.Response[v1.ArbitrateResponse], error)
-	LatestDecisions(context.Context, *connect.Request[v1.LatestDecisionsRequest]) (*connect.Response[v1.LatestDecisionsResponse], error)
 }
 
 // NewInternalServiceClient constructs a client for the arbitration.v1.InternalService service. By
@@ -64,20 +60,12 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(internalServiceMethods.ByName("Arbitrate")),
 			connect.WithClientOptions(opts...),
 		),
-		latestDecisions: connect.NewClient[v1.LatestDecisionsRequest, v1.LatestDecisionsResponse](
-			httpClient,
-			baseURL+InternalServiceLatestDecisionsProcedure,
-			connect.WithSchema(internalServiceMethods.ByName("LatestDecisions")),
-			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
-			connect.WithClientOptions(opts...),
-		),
 	}
 }
 
 // internalServiceClient implements InternalServiceClient.
 type internalServiceClient struct {
-	arbitrate       *connect.Client[v1.ArbitrateRequest, v1.ArbitrateResponse]
-	latestDecisions *connect.Client[v1.LatestDecisionsRequest, v1.LatestDecisionsResponse]
+	arbitrate *connect.Client[v1.ArbitrateRequest, v1.ArbitrateResponse]
 }
 
 // Arbitrate calls arbitration.v1.InternalService.Arbitrate.
@@ -85,15 +73,9 @@ func (c *internalServiceClient) Arbitrate(ctx context.Context, req *connect.Requ
 	return c.arbitrate.CallUnary(ctx, req)
 }
 
-// LatestDecisions calls arbitration.v1.InternalService.LatestDecisions.
-func (c *internalServiceClient) LatestDecisions(ctx context.Context, req *connect.Request[v1.LatestDecisionsRequest]) (*connect.Response[v1.LatestDecisionsResponse], error) {
-	return c.latestDecisions.CallUnary(ctx, req)
-}
-
 // InternalServiceHandler is an implementation of the arbitration.v1.InternalService service.
 type InternalServiceHandler interface {
 	Arbitrate(context.Context, *connect.Request[v1.ArbitrateRequest]) (*connect.Response[v1.ArbitrateResponse], error)
-	LatestDecisions(context.Context, *connect.Request[v1.LatestDecisionsRequest]) (*connect.Response[v1.LatestDecisionsResponse], error)
 }
 
 // NewInternalServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -109,19 +91,10 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithSchema(internalServiceMethods.ByName("Arbitrate")),
 		connect.WithHandlerOptions(opts...),
 	)
-	internalServiceLatestDecisionsHandler := connect.NewUnaryHandler(
-		InternalServiceLatestDecisionsProcedure,
-		svc.LatestDecisions,
-		connect.WithSchema(internalServiceMethods.ByName("LatestDecisions")),
-		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
-		connect.WithHandlerOptions(opts...),
-	)
 	return "/arbitration.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InternalServiceArbitrateProcedure:
 			internalServiceArbitrateHandler.ServeHTTP(w, r)
-		case InternalServiceLatestDecisionsProcedure:
-			internalServiceLatestDecisionsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -133,8 +106,4 @@ type UnimplementedInternalServiceHandler struct{}
 
 func (UnimplementedInternalServiceHandler) Arbitrate(context.Context, *connect.Request[v1.ArbitrateRequest]) (*connect.Response[v1.ArbitrateResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("arbitration.v1.InternalService.Arbitrate is not implemented"))
-}
-
-func (UnimplementedInternalServiceHandler) LatestDecisions(context.Context, *connect.Request[v1.LatestDecisionsRequest]) (*connect.Response[v1.LatestDecisionsResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("arbitration.v1.InternalService.LatestDecisions is not implemented"))
 }

@@ -46,13 +46,3 @@ and schemas are shared by content hash. The record retains the request, answer, 
 age limit. Historical reconstructions are labelled backfilled because their exact prompts and costs are unknown.
 Erasing a decision destroys its content and answer while preserving its facts and mark. The connector shows a picture's type,
 size and hash. Ask for the picture separately to get its bytes as base64.
-
-For old judgements the temporary backfills use the latest decision for each task and subject. They leave
-existing links alone. A dry run counts matches and missing subjects without changing the judgements. Run
-these before marking historical decisions, since a mark is never sent twice.
-
-Chat wrote the judgement and its actions in one transaction before it kept decision ids. Its backfill uses
-the PostgreSQL transaction id of each original row (`xmin`) together with the judge, reason and action times
-to link those effects. A later manual removal has a different writer and stays in force. Run this step before
-a dump and restore or table rewrite changes the writers. Where the original transaction cannot be established,
-the backfill leaves the actions alone.

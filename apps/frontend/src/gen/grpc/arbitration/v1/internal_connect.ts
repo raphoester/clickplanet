@@ -3,8 +3,8 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ArbitrateRequest, ArbitrateResponse, LatestDecisionsRequest, LatestDecisionsResponse } from "./internal_pb.js";
-import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
+import { ArbitrateRequest, ArbitrateResponse } from "./internal_pb.js";
+import { MethodKind } from "@bufbuild/protobuf";
 
 /**
  * @generated from service arbitration.v1.InternalService
@@ -20,16 +20,6 @@ export const InternalService = {
       I: ArbitrateRequest,
       O: ArbitrateResponse,
       kind: MethodKind.Unary,
-    },
-    /**
-     * @generated from rpc arbitration.v1.InternalService.LatestDecisions
-     */
-    latestDecisions: {
-      name: "LatestDecisions",
-      I: LatestDecisionsRequest,
-      O: LatestDecisionsResponse,
-      kind: MethodKind.Unary,
-      idempotency: MethodIdempotency.NoSideEffects,
     },
   }
 } as const;
