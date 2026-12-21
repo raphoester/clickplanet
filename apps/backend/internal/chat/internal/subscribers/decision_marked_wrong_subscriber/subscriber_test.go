@@ -10,6 +10,7 @@ import (
 
 	v1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/arbitration/v1"
 	chatv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1"
+	supportv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/support/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/chatv1controller/backfill_decision_ids_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements/postgres_judgement_store"
@@ -29,6 +30,17 @@ import (
 )
 
 type latest struct{ report string }
+
+type reports struct {
+	links []*supportv1.InternalDecideReportRequest
+}
+
+func (r *reports) LinkReportDecisions(
+	_ context.Context, req *connect.Request[supportv1.LinkReportDecisionsRequest],
+) (*connect.Response[supportv1.LinkReportDecisionsResponse], error) {
+	r.links = append(r.links, req.Msg.GetDecisions()...)
+	return connect.NewResponse(&supportv1.LinkReportDecisionsResponse{}), nil
+}
 
 func (l latest) LatestDecisions(_ context.Context, _ *connect.Request[v1.LatestDecisionsRequest]) (*connect.Response[v1.LatestDecisionsResponse], error) {
 	return connect.NewResponse(&v1.LatestDecisionsResponse{DecisionIds: map[string]string{l.report: "original"}}), nil
@@ -62,7 +74,8 @@ func TestReversalRestoresOnlyTheJudgesActionsEvenAfterBackfill(t *testing.T) {
 		require.NoError(t, store.Save(ctx, judged))
 		return nil
 	}))
-	backfill := backfill_decision_ids_handler.BackfillHandler{DB: db, Client: latest{report.String()}}
+	support := &reports{}
+	backfill := backfill_decision_ids_handler.BackfillHandler{DB: db, Client: latest{report.String()}, Support: support}
 	for _, dry := range []bool{true, false} {
 		res, err := backfill.BackfillChatDecisionIds(ctx, connect.NewRequest(&chatv1.BackfillChatDecisionIdsRequest{DryRun: dry}))
 		require.NoError(t, err)
@@ -71,7 +84,15 @@ func TestReversalRestoresOnlyTheJudgesActionsEvenAfterBackfill(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, dry, kept.TakeSnapshot().DecisionID == "")
 		require.Equal(t, dry, kept.TakeSnapshot().MuteID == (mutes.MuteID{}))
+		if dry {
+			require.Empty(t, support.links)
+		}
 	}
+	require.Len(t, support.links, 1)
+	require.Equal(t, report.String(), support.links[0].GetReportId())
+	require.Equal(t, "original", support.links[0].GetDecisionId())
+	require.Equal(t, judged.Comment(), support.links[0].GetComment())
+	require.Equal(t, supportv1.ReportOutcome_REPORT_OUTCOME_ACTED, support.links[0].GetOutcome())
 	followed := judgements.ReportID{15: 2}
 	require.NoError(t, store.Save(ctx, judged.WithDecision("original").Followed(judgements.Report{ID: followed, Message: "one"}, now)))
 	event := &v1.DecisionMarkedWrong{TaskName: judgements.Task, Subject: report.String(), DecisionId: "original"}
