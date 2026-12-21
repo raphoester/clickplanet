@@ -51,6 +51,21 @@ describe("marking a decision", () => {
         expect(screen.queryByRole("button")).toBeNull()
     })
 
+    it("keeps an overlong note editable and counts Unicode characters as the server does", async () => {
+        const {admin} = setup()
+        fireEvent.click(await screen.findByText("Mark as wrong"))
+        const field = screen.getByRole("textbox")
+        const confirm = screen.getByRole("button", {name: "Yes, mark as wrong"}) as HTMLButtonElement
+        const note = "🌍".repeat(500)
+        fireEvent.change(field, {target: {value: note + "é"}})
+        expect(confirm.disabled).toBe(true)
+        expect(screen.getByRole("alert").textContent).toContain("500")
+        fireEvent.change(field, {target: {value: note}})
+        fireEvent.click(confirm)
+        await screen.findByRole("status")
+        expect(admin.askedFor("markDecisionWrong")).toEqual([{decisionId: "one", learn: true, note}])
+    })
+
     it("keeps the original mark and time, including if another tab marked it first", async () => {
         const {admin} = setup()
         fireEvent.click(await screen.findByText("Mark as wrong"))

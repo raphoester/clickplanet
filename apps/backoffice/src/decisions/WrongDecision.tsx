@@ -85,9 +85,12 @@ function showNote(field: HTMLTextAreaElement | null) {
     field?.closest(".confirm")?.scrollIntoView?.({block: "nearest"})
 }
 
+const MAX_NOTE = 500
+
 function Mark({source, facts}: {source: Source, facts: DecisionFacts}) {
     const [note, setNote] = useState("")
     const [learn, setLearn] = useState(true)
+    const length = [...note].length
     if (facts.mark) return <div role="status">
         <strong>Marked wrong</strong> <When at={facts.mark.markedAt}/>
         {facts.mark.note && <p className="text" dir="auto">{facts.mark.note}</p>}
@@ -95,11 +98,13 @@ function Mark({source, facts}: {source: Source, facts: DecisionFacts}) {
     return <ConfirmAction
         tone="danger"
         label="Mark as wrong"
+        confirmDisabled={length > MAX_NOTE}
         question={<>
             <label className="field">
-                Why was this wrong?
-                <textarea ref={showNote} rows={2} value={note} onChange={event => setNote(event.target.value)}/>
+                Why was this wrong? · {length}/{MAX_NOTE}
+                <textarea ref={showNote} rows={2} value={note} aria-invalid={length > MAX_NOTE} onChange={event => setNote(event.target.value)}/>
             </label>
+            {length > MAX_NOTE && <span className="action-refused" role="alert">Use at most {MAX_NOTE} characters.</span>}
             <label className="check">
                 <input type="checkbox" checked={learn} onChange={event => setLearn(event.target.checked)}/>
                 Learn from that mistake
