@@ -3,10 +3,11 @@ package log_refund_rejected
 import (
 	"context"
 	"log/slog"
+	"time"
 )
 
 type Executor interface {
-	Execute(ctx context.Context, submission string) error
+	Execute(ctx context.Context, submission string, at time.Time) error
 }
 
 func New(inner Executor, logger *slog.Logger) Log {
@@ -19,8 +20,8 @@ type Log struct {
 	logger *slog.Logger
 }
 
-func (l Log) Execute(ctx context.Context, submission string) error {
-	err := l.inner.Execute(ctx, submission)
+func (l Log) Execute(ctx context.Context, submission string, at time.Time) error {
+	err := l.inner.Execute(ctx, submission, at)
 	if err != nil {
 		l.logger.Error("failed to refund a rejected flag", slog.String("submission", submission), slog.Any("error", err))
 		return err //nolint:wrapcheck // a decorator adds nothing.

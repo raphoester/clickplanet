@@ -37,7 +37,6 @@ const (
 )
 
 func (s *Store) Flag(ctx context.Context, id catalog.FlagID) (catalog.Flag, error) {
-	// Wait before joining so the next statement sees the closure and holder committed with the flag.
 	db := s.db.On(ctx)
 	if _, err := db.ExecContext(ctx, `SELECT id FROM flags WHERE id=$1 FOR UPDATE`, id.String()); err != nil {
 		return catalog.Flag{}, fmt.Errorf("lock flag: %w", err)

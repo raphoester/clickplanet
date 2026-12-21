@@ -184,14 +184,15 @@ and the operator reviews every flag.
   This approval cannot release held time, since its refund may still be in flight. A final decision on an appeal,
   a deleted picture or a name now taken prevents automatic approval.
 - **A wrong approval before opening goes through rejection.** The player gets the usual rejection with a fixed
-  explanation. The operator's note stays private. Shop closes checkout and returns any payment held for review.
+  explanation. The operator's note stays private. Flags cancels time still held for review in the same transaction.
+  The rejection identifies the withdrawn approval and its held grants so Shop can stop sales and return eligible
+  payments in Shekels without issuing a provider refund.
 - **A wrong approval after payment removes the flag** while the original opening is still active. The usual close
   leaves land and shields in place. Flags replaces each spent credit with one for the same account and duration.
   It commits the close, replacement credits and `FlagApprovalWithdrawn` together. The fact names the submission,
   flag and outstanding payment grants, including added time. If another purchase opened the flag before
   the initial payment left review, Flags cancels that pending time and includes its grant id too.
   [Shop](shop.md) returns Shekels for those grants.
-  Sending `SubmissionRejected` here would refund the card, so this path never sends it.
 - **Every removal, including a hand close, tells Shop `FlagRemoved`** with the flag and all its submission ids.
   This stops renewals and closes checkout pages independently of any wallet return. Natural expiry sends only
   `FlagClosed`. A hand close alone gives no credit.

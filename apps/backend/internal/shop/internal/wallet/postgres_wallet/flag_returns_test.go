@@ -4,16 +4,24 @@ import (
 	"context"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	flagsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts/usecases/stop_sales_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/postgres_payment_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments/usecases/refund_rejected_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/plans"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/renewals"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/subscribers/rejected_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/subscribers/removed_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/wallet"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/wallet/fulfillment"
 )
@@ -174,4 +182,154 @@ func TestAProviderRefundInProgressIsSeenBeforeCreditingADirectPurchase(t *testin
 	require.NoError(t, <-done)
 	require.NoError(t, sub.Handle(ctx, event))
 	f.balance(t, 0)
+}
+
+type flagProvider struct {
+	refunded []payments.IntentID
+	expired  []checkouts.SessionID
+}
+
+func (p *flagProvider) Refund(_ context.Context, id payments.IntentID) error {
+	p.refunded = append(p.refunded, id)
+	return nil
+}
+
+func (p *flagProvider) Expire(_ context.Context, id checkouts.SessionID) error {
+	p.expired = append(p.expired, id)
+	return nil
+}
+
+func (*flagProvider) Cancel(context.Context, renewals.SubscriptionID) error { return nil }
+
+func (f fixture) rejected(sub fulfillment.Withdrawn, provider *flagProvider, pages *checkouts.MemoryStore) rejected_subscriber.Subscriber {
+	renewing := renewals.NewMemoryStore()
+	return rejected_subscriber.Subscriber{
+		Refund: refund_rejected_usecase.New(f.clock, pages, sub.Returns.Payments, renewing, provider),
+		Sales: removed_subscriber.Subscriber{Removals: pages, Stop: stop_sales_usecase.UseCase{
+			Clock: f.clock, Pages: pages, Renewals: renewing, Gateway: provider,
+		}},
+		Returns: sub,
+	}
+}
+
+func TestWithdrawalAndCashRefundCanOnlyChooseOneRoute(t *testing.T) {
+	for _, order := range []string{"refund first", "withdraw first", "concurrent"} {
+		t.Run(order, func(t *testing.T) {
+			f := setup(t)
+			ctx := t.Context()
+			sub, event, submission, _ := f.withdrawal(t)
+			provider := &flagProvider{}
+			rejected := f.rejected(sub, provider, checkouts.NewMemoryStore())
+			mode := false
+			f.direct(t, "cs_week", plans.Week, submission, &mode, false)
+			event.GrantIds = []string{"stripe:cs_week"}
+			refund := func() error {
+				return rejected.Handle(ctx, &flagsv1.SubmissionRejected{SubmissionId: event.GetSubmissionId(), RejectedAt: event.GetWithdrawnAt()})
+			}
+			withdraw := func() error { return sub.Handle(ctx, event) }
+			switch order {
+			case "refund first":
+				require.NoError(t, refund())
+			case "withdraw first":
+				require.NoError(t, withdraw())
+			}
+			var wg sync.WaitGroup
+			var cash, credit error
+			wg.Go(func() { cash = refund() })
+			wg.Go(func() { credit = withdraw() })
+			wg.Wait()
+			require.NoError(t, cash)
+			require.NoError(t, credit)
+			require.NoError(t, withdraw())
+			if order == "refund first" || order == "concurrent" && len(provider.refunded) > 0 {
+				require.Contains(t, provider.refunded, payments.IntentID("pi_cs_week"))
+				f.balance(t, 0)
+			} else {
+				require.Empty(t, provider.refunded)
+				f.balance(t, 125)
+			}
+		})
+	}
+}
+
+func TestWithdrawalBeforeOpeningStopsSalesAndReturnsHeldPaymentWithoutCash(t *testing.T) {
+	f := setupLive(t)
+	ctx := t.Context()
+	sub, event, submission, _ := f.withdrawal(t)
+	provider := &flagProvider{}
+	pages := checkouts.NewMemoryStore()
+	rejected := f.rejected(sub, provider, pages)
+	mode := true
+	f.direct(t, "cs_held", plans.Week, submission, &mode, false)
+	require.NoError(t, pages.Save(ctx, checkouts.Legacy(checkouts.Page{Session: "cs_open"}, submission, "", f.clock.Now())))
+	rejection := &flagsv1.SubmissionRejected{SubmissionId: event.GetSubmissionId(), RejectedAt: event.GetWithdrawnAt(), ApprovalWithdrawn: true, HeldGrantIds: []string{"stripe:cs_held"}}
+	for range 2 {
+		require.NoError(t, rejected.Handle(ctx, rejection))
+	}
+	require.Contains(t, provider.expired, checkouts.SessionID("cs_open"))
+	require.Empty(t, provider.refunded)
+	f.balance(t, 125)
+}
+
+func TestMissingGrantsStayRetryableWhileValidPurchasesAreReturned(t *testing.T) {
+	f := setup(t)
+	ctx := t.Context()
+	sub, event, submission, _ := f.withdrawal(t)
+	live, sandbox := true, false
+	f.direct(t, "cs_week", plans.Week, submission, &sandbox, false)
+	f.direct(t, "cs_live", plans.Week, submission, &live, false)
+	event.GrantIds = []string{"unknown:item", "stripe:bad", "shekels:bad", "shekels:" + uuid.NewString(), "stripe:in_missing", "stripe:cs_live", "stripe:cs_week"}
+	for range 2 {
+		err := sub.Handle(ctx, event)
+		require.ErrorIs(t, err, wallet.ErrUnknown)
+		require.ErrorIs(t, err, payments.ErrUnknownPayment)
+		require.ErrorIs(t, err, payments.ErrInvalidPayment)
+		require.ErrorIs(t, err, wallet.ErrInvalid)
+		f.balance(t, 125)
+	}
+	f.direct(t, "in_missing", plans.Month, submission, &sandbox, false)
+	event.GrantIds = event.GrantIds[4:]
+	require.NoError(t, sub.Handle(ctx, event))
+	f.balance(t, 475)
+}
+
+func TestPriorShekelPostingSurvivesUpgradeAndLateCashRejection(t *testing.T) {
+	f := setup(t)
+	ctx := t.Context()
+	sub, event, submission, _ := f.withdrawal(t)
+	sandbox := false
+	f.direct(t, "cs_week", plans.Week, submission, &sandbox, false)
+	require.NoError(t, f.db.MigrateTo(ctx, migrations.FS, 20261221161743))
+	_, err := f.db.On(ctx).ExecContext(ctx, `INSERT INTO wallet_direct_returns(payment_id,reason,delta,recorded_at)
+	VALUES ('cs_week','flag_withdrawn',125,now())`)
+	require.NoError(t, err)
+	require.NoError(t, f.db.Migrate(ctx, migrations.FS))
+	provider := &flagProvider{}
+	rejected := f.rejected(sub, provider, checkouts.NewMemoryStore())
+	f.direct(t, "cs_after", plans.Week, submission, &sandbox, false)
+	require.NoError(t, rejected.Handle(ctx, &flagsv1.SubmissionRejected{SubmissionId: event.GetSubmissionId(), RejectedAt: timestamppb.New(f.clock.Now().Add(-time.Hour))}))
+	require.Empty(t, provider.refunded)
+	require.NoError(t, rejected.Handle(ctx, &flagsv1.SubmissionRejected{SubmissionId: event.GetSubmissionId(), RejectedAt: event.GetWithdrawnAt()}))
+	require.Equal(t, []payments.IntentID{"pi_cs_after"}, provider.refunded)
+	event.GrantIds = []string{"stripe:cs_week"}
+	require.NoError(t, sub.Handle(ctx, event))
+	f.balance(t, 125)
+}
+
+func TestSupportCanRefundLaterWithoutAnotherShekelPosting(t *testing.T) {
+	f := setupLive(t)
+	ctx := t.Context()
+	sub, event, submission, _ := f.withdrawal(t)
+	live := true
+	f.direct(t, "cs_week", plans.Week, submission, &live, false)
+	event.GrantIds = []string{"stripe:cs_week"}
+	require.NoError(t, sub.Handle(ctx, event))
+	f.balance(t, 125)
+	paid, err := sub.Returns.Payments.OfIntent(ctx, "pi_cs_week")
+	require.NoError(t, err)
+	refunded, _, changed := paid.TakenBack(f.clock.Now())
+	require.True(t, changed)
+	require.NoError(t, sub.Returns.Payments.Save(ctx, refunded))
+	require.NoError(t, sub.Handle(ctx, event))
+	f.balance(t, 125)
 }

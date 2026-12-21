@@ -91,17 +91,20 @@ submissions. It remembers the removal time so a late checkout response or subscr
 A purchase agreed after the removal belongs to a later opening. A repeated expiry or cancellation is safe.
 This applies equally to manual removal and withdrawal of a wrong approval.
 
-Only `FlagApprovalWithdrawn` asks for a [wallet return](wallet.md#withdrawn-flag-approvals). Its consumer
-works independently of provider availability. Support decides separately whether to refund real money.
+For an open flag, `FlagApprovalWithdrawn` asks for a [wallet return](wallet.md#withdrawn-flag-approvals).
+Before opening, `SubmissionRejected` with `approval_withdrawn` stops sales and names any grants held for
+review. Both paths return eligible purchases in Shekels. Support decides separately whether to refund real money.
 
 ## Refunds the shop makes itself
 
-**Shop refunds direct payments for a rejected flag in full.** On `SubmissionRejected`, it takes these steps.
+**Shop refunds direct payments for an ordinary rejection in full.** The rejection time limits the affected
+orders so a delayed event cannot refund a new purchase after an appeal.
 
 1. Close each Stripe page opened for it less than a day ago (`expire`), so the buyer cannot pay. The judge often
    rejects while the buyer is on Stripe's page.
 2. Cancel its renewals that may still charge.
-3. Refund every payment for it still kept (idempotency key `refund-<intent>`).
+3. Reserve the provider refund in `payment_returns`, then refund each eligible payment (idempotency key
+   `refund-<intent>`). A refusal uses the same reservation. A Shekel return already reserved bars both paths.
 
 Stripe's answers for a page already paid or expired, a renewal already cancelled (`resource_missing`) and a charge
 already refunded are no errors. Any other Stripe failure fails the event, which comes again up to the dead letters,

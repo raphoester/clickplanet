@@ -3,6 +3,7 @@ package refund_rejected_usecase
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts"
@@ -34,13 +35,13 @@ type UseCase struct {
 
 // Execute closes the pages still open for a rejected submission, cancels its renewals, then refunds every payment for
 // it: Stripe's refunds take its time back as any refund does. Told again, it refunds and cancels nothing twice.
-func (u *UseCase) Execute(ctx context.Context, submission string) error {
+func (u *UseCase) Execute(ctx context.Context, submission string, at time.Time) error {
 	target, err := orders.ParseTarget(submission, "")
 	if err != nil {
 		return err //nolint:wrapcheck // the parse names it.
 	}
 	stop := stop_sales_usecase.UseCase{Clock: u.clock, Pages: u.opened, Renewals: u.renewed, Gateway: u.stripe}
-	if err := stop.Execute(ctx, target, u.clock.Now()); err != nil {
+	if err := stop.Execute(ctx, target, at); err != nil {
 		return fmt.Errorf("stop selling rejected submission: %w", err)
 	}
 	paid, err := u.paid.OfTarget(ctx, target)
@@ -48,7 +49,18 @@ func (u *UseCase) Execute(ctx context.Context, submission string) error {
 		return fmt.Errorf("failed to read the payments for %s: %w", submission, err)
 	}
 	for _, payment := range paid {
+		p := payment.TakeSnapshot()
+		if p.Order.AgreedAt.After(at) {
+			continue
+		}
 		if intent, ok := payment.Refundable(); ok {
+			claimed, err := u.paid.ClaimReturn(ctx, p.ID, payments.Provider)
+			if err != nil {
+				return fmt.Errorf("reserve rejected payment refund: %w", err)
+			}
+			if !claimed {
+				continue
+			}
 			if err := u.stripe.Refund(ctx, intent); err != nil {
 				return err //nolint:wrapcheck // the gateway names it.
 			}

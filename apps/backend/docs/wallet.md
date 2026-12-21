@@ -303,8 +303,8 @@ revocation, and recovery continues after the event subscriber stops retrying.
 
 ## Withdrawn flag approvals
 
-Shop matches the grant ids in `FlagApprovalWithdrawn` to purchases for the submission or flag. This covers
-the initial purchase and later additions. It posts `flag_withdrawn` once per eligible payment.
+Shop matches the grant ids in `FlagApprovalWithdrawn` to purchases for the submission or flag. Before opening,
+a rejection that withdraws approval identifies held grants for the submission alone.
 
 - A wallet spend gets its actual debit back, even if the successful grant response was lost. The buyer lock
   and a unique index shared with ordinary returns prevent two credits for one spend.
@@ -314,7 +314,12 @@ the initial purchase and later additions. It posts `flag_withdrawn` once per eli
   Leave unclassified receipts or products without a catalog price to support. Test receipts cannot fund a live wallet.
 - Flags replaces spent time credits itself. No provider refund follows from this event.
 
-The normal event consumer retries a failed write. Each committed payment survives and a replay skips it.
+The first automatic return reserves its method in `payment_returns`, keyed by payment id. The provider path
+commits the reservation before contacting Stripe, since a lost reply can still mean money moved. The wallet
+path commits it together with the posting. A later support refund leaves the Shekels in place.
+
+The consumer retries failed writes, unknown grants and missing prices. It processes the other grants even
+when one fails. Each committed payment survives and a replay skips it.
 If retries run out, inspect `events:dead` before replaying the fact. Older game pages see the existing returned
 amount and receipt state. The new reason is internal to the ledger.
 

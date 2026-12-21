@@ -2,8 +2,10 @@ package fulfillment
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	flagsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
@@ -27,8 +29,13 @@ func (s Withdrawn) Handle(ctx context.Context, event *flagsv1.FlagApprovalWithdr
 	if err := event.GetWithdrawnAt().CheckValid(); err != nil {
 		return fmt.Errorf("withdrawal time: %w", err)
 	}
-	w := wallet.Withdrawal{Submission: submission, Flag: flag, At: event.GetWithdrawnAt().AsTime()}
-	for _, grant := range event.GetGrantIds() {
+	return s.Return(ctx, submission, flag, event.GetWithdrawnAt().AsTime(), event.GetGrantIds())
+}
+
+func (s Withdrawn) Return(ctx context.Context, submission, flag orders.Target, at time.Time, grants []string) error {
+	w := wallet.Withdrawal{Submission: submission, Flag: flag, At: at}
+	var failures []error
+	for _, grant := range grants {
 		source, id, _ := strings.Cut(grant, ":")
 		switch source {
 		case "shekels":
@@ -36,13 +43,16 @@ func (s Withdrawn) Handle(ctx context.Context, event *flagsv1.FlagApprovalWithdr
 		case "stripe":
 			payment, err := payments.ParsePaymentID(id)
 			if err != nil {
-				return fmt.Errorf("direct grant: %w", err)
+				failures = append(failures, fmt.Errorf("direct grant: %w", err))
+				continue
 			}
 			w.Direct = append(w.Direct, payment)
+		default:
+			failures = append(failures, fmt.Errorf("%w: unknown grant %q", wallet.ErrUnknown, grant))
 		}
 	}
 	if err := s.Returns.Execute(ctx, w); err != nil {
-		return fmt.Errorf("return withdrawn flag purchases: %w", err)
+		failures = append(failures, fmt.Errorf("return withdrawn flag purchases: %w", err))
 	}
-	return nil
+	return errors.Join(failures...)
 }

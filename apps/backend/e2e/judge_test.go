@@ -317,7 +317,6 @@ func (s *testSuite) TestWrongApprovalAfterPaymentClosesAndReturnsBothPurchases()
 	_, err = db.ExecContext(ctx, `INSERT INTO renewals(id,account_id,plan,target_kind,target,agreed_at,state,period_ends_at,decided_at)
 		VALUES ('sub_original',$1,'month','submission',$2,now(),'renewing',now()+interval '1 month',now())`, p.account(), id)
 	require.NoError(t, err)
-	// A sequence survives rollback. Fail the second posting once and let the normal consumer recover it.
 	_, err = db.ExecContext(ctx, `CREATE SEQUENCE attempts;
 		CREATE TRIGGER interrupt_return BEFORE INSERT ON wallet_entries FOR EACH ROW
 		WHEN (NEW.reason = 'flag_withdrawn' AND nextval('attempts')=2) EXECUTE FUNCTION keep_wallet_history()`)

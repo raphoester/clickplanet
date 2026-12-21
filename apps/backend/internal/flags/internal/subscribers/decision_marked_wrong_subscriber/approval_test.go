@@ -103,7 +103,14 @@ func TestWrongApprovalBeforeOpeningRejectsOnceEvenWithAHeldPayment(t *testing.T)
 		require.IsType(t, &flagsv1.SubmissionRejected{}, f.outbox.Recorded()[0])
 		held, err := f.grants.Held(t.Context(), id)
 		require.NoError(t, err)
-		require.Equal(t, paid, len(held) == 1)
+		require.Empty(t, held)
+		rejection := f.outbox.Recorded()[0].(*flagsv1.SubmissionRejected)
+		require.True(t, rejection.GetApprovalWithdrawn())
+		if paid {
+			require.Equal(t, []string{"stripe:cs_held"}, rejection.GetHeldGrantIds())
+		} else {
+			require.Empty(t, rejection.GetHeldGrantIds())
+		}
 	}
 }
 

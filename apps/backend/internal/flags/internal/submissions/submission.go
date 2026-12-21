@@ -257,14 +257,19 @@ func (s Submission) Approval(reversed bool) *flagsv1.SubmissionApproved {
 	return &flagsv1.SubmissionApproved{SubmissionId: s.id.String(), ApprovedAt: timestamppb.New(s.decidedAt), ReversedRejection: reversed}
 }
 
+func (s Submission) RejectionFact(withdrawn bool, held []string) *flagsv1.SubmissionRejected {
+	return &flagsv1.SubmissionRejected{
+		SubmissionId: s.id.String(), RejectedAt: timestamppb.New(s.decidedAt),
+		ApprovalWithdrawn: withdrawn, HeldGrantIds: held,
+	}
+}
+
 func (s Submission) Facts() []proto.Message {
 	switch s.state {
 	case Approved:
 		return []proto.Message{s.Approval(false)}
 	case Rejected:
-		return []proto.Message{&flagsv1.SubmissionRejected{
-			SubmissionId: s.id.String(), RejectedAt: timestamppb.New(s.decidedAt),
-		}}
+		return []proto.Message{s.RejectionFact(false, []string{})}
 	case Waiting, Opened:
 	}
 	return nil

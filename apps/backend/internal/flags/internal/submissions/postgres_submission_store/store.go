@@ -40,7 +40,6 @@ const appealed = `EXISTS (SELECT 1 FROM appeals a WHERE a.submission_id = s.id)`
 const from = ` FROM submissions s LEFT JOIN rejections r ON r.submission_id = s.id`
 
 func (s *Store) Submission(ctx context.Context, id submissions.SubmissionID) (submissions.Submission, error) {
-	// Read rejection, appeal and payment rows from the snapshot after any competing decision commits.
 	db := s.db.On(ctx)
 	if _, err := db.ExecContext(ctx, `SELECT id FROM submissions WHERE id=$1 FOR UPDATE`, uuid.UUID(id)); err != nil {
 		return submissions.Submission{}, fmt.Errorf("lock submission: %w", err)

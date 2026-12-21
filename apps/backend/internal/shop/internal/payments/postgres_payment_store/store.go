@@ -26,6 +26,21 @@ type Store struct {
 
 var _ payments.Store = (*Store)(nil)
 
+func (s *Store) ClaimReturn(ctx context.Context, id payments.PaymentID, route payments.ReturnRoute) (bool, error) {
+	db := s.db.On(ctx)
+	if _, err := db.ExecContext(ctx, `INSERT INTO payment_returns(payment_id,route)
+		SELECT id,$2::payment_return_route FROM payments WHERE id=$1 FOR KEY SHARE
+		ON CONFLICT (payment_id) DO NOTHING`, id.String(), string(route)); err != nil {
+		return false, fmt.Errorf("reserve payment return: %w", err)
+	}
+	var claimed bool
+	if err := db.QueryRowContext(ctx, `SELECT route=$2::payment_return_route FROM payment_returns
+		WHERE payment_id=$1`, id.String(), string(route)).Scan(&claimed); err != nil {
+		return false, fmt.Errorf("read payment return: %w", err)
+	}
+	return claimed, nil
+}
+
 const columns = `id, account_id, plan::text, target_kind::text, target, agreed_at, intent, amount, currency,
 	state::text, paid_at, decided_at, COALESCE(source, ''), COALESCE(checkout_id::text, ''), COALESCE(subscription_id, ''), livemode`
 

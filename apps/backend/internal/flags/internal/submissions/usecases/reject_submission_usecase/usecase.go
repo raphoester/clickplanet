@@ -11,6 +11,7 @@ import (
 
 type In struct {
 	WithdrawApproval bool
+	HeldGrantIDs     []string
 	Submission       string
 	Reason           submissions.Reason
 	Note             string
@@ -52,7 +53,7 @@ func (u *UseCase) Execute(ctx context.Context, in In) (submissions.Snapshot, err
 		if err := u.store.Save(ctx, rejected); err != nil {
 			return fmt.Errorf("failed to keep the rejection: %w", err)
 		}
-		if err := u.outbox.Record(ctx, rejected.Facts()...); err != nil {
+		if err := u.outbox.Record(ctx, rejected.RejectionFact(in.WithdrawApproval, in.HeldGrantIDs)); err != nil {
 			return fmt.Errorf("failed to record the rejection: %w", err)
 		}
 		return nil

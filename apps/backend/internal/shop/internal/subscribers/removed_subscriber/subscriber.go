@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	flagsv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/checkouts"
@@ -33,6 +34,10 @@ func (s Subscriber) Handle(ctx context.Context, event *flagsv1.FlagRemoved) erro
 		}
 		targets = append(targets, submission)
 	}
+	return s.StopTargets(ctx, targets, at)
+}
+
+func (s Subscriber) StopTargets(ctx context.Context, targets []orders.Target, at time.Time) error {
 	for _, target := range targets {
 		if err := s.Removals.Remove(ctx, target, at); err != nil {
 			return fmt.Errorf("remember removal: %w", err)

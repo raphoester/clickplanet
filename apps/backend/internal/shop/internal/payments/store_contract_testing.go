@@ -46,6 +46,15 @@ func (s *StoreContractSuite) TestAPaymentIsReadAsItWasKept() {
 	s.Equal(payment.TakeSnapshot(), kept.TakeSnapshot())
 }
 
+func (s *StoreContractSuite) TestOnlyTheFirstReturnRouteCanRetry() {
+	s.paid("cs_first", "pi_first")
+	for _, route := range []ReturnRoute{Provider, Shekels, Provider} {
+		claimed, err := s.store.ClaimReturn(s.T().Context(), "cs_first", route)
+		s.Require().NoError(err)
+		s.Equal(route == Provider, claimed)
+	}
+}
+
 func (s *StoreContractSuite) TestAPaymentIsFoundByItsIntent() {
 	payment := s.paid("in_1", "pi_1")
 	s.paid("cs_2", "pi_2")

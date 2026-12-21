@@ -362,6 +362,16 @@ export class SubmissionRejected extends Message<SubmissionRejected> {
    */
   rejectedAt?: Timestamp;
 
+  /**
+   * @generated from field: bool approval_withdrawn = 3;
+   */
+  approvalWithdrawn = false;
+
+  /**
+   * @generated from field: repeated string held_grant_ids = 4;
+   */
+  heldGrantIds: string[] = [];
+
   constructor(data?: PartialMessage<SubmissionRejected>) {
     super();
     proto3.util.initPartial(data, this);
@@ -372,6 +382,8 @@ export class SubmissionRejected extends Message<SubmissionRejected> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "submission_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "rejected_at", kind: "message", T: Timestamp },
+    { no: 3, name: "approval_withdrawn", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "held_grant_ids", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SubmissionRejected {

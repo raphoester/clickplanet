@@ -45,8 +45,16 @@ func (u UseCase) Execute(ctx context.Context, id submissions.SubmissionID) error
 		}
 		switch submission.TakeSnapshot().State {
 		case submissions.Approved:
-			_, err := u.Reject.Execute(ctx, reject_submission_usecase.In{
-				Submission: id.String(), WithdrawApproval: true, Reason: submissions.Other, Note: note,
+			held, err := u.Stores.Grants.Held(ctx, id)
+			if err != nil {
+				return fmt.Errorf("check held payments: %w", err)
+			}
+			ids, err := u.cancelHeld(ctx, held)
+			if err != nil {
+				return err
+			}
+			_, err = u.Reject.Execute(ctx, reject_submission_usecase.In{
+				Submission: id.String(), WithdrawApproval: true, HeldGrantIDs: ids, Reason: submissions.Other, Note: note,
 			})
 			if err != nil {
 				return fmt.Errorf("reject approval: %w", err)
@@ -74,7 +82,6 @@ func (u UseCase) close(ctx context.Context, submission submissions.Submission) e
 	if err != nil {
 		return fmt.Errorf("check flag payments: %w", err)
 	}
-	// Another purchase can open the flag before its first payment leaves review.
 	held, err := u.Stores.Grants.Held(ctx, submission.TakeSnapshot().ID)
 	if err != nil {
 		return fmt.Errorf("check held payments: %w", err)
@@ -98,18 +105,28 @@ func (u UseCase) close(ctx context.Context, submission submissions.Submission) e
 		}
 		withdrawn.GrantIds = append(withdrawn.GrantIds, grant.String())
 	}
+	ids, err := u.cancelHeld(ctx, held)
+	if err != nil {
+		return err
+	}
+	withdrawn.GrantIds = append(withdrawn.GrantIds, ids...)
+	if err := u.Outbox.Record(ctx, withdrawn); err != nil {
+		return fmt.Errorf("record withdrawn approval: %w", err)
+	}
+	return nil
+}
+
+func (u UseCase) cancelHeld(ctx context.Context, held []grants.Grant) ([]string, error) {
+	var ids []string
 	for _, pending := range held {
 		if pending.TakenBackAlready() {
 			continue
 		}
 		grant := pending.TakeSnapshot().ID
 		if err := u.TakeBack.Execute(ctx, grant); err != nil {
-			return fmt.Errorf("cancel pending time: %w", err)
+			return nil, fmt.Errorf("cancel pending time: %w", err)
 		}
-		withdrawn.GrantIds = append(withdrawn.GrantIds, grant.String())
+		ids = append(ids, grant.String())
 	}
-	if err := u.Outbox.Record(ctx, withdrawn); err != nil {
-		return fmt.Errorf("record withdrawn approval: %w", err)
-	}
-	return nil
+	return ids, nil
 }

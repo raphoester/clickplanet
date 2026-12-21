@@ -60,6 +60,8 @@ message SubmissionApproved {
 message SubmissionRejected {
   string submission_id = 1;
   google.protobuf.Timestamp rejected_at = 2;
+  bool approval_withdrawn = 3;
+  repeated string held_grant_ids = 4;
 }
 
 // A submission waits on a person, the operator: its player asked a person to look again at the judge's rejection, or

@@ -9,6 +9,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/payments"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/plans"
 )
 
 type Withdrawal struct {
@@ -32,26 +33,25 @@ type FlagReturns struct {
 }
 
 func (r FlagReturns) Execute(ctx context.Context, w Withdrawal) error {
-	if w.Submission.Submission() == "" || w.Flag.Flag() == "" || w.At.IsZero() {
+	if w.Submission.Submission() == "" || w.At.IsZero() {
 		return ErrInvalid
 	}
+	var failures []error
 	for _, id := range w.Spends {
 		if !validID(string(id)) {
-			return ErrInvalid
+			failures = append(failures, fmt.Errorf("%w: invalid spend %q", ErrInvalid, id))
+			continue
 		}
 		if err := r.Store.ReturnSpend(ctx, id, w); err != nil {
-			return fmt.Errorf("return flag spend %s: %w", id, err)
+			failures = append(failures, fmt.Errorf("return flag spend %s: %w", id, err))
 		}
 	}
 	if !r.ModeKnown {
-		return nil
+		return errors.Join(failures...)
 	}
 	for _, id := range w.Direct {
 		if err := r.Tx.InTx(ctx, func(ctx context.Context) error {
 			paid, err := r.Payments.Payment(ctx, id)
-			if errors.Is(err, payments.ErrUnknownPayment) {
-				return nil
-			}
 			if err != nil {
 				return fmt.Errorf("read direct payment: %w", err)
 			}
@@ -60,15 +60,30 @@ func (r FlagReturns) Execute(ctx context.Context, w Withdrawal) error {
 				(p.Order.Target != w.Submission && p.Order.Target != w.Flag) {
 				return nil
 			}
-			for _, offer := range flagOffers() {
-				if offer.SKU == "flag."+string(p.Order.Plan) {
-					return r.Store.CreditDirect(ctx, p, offer.Cost, w.At)
-				}
+			amount, err := FlagValue(p.Order.Plan)
+			if err != nil {
+				return err
 			}
-			return nil
+			claimed, err := r.Payments.ClaimReturn(ctx, id, payments.Shekels)
+			if err != nil {
+				return fmt.Errorf("reserve Shekel return: %w", err)
+			}
+			if !claimed {
+				return nil
+			}
+			return r.Store.CreditDirect(ctx, p, amount, w.At)
 		}); err != nil {
-			return fmt.Errorf("credit direct flag payment %s: %w", id, err)
+			failures = append(failures, fmt.Errorf("credit direct flag payment %s: %w", id, err))
 		}
 	}
-	return nil
+	return errors.Join(failures...)
+}
+
+func FlagValue(plan plans.Plan) (uint32, error) {
+	for _, offer := range flagOffers() {
+		if offer.SKU == "flag."+string(plan) && offer.Cost > 0 {
+			return offer.Cost, nil
+		}
+	}
+	return 0, fmt.Errorf("%w: no Shekel value for %s", ErrUnknown, plan)
 }

@@ -170,28 +170,31 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props, stripeAP
 		return fmt.Errorf("failed to connect the shop to redis: %w", err)
 	}
 	paid, renewed, opened := postgres_payment_store.New(db), postgres_renewal_store.New(db), postgres_checkout_store.New(db)
-	removed, err := cpredis.Subscribe(ctx, streams, "shop-stop-removed-flags", removed_subscriber.Subscriber{
+	salesStop := removed_subscriber.Subscriber{
 		Removals: opened,
 		Stop:     stop_sales_usecase.UseCase{Clock: clock, Pages: opened, Renewals: renewed, Gateway: stripeAPI},
-	})
+	}
+	removed, err := cpredis.Subscribe(ctx, streams, "shop-stop-removed-flags", salesStop)
 	if err != nil {
 		_ = streams.Close()
 		_ = db.Close()
 		return fmt.Errorf("subscribe to removed flags: %w", err)
 	}
 	_, modeKnown := config.Stripe.keyMode()
-	withdrawn, err := cpredis.Subscribe(ctx, streams, "shop-return-withdrawn-flags", fulfillment.Withdrawn{
+	returns := fulfillment.Withdrawn{
 		Returns: wallet.FlagReturns{Tx: db, Payments: paid, Store: walletStore, Live: walletLive, ModeKnown: modeKnown},
-	})
+	}
+	withdrawn, err := cpredis.Subscribe(ctx, streams, "shop-return-withdrawn-flags", returns)
 	if err != nil {
 		_ = streams.Close()
 		_ = db.Close()
 		return fmt.Errorf("subscribe to withdrawn flag approvals: %w", err)
 	}
 	// A flag rejected after it was paid for is refunded, and its renewal cancelled.
-	rejected, err := cpredis.Subscribe(ctx, streams, "shop-refund-rejected", rejected_subscriber.New(
-		log_refund_rejected.New(refund_rejected_usecase.New(clock, opened, paid, renewed, stripeAPI), props.Logger),
-	))
+	rejected, err := cpredis.Subscribe(ctx, streams, "shop-refund-rejected", rejected_subscriber.Subscriber{
+		Refund: log_refund_rejected.New(refund_rejected_usecase.New(clock, opened, paid, renewed, stripeAPI), props.Logger),
+		Sales:  salesStop, Returns: returns,
+	})
 	if err != nil {
 		_ = streams.Close()
 		_ = db.Close()

@@ -19,9 +19,9 @@ func (s Store) ReturnSpend(ctx context.Context, id wallet.ID, w wallet.Withdrawa
 		db := s.db.On(ctx)
 		var buyer uuid.UUID
 		err := db.QueryRowContext(ctx, `SELECT account_id FROM wallet_orders WHERE id=$1 AND livemode=$2
-            AND kind='spend' AND (submission=$3 OR flag=$4)`, id, s.live, w.Submission.Submission(), w.Flag.Flag()).Scan(&buyer)
+            AND kind='spend' AND (submission=$3 OR flag=NULLIF($4,''))`, id, s.live, w.Submission.Submission(), w.Flag.Flag()).Scan(&buyer)
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil
+			return wallet.ErrUnknown
 		}
 		if err != nil {
 			return fmt.Errorf("read flag buyer: %w", err)

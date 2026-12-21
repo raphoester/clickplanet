@@ -439,11 +439,13 @@ func (x *SubmissionApproved) GetApprovedAt() *timestamppb.Timestamp {
 
 // The operator rejected a submission. The shop refunds what was paid for it.
 type SubmissionRejected struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SubmissionId  string                 `protobuf:"bytes,1,opt,name=submission_id,json=submissionId,proto3" json:"submission_id,omitempty"`
-	RejectedAt    *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=rejected_at,json=rejectedAt,proto3" json:"rejected_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	SubmissionId      string                 `protobuf:"bytes,1,opt,name=submission_id,json=submissionId,proto3" json:"submission_id,omitempty"`
+	RejectedAt        *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=rejected_at,json=rejectedAt,proto3" json:"rejected_at,omitempty"`
+	ApprovalWithdrawn bool                   `protobuf:"varint,3,opt,name=approval_withdrawn,json=approvalWithdrawn,proto3" json:"approval_withdrawn,omitempty"`
+	HeldGrantIds      []string               `protobuf:"bytes,4,rep,name=held_grant_ids,json=heldGrantIds,proto3" json:"held_grant_ids,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *SubmissionRejected) Reset() {
@@ -486,6 +488,20 @@ func (x *SubmissionRejected) GetSubmissionId() string {
 func (x *SubmissionRejected) GetRejectedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.RejectedAt
+	}
+	return nil
+}
+
+func (x *SubmissionRejected) GetApprovalWithdrawn() bool {
+	if x != nil {
+		return x.ApprovalWithdrawn
+	}
+	return false
+}
+
+func (x *SubmissionRejected) GetHeldGrantIds() []string {
+	if x != nil {
+		return x.HeldGrantIds
 	}
 	return nil
 }
@@ -731,11 +747,13 @@ const file_flags_v1_events_proto_rawDesc = "" +
 	"\x12reversed_rejection\x18\x03 \x01(\bR\x11reversedRejection\x12#\n" +
 	"\rsubmission_id\x18\x01 \x01(\tR\fsubmissionId\x12;\n" +
 	"\vapproved_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"approvedAt\"v\n" +
+	"approvedAt\"\xcb\x01\n" +
 	"\x12SubmissionRejected\x12#\n" +
 	"\rsubmission_id\x18\x01 \x01(\tR\fsubmissionId\x12;\n" +
 	"\vrejected_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"rejectedAt\"\xbc\x01\n" +
+	"rejectedAt\x12-\n" +
+	"\x12approval_withdrawn\x18\x03 \x01(\bR\x11approvalWithdrawn\x12$\n" +
+	"\x0eheld_grant_ids\x18\x04 \x03(\tR\fheldGrantIds\"\xbc\x01\n" +
 	"\vReviewAsked\x12#\n" +
 	"\rsubmission_id\x18\x01 \x01(\tR\fsubmissionId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12+\n" +
