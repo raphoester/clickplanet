@@ -1,4 +1,4 @@
-import {useState} from "react"
+import {Fragment, useState} from "react"
 import {Block, Task} from "../gen/grpc/arbitration/v1/call_pb.ts"
 import {GetEvaluationResponse} from "../gen/grpc/arbitration/v1/evaluation_pb.ts"
 
@@ -25,17 +25,47 @@ function flag(text: string) {
     } catch { return raw(text) }
 }
 
-function transcript(text: string) {
-    const target = /The message reported: \[([^\]]+)\]/.exec(text)?.[1]
-    return <div className="eval-chat">{text.split("\n").map((line, i) => {
-        const row = /^\[([^\]]+)\] (\d\d:\d\d) (\S+) (REPORTED|REPORTER|P\d+)( \(removed\))?: (.*)$/.exec(line)
-        if (!row) return line && <p key={i} className="eval-context">{line}</p>
-        const [, id, at, room, who, removed, message] = row
-        return <div key={i} className={id === target ? "eval-line eval-target" : "eval-line"}>
-            <small className="muted">{at} UTC · {room} · {who}{removed}{id === target && " · Reported message"}</small>
-            <div dir="auto">{message}</div>
-        </div>
+const CHAT_LINE = /^\[([^\]]+)\] (\d\d:\d\d) (\S+) (REPORTED|REPORTER|P\d+)( \(removed\))?: (.*)$/
+const GIF_CAPTION = /^The GIF of \[([^\]]+)\]:$/
+
+function chatLine(row: RegExpExecArray, gif: Block | undefined, reported: boolean, label?: string) {
+    const [, , at, room, who, removed, message] = row
+    return <div className={reported ? "eval-line eval-target" : "eval-line"}>
+        <small className="muted">{label && label + " · "}{at} UTC · {room} · {who}{removed}</small>
+        {gif ? media(gif) : <div dir="auto">{message}</div>}
+    </div>
+}
+
+// The text names the reported message by its id alone: the message itself is shown in that line's place.
+function transcript(text: string, gifs: Map<string, Block>) {
+    const target = /^The message reported: \[([^\]]+)\]/m.exec(text)?.[1]
+    const lines = text.split("\n")
+    const rows = lines.map(line => CHAT_LINE.exec(line))
+    const reported = rows.find(row => row?.[1] === target)
+    return <div className="eval-chat">{lines.map((line, i) => {
+        const row = rows[i]
+        if (row) {
+            const isTarget = row[1] === target
+            return <Fragment key={i}>{chatLine(row, gifs.get(row[1]), isTarget, isTarget ? "Reported message" : undefined)}</Fragment>
+        }
+        if (reported && line.startsWith("The message reported: [")) {
+            return <div key={i} className="eval-reported">{chatLine(reported, gifs.get(reported[1]), true, "Reported message")}</div>
+        }
+        return line && <p key={i} className="eval-context">{line}</p>
     })}</div>
+}
+
+// The judge is sent each GIF after the text, under a caption with its message's id: each is shown in its message.
+function chatBlocks(blocks: Block[]) {
+    const gifs = new Map<string, Block>()
+    const rest: Block[] = []
+    for (let i = 0; i < blocks.length; i++) {
+        const {kind} = blocks[i]
+        const id = kind.case === "text" ? GIF_CAPTION.exec(kind.value)?.[1] : undefined
+        if (id && blocks[i + 1]) gifs.set(id, blocks[++i])
+        else rest.push(blocks[i])
+    }
+    return {gifs, rest}
 }
 
 type Account = {label: string, active_seconds: number, takes: number, networks: number, age_hours?: number}
@@ -90,16 +120,18 @@ function media(block: Block) {
 }
 
 export function Evidence({review}: {review: GetEvaluationResponse}) {
+    const blocks = review.evidence?.blocks ?? []
+    const {gifs, rest} = review.task === Task.CHAT_REPORT ? chatBlocks(blocks) : {gifs: new Map<string, Block>(), rest: blocks}
     return <div className="eval-evidence">
         {review.summary && <p className="eval-summary">{review.summary}</p>}
         {review.task === Task.CHAT_REPORT && !review.item?.hasContext &&
             <p className="eval-caution">The prior history was not captured. Only the decision to act can be assessed.</p>}
-        {review.evidence?.blocks.map((block, i) => {
+        {rest.map((block, i) => {
             const {kind} = block
             return <div key={i}>
                 {kind.case !== "text" ? media(block)
                     : review.task === Task.FLAG_SUBMISSION ? flag(kind.value)
-                        : review.task === Task.CHEATING_REPORT ? <Activity text={kind.value}/> : transcript(kind.value)}
+                        : review.task === Task.CHEATING_REPORT ? <Activity text={kind.value}/> : transcript(kind.value, gifs)}
             </div>
         })}
     </div>
