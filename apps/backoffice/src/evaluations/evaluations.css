@@ -225,6 +225,11 @@
     border-color: var(--accent);
 }
 
+.eval-reported {
+    font-size: 1.25em;
+    margin: 12px 0;
+}
+
 .eval-scroll {
     overflow-x: auto;
 }

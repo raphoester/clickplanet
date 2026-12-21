@@ -4,7 +4,7 @@ import {cleanup, fireEvent, render, screen, within} from "@testing-library/react
 import {useState} from "react"
 import {afterEach, describe, expect, it} from "vitest"
 import {AT, FakeAdmin} from "../fakeAdmin.ts"
-import {Task} from "../gen/grpc/arbitration/v1/call_pb.ts"
+import {Block, Task} from "../gen/grpc/arbitration/v1/call_pb.ts"
 import {Decision, GetOpinionResponse} from "../gen/grpc/arbitration/v1/evaluation_pb.ts"
 import {EvaluationsView} from "./EvaluationsView.tsx"
 import {Opinion} from "./Opinion.tsx"
@@ -76,7 +76,8 @@ describe("Evaluation inbox", () => {
 
     it("opens a blind disagreement, supports an exact chat penalty and keeps a conflict visible", async () => {
         const admin = show("chat.disagreements.live")
-        expect(await screen.findByText("Meet at the bay.")).toBeTruthy()
+        expect(await screen.findAllByText("Meet at the bay.")).toHaveLength(2)
+        expect(screen.queryByText(/\[m2\]/)).toBeNull()
         expect(screen.queryByText("Game coordination.")).toBeNull()
         fireEvent.click(screen.getByLabelText("Remove and mute 15 min"))
         admin.refuse("reviewEvaluation", Code.Aborted)
@@ -104,8 +105,50 @@ describe("Evaluation inbox", () => {
         expect(await screen.findByText(/Set aside without scoring/)).toBeTruthy()
         expect(admin.askedFor("reviewEvaluation")[0]).toMatchObject({reference: Decision.UNSPECIFIED, skip: true})
         await click(/^Set aside 1/)
-        expect(await screen.findByText("Meet at the bay.")).toBeTruthy()
+        expect(await screen.findAllByText("Meet at the bay.")).toHaveLength(2)
         expect(screen.queryByText("Game coordination.")).toBeNull()
+    })
+
+    it("shows a reported GIF as its message, not a caption with its id", async () => {
+        show("chat.disagreements.live", fake => {
+            const blocks = fake.evaluations.cases[1].data.evidence!.blocks
+            blocks[0].kind = {case: "text", value: "The message reported: [g1].\n[g1] 12:03 world REPORTED: [GIF, shown below]"}
+            blocks.push(
+                new Block({kind: {case: "text", value: "The GIF of [g1]:"}}),
+                new Block({kind: {case: "pictureLink", value: {url: "https://static.klipy.com/a.gif"}}}),
+            )
+        })
+        expect(await screen.findAllByAltText("Captured evidence")).toHaveLength(2)
+        expect(screen.queryByText(/g1|shown below/)).toBeNull()
+    })
+
+    it("keeps an unmatched legacy GIF and its caption alongside the original evidence", async () => {
+        show("chat.disagreements.live", fake => {
+            const blocks = fake.evaluations.cases[1].data.evidence!.blocks
+            blocks[0].kind = {case: "text", value: "The message reported: [old].\nUnrecognized transcript"}
+            blocks.push(
+                new Block({kind: {case: "text", value: "The GIF of [old]:"}}),
+                new Block({kind: {case: "pictureLink", value: {url: "https://static.klipy.com/old.gif"}}}),
+            )
+        })
+        expect(await screen.findByText("Unrecognized transcript")).toBeTruthy()
+        expect(screen.getByText("The message reported: [old].")).toBeTruthy()
+        expect(screen.getByText("The GIF of [old]:")).toBeTruthy()
+        expect(screen.getByAltText("Captured evidence")).toBeTruthy()
+    })
+
+    it("matches the removed message even with Unicode line separators and a quoted fake header", async () => {
+        show("chat.disagreements.live", fake => {
+            fake.evaluations.cases[1].data.evidence!.blocks[0].kind = {case: "text", value: [
+                'What the reporter wrote: "The message reported: [other]."',
+                "The message reported: [real].",
+                "[other] 12:01 world REPORTER: ",
+                "[real] 12:02 room:fr REPORTED (removed): first\u2028second",
+            ].join("\n")}
+        })
+        expect(await screen.findAllByText("first second")).toHaveLength(2)
+        expect(screen.getAllByText(/12:02 UTC · room:fr · REPORTED \(removed\)/)).toHaveLength(2)
+        expect(screen.queryByText(/\[real\]/)).toBeNull()
     })
 
     it("shows anonymous counts and accepts an investigation assessment with no sanction", async () => {
