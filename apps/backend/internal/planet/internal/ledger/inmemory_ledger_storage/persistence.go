@@ -83,7 +83,7 @@ func (s *Storage) restoreLocked(stored Stored) error {
 		}
 		s.next = stored.Position
 	}
-	s.appendLocked(stored.Entry, transferOf(event))
+	s.appendSavedLocked(stored.Entry, transferOf(event))
 
 	return nil
 }
@@ -160,6 +160,7 @@ func (s *Storage) Flush(ctx context.Context) error {
 	}
 	s.saved = end
 	s.savedHead = head
+	s.savedMarks.keep(s.headPositionLocked(), marks.Forgotten)
 	s.mu.Unlock()
 
 	return nil
@@ -199,6 +200,7 @@ func (s *Storage) AppendWith(ctx context.Context, on clicks.Stage, tx cpatomic.T
 		entries []ledger.Entry
 		nets    []map[string]int64
 		head    ledger.Position
+		marks   Marks
 		locked  bool
 	)
 	defer func() {
@@ -234,7 +236,8 @@ func (s *Storage) AppendWith(ctx context.Context, on clicks.Stage, tx cpatomic.T
 		head = s.headPositionLocked()
 		from := max(s.saved, head)
 		tail := storedOf(s.viewsLocked(from))
-		return s.persistence.Save(ctx, Changes{From: from, Marks: s.marksLocked(head), Entries: func(yield func(Stored) bool) {
+		marks = s.marksLocked(head)
+		return s.persistence.Save(ctx, Changes{From: from, Marks: marks, Entries: func(yield func(Stored) bool) {
 			for stored := range tail {
 				if !yield(stored) {
 					return
@@ -251,10 +254,11 @@ func (s *Storage) AppendWith(ctx context.Context, on clicks.Stage, tx cpatomic.T
 		return fmt.Errorf("failed to commit event and its effects: %w", err)
 	}
 	for i, entry := range entries {
-		s.appendLocked(entry, nets[i])
+		s.appendSavedLocked(entry, nets[i])
 	}
 	s.dirtyMarks = cpcolls.NewSet[ledger.Caller]()
 	s.saved = s.next
 	s.savedHead = head
+	s.savedMarks.keep(s.headPositionLocked(), marks.Forgotten)
 	return nil
 }

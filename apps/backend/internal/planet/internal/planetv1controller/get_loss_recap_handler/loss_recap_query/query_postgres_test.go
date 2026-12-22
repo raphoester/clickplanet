@@ -1,7 +1,10 @@
 package loss_recap_query_test
 
 import (
+	"context"
+	"database/sql"
 	"encoding/binary"
+	"iter"
 	"slices"
 	"testing"
 	"time"
@@ -104,7 +107,13 @@ func (s *testSuite) SetupTest() {
 }
 
 func (s *testSuite) query() *loss_recap_query.PostgresQuery {
-	return loss_recap_query.NewPostgresQuery(s.db, s.tiles, line{}, postgres_era_store.New(s.db),
+	kept := inmemory_ledger_storage.New(inmemory_ledger_storage.Config{}, s.ledger, nil)
+	s.Require().NoError(kept.Load(s.T().Context()))
+	return s.queryWith(kept)
+}
+
+func (s *testSuite) queryWith(kept loss_recap_query.Ledger) *loss_recap_query.PostgresQuery {
+	return loss_recap_query.NewPostgresQuery(s.db, s.tiles, kept, line{}, postgres_era_store.New(s.db),
 		postgres_reset_store.New(s.db), s.clock)
 }
 
@@ -241,6 +250,138 @@ func (s *testSuite) TestNoMoreThanTheLast72HoursAreRead() {
 		Takers: []*planetv1.LossTaker{{CountryId: "it", Tiles: 12, TileId: 18}},
 		Board:  "earth-1",
 	}, s.recap(now.Add(-100*time.Hour))))
+}
+
+// Count streamed ledger reads separately from the point lookups that locate the window.
+type watchedDB struct {
+	cppg.Conn
+	ranges [][]any
+}
+
+func (db *watchedDB) On(ctx context.Context) cppg.Querier {
+	return watchedQuery{Querier: db.Conn.On(ctx), db: db}
+}
+
+type watchedQuery struct {
+	cppg.Querier
+	db *watchedDB
+}
+
+func (q watchedQuery) QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error) {
+	q.db.ranges = append(q.db.ranges, args)
+	return q.Querier.QueryContext(ctx, query, args...) //nolint:wrapcheck // observe the real query.
+}
+
+func (s *testSuite) TestReplayStreamsOnlyEvictedRowsAndCarriesTheirErasureIntoMemory() {
+	ctx := s.T().Context()
+	s.tiles.now = mapOf(repeated("de", 10)...)
+	s.record(take(1, "", "fr", left.Add(-time.Hour)))
+	// A revert right before since is inside the ledger search's minute of slack.
+	s.record(takes(1, 10, "fr", "it", left.Add(-30*time.Second))...)
+	s.record(takes(1, 10, "it", "de", left)...)
+	s.Require().NoError(s.ledger.Save(ctx, inmemory_ledger_storage.Changes{
+		From: 22, Entries: slices.Values([]inmemory_ledger_storage.Stored{}),
+		Marks: inmemory_ledger_storage.Marks{Forgotten: map[ledger.Caller]ledger.Span{
+			{Account: string(bob)}: {From: 2, Before: 12},
+		}},
+	}))
+	account, err := ledger.AccountIDOf(string(bob))
+	s.Require().NoError(err)
+	s.Require().NoError(s.ledger.AnonymizeTakes(ctx, account))
+
+	for _, test := range []struct {
+		cap    int
+		ranges [][]any
+	}{
+		{0, nil},
+		{15, [][]any{{int64(2), int64(7)}}},
+		{10, [][]any{{int64(2), int64(12)}}},
+		{4, [][]any{{int64(2), int64(18)}}},
+	} {
+		kept := inmemory_ledger_storage.New(inmemory_ledger_storage.Config{MaxTakes: test.cap}, s.ledger, nil)
+		s.Require().NoError(kept.Load(ctx))
+		db := &watchedDB{Conn: s.db}
+		query := loss_recap_query.NewPostgresQuery(db, s.tiles, kept, line{}, postgres_era_store.New(s.db),
+			postgres_reset_store.New(s.db), s.clock)
+		answer, err := query.Recap(ctx, ada, "fr", left)
+		s.Require().NoError(err)
+		s.Equal(test.ranges, db.ranges, "cap %d", test.cap)
+		s.True(proto.Equal(&planetv1.LossRecap{
+			Tiles: 10, Board: "earth-1", Takers: []*planetv1.LossTaker{{CountryId: "de", Tiles: 10, TileId: 5}},
+		}, answer.GetRecap()), "cap %d, got %v", test.cap, answer.GetRecap())
+	}
+}
+
+type interrupted struct {
+	cancel context.CancelFunc
+	read   int
+}
+
+func (l *interrupted) SavedEntries(ledger.Position) (ledger.Position, iter.Seq[ledger.Entry]) {
+	return 0, func(yield func(ledger.Entry) bool) {
+		l.cancel()
+		for range 10 {
+			l.read++
+			if !yield(ledger.Entry{Stage: clicks.WorldStage, Kind: "take", At: left}) {
+				break
+			}
+		}
+	}
+}
+
+func (s *testSuite) TestCancellationStopsTheInMemoryReplay() {
+	ctx, cancel := context.WithCancel(s.T().Context())
+	defer cancel()
+	kept := &interrupted{cancel: cancel}
+	_, err := s.queryWith(kept).Recap(ctx, ada, "fr", left)
+	s.Require().ErrorIs(err, context.Canceled)
+	s.Equal(1, kept.read)
+}
+
+func (s *testSuite) TestATransferAtThePlayersDepartureKeepsItsDatabaseTimestamp() {
+	ctx := s.T().Context()
+	kept := inmemory_ledger_storage.New(inmemory_ledger_storage.Config{}, s.ledger, nil)
+	s.Require().NoError(kept.Load(ctx))
+	// A normal append flushes at whole seconds; a transfer is saved directly by its transaction.
+	kept.Append(clicks.WorldStage, take(11, "de", "fr", left.Add(123*time.Millisecond)))
+	offsets := []time.Duration{500, 1500, 123_456_789, 499_999_499, 499_999_500, 499_999_501, 999_999_500}
+	events := make([]ledger.Event, 0, len(offsets))
+	for i, ns := range offsets {
+		events = append(events, ledger.Transferring{
+			Transfer: clicks.TransferID(uuid.MustParse("6a1b9c2e-1a2b-4c3d-8e9f-0a1b2c3d4e07")), From: string(ada),
+			Account: string(bob), Country: "fr", At: left.Add(ns),
+			Moved: []clicks.Recolored{{Tile: uint32(i + 1), Previous: "it"}},
+		})
+	}
+	s.Require().NoError(kept.AppendWith(ctx, clicks.WorldStage, s.db, func(context.Context) ([]ledger.Event, error) {
+		return events, nil
+	}))
+	s.tiles.now = mapOf(repeated("de", 12)...)
+	for _, event := range takes(1, 12, "fr", "de", left.Add(time.Minute)) {
+		kept.Append(clicks.WorldStage, event)
+	}
+	s.Require().NoError(kept.Flush(ctx))
+	var saved []time.Time
+	_, err := s.ledger.Load(ctx, func(row inmemory_ledger_storage.Stored) {
+		saved = append(saved, row.Entry.At)
+	})
+	s.Require().NoError(err)
+	s.Require().Equal(left, saved[0])
+
+	restarted := inmemory_ledger_storage.New(inmemory_ledger_storage.Config{}, s.ledger, nil)
+	s.Require().NoError(restarted.Load(ctx))
+	for _, store := range []*inmemory_ledger_storage.Storage{kept, restarted} {
+		_, entries := store.SavedEntries(0)
+		var got []time.Time
+		for entry := range entries {
+			got = append(got, entry.At)
+		}
+		s.Equal(saved, got)
+		// Three tiles were acquired at or after departure, so nine of the twelve losses count.
+		answer, err := s.queryWith(store).Recap(ctx, ada, "fr", left.Add(500*time.Millisecond))
+		s.Require().NoError(err)
+		s.Nil(answer.GetRecap())
+	}
 }
 
 func (s *testSuite) TestNothingIsLostBeforeTheReturn() {

@@ -721,7 +721,7 @@ func NewModule(config Config) cpbootstrap.Module {
 					province_query.NewPostgresQuery(db, tilesStorage, played)),
 				GetRecentMapHistoryHandler: get_recent_map_history_handler.New(recent, clock),
 				GetLossRecapHandler: get_loss_recap_handler.New(
-					loss_recap_query.NewPostgresQuery(db, tilesStorage, played, eraStore, resetStore, clock)),
+					loss_recap_query.NewPostgresQuery(db, tilesStorage, takings, played, eraStore, resetStore, clock)),
 				GetAllegianceHandler:    get_allegiance_handler.New(allegiance_query.NewPostgresQuery(db, lock, flagCatalog)),
 				PledgeAllegianceHandler: pledge_allegiance_handler.New(book),
 				KeepTilesHandler:        keep_tiles_handler.New(keep_tiles_usecase.New(moveStore, clock, moveTeller)),

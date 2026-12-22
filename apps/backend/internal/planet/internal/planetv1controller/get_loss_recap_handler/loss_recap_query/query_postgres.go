@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"iter"
 	"math"
 	"time"
 
@@ -23,13 +24,17 @@ import (
 const (
 	// The ledger's 72 hours in memory: the operator's tools read no further back either.
 	longestAway = 72 * time.Hour
-	// A read of 72 hours holds ~0.5 s and tens of MB: returns at once wait in line.
+	// Each replay builds a map of changed tiles. Bound the memory used by simultaneous returns.
 	readsAtOnce = 2
 )
 
 type Tiles interface {
 	Stage() clicks.Stage
 	StateBatchDense(start uint32, end uint32) (clicks.DenseBatch, error)
+}
+
+type Ledger interface {
+	SavedEntries(from ledger.Position) (ledger.Position, iter.Seq[ledger.Entry])
 }
 
 type Eras interface {
@@ -40,9 +45,9 @@ type Resets interface {
 	After(ctx context.Context, at time.Time) ([]resets.Reset, error)
 }
 
-func NewPostgresQuery(db cppg.Conn, tiles Tiles, ground Ground, eras Eras, resets Resets, clock cptime.Clock) *PostgresQuery {
+func NewPostgresQuery(db cppg.Conn, tiles Tiles, kept Ledger, ground Ground, eras Eras, resets Resets, clock cptime.Clock) *PostgresQuery {
 	return &PostgresQuery{
-		db: db, tiles: tiles, ground: ground, eras: eras, resets: resets, clock: clock,
+		db: db, tiles: tiles, kept: kept, ground: ground, eras: eras, resets: resets, clock: clock,
 		reading: make(chan struct{}, readsAtOnce),
 	}
 }
@@ -50,6 +55,7 @@ func NewPostgresQuery(db cppg.Conn, tiles Tiles, ground Ground, eras Eras, reset
 type PostgresQuery struct {
 	db     cppg.Conn
 	tiles  Tiles
+	kept   Ledger
 	ground Ground
 	eras   Eras
 	resets Resets
@@ -146,7 +152,7 @@ func (q *PostgresQuery) unbroken(ctx context.Context, since time.Time) (bool, er
 const events = `
 	SELECT map, board, kind, tile, country, previous, taken_at, payload, forgotten
 	FROM ledger_events
-	WHERE position >= $1
+	WHERE position >= $1 AND position < $2
 	ORDER BY position
 `
 
@@ -155,7 +161,27 @@ func (q *PostgresQuery) replay(ctx context.Context, read *losses, since time.Tim
 	if err != nil {
 		return fmt.Errorf("failed to find the ledger's first event since %s: %w", since, err)
 	}
-	rows, err := q.db.On(ctx).QueryContext(ctx, events, int64(from)) //nolint:gosec // a position fits.
+	// Keep the same start position, including the slack before since that seeds the erasure.
+	// Retention or the event cap can leave part of the window only in PostgreSQL.
+	head, entries := q.kept.SavedEntries(from)
+	if from < head {
+		if err := q.prefix(ctx, read, from, head); err != nil {
+			return err
+		}
+	}
+	for entry := range entries {
+		if err := ctx.Err(); err != nil {
+			return fmt.Errorf("stopped reading the ledger: %w", err)
+		}
+		if err := read.record(entry); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (q *PostgresQuery) prefix(ctx context.Context, read *losses, from, head ledger.Position) error {
+	rows, err := q.db.On(ctx).QueryContext(ctx, events, int64(from), int64(head)) //nolint:gosec // positions fit.
 	if err != nil {
 		return fmt.Errorf("failed to read the ledger: %w", err)
 	}

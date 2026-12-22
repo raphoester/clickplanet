@@ -117,9 +117,10 @@ func (s *Store) SaveRelayed(ctx context.Context, position ledger.Position) error
 func (s *Store) Untold(ctx context.Context, most int, see func(ledger.Position, ledger.Entry)) error {
 	// An account revert can reach behind the head, and the head can pass a queued event.
 	// These events still need delivery after retention clears their scopes.
+	// Tell the original event, as it was before the revert.
 	rows, err := s.db.On(ctx).QueryContext(ctx, `
 		SELECT events.position, events.map, events.board, events.kind, events.tile, COALESCE(events.scope, ''),
-			events.account::text, events.country, events.previous, events.taken_at, events.payload
+			events.account::text, events.country, events.previous, events.taken_at, events.payload, false
 		FROM ledger_forgotten_untold untold JOIN ledger_events events ON events.position = untold.position
 		ORDER BY untold.position
 		LIMIT $1
@@ -166,7 +167,7 @@ func entryOf(row scanner) (ledger.Position, ledger.Entry, error) {
 		account  sql.NullString
 	)
 	if err := row.Scan(&position, &entry.Stage.Map, &entry.Stage.Board, &entry.Kind, &entry.Tile, &entry.Scope, &account,
-		&entry.Country, &entry.Previous, &entry.At, &entry.Payload); err != nil {
+		&entry.Country, &entry.Previous, &entry.At, &entry.Payload, &entry.Forgotten); err != nil {
 		return 0, ledger.Entry{}, fmt.Errorf("failed to scan an event: %w", err)
 	}
 	entry.Account = account.String
@@ -176,7 +177,7 @@ func entryOf(row scanner) (ledger.Position, ledger.Entry, error) {
 
 func (s *Store) loadEvents(ctx context.Context, head int64, visit func(inmemory_ledger_storage.Stored)) error {
 	rows, err := s.db.On(ctx).QueryContext(ctx, `
-		SELECT position, map, board, kind, tile, scope, account::text, country, previous, taken_at, payload
+		SELECT position, map, board, kind, tile, scope, account::text, country, previous, taken_at, payload, forgotten
 		FROM ledger_events
 		WHERE position >= $1
 		ORDER BY position
