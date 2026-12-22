@@ -16,6 +16,9 @@ the client never filters, and one take that jumps two ranks is one unlock.
   The tooltip and accessible description give the rank and track.
 - **A season's title is read from its id** (`season_<n>_<kind>`), and one picture serves every season: only the number on
   its banner is written by the page, so a season to come needs no build.
+- **The Void track counts direct hits across invasions.** Its progress comes from the title dashboard.
+  The [world event](../../backend/docs/void.md#binding-the-world-adapter) can show damage from other players
+  and bonuses, so map changes cannot tell the page how many hits to credit.
 - **The unlock comes live on progression's stream, opened only for a signed-in account, and only with a token the page
   holds, never a mint.** The server reads the token as the stream opens, so the page checks it every second and opens
   the stream again when it changes. `Unauthenticated` stops the stream until a new token comes.

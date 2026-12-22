@@ -31,7 +31,7 @@ const amount = new Intl.NumberFormat("en")
 
 const inWords = new Intl.NumberFormat("en", {notation: "compact", compactDisplay: "long"})
 
-type Measure = "tiles" | "streak" | "fish"
+type Measure = "tiles" | "streak" | "fish" | "voidHits"
 
 type Reached = Record<Measure, number>
 
@@ -53,6 +53,13 @@ const TRACKS: {id: string, name: string, measure: Measure, feat: (n: number) => 
         {id: "fish_killer", name: "Fish Killer", threshold: 100_000_000_000},
         {id: "fish_terminator", name: "Fish Terminator", threshold: 1_000_000_000_000},
         {id: "sushi_boss", name: "Sushi Boss", threshold: 10_000_000_000_000},
+    ]},
+    {id: "void", name: "The Void", measure: "voidHits", feat: (n) => `Landed ${amount.format(n)} direct ${n === 1 ? "hit" : "hits"} on the Void`, ranks: [
+        {id: "void_scout", name: "Void Scout", threshold: 100},
+        {id: "void_striker", name: "Void Striker", threshold: 1_000},
+        {id: "void_hunter", name: "Void Hunter", threshold: 10_000},
+        {id: "void_slayer", name: "Void Slayer", threshold: 50_000},
+        {id: "void_reaper", name: "Void Reaper", threshold: 300_000},
     ]},
 ]
 
@@ -381,7 +388,7 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
         const createdAt = this.now() - (1 + seed % 200) * 86_400_000
         const lastPlayedDay = new Date(this.now() - (player.streak > 0 ? 0 : 1 + seed % 30) * 86_400_000).toISOString().slice(0, 10)
         const lastSeenAt = fakeLastSeenAt(seed, this.now())
-        const reached = {tiles: tilesTaken, streak: streakBest, fish: (seed % 300) * 1_000_000_000}
+        const reached = {tiles: tilesTaken, streak: streakBest, fish: (seed % 300) * 1_000_000_000, voidHits: seed % 15_000}
         const titles = shownTitles(reached, createdAt)
         return {
             tilesTaken, streakBest, reached, createdAt, lastPlayedDay, titles, wornTitle: titles.find((title) => title.rank) ?? titles[0],

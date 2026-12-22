@@ -26,7 +26,7 @@ clicks, charges, XP, ranks or eligibility. Coins stay earned. No manufactured de
   Let the buyer equip immediately and return to the same spot. Clicking a worn item offers a personal try-on.
 - **Approved catalog**. A single purchase grants a permanent item or set on the buyer's account. Sunwing,
   Polar ice, Tidal and Orbit are standalone frames. One frame decorates the map tag, profile, chat name
-  and Active Players entry. Equipping or removing it changes all four together. The Poland and Palau sets
+  and Active Players entry. Equipping or removing it changes all four together. The Poland, Palau and Void sets
   each contain a frame, four emotes and a capture effect. Rivals contains four emotes. Existing Poland
   orders receive the effect at no extra charge and keep their original receipts. A full refund of a direct
   purchase revokes its pieces. A [top-up reversal](../apps/backend/docs/wallet.md#posting-and-reversing-funds)
@@ -76,7 +76,7 @@ The engineering and the runbook are in the backend's [wallet doc](../apps/backen
 | Restore a broken streak | 15 |
 | Rivals emotes | 50 |
 | Any standalone frame | 75 |
-| Poland or Palau set | 125 |
+| Poland, Palau or Void set | 125 |
 | Flag week | 125 |
 | Flag month | 350 |
 | Flag year | 3,000 |
@@ -136,7 +136,7 @@ Each winning country gets one permanent set. Palau won Season 0 and Poland won S
 use the ended season's book from `GetTurn` and check every rank 1 country in `GetScores`, as the Hall of Fame
 does. Include ties and keep season zero. Reuse an existing country's set for a repeat win.
 
-For each new winner, register its designs in [countrySets](../apps/frontend/src/app/cosmetics/countrySets.ts).
+For each new winner, register its designs in [cosmeticSets](../apps/frontend/src/app/cosmetics/cosmeticSets.ts).
 Give the set one frame, a pack of four reactions and a capture effect. Each can be equipped independently.
 Use the same art in previews and in play. The effect changes local capture feedback only. It must leave the
 shield response, score, click budget and target unchanged. Respect the player's motion and effects settings.

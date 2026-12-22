@@ -36,6 +36,7 @@ type Career struct {
 	RightAnswers   uint64
 	MissionsDone   uint64
 	FishFried      uint64
+	VoidStrikes    uint64
 }
 
 // Record is what the level's XP is read from, as the stats row keeps it: each kind of mission's goals by its name.

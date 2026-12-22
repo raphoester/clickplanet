@@ -165,15 +165,22 @@ describe("Collection", () => {
         expect(button("Equip Frame")).toBeTruthy()
     })
 
-    it("uses a single native picker with localized names when more countries arrive", async () => {
-        speak(new Translator("ar", {}, "ar-EG"))
+    it("uses a localized name and emote for the Void in both set pickers", async () => {
+        speak(new Translator("ar", {"collection.void": "حزمة Void"}, "ar-EG"))
         const onChoose = vi.fn()
-        const products = ["pack.pl", "pack.pw", "pack.br", "pack.jp"]
+        const products = ["pack.pl", "pack.pw", "pack.void"]
         const {rerender} = render(<SetPicker products={products} selected="pack.pw" onChoose={onChoose}/>)
         const picker = screen.getByRole("combobox", {name: "Sets"})
         expect(screen.getByRole("option", {selected: true}).textContent).toBe(translator().country("pw"))
-        await userEvent.selectOptions(picker, "pack.jp")
-        expect(onChoose).toHaveBeenCalledWith("pack.jp")
+        await userEvent.selectOptions(picker, "pack.void")
+        expect(onChoose).toHaveBeenCalledWith("pack.void")
+        rerender(<SetPicker products={products} selected="pack.void" onChoose={onChoose}/>)
+        expect(screen.getByRole("option", {selected: true}).textContent).toBe("حزمة Void")
+        expect(picker.parentElement?.querySelector(".country-flag")).toBeNull()
+        expect(picker.parentElement?.querySelector(".cosmetic-emote.cosmetic-void")).toBeTruthy()
+        rerender(<SetPicker products={["pack.pw", "pack.void"]} selected="pack.pw" onChoose={onChoose}/>)
+        expect(button("حزمة Void").querySelector(".cosmetic-emote.cosmetic-void")).toBeTruthy()
+        expect(button(translator().country("pw")).querySelector(".country-flag")).toBeTruthy()
         rerender(<SetPicker products={["pack.pw"]} selected="pack.pw" onChoose={onChoose}/>)
         expect(screen.queryByRole("combobox")).toBeNull()
         expect(screen.queryByRole("group", {name: "Sets"})).toBeNull()

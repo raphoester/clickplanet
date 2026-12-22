@@ -5,15 +5,15 @@ sales off, after a season ends and when the current catalog no longer contains t
 which offers are for sale and how much they cost. Sale timestamps are milliseconds in the page, and amounts are
 tax-inclusive minor units in the given currency. No piece confers a gameplay benefit.
 
-## Country sets and shared frames
+## Sets and shared frames
 
 The map tag, profile, chat author and Active Players list share one `FRAME` slot (`frame` in the client).
 Equip or clear it once for all four.
 Use the slot supplied with the item. The standalone frames keep their product and item ids
 `nameplate.solar`, `nameplate.aurora`, `nameplate.tidal` and `frame.orbit`, so a prefix cannot tell you the slot.
 
-The Poland and Palau sets (`pack.pl`, `pack.pw`) each grant a frame, four chat reactions worn together and a
-capture effect. The three slots are independent. [Country sets](../src/app/cosmetics/countrySets.ts) register
+The Poland, Palau and Void sets (`pack.pl`, `pack.pw`, `pack.void`) each grant a frame, four chat reactions worn together and a
+capture effect. The three slots are independent. [Cosmetic sets](../src/app/cosmetics/cosmeticSets.ts) register
 the art and names. The offer or receipt supplies the actual pieces. The inventory includes any additional
 grants, such as the capture effect for earlier Poland buyers.
 
@@ -33,15 +33,16 @@ A guest has `collection === "guest"` and can preview `offers` without coins, a p
   country, name and earned title through [the shared art](cosmetic-art.md). The actual-size view uses the
   positioned map pill. On a short landscape screen the price and action sit beside the preview.
 - The display case is the collection's one hero: the prism frame round the stage and its tray, rays behind the
-  piece, a fat card per choice. The categories, the countries and the two sizes are segment rows. Buying is the
+  piece, a fat card per choice. The categories and the two sizes are segment rows. Buying is the
   currency's button (blue for euros), wearing is gold. The art keeps its own colours: only what holds it is styled.
 - The display case takes its height from the available width and screen height. Controls get their own row.
   Only the selected artwork is mounted and it scales down if a wrapped name or a late title makes it too tall.
   Keep the changing stage out of scroll anchoring. Otherwise switching back from the map pill can move the
   whole shop even when the case stays the same height. On short phones the offer scrolls with the tray so it
   cannot cover a piece button.
-- Sets share one tray. Switching countries keeps the same kind of piece in view when the new offer contains it.
-  Two countries fit side by side. A longer list uses the device's picker so the display case stays in place.
+- Sets share one tray. Switching sets keeps the same kind of piece in view when the new offer contains it.
+  Two sets fit side by side. A longer list uses the device's picker so the display case stays in place.
+  A country set shows its flag. A theme like Void uses its first emote and localized set name instead.
   Replay remounts only the effect inside the measured preview. This keeps focus and the original visibility
   report and never sends a capture. Only supporter offers show seasonal dates.
 - Use `offer.productId` for selection and checkout. Each entry in `offer.items` and `owned` carries its own
@@ -109,7 +110,7 @@ Checks run one at a time for up to two minutes, backing off on delays or network
 Use [discover.ts](../src/app/cosmetics/discover.ts) for a public item. `useDiscoverable(itemId)` tells a
 profile, tag or chat whether there is an active offer or an owned piece to show. On a press, call
 `discover(itemId, entry)` and close the original panel only when it returns true. The shop opens on that
-piece, including inside a country set. When a seasonal offer ends only owners can open it in My items.
+piece, including inside a set. When a seasonal offer ends only owners can open it in My items.
 Neither discovery nor returning from sign-in starts a payment. Visible artwork and details report separately
 through [the shop journey](shop.md#measuring-the-shop). Only server-confirmed equipment changes count as equips.
 

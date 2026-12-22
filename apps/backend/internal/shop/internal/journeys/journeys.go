@@ -30,7 +30,8 @@ func Valid(d Dimensions) bool {
 
 func product(id string) bool {
 	switch id {
-	case "", "shekels", "freeze", "flag", "flag.week", "flag.month", "flag.year", "nameplate.aurora", "nameplate.solar", "nameplate.tidal", "pack.pl", "pack.pw", "emotes.rivals", "frame.orbit":
+	case "", "shekels", "freeze", "flag", "flag.week", "flag.month", "flag.year",
+		"nameplate.aurora", "nameplate.solar", "nameplate.tidal", "pack.pl", "pack.pw", "pack.void", "emotes.rivals", "frame.orbit":
 		return true
 	}
 	season, ok := strings.CutPrefix(id, "supporter.")

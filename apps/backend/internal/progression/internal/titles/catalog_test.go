@@ -39,6 +39,8 @@ func missions(n uint64) titles.Career { return careerOf(stats.StatsSnapshot{Miss
 
 func fish(n uint64) titles.Career { return careerOf(stats.StatsSnapshot{FishFried: n}) }
 
+func voidStrikes(n uint64) titles.Career { return careerOf(stats.StatsSnapshot{VoidStrikes: n}) }
+
 func TestEachTitleIsEarnedAtItsThresholdAndNotBefore(t *testing.T) {
 	for _, c := range []struct {
 		title         titles.Title
@@ -80,6 +82,11 @@ func TestEachTitleIsEarnedAtItsThresholdAndNotBefore(t *testing.T) {
 		{titles.FishKiller{}, fish(99_999_999_999), fish(100_000_000_000)},
 		{titles.FishTerminator{}, fish(999_999_999_999), fish(1_000_000_000_000)},
 		{titles.SushiBoss{}, fish(9_999_999_999_999), fish(10_000_000_000_000)},
+		{titles.VoidScout{}, voidStrikes(99), voidStrikes(100)},
+		{titles.VoidStriker{}, voidStrikes(999), voidStrikes(1_000)},
+		{titles.VoidHunter{}, voidStrikes(9_999), voidStrikes(10_000)},
+		{titles.VoidSlayer{}, voidStrikes(49_999), voidStrikes(50_000)},
+		{titles.VoidReaper{}, voidStrikes(299_999), voidStrikes(300_000)},
 	} {
 		assert.False(t, c.title.EarnedBy(c.before), "%s at %+v", c.title.ID(), c.before)
 		assert.True(t, c.title.EarnedBy(c.after), "%s at %+v", c.title.ID(), c.after)
@@ -224,6 +231,7 @@ func TestEachTrackClimbsItsRanksByItsOwnMeasure(t *testing.T) {
 		titles.Quiz{},
 		titles.Missions{},
 		titles.Fish{},
+		titles.Void{},
 	} {
 		var previous uint64
 		for _, rank := range track.Ranks() {
@@ -231,7 +239,7 @@ func TestEachTrackClimbsItsRanksByItsOwnMeasure(t *testing.T) {
 			n := rank.Threshold()
 			reached := stats.StatsSnapshot{
 				TilesTaken: n, StreakBest: uint32(n), MessagesSent: n,
-				BombsDropped: n, TilesFortified: n, BonusesClaimed: n, RightAnswers: n, MissionsDone: n, FishFried: n,
+				BombsDropped: n, TilesFortified: n, BonusesClaimed: n, RightAnswers: n, MissionsDone: n, FishFried: n, VoidStrikes: n,
 			}.Restore()
 			assert.True(t, rank.EarnedBy(titles.CareerOf(reached, accounts.Account{}, nil)),
 				"%s: %s is earned at its threshold", track.ID(), rank.ID())
@@ -242,7 +250,7 @@ func TestEachTrackClimbsItsRanksByItsOwnMeasure(t *testing.T) {
 	career := titles.CareerOf(stats.StatsSnapshot{
 		TilesTaken: 14_468, Streak: stats.StreakOf(4, stats.Day{}), StreakBest: 7, MessagesSent: 312,
 		TilesFortified: 2_046, BombsDropped: 9, BonusesClaimed: 61, RightAnswers: 23, MissionsDone: 17,
-		FishFried: 127_400_000_000,
+		FishFried: 127_400_000_000, VoidStrikes: 86,
 	}.Restore(), accounts.Account{}, nil)
 	assert.Equal(t, uint64(14_468), titles.Conquest{}.Progress(career))
 	assert.Equal(t, uint64(4), titles.Devotion{}.Progress(career), "the streak a player is on now, not its best")
@@ -253,6 +261,7 @@ func TestEachTrackClimbsItsRanksByItsOwnMeasure(t *testing.T) {
 	assert.Equal(t, uint64(23), titles.Quiz{}.Progress(career))
 	assert.Equal(t, uint64(17), titles.Missions{}.Progress(career))
 	assert.Equal(t, uint64(127_400_000_000), titles.Fish{}.Progress(career))
+	assert.Equal(t, uint64(86), titles.Void{}.Progress(career))
 }
 
 func TestEveryTitleHasItsOwnIDTheStoreTakesAndAName(t *testing.T) {
@@ -300,6 +309,8 @@ func TestEachTitleSaysHowItWasEarned(t *testing.T) {
 		"fish_killer":           "Fried 100 billion fish",
 		"fish_terminator":       "Fried 1 trillion fish",
 		"sushi_boss":            "Fried 10 trillion fish",
+		"void_scout":            "Landed 100 direct hits on the Void",
+		"void_reaper":           "Landed 300,000 direct hits on the Void",
 	} {
 		standing, ok := catalog.StandingOf(id)
 		require.True(t, ok, id)

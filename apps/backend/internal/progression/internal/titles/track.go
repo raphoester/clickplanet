@@ -142,6 +142,22 @@ func (Fish) Progress(career Career) uint64 { return career.Stats().FishFried() }
 
 func (Fish) Feat(threshold uint64) string { return "Fried " + inWords(threshold) + " fish" }
 
+type Void struct{}
+
+func (Void) ID() TrackID { return "void" }
+
+func (Void) Name() string { return "The Void" }
+
+func (Void) Ranks() []Rank {
+	return []Rank{VoidScout{}, VoidStriker{}, VoidHunter{}, VoidSlayer{}, VoidReaper{}}
+}
+
+func (Void) Progress(career Career) uint64 { return career.Stats().VoidStrikes() }
+
+func (Void) Feat(threshold uint64) string {
+	return "Landed " + counted(threshold, "direct hit", "direct hits") + " on the Void"
+}
+
 var english = message.NewPrinter(language.English)
 
 func counted(n uint64, one, many string) string {

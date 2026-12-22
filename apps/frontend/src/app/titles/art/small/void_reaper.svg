@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 106 108" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<linearGradient id="amethyst" x1=".28" x2=".64" y2="1">
+<stop offset="0" stop-color="#ffe2ff"/>
+<stop offset=".5" stop-color="#af6aff"/>
+<stop offset="1" stop-color="#5f26bf"/>
+</linearGradient>
+</defs>
+<path d="M50 0L65 12L87 10L89 32L101 50L87 65L86 86L65 87L50 101L34 87L14 86L12 65L-1 50L11 32L13 10L35 12Z" fill="#ffd31c" stroke="#090b20" stroke-width="3"/>
+<path d="M50 0L65 12L87 10L89 32L101 50L87 65L86 86L65 87L50 101L34 87L14 86L12 65L-1 50L11 32L13 10L35 12Z" fill="url(#amethyst)" transform="translate(50 50) scale(0.817) translate(-50 -50)"/>
+<path d="M50 87C43 76 12 63 13 36C14 15 37 14 50 29C64 11 87 18 87 38C87 58 62 77 50 87Z" fill="#0e0919" stroke="#090b20" stroke-width="3"/>
+<path d="M21 36Q26 23 37 27M65 26Q74 23 78 32" stroke="#bf98ff" stroke-width="5" fill="none"/>
+<path d="M63 7 28 60 49 56 37 92 75 37 54 40Z" fill="#fffde7" stroke="#ffca00" stroke-width="3"/>
+</svg>

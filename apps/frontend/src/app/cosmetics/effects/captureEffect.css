@@ -11,6 +11,10 @@
     transform-origin: center;
 }
 
+.capture-void {
+    --capture-vein: color-mix(in srgb, var(--void-glint) 42%, var(--ink));
+}
+
 .click-puff > .capture-effect {
     position: absolute;
     left: -40px;
@@ -110,6 +114,23 @@
     .capture-glint {
         animation-name: capture-flash;
     }
+
+    .click-puff > .capture-void,
+    .capture-preview .capture-void:not(.capture-crest) {
+        animation-name: capture-withdraw;
+    }
+
+    .capture-coil {
+        animation-name: capture-coil;
+    }
+
+    .capture-drops {
+        animation-name: capture-draw;
+    }
+
+    .capture-heart {
+        animation-name: capture-beat;
+    }
 }
 
 @keyframes capture-burst {
@@ -155,4 +176,32 @@
 @keyframes capture-flash {
     0%, 15% { opacity: 0; transform: scale(.45); }
     65% { opacity: 1; transform: scale(1.06); }
+}
+
+/* The hooks wind around the impact, then snap back into the tile as the heart contracts. */
+@keyframes capture-withdraw {
+    from { opacity: 0; transform: scale(.3); }
+    14% { opacity: 1; }
+    43% { transform: scale(1); }
+    62% { opacity: 1; transform: scale(.96); }
+    to { opacity: 0; transform: scale(.12); }
+}
+
+@keyframes capture-coil {
+    from { transform: rotate(-95deg) scale(.5); }
+    55% { transform: rotate(9deg) scale(1.04); }
+    76% { transform: rotate(-4deg) scale(.93); }
+}
+
+@keyframes capture-draw {
+    from { opacity: 0; transform: scale(1.55); }
+    50% { opacity: 1; transform: scale(1.04); }
+    76% { transform: scale(.88); }
+}
+
+@keyframes capture-beat {
+    from { transform: scale(.3); }
+    42% { transform: scale(1.09); }
+    64% { transform: translateY(-4%) rotate(-7deg) scale(.82, .76); }
+    86% { transform: scale(1.03); }
 }

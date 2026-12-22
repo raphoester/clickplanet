@@ -297,14 +297,17 @@ type unsaved struct {
 	traps     Traps
 	placed    []clicks.PlacementID
 	invasion  *world.State
+	strikes   clicks.VoidStrikes
 }
 
 func (s *Storage) drainLocked() unsaved {
+	strikes := s.invasion.strikes
+	s.invasion.strikes = clicks.VoidStrikes{}
 	return unsaved{
 		tiles: s.board.drainDirty(), provinces: s.provinces.drainDirty(s.board.nameOf), out: s.out.drainUnsaved(),
 		viruses: s.viruses.drainUnsaved(), mines: s.mines.drainUnsaved(),
 		traps: s.traps.drainUnsaved(), placed: s.drainPlacedLocked(),
-		invasion: s.drainVoidLocked(),
+		invasion: s.drainVoidLocked(), strikes: strikes,
 	}
 }
 
@@ -328,6 +331,11 @@ func (s *Storage) save(ctx context.Context, playing clicks.Stage, changes unsave
 		if state != nil {
 			if err := s.persistence.SaveVoid(ctx, playing, state); err != nil {
 				return fmt.Errorf("persist world invasion: %w", err)
+			}
+			if len(changes.strikes.Hits) > 0 {
+				if err := s.RecordVoidStrikes(ctx, changes.strikes); err != nil {
+					return fmt.Errorf("record Void strikes: %w", err)
+				}
 			}
 		}
 		if changes.viruses.Changed {
@@ -363,6 +371,7 @@ func (s *Storage) markDirtyLocked(changes unsaved) {
 	s.out.markUnsaved(changes.out)
 	if changes.invasion != nil {
 		s.invasion.dirty = true
+		s.invasion.strikes.Retry(changes.strikes)
 	}
 	s.viruses.markUnsaved(changes.viruses)
 	s.mines.markUnsaved(changes.mines)

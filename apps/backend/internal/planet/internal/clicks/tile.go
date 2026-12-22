@@ -69,7 +69,7 @@ func (t Tile) Claimed(flag string, by cpsession.AccountID) (Tile, Impact) {
 	return t, impact
 }
 
-func holderOf(ctx context.Context) cpsession.AccountID {
+func AccountOf(ctx context.Context) cpsession.AccountID {
 	account, err := uuid.Parse(cpctx.GetAccount(ctx))
 	if err != nil {
 		return cpsession.NoAccount

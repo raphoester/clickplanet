@@ -11,26 +11,27 @@ function samples({number, startsAt, endsAt}: Season): CosmeticOffer[] {
     const single = (productId: string, slot: CosmeticSlot, amount: number): CosmeticOffer => ({
         productId, items: [{itemId: productId, slot}], liveMode: false, amount, currency: "eur",
     })
-    const pack = (country: string): CosmeticOffer => ({
-        productId: `pack.${country}`, country, liveMode: false, amount: 500, currency: "eur",
+    const pack = (theme: string, country?: string): CosmeticOffer => ({
+        productId: `pack.${theme}`, country, liveMode: false, amount: 500, currency: "eur",
         items: [
-            {itemId: `frame.${country}`, slot: "frame"},
-            {itemId: `emotes.${country}`, slot: "emotes"},
-            {itemId: `effect.${country}`, slot: "effect"},
+            {itemId: `frame.${theme}`, slot: "frame"},
+            {itemId: `emotes.${theme}`, slot: "emotes"},
+            {itemId: `effect.${theme}`, slot: "effect"},
         ],
     })
     return [
         single("nameplate.solar", "frame", 299),
         single("nameplate.aurora", "frame", 299),
         single("nameplate.tidal", "frame", 299),
-        pack("pl"),
+        pack("pl", "pl"),
         single("frame.orbit", "frame", 299),
         single("emotes.rivals", "emotes", 199),
         {
             productId: `supporter.${season}`, season, startsAt, endsAt, liveMode: false, amount: 599, currency: "eur",
             items: [{itemId: `badge.${season}`, slot: "badge"}, {itemId: `frame.${season}`, slot: "frame"}],
         },
-        pack("pw"),
+        pack("pw", "pw"),
+        pack("void"),
     ]
 }
 

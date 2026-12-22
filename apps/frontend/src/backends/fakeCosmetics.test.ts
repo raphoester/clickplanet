@@ -22,7 +22,7 @@ describe("FakeCosmetics", () => {
         const {orderId} = await fake.createCosmeticCheckout({...request, productId: "supporter.7", amount: 599})
         fake.directCheckout = false
         const offers = await fake.listCosmetics()
-        expect(offers).toHaveLength(7)
+        expect(offers).toHaveLength(8)
         expect(offers.some(offer => offer.productId === "supporter.7")).toBe(false)
         expect((await fake.getMyCosmetics()).pendingOrders.map(order => order.orderId)).toContain(orderId)
     })
@@ -32,7 +32,7 @@ describe("FakeCosmetics", () => {
         account.id = undefined
         expect((await fake.listCosmetics()).map(({productId, amount}) => [productId, amount])).toEqual([
             ["nameplate.solar", 299], ["nameplate.aurora", 299], ["nameplate.tidal", 299],
-            ["pack.pl", 500], ["frame.orbit", 299], ["emotes.rivals", 199], ["supporter.7", 599], ["pack.pw", 500],
+            ["pack.pl", 500], ["frame.orbit", 299], ["emotes.rivals", 199], ["supporter.7", 599], ["pack.pw", 500], ["pack.void", 500],
         ])
         for (const offer of fake.offers.filter(o => o.amount === 299)) {
             expect(offer.items).toEqual([{itemId: offer.productId, slot: "frame"}])
@@ -205,7 +205,7 @@ describe("FakeCosmetics", () => {
         vi.setSystemTime(99_999)
         const {orderId} = await fake.createCosmeticCheckout({...request, productId: "supporter.7", amount: 599})
         vi.advanceTimersByTime(1)
-        expect(await fake.listCosmetics()).toHaveLength(7)
+        expect(await fake.listCosmetics()).toHaveLength(8)
         fake.on = false
         expect(await fake.listCosmetics()).toEqual([])
         await expect(fake.createCosmeticCheckout(request)).rejects.toMatchObject({refusal: "unavailable"})

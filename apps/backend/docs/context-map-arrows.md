@@ -90,7 +90,7 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `progression → gamemaster` | event (Redis Streams) | `SeasonEnded` |
 | `progression → missions` | event (Redis Streams) | `MissionsDone`, `MissionsPaid` |
 | `progression → planet` | call (sync Connect) | `InternalService/GetAccountTakes`, `InternalService/GetPlayDays` |
-| `progression → planet` | event (Redis Streams) | `BombLanded`, `Fortified`, `TakesForgotten`, `TilesTaken` |
+| `progression → planet` | event (Redis Streams) | `BombLanded`, `Fortified`, `TakesForgotten`, `TilesTaken`, `VoidStruck` |
 | `progression → player` | call (sync Connect) | `InternalService/GetAccounts` |
 | `progression → player` | event (Redis Streams) | `PlayerCreated`, `PlayerForgotten`, `PlayerLeaving`, `PlayerReturned` |
 | `progression → quizzes` | event (Redis Streams) | `QuizAnswered` |

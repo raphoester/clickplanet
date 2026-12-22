@@ -111,6 +111,22 @@ describe("TrackPath", () => {
             .toEqual(["1 billion fish", "100 billion fish", "1 trillion fish", "10 trillion fish"])
     })
 
+    it("counts direct hits on the Void and shows how many are left to the next rank", () => {
+        render(<TrackPath track={{
+            id: "void", name: "The Void", progress: 999, steps: [
+                {title: {id: "void_scout", name: "Void Scout"}, threshold: 100, earned: true},
+                {title: {id: "void_striker", name: "Void Striker"}, threshold: 1_000, earned: false},
+                {title: {id: "void_hunter", name: "Void Hunter"}, threshold: 10_000, earned: false},
+                {title: {id: "void_slayer", name: "Void Slayer"}, threshold: 50_000, earned: false},
+                {title: {id: "void_reaper", name: "Void Reaper"}, threshold: 300_000, earned: false},
+            ],
+        }}/>)
+
+        expect(screen.getByText("100 direct hits")).toBeDefined()
+        expect(screen.getByText("1 direct hit to Void Striker")).toBeDefined()
+        expect(screen.getByText((300_000).toLocaleString() + " direct hits")).toBeDefined()
+    })
+
     it("says nothing is left once every rank is held", () => {
         render(<TrackPath track={conquest(12_000, 3)}/>)
 

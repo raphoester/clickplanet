@@ -47,7 +47,7 @@ export function ordersOf(pending: readonly CosmeticOrder[], verified: CosmeticOr
 // Only the agreed catalog identifiers can leave the browser. Never send a username, order ID, or arbitrary slug.
 export function journeyProduct(id?: string): ShopProduct | undefined {
     if (id === "nameplate.aurora" || id === "nameplate.solar" || id === "nameplate.tidal" ||
-        id === "pack.pl" || id === "pack.pw" || id === "frame.orbit" || id === "emotes.rivals") return id
+        id === "pack.pl" || id === "pack.pw" || id === "pack.void" || id === "frame.orbit" || id === "emotes.rivals") return id
     if (id && /^supporter\.(0|[1-9]\d{0,9})$/.test(id) && Number(id.slice(10)) <= 4294967295) {
         return id as `supporter.${number}`
     }

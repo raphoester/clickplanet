@@ -5,21 +5,23 @@ type Named<Slot extends CosmeticSlot | "pack"> = {id: `${Slot}.${string}`, name:
 
 export type EmoteLines = readonly [victory: string, defeat: string, truce: string, betrayal: string]
 
-type CountrySet = {
+export type CosmeticSet = {
     pack: Named<"pack">
-    finish: "pl" | "pw" | "solar" | "aurora" | "tidal"
+    country: string | undefined
+    finish: "pl" | "pw" | "void" | "solar" | "aurora" | "tidal"
     frame: Named<"frame"> & {
-        side: "feathers" | "reef" | "sunwing" | "ice" | "wave"
-        crest: "eagle" | "lagoon" | "sunrise" | "north" | "shell"
+        side: "feathers" | "reef" | "tendrils" | "sunwing" | "ice" | "wave"
+        crest: "eagle" | "lagoon" | "heart" | "sunrise" | "north" | "shell"
     }
-    emotes: Named<"emotes"> & {face: "eagle" | "jellyfish" | "globe", lines: EmoteLines}
+    emotes: Named<"emotes"> & {face: "eagle" | "jellyfish" | "void" | "globe", lines: EmoteLines}
     effect: Named<"effect">
 }
 
-// Only these exact IDs have country art. Offers and ownership come from the server.
-export const countrySets = {
+// Only these exact IDs have set art. Offers and ownership come from the server.
+export const cosmeticSets = {
     pl: {
         pack: {id: "pack.pl", name: "collection.poland"},
+        country: "pl",
         finish: "pl",
         frame: {id: "frame.pl", name: "collection.polandFrame", side: "feathers", crest: "eagle"},
         emotes: {
@@ -36,6 +38,7 @@ export const countrySets = {
     },
     pw: {
         pack: {id: "pack.pw", name: "collection.palau"},
+        country: "pw",
         finish: "pw",
         frame: {id: "frame.pw", name: "collection.palauFrame", side: "reef", crest: "lagoon"},
         emotes: {
@@ -49,4 +52,20 @@ export const countrySets = {
         },
         effect: {id: "effect.pw", name: "collection.palauEffect"},
     },
-} as const satisfies Record<string, CountrySet>
+    void: {
+        pack: {id: "pack.void", name: "collection.void"},
+        country: undefined,
+        finish: "void",
+        frame: {id: "frame.void", name: "collection.voidFrame", side: "tendrils", crest: "heart"},
+        emotes: {
+            id: "emotes.void", name: "collection.voidEmotes", face: "void",
+            lines: [
+                "[The Void celebrates!]",
+                "[The Void cries in defeat]",
+                "[The Void offers a truce]",
+                "[The Void feels betrayed!]",
+            ],
+        },
+        effect: {id: "effect.void", name: "collection.voidEffect"},
+    },
+} as const satisfies Record<string, CosmeticSet>

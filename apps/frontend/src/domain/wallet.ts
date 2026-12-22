@@ -33,7 +33,7 @@ export const WALLET_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a
 
 // These are the goods this game can present and fulfill. Only a current server offer sets a price.
 export const WALLET_GOODS = [
-    "nameplate.solar", "nameplate.aurora", "nameplate.tidal", "frame.orbit", "pack.pl", "pack.pw", "emotes.rivals",
+    "nameplate.solar", "nameplate.aurora", "nameplate.tidal", "frame.orbit", "pack.pl", "pack.pw", "pack.void", "emotes.rivals",
     "flag.week", "flag.month", "flag.year", "freeze", "repair",
 ] as const
 

@@ -45,6 +45,7 @@ func (c Config) cosmeticCatalog() (cosmetics.Catalog, error) {
 	}
 	catalog, err := cosmetics.NewCatalog(c.Cosmetics.Offers)
 	catalog.LiveMode = c.Cosmetics.LiveMode
+	catalog.WalletEnabled = c.Wallet.Enabled
 	return catalog, err //nolint:wrapcheck // the caller names the config block.
 }
 
