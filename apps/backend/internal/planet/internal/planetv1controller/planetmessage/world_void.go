@@ -14,6 +14,7 @@ func WorldVoid(d *clicks.VoidChange, version clicks.MapVersion) *planetv1.WorldV
 	msg := &planetv1.WorldVoid{
 		Version: Version(version), Opening: Version(d.Opening), Origin: d.Origin, Area: uint32(d.Area), Hearts: uint32(d.Hearts),
 		Spore: d.Spore, SporeInBeats: uint32(d.SporeIn), CounterattackBeats: uint32(d.Counter),
+		ExtraSpores:    d.ExtraSpores,
 		RemainingBeats: uint32(d.Remaining), Paused: d.Paused, Freed: d.Freed, RoutesChanged: d.RoutesChanged, Disarmed: d.Disarmed,
 		Cells: make([]*planetv1.VoidCell, len(d.Cells)),
 	}

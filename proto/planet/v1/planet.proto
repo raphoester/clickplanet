@@ -483,6 +483,8 @@ message WorldVoid {
   uint32 spore = 13;
   uint32 spore_in_beats = 14;
   uint32 counterattack_beats = 15;
+  // Other opening spores fly from the same origin on the same beat.
+  repeated uint32 extra_spores = 16;
 }
 
 message TilesLocked {

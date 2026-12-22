@@ -4,22 +4,19 @@ import {distanceKm, globeLinkOf, kmWords, pastedPlaceOf, type Place, placeWords}
 import type {VoidCoordinates} from "../gen/grpc/planet/v1/admin_pb.ts"
 import {CapitalMap} from "../submissions/CapitalMap.tsx"
 import {useCall} from "../useCall.ts"
-import {type Front, located, type Placement, readSite, type Site} from "./voidSites.ts"
-
-const names = {origin: "Origin", spore: "Spore landing"}
+import {colonySize, located, readSite, type Site, siteNames} from "./voidSites.ts"
 
 export function VoidPlacement({board, value, change, disabled}: {
-    board: string, value: Placement, change: (next: Placement) => void, disabled: boolean,
+    board: string, value: Site[], change: (next: Site[]) => void, disabled: boolean,
 }) {
-    const [editing, edit] = useState<Front>()
-    function update(key: Front, site: Site) {
-        change({...value, [key]: site})
+    const [editing, edit] = useState<number>()
+    function update(key: number, site: Site) {
+        change(value.map((current, i) => key === i ? site : current))
     }
-    function field(key: Front) {
-        const site = value[key]
-        const name = names[key]
-        return <fieldset className="void-site" disabled={disabled}>
-            <legend>{name} · {key === "origin" ? "0s" : "+6s"}</legend>
+    function field(site: Site, key: number) {
+        const name = siteNames[key]
+        return <fieldset key={name} className="void-site" disabled={disabled}>
+            <legend>{name} · {key === 0 ? "0s" : "+6s"}</legend>
             <div className="void-pick">
                 <select aria-label={name + " placement"} value={site.mode} onChange={e => {
                     if (key === editing) edit(undefined)
@@ -63,32 +60,34 @@ export function VoidPlacement({board, value, change, disabled}: {
     return <>
         <div className="void-row">
             <label className="field">Starting fronts
-                <select value={value.fronts} disabled={disabled} onChange={e => {
+                <select value={value.length} disabled={disabled} onChange={e => {
                     edit(undefined)
-                    change({...value, fronts: Number(e.target.value), spore: {mode: "auto"}})
+                    change(Array.from({length: Number(e.target.value)}, (_, i) => value[i] ?? {mode: "auto"}))
                 }}>
-                    <option value={1}>1 front · 400 tiles</option>
-                    <option value={2}>2 fronts · 800 tiles</option>
+                    {siteNames.map((_, i) => <option value={i+1} key={i}>
+                        {i+1} {i ? "fronts" : "front"} · {(i+1)*colonySize} tiles
+                    </option>)}
                 </select>
             </label>
             <span className="hint">Attacks open at 15s. The Void then defends for 30s.</span>
         </div>
-        <div className="void-sites">
-            {field("origin")}
-            {value.fronts === 2 && field("spore")}
-        </div>
-        {editing && <SiteMap key={editing} board={board} name={names[editing]} place={readSite(value[editing])?.coordinates}
-            other={readSite(value[editing === "origin" ? "spore" : "origin"])?.coordinates}
+        <div className="void-sites">{value.map(field)}</div>
+        {editing !== undefined && <SiteMap key={editing} board={board} name={siteNames[editing]} place={readSite(value[editing])?.coordinates}
+            other={value.flatMap((site, i) => {
+                const place = readSite(site)?.coordinates
+                return place && i !== editing ? [{name: siteNames[i], place}] : []
+            })}
             move={disabled ? undefined : p => update(editing, located(p))}/>}
         <p className="hint">Automatic placement favours open ground. Coordinates search up to 75 km away.
-            {value.fronts === 2 && " The spore needs a separate large landmass about 4,100–15,900 km away."}</p>
+            {value.length > 1 && " The second front needs a separate large landmass about 4,100–15,900 km from the origin."}
+            {value.length > 2 && " Other fronts can share a continent. Each needs its own 400 tiles."}</p>
     </>
 }
 
 // Only load the board when the operator opens the picker. The server
 // checks the real territory and protections when Preview is pressed.
 function SiteMap({board, name, place, other, move}: {
-    board: string, name: string, place?: Place, other?: Place, move?: (p: Place) => void,
+    board: string, name: string, place?: Place, other: {name: string, place: Place}[], move?: (p: Place) => void,
 }) {
     const [map, retry] = useCall(useCallback(() => loadPlaces(board), [board]))
     if (map.state === "loading") return <span role="status">Loading {board}…</span>
@@ -96,7 +95,7 @@ function SiteMap({board, name, place, other, move}: {
     return <div>
         <p className="hint">Tap to set <strong>{name}</strong>. Drag to pan and pinch or scroll to zoom.</p>
         <CapitalMap places={map.value} capital={place} focusLabel="Site" name={name} icon={null}
-            marks={other ? [{key: "other", name: "Other front", kind: "flag", icon: null, place: other}] : []}
+            marks={other.map(mark => ({...mark, key: mark.name, kind: "flag", icon: null}))}
             onMove={move} label={"Choose " + name + " on " + board}/>
     </div>
 }

@@ -3,7 +3,7 @@ import type {VoidCell, VoidLink, VoidPatch} from "../../backends/backend.ts"
 import type {WorldVoid} from "../../domain/worldVoid.ts"
 import {heartAnatomy, heartDigits} from "./voidAnatomy.ts"
 import {retractionSeconds, tendrils} from "./voidTendrils.ts"
-import {createSpore} from "./voidSpore.ts"
+import {createSpores} from "./voidSpore.ts"
 import branchVertex from "./shaders/void/branchVertex.glsl"
 import branchFragment from "./shaders/void/branchFragment.glsl"
 import reliefVertex from "./shaders/void/reliefVertex.glsl"
@@ -220,8 +220,8 @@ export function createVoidLayer(
     marks.geometry.dispose()
     const organs = surface(material("ORGAN"), positions, 3)
     object.add(skin, marks, organs.cloud)
-    const spore = createSpore(positions, shared)
-    object.add(spore.mesh)
+    const spores = createSpores(positions, shared)
+    object.add(spores.object)
 
     let routes: readonly VoidLink[] | undefined
     const put = (id: number, now: number) => {
@@ -247,7 +247,7 @@ export function createVoidLayer(
     const projection = new THREE.Matrix4()
     const bounds = new THREE.Sphere()
     const lookingAt = (camera: THREE.Camera) => {
-        if (spore.mesh.visible) return true
+        if (spores.object.visible) return true
         if (!bounds.isEmpty()) {
             forward.setFromMatrixColumn(camera.matrixWorld, 2)
             if (forward.dot(bounds.center) < -bounds.radius) return false
@@ -263,7 +263,7 @@ export function createVoidLayer(
         get empty() { return body.cloud.geometry.drawRange.count === 0 },
         sync(patch?: Pick<VoidPatch, "freed" | "cells">) {
             const now = seconds()
-            spore.sync(world.head, now)
+            spores.sync(world.head, now)
             if (patch) expire(now)
             arms.sync(world.cells, now, patch)
             if (patch) {
@@ -299,7 +299,7 @@ export function createVoidLayer(
         render(renderer: THREE.WebGLRenderer, camera: THREE.Camera, paused: boolean) {
             time.value = seconds()
             motion.value = paused ? 0 : shared.motion.value
-            spore.frame(time.value, !!shared.motion.value)
+            spores.frame(time.value, !!shared.motion.value)
             expire(motion.value ? time.value : Infinity)
             camera.updateMatrixWorld()
             object.visible = lookingAt(camera)
@@ -328,7 +328,7 @@ export function createVoidLayer(
         },
         dispose() {
             object.removeFromParent()
-            spore.dispose()
+            spores.dispose()
             arms.dispose()
             branch.dispose()
             target.dispose()

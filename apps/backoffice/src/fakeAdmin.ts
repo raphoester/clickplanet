@@ -148,7 +148,7 @@ import {
     SwitchBoardRequest,
     SwitchBoardResponse,
     GetVoidRehearsalRequest, GetVoidRehearsalResponse, ControlVoidRehearsalRequest, ControlVoidRehearsalResponse,
-    VoidControls, VoidCoordinates, VoidRehearsal, VoidPlayers,
+    VoidControls, VoidCoordinates, VoidRehearsal, VoidPlayers, VoidSite,
     GetWorldVoidRequest, GetWorldVoidResponse, ControlWorldVoidRequest, ControlWorldVoidResponse, WorldVoidStatus,
     ArchiveLedgerRequest,
     ArchiveLedgerResponse,
@@ -947,6 +947,10 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
             event.originCoordinates = new VoidCoordinates({latitude: 48.8, longitude: 2.3})
             event.spore = event.fronts === 1 ? 0 : request.spore || 145542
             event.sporeCoordinates = event.spore ? new VoidCoordinates({latitude: 40.7, longitude: -74}) : undefined
+            event.extraSites = Array.from({length: event.fronts - 2}, (_, i) => new VoidSite({
+                tile: request.extraSites?.[i]?.tile || 180001+i,
+                coordinates: request.extraSites?.[i]?.coordinates || {latitude: -25+i, longitude: 138},
+            }))
             event.projectedArea = 400 * event.fronts
             event.projectedHeld = 12
         }
@@ -958,8 +962,9 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
         const s = this.worldVoid
         if (request.board !== s.board || request.revision !== s.revision) throw new ConnectError("Revision changed", Code.Aborted)
         if (request.action === "start") Object.assign(s, {phase: "eruption", fronts: request.fronts, origin: request.origin, spore: request.spore, sporeInBeats: request.spore ? 4 : 0, remainingBeats: 10,
+            extraSites: (request.extraTiles ?? []).map(tile => new VoidSite({tile})),
             area: 1, hearts: 1, paused: false, strikes: 0n, liberated: 0n})
-        if (request.action === "stop") Object.assign(s, {phase: "stopped", remainingBeats: 0, spore: 0, sporeInBeats: 0, counterattackBeats: 0, area: 0, hearts: 0, paused: false})
+        if (request.action === "stop") Object.assign(s, {phase: "stopped", remainingBeats: 0, spore: 0, extraSites: [], sporeInBeats: 0, counterattackBeats: 0, area: 0, hearts: 0, paused: false})
         if (request.action === "pause" || request.action === "resume") s.paused = request.action === "pause"
         if (request.controls) {
             s.controls = new VoidControls(request.controls)

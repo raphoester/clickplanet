@@ -336,6 +336,7 @@ describe("PlanetBackend.getOwnerships", () => {
         const getMap = getMapMock(async () => new GetMapResponse({
             startTileId: 1, codes: ["", "fr"], tiles: tileBytes([1, 0]), version: versionAt(21),
             worldVoid: {version: versionAt(21), opening: versionAt(15), origin: 1, area: 1, hearts: 1, routesChanged: true,
+                spore: 12, extraSpores: [18, 19, 20],
                 cells: [{tileId: 1, core: 1, hp: 123, energyCapacity: 144, open: false, contracting: true, born: 2}]},
         }))
         const backend = backendWith(getMap)
@@ -343,6 +344,7 @@ describe("PlanetBackend.getOwnerships", () => {
         await backend.getOwnerships([{start: 1, end: 2}], seen)
         expect(seen.mock.calls[0][0]).toMatchObject({
             bindings: new Map([[1, "fr"]]), worldVoid: {opening: {seq: 15}, version: {seq: 21},
+                spore: 12, extraSpores: [18, 19, 20],
                 cells: [{tileId: 1, core: 1, hp: 123, energyCapacity: 144, open: false, contracting: true, born: 2}], routes: []},
         })
         backend.close()
@@ -1388,6 +1390,7 @@ describe("PlanetBackend bombs", () => {
             yield tileUpdateEvent({tileId: 4, countryId: "fr", version: versionAt(11)})
             yield new PlanetEvent({event: {case: "worldVoid", value: new WorldVoid({
                 version: versionAt(12), opening: versionAt(12), area: 1, cells: [{tileId: 4, core: 4, hp: 18, energyCapacity: 36}],
+                spore: 5, extraSpores: [6, 7, 8],
             })}})
             await new Promise(() => {})
         })
@@ -1396,6 +1399,7 @@ describe("PlanetBackend bombs", () => {
         backend.listenForUpdatesBatch(([update]) => order.push("flag " + update.tile))
         const off = backend.listenForVoid(change => {
             const heart = change.cells[0]
+            expect(change.extraSpores).toEqual([6, 7, 8])
             order.push("void " + heart.tileId + " " + heart.hp + "/" + heart.energyCapacity)
         })
         await vi.waitFor(() => expect(order).toEqual(["flag 4", "void 4 18/36"]))

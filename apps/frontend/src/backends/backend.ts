@@ -32,7 +32,7 @@ export type VoidCell = {
 export type VoidLink = {fromTile: number, toTile: number, remaining: number}
 export type VoidPatch = {
     version: MapVersion, opening: MapVersion, area: number, hearts: number, origin: number,
-    spore?: number, sporeInBeats?: number, counterattackBeats?: number,
+    spore?: number, extraSpores?: readonly number[], sporeInBeats?: number, counterattackBeats?: number,
     remainingBeats: number, paused: boolean, cells: readonly VoidCell[], freed: readonly number[],
     routes?: readonly VoidLink[], disarmed?: readonly number[],
 }

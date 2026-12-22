@@ -287,7 +287,7 @@ func (v *Invasion) End() {
 	v.supply = supplyGraph{}
 	v.Transfers = nil
 	if e := v.event; e != nil {
-		e.wave, e.second = nil, nil
+		e.clearPlans()
 		e.settings.Paused = false
 		e.windowLimit, e.cooldown = 0, 0
 		v.clearResponse()

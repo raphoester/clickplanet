@@ -30,8 +30,8 @@ export class WorldVoid {
     private linksAt = -1
     private latest = -1
     private state?: Head
-    private nextSpore = false
-    private shownFlight = false
+    private nextFront = 0
+    private flightsShown = 0
 
     constructor(private readonly clock: MapClock, private readonly batchSize: number) {}
 
@@ -62,20 +62,35 @@ export class WorldVoid {
         const head = this.state
         if (!head) return
         const {origin, spore, remainingBeats, paused} = head
-        if (spore && remainingBeats && (!this.shownFlight || head.sporeInBeats)) {
-            this.shownFlight = true
-            return {tile: origin, across: spore}
-        }
         if (spore) {
-            const a = (origin - 1) * 3, b = (spore - 1) * 3
-            const x = positions[b] - positions[a], y = positions[b + 1] - positions[a + 1], z = positions[b + 2] - positions[a + 2]
+            const sites = [origin, spore, ...(head.extraSpores ?? [])]
+            if (remainingBeats && (head.sporeInBeats || (!this.flightsShown && this.tissue.has(spore)))) {
+                return {tile: origin, across: sites[1 + this.flightsShown++ % (sites.length - 1)]}
+            }
+            // Group visible targets by the nearest original site on the sphere.
+            // Keep the first available target in visit order, skipping dead sites.
+            let best = sites.length, tile = 0
             for (const cell of this.tissue.values()) {
                 if (!paused && !remainingBeats && !cell.open) continue
                 const i = (cell.tileId - 1) * 3
-                const onSecond = positions[i] * x + positions[i + 1] * y + positions[i + 2] * z > 0
-                if (onSecond !== this.nextSpore) continue
-                this.nextSpore = !this.nextSpore
-                return {tile: cell.tileId}
+                let nearest = 0, high = -Infinity
+                for (let j = 0; j < sites.length; j++) {
+                    const k = (sites[j] - 1) * 3
+                    const dot = positions[i]*positions[k] + positions[i+1]*positions[k+1] + positions[i+2]*positions[k+2]
+                    if (dot > high) {
+                        nearest = j
+                        high = dot
+                    }
+                }
+                const rank = (nearest + sites.length - this.nextFront) % sites.length
+                if (rank >= best) continue
+                best = rank
+                tile = cell.tileId
+                if (!rank) break
+            }
+            if (tile) {
+                this.nextFront = (this.nextFront + best + 1) % sites.length
+                return {tile}
             }
         }
         const tile = this.focus()
@@ -109,7 +124,7 @@ export class WorldVoid {
         this.reads.clear()
         this.linksAt = this.latest = -1
         this.links = []
-        this.nextSpore = this.shownFlight = false
+        this.nextFront = this.flightsShown = 0
         this.state = undefined
     }
 
@@ -130,8 +145,8 @@ export class WorldVoid {
         if (seq >= this.latest) {
             this.latest = seq
             const {version, opening, area, hearts, origin, remainingBeats, paused} = patch
-            const {spore, sporeInBeats, counterattackBeats} = patch
-            this.state = {version, opening, area, hearts, origin, remainingBeats, paused, spore, sporeInBeats, counterattackBeats}
+            const {spore, extraSpores, sporeInBeats, counterattackBeats} = patch
+            this.state = {version, opening, area, hearts, origin, remainingBeats, paused, spore, extraSpores, sporeInBeats, counterattackBeats}
         }
         // Only the first range includes the route list. The others can arrive later
         // or earlier, and a strike without route changes leaves the list alone.

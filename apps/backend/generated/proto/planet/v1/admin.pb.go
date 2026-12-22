@@ -145,15 +145,17 @@ type GetWorldVoidRequest struct {
 	Preview bool `protobuf:"varint,1,opt,name=preview,proto3" json:"preview,omitempty"`
 	// Tile to preview. Zero samples legal sites and prefers fewer occupied claims.
 	Origin uint32 `protobuf:"varint,2,opt,name=origin,proto3" json:"origin,omitempty"`
-	// Optional second tile for a two-front preview.
+	// Optional second tile for a multi-front preview.
 	Spore uint32 `protobuf:"varint,3,opt,name=spore,proto3" json:"spore,omitempty"`
-	// One or two. Omitted means two, including the airborne spore.
+	// One to five. Omitted means two, including the first airborne spore.
 	Fronts uint32 `protobuf:"varint,4,opt,name=fronts,proto3" json:"fronts,omitempty"`
 	// For each front use a tile ID or a coordinate pair. Leave both blank for automatic placement.
 	OriginCoordinates *VoidCoordinates `protobuf:"bytes,5,opt,name=origin_coordinates,json=originCoordinates,proto3" json:"origin_coordinates,omitempty"`
 	SporeCoordinates  *VoidCoordinates `protobuf:"bytes,6,opt,name=spore_coordinates,json=sporeCoordinates,proto3" json:"spore_coordinates,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Fronts three through five, in order. An empty site requests automatic placement.
+	ExtraSites    []*VoidSite `protobuf:"bytes,7,rep,name=extra_sites,json=extraSites,proto3" json:"extra_sites,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetWorldVoidRequest) Reset() {
@@ -228,6 +230,13 @@ func (x *GetWorldVoidRequest) GetSporeCoordinates() *VoidCoordinates {
 	return nil
 }
 
+func (x *GetWorldVoidRequest) GetExtraSites() []*VoidSite {
+	if x != nil {
+		return x.ExtraSites
+	}
+	return nil
+}
+
 type GetWorldVoidResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Event         *WorldVoidStatus       `protobuf:"bytes,1,opt,name=event,proto3" json:"event,omitempty"`
@@ -284,10 +293,12 @@ type ControlWorldVoidRequest struct {
 	Origin uint32 `protobuf:"varint,4,opt,name=origin,proto3" json:"origin,omitempty"`
 	// Required for start and tune. Pausing and resuming preserve these settings.
 	Controls *VoidControls `protobuf:"bytes,5,opt,name=controls,proto3" json:"controls,omitempty"`
-	// Echo the spore destination from the preview on start. Zero selects a legal site automatically.
+	// Echo the second destination on start. Only legacy requests without a count may omit it.
 	Spore uint32 `protobuf:"varint,6,opt,name=spore,proto3" json:"spore,omitempty"`
-	// Echo the preview's front count on start. One disables the spore. Two requires both tile IDs.
-	Fronts        uint32 `protobuf:"varint,7,opt,name=fronts,proto3" json:"fronts,omitempty"`
+	// Echo the preview's front count on start. All selected tile IDs are required.
+	Fronts uint32 `protobuf:"varint,7,opt,name=fronts,proto3" json:"fronts,omitempty"`
+	// Resolved tiles for fronts three through five, in preview order.
+	ExtraTiles    []uint32 `protobuf:"varint,8,rep,packed,name=extra_tiles,json=extraTiles,proto3" json:"extra_tiles,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -371,6 +382,13 @@ func (x *ControlWorldVoidRequest) GetFronts() uint32 {
 	return 0
 }
 
+func (x *ControlWorldVoidRequest) GetExtraTiles() []uint32 {
+	if x != nil {
+		return x.ExtraTiles
+	}
+	return nil
+}
+
 type ControlWorldVoidResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Event         *WorldVoidStatus       `protobuf:"bytes,1,opt,name=event,proto3" json:"event,omitempty"`
@@ -448,6 +466,7 @@ type WorldVoidStatus struct {
 	OriginCoordinates *VoidCoordinates `protobuf:"bytes,26,opt,name=origin_coordinates,json=originCoordinates,proto3" json:"origin_coordinates,omitempty"`
 	SporeCoordinates  *VoidCoordinates `protobuf:"bytes,27,opt,name=spore_coordinates,json=sporeCoordinates,proto3" json:"spore_coordinates,omitempty"`
 	Fronts            uint32           `protobuf:"varint,28,opt,name=fronts,proto3" json:"fronts,omitempty"`
+	ExtraSites        []*VoidSite      `protobuf:"bytes,29,rep,name=extra_sites,json=extraSites,proto3" json:"extra_sites,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -669,6 +688,13 @@ func (x *WorldVoidStatus) GetFronts() uint32 {
 		return x.Fronts
 	}
 	return 0
+}
+
+func (x *WorldVoidStatus) GetExtraSites() []*VoidSite {
+	if x != nil {
+		return x.ExtraSites
+	}
+	return nil
 }
 
 type ArchiveLedgerRequest struct {
@@ -3275,6 +3301,58 @@ func (x *VoidChange) GetEffective() uint32 {
 	return 0
 }
 
+type VoidSite struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tile          uint32                 `protobuf:"varint,1,opt,name=tile,proto3" json:"tile,omitempty"`
+	Coordinates   *VoidCoordinates       `protobuf:"bytes,2,opt,name=coordinates,proto3" json:"coordinates,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VoidSite) Reset() {
+	*x = VoidSite{}
+	mi := &file_planet_v1_admin_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VoidSite) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VoidSite) ProtoMessage() {}
+
+func (x *VoidSite) ProtoReflect() protoreflect.Message {
+	mi := &file_planet_v1_admin_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VoidSite.ProtoReflect.Descriptor instead.
+func (*VoidSite) Descriptor() ([]byte, []int) {
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *VoidSite) GetTile() uint32 {
+	if x != nil {
+		return x.Tile
+	}
+	return 0
+}
+
+func (x *VoidSite) GetCoordinates() *VoidCoordinates {
+	if x != nil {
+		return x.Coordinates
+	}
+	return nil
+}
+
 var File_planet_v1_admin_proto protoreflect.FileDescriptor
 
 const file_planet_v1_admin_proto_rawDesc = "" +
@@ -3285,16 +3363,18 @@ const file_planet_v1_admin_proto_rawDesc = "" +
 	"\tlongitude\x18\x02 \x01(\x01H\x01R\tlongitude\x88\x01\x01B\v\n" +
 	"\t_latitudeB\f\n" +
 	"\n" +
-	"_longitude\"\x89\x02\n" +
+	"_longitude\"\xbf\x02\n" +
 	"\x13GetWorldVoidRequest\x12\x18\n" +
 	"\apreview\x18\x01 \x01(\bR\apreview\x12\x16\n" +
 	"\x06origin\x18\x02 \x01(\rR\x06origin\x12\x14\n" +
 	"\x05spore\x18\x03 \x01(\rR\x05spore\x12\x16\n" +
 	"\x06fronts\x18\x04 \x01(\rR\x06fronts\x12I\n" +
 	"\x12origin_coordinates\x18\x05 \x01(\v2\x1a.planet.v1.VoidCoordinatesR\x11originCoordinates\x12G\n" +
-	"\x11spore_coordinates\x18\x06 \x01(\v2\x1a.planet.v1.VoidCoordinatesR\x10sporeCoordinates\"H\n" +
+	"\x11spore_coordinates\x18\x06 \x01(\v2\x1a.planet.v1.VoidCoordinatesR\x10sporeCoordinates\x124\n" +
+	"\vextra_sites\x18\a \x03(\v2\x13.planet.v1.VoidSiteR\n" +
+	"extraSites\"H\n" +
 	"\x14GetWorldVoidResponse\x120\n" +
-	"\x05event\x18\x01 \x01(\v2\x1a.planet.v1.WorldVoidStatusR\x05event\"\xde\x01\n" +
+	"\x05event\x18\x01 \x01(\v2\x1a.planet.v1.WorldVoidStatusR\x05event\"\xff\x01\n" +
 	"\x17ControlWorldVoidRequest\x12\x1a\n" +
 	"\brevision\x18\x01 \x01(\tR\brevision\x12\x14\n" +
 	"\x05board\x18\x02 \x01(\tR\x05board\x12\x16\n" +
@@ -3302,9 +3382,11 @@ const file_planet_v1_admin_proto_rawDesc = "" +
 	"\x06origin\x18\x04 \x01(\rR\x06origin\x123\n" +
 	"\bcontrols\x18\x05 \x01(\v2\x17.planet.v1.VoidControlsR\bcontrols\x12\x14\n" +
 	"\x05spore\x18\x06 \x01(\rR\x05spore\x12\x16\n" +
-	"\x06fronts\x18\a \x01(\rR\x06fronts\"L\n" +
+	"\x06fronts\x18\a \x01(\rR\x06fronts\x12\x1f\n" +
+	"\vextra_tiles\x18\b \x03(\rR\n" +
+	"extraTiles\"L\n" +
 	"\x18ControlWorldVoidResponse\x120\n" +
-	"\x05event\x18\x01 \x01(\v2\x1a.planet.v1.WorldVoidStatusR\x05event\"\xcb\a\n" +
+	"\x05event\x18\x01 \x01(\v2\x1a.planet.v1.WorldVoidStatusR\x05event\"\x81\b\n" +
 	"\x0fWorldVoidStatus\x12\x1a\n" +
 	"\brevision\x18\x01 \x01(\tR\brevision\x12\x14\n" +
 	"\x05board\x18\x02 \x01(\tR\x05board\x12\x14\n" +
@@ -3334,7 +3416,9 @@ const file_planet_v1_admin_proto_rawDesc = "" +
 	"\x13counterattack_beats\x18\x19 \x01(\rR\x12counterattackBeats\x12I\n" +
 	"\x12origin_coordinates\x18\x1a \x01(\v2\x1a.planet.v1.VoidCoordinatesR\x11originCoordinates\x12G\n" +
 	"\x11spore_coordinates\x18\x1b \x01(\v2\x1a.planet.v1.VoidCoordinatesR\x10sporeCoordinates\x12\x16\n" +
-	"\x06fronts\x18\x1c \x01(\rR\x06frontsJ\x04\b\x16\x10\x17R\abarrier\"J\n" +
+	"\x06fronts\x18\x1c \x01(\rR\x06fronts\x124\n" +
+	"\vextra_sites\x18\x1d \x03(\v2\x13.planet.v1.VoidSiteR\n" +
+	"extraSitesJ\x04\b\x16\x10\x17R\abarrier\"J\n" +
 	"\x14ArchiveLedgerRequest\x12\x19\n" +
 	"\breset_id\x18\x01 \x01(\tR\aresetId\x12\x17\n" +
 	"\adry_run\x18\x02 \x01(\bR\x06dryRun\"_\n" +
@@ -3557,7 +3641,10 @@ const file_planet_v1_admin_proto_rawDesc = "" +
 	"elapsed_ms\x18\x01 \x01(\rR\telapsedMs\x12\x16\n" +
 	"\x06action\x18\x02 \x01(\tR\x06action\x12\x12\n" +
 	"\x04area\x18\x03 \x01(\rR\x04area\x12\x1c\n" +
-	"\teffective\x18\x04 \x01(\rR\teffective*\xa9\x01\n" +
+	"\teffective\x18\x04 \x01(\rR\teffective\"\\\n" +
+	"\bVoidSite\x12\x12\n" +
+	"\x04tile\x18\x01 \x01(\rR\x04tile\x12<\n" +
+	"\vcoordinates\x18\x02 \x01(\v2\x1a.planet.v1.VoidCoordinatesR\vcoordinates*\xa9\x01\n" +
 	"\vRevertState\x12\x1c\n" +
 	"\x18REVERT_STATE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14REVERT_STATE_WAITING\x10\x01\x12\x18\n" +
@@ -3603,7 +3690,7 @@ func file_planet_v1_admin_proto_rawDescGZIP() []byte {
 }
 
 var file_planet_v1_admin_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_planet_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 42)
+var file_planet_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 43)
 var file_planet_v1_admin_proto_goTypes = []any{
 	(RevertState)(0),                     // 0: planet.v1.RevertState
 	(*VoidCoordinates)(nil),              // 1: planet.v1.VoidCoordinates
@@ -3648,104 +3735,108 @@ var file_planet_v1_admin_proto_goTypes = []any{
 	(*VoidRehearsal)(nil),                // 40: planet.v1.VoidRehearsal
 	(*VoidSample)(nil),                   // 41: planet.v1.VoidSample
 	(*VoidChange)(nil),                   // 42: planet.v1.VoidChange
-	(*timestamppb.Timestamp)(nil),        // 43: google.protobuf.Timestamp
-	(*GetMapResponse)(nil),               // 44: planet.v1.GetMapResponse
-	(*BoardEra)(nil),                     // 45: planet.v1.BoardEra
-	(*PlanetEvent)(nil),                  // 46: planet.v1.PlanetEvent
-	(*ChargesHeld)(nil),                  // 47: planet.v1.ChargesHeld
-	(*durationpb.Duration)(nil),          // 48: google.protobuf.Duration
-	(*Rules)(nil),                        // 49: planet.v1.Rules
-	(*GetLedgerRequest)(nil),             // 50: planet.v1.GetLedgerRequest
-	(*GetTerritoriesRequest)(nil),        // 51: planet.v1.GetTerritoriesRequest
-	(*GetLedgerResponse)(nil),            // 52: planet.v1.GetLedgerResponse
-	(*GetTerritoriesResponse)(nil),       // 53: planet.v1.GetTerritoriesResponse
+	(*VoidSite)(nil),                     // 43: planet.v1.VoidSite
+	(*timestamppb.Timestamp)(nil),        // 44: google.protobuf.Timestamp
+	(*GetMapResponse)(nil),               // 45: planet.v1.GetMapResponse
+	(*BoardEra)(nil),                     // 46: planet.v1.BoardEra
+	(*PlanetEvent)(nil),                  // 47: planet.v1.PlanetEvent
+	(*ChargesHeld)(nil),                  // 48: planet.v1.ChargesHeld
+	(*durationpb.Duration)(nil),          // 49: google.protobuf.Duration
+	(*Rules)(nil),                        // 50: planet.v1.Rules
+	(*GetLedgerRequest)(nil),             // 51: planet.v1.GetLedgerRequest
+	(*GetTerritoriesRequest)(nil),        // 52: planet.v1.GetTerritoriesRequest
+	(*GetLedgerResponse)(nil),            // 53: planet.v1.GetLedgerResponse
+	(*GetTerritoriesResponse)(nil),       // 54: planet.v1.GetTerritoriesResponse
 }
 var file_planet_v1_admin_proto_depIdxs = []int32{
 	1,  // 0: planet.v1.GetWorldVoidRequest.origin_coordinates:type_name -> planet.v1.VoidCoordinates
 	1,  // 1: planet.v1.GetWorldVoidRequest.spore_coordinates:type_name -> planet.v1.VoidCoordinates
-	6,  // 2: planet.v1.GetWorldVoidResponse.event:type_name -> planet.v1.WorldVoidStatus
-	38, // 3: planet.v1.ControlWorldVoidRequest.controls:type_name -> planet.v1.VoidControls
-	6,  // 4: planet.v1.ControlWorldVoidResponse.event:type_name -> planet.v1.WorldVoidStatus
-	38, // 5: planet.v1.WorldVoidStatus.controls:type_name -> planet.v1.VoidControls
-	1,  // 6: planet.v1.WorldVoidStatus.origin_coordinates:type_name -> planet.v1.VoidCoordinates
-	1,  // 7: planet.v1.WorldVoidStatus.spore_coordinates:type_name -> planet.v1.VoidCoordinates
-	43, // 8: planet.v1.SwitchBoardResponse.switched_at:type_name -> google.protobuf.Timestamp
-	43, // 9: planet.v1.GetReplayRequest.since:type_name -> google.protobuf.Timestamp
-	43, // 10: planet.v1.GetReplayRequest.until:type_name -> google.protobuf.Timestamp
-	44, // 11: planet.v1.GetReplayResponse.opening:type_name -> planet.v1.GetMapResponse
-	14, // 12: planet.v1.GetReplayResponse.events:type_name -> planet.v1.ReplayedEvent
-	43, // 13: planet.v1.GetReplayResponse.since:type_name -> google.protobuf.Timestamp
-	43, // 14: planet.v1.GetReplayResponse.until:type_name -> google.protobuf.Timestamp
-	13, // 15: planet.v1.GetReplayResponse.asides:type_name -> planet.v1.ReplayAside
-	45, // 16: planet.v1.GetReplayResponse.eras:type_name -> planet.v1.BoardEra
-	43, // 17: planet.v1.ReplayAside.opened_at:type_name -> google.protobuf.Timestamp
-	43, // 18: planet.v1.ReplayAside.closed_at:type_name -> google.protobuf.Timestamp
-	43, // 19: planet.v1.ReplayedEvent.at:type_name -> google.protobuf.Timestamp
-	46, // 20: planet.v1.ReplayedEvent.event:type_name -> planet.v1.PlanetEvent
-	47, // 21: planet.v1.GrantChargesResponse.before:type_name -> planet.v1.ChargesHeld
-	47, // 22: planet.v1.GrantChargesResponse.after:type_name -> planet.v1.ChargesHeld
-	23, // 23: planet.v1.FindPlayersResponse.players:type_name -> planet.v1.Player
-	23, // 24: planet.v1.TopPlayersResponse.players:type_name -> planet.v1.Player
-	43, // 25: planet.v1.Player.first_at:type_name -> google.protobuf.Timestamp
-	43, // 26: planet.v1.Player.last_at:type_name -> google.protobuf.Timestamp
-	43, // 27: planet.v1.Player.banned_until:type_name -> google.protobuf.Timestamp
-	48, // 28: planet.v1.Player.active_for:type_name -> google.protobuf.Duration
-	28, // 29: planet.v1.GetRevertsResponse.reverts:type_name -> planet.v1.Revert
-	0,  // 30: planet.v1.Revert.state:type_name -> planet.v1.RevertState
-	43, // 31: planet.v1.Revert.asked_at:type_name -> google.protobuf.Timestamp
-	43, // 32: planet.v1.Revert.changed_at:type_name -> google.protobuf.Timestamp
-	31, // 33: planet.v1.GetRulesResponse.sets:type_name -> planet.v1.RuleSet
-	49, // 34: planet.v1.RuleSet.rules:type_name -> planet.v1.Rules
-	31, // 35: planet.v1.SaveRuleSetRequest.set:type_name -> planet.v1.RuleSet
-	40, // 36: planet.v1.GetVoidRehearsalResponse.event:type_name -> planet.v1.VoidRehearsal
-	38, // 37: planet.v1.ControlVoidRehearsalRequest.controls:type_name -> planet.v1.VoidControls
-	39, // 38: planet.v1.ControlVoidRehearsalRequest.players:type_name -> planet.v1.VoidPlayers
-	40, // 39: planet.v1.ControlVoidRehearsalResponse.event:type_name -> planet.v1.VoidRehearsal
-	38, // 40: planet.v1.VoidRehearsal.controls:type_name -> planet.v1.VoidControls
-	39, // 41: planet.v1.VoidRehearsal.players:type_name -> planet.v1.VoidPlayers
-	41, // 42: planet.v1.VoidRehearsal.samples:type_name -> planet.v1.VoidSample
-	42, // 43: planet.v1.VoidRehearsal.changes:type_name -> planet.v1.VoidChange
-	19, // 44: planet.v1.AdminService.FindPlayers:input_type -> planet.v1.FindPlayersRequest
-	21, // 45: planet.v1.AdminService.TopPlayers:input_type -> planet.v1.TopPlayersRequest
-	24, // 46: planet.v1.AdminService.RevertPlayer:input_type -> planet.v1.RevertPlayerRequest
-	26, // 47: planet.v1.AdminService.GetReverts:input_type -> planet.v1.GetRevertsRequest
-	15, // 48: planet.v1.AdminService.GrantCharges:input_type -> planet.v1.GrantChargesRequest
-	11, // 49: planet.v1.AdminService.GetReplay:input_type -> planet.v1.GetReplayRequest
-	11, // 50: planet.v1.AdminService.StreamReplay:input_type -> planet.v1.GetReplayRequest
-	17, // 51: planet.v1.AdminService.ReleaseAllegiance:input_type -> planet.v1.ReleaseAllegianceRequest
-	50, // 52: planet.v1.AdminService.GetLedger:input_type -> planet.v1.GetLedgerRequest
-	51, // 53: planet.v1.AdminService.GetTerritories:input_type -> planet.v1.GetTerritoriesRequest
-	29, // 54: planet.v1.AdminService.GetRules:input_type -> planet.v1.GetRulesRequest
-	32, // 55: planet.v1.AdminService.SaveRuleSet:input_type -> planet.v1.SaveRuleSetRequest
-	9,  // 56: planet.v1.AdminService.SwitchBoard:input_type -> planet.v1.SwitchBoardRequest
-	7,  // 57: planet.v1.AdminService.ArchiveLedger:input_type -> planet.v1.ArchiveLedgerRequest
-	34, // 58: planet.v1.AdminService.GetVoidRehearsal:input_type -> planet.v1.GetVoidRehearsalRequest
-	36, // 59: planet.v1.AdminService.ControlVoidRehearsal:input_type -> planet.v1.ControlVoidRehearsalRequest
-	2,  // 60: planet.v1.AdminService.GetWorldVoid:input_type -> planet.v1.GetWorldVoidRequest
-	4,  // 61: planet.v1.AdminService.ControlWorldVoid:input_type -> planet.v1.ControlWorldVoidRequest
-	20, // 62: planet.v1.AdminService.FindPlayers:output_type -> planet.v1.FindPlayersResponse
-	22, // 63: planet.v1.AdminService.TopPlayers:output_type -> planet.v1.TopPlayersResponse
-	25, // 64: planet.v1.AdminService.RevertPlayer:output_type -> planet.v1.RevertPlayerResponse
-	27, // 65: planet.v1.AdminService.GetReverts:output_type -> planet.v1.GetRevertsResponse
-	16, // 66: planet.v1.AdminService.GrantCharges:output_type -> planet.v1.GrantChargesResponse
-	12, // 67: planet.v1.AdminService.GetReplay:output_type -> planet.v1.GetReplayResponse
-	12, // 68: planet.v1.AdminService.StreamReplay:output_type -> planet.v1.GetReplayResponse
-	18, // 69: planet.v1.AdminService.ReleaseAllegiance:output_type -> planet.v1.ReleaseAllegianceResponse
-	52, // 70: planet.v1.AdminService.GetLedger:output_type -> planet.v1.GetLedgerResponse
-	53, // 71: planet.v1.AdminService.GetTerritories:output_type -> planet.v1.GetTerritoriesResponse
-	30, // 72: planet.v1.AdminService.GetRules:output_type -> planet.v1.GetRulesResponse
-	33, // 73: planet.v1.AdminService.SaveRuleSet:output_type -> planet.v1.SaveRuleSetResponse
-	10, // 74: planet.v1.AdminService.SwitchBoard:output_type -> planet.v1.SwitchBoardResponse
-	8,  // 75: planet.v1.AdminService.ArchiveLedger:output_type -> planet.v1.ArchiveLedgerResponse
-	35, // 76: planet.v1.AdminService.GetVoidRehearsal:output_type -> planet.v1.GetVoidRehearsalResponse
-	37, // 77: planet.v1.AdminService.ControlVoidRehearsal:output_type -> planet.v1.ControlVoidRehearsalResponse
-	3,  // 78: planet.v1.AdminService.GetWorldVoid:output_type -> planet.v1.GetWorldVoidResponse
-	5,  // 79: planet.v1.AdminService.ControlWorldVoid:output_type -> planet.v1.ControlWorldVoidResponse
-	62, // [62:80] is the sub-list for method output_type
-	44, // [44:62] is the sub-list for method input_type
-	44, // [44:44] is the sub-list for extension type_name
-	44, // [44:44] is the sub-list for extension extendee
-	0,  // [0:44] is the sub-list for field type_name
+	43, // 2: planet.v1.GetWorldVoidRequest.extra_sites:type_name -> planet.v1.VoidSite
+	6,  // 3: planet.v1.GetWorldVoidResponse.event:type_name -> planet.v1.WorldVoidStatus
+	38, // 4: planet.v1.ControlWorldVoidRequest.controls:type_name -> planet.v1.VoidControls
+	6,  // 5: planet.v1.ControlWorldVoidResponse.event:type_name -> planet.v1.WorldVoidStatus
+	38, // 6: planet.v1.WorldVoidStatus.controls:type_name -> planet.v1.VoidControls
+	1,  // 7: planet.v1.WorldVoidStatus.origin_coordinates:type_name -> planet.v1.VoidCoordinates
+	1,  // 8: planet.v1.WorldVoidStatus.spore_coordinates:type_name -> planet.v1.VoidCoordinates
+	43, // 9: planet.v1.WorldVoidStatus.extra_sites:type_name -> planet.v1.VoidSite
+	44, // 10: planet.v1.SwitchBoardResponse.switched_at:type_name -> google.protobuf.Timestamp
+	44, // 11: planet.v1.GetReplayRequest.since:type_name -> google.protobuf.Timestamp
+	44, // 12: planet.v1.GetReplayRequest.until:type_name -> google.protobuf.Timestamp
+	45, // 13: planet.v1.GetReplayResponse.opening:type_name -> planet.v1.GetMapResponse
+	14, // 14: planet.v1.GetReplayResponse.events:type_name -> planet.v1.ReplayedEvent
+	44, // 15: planet.v1.GetReplayResponse.since:type_name -> google.protobuf.Timestamp
+	44, // 16: planet.v1.GetReplayResponse.until:type_name -> google.protobuf.Timestamp
+	13, // 17: planet.v1.GetReplayResponse.asides:type_name -> planet.v1.ReplayAside
+	46, // 18: planet.v1.GetReplayResponse.eras:type_name -> planet.v1.BoardEra
+	44, // 19: planet.v1.ReplayAside.opened_at:type_name -> google.protobuf.Timestamp
+	44, // 20: planet.v1.ReplayAside.closed_at:type_name -> google.protobuf.Timestamp
+	44, // 21: planet.v1.ReplayedEvent.at:type_name -> google.protobuf.Timestamp
+	47, // 22: planet.v1.ReplayedEvent.event:type_name -> planet.v1.PlanetEvent
+	48, // 23: planet.v1.GrantChargesResponse.before:type_name -> planet.v1.ChargesHeld
+	48, // 24: planet.v1.GrantChargesResponse.after:type_name -> planet.v1.ChargesHeld
+	23, // 25: planet.v1.FindPlayersResponse.players:type_name -> planet.v1.Player
+	23, // 26: planet.v1.TopPlayersResponse.players:type_name -> planet.v1.Player
+	44, // 27: planet.v1.Player.first_at:type_name -> google.protobuf.Timestamp
+	44, // 28: planet.v1.Player.last_at:type_name -> google.protobuf.Timestamp
+	44, // 29: planet.v1.Player.banned_until:type_name -> google.protobuf.Timestamp
+	49, // 30: planet.v1.Player.active_for:type_name -> google.protobuf.Duration
+	28, // 31: planet.v1.GetRevertsResponse.reverts:type_name -> planet.v1.Revert
+	0,  // 32: planet.v1.Revert.state:type_name -> planet.v1.RevertState
+	44, // 33: planet.v1.Revert.asked_at:type_name -> google.protobuf.Timestamp
+	44, // 34: planet.v1.Revert.changed_at:type_name -> google.protobuf.Timestamp
+	31, // 35: planet.v1.GetRulesResponse.sets:type_name -> planet.v1.RuleSet
+	50, // 36: planet.v1.RuleSet.rules:type_name -> planet.v1.Rules
+	31, // 37: planet.v1.SaveRuleSetRequest.set:type_name -> planet.v1.RuleSet
+	40, // 38: planet.v1.GetVoidRehearsalResponse.event:type_name -> planet.v1.VoidRehearsal
+	38, // 39: planet.v1.ControlVoidRehearsalRequest.controls:type_name -> planet.v1.VoidControls
+	39, // 40: planet.v1.ControlVoidRehearsalRequest.players:type_name -> planet.v1.VoidPlayers
+	40, // 41: planet.v1.ControlVoidRehearsalResponse.event:type_name -> planet.v1.VoidRehearsal
+	38, // 42: planet.v1.VoidRehearsal.controls:type_name -> planet.v1.VoidControls
+	39, // 43: planet.v1.VoidRehearsal.players:type_name -> planet.v1.VoidPlayers
+	41, // 44: planet.v1.VoidRehearsal.samples:type_name -> planet.v1.VoidSample
+	42, // 45: planet.v1.VoidRehearsal.changes:type_name -> planet.v1.VoidChange
+	1,  // 46: planet.v1.VoidSite.coordinates:type_name -> planet.v1.VoidCoordinates
+	19, // 47: planet.v1.AdminService.FindPlayers:input_type -> planet.v1.FindPlayersRequest
+	21, // 48: planet.v1.AdminService.TopPlayers:input_type -> planet.v1.TopPlayersRequest
+	24, // 49: planet.v1.AdminService.RevertPlayer:input_type -> planet.v1.RevertPlayerRequest
+	26, // 50: planet.v1.AdminService.GetReverts:input_type -> planet.v1.GetRevertsRequest
+	15, // 51: planet.v1.AdminService.GrantCharges:input_type -> planet.v1.GrantChargesRequest
+	11, // 52: planet.v1.AdminService.GetReplay:input_type -> planet.v1.GetReplayRequest
+	11, // 53: planet.v1.AdminService.StreamReplay:input_type -> planet.v1.GetReplayRequest
+	17, // 54: planet.v1.AdminService.ReleaseAllegiance:input_type -> planet.v1.ReleaseAllegianceRequest
+	51, // 55: planet.v1.AdminService.GetLedger:input_type -> planet.v1.GetLedgerRequest
+	52, // 56: planet.v1.AdminService.GetTerritories:input_type -> planet.v1.GetTerritoriesRequest
+	29, // 57: planet.v1.AdminService.GetRules:input_type -> planet.v1.GetRulesRequest
+	32, // 58: planet.v1.AdminService.SaveRuleSet:input_type -> planet.v1.SaveRuleSetRequest
+	9,  // 59: planet.v1.AdminService.SwitchBoard:input_type -> planet.v1.SwitchBoardRequest
+	7,  // 60: planet.v1.AdminService.ArchiveLedger:input_type -> planet.v1.ArchiveLedgerRequest
+	34, // 61: planet.v1.AdminService.GetVoidRehearsal:input_type -> planet.v1.GetVoidRehearsalRequest
+	36, // 62: planet.v1.AdminService.ControlVoidRehearsal:input_type -> planet.v1.ControlVoidRehearsalRequest
+	2,  // 63: planet.v1.AdminService.GetWorldVoid:input_type -> planet.v1.GetWorldVoidRequest
+	4,  // 64: planet.v1.AdminService.ControlWorldVoid:input_type -> planet.v1.ControlWorldVoidRequest
+	20, // 65: planet.v1.AdminService.FindPlayers:output_type -> planet.v1.FindPlayersResponse
+	22, // 66: planet.v1.AdminService.TopPlayers:output_type -> planet.v1.TopPlayersResponse
+	25, // 67: planet.v1.AdminService.RevertPlayer:output_type -> planet.v1.RevertPlayerResponse
+	27, // 68: planet.v1.AdminService.GetReverts:output_type -> planet.v1.GetRevertsResponse
+	16, // 69: planet.v1.AdminService.GrantCharges:output_type -> planet.v1.GrantChargesResponse
+	12, // 70: planet.v1.AdminService.GetReplay:output_type -> planet.v1.GetReplayResponse
+	12, // 71: planet.v1.AdminService.StreamReplay:output_type -> planet.v1.GetReplayResponse
+	18, // 72: planet.v1.AdminService.ReleaseAllegiance:output_type -> planet.v1.ReleaseAllegianceResponse
+	53, // 73: planet.v1.AdminService.GetLedger:output_type -> planet.v1.GetLedgerResponse
+	54, // 74: planet.v1.AdminService.GetTerritories:output_type -> planet.v1.GetTerritoriesResponse
+	30, // 75: planet.v1.AdminService.GetRules:output_type -> planet.v1.GetRulesResponse
+	33, // 76: planet.v1.AdminService.SaveRuleSet:output_type -> planet.v1.SaveRuleSetResponse
+	10, // 77: planet.v1.AdminService.SwitchBoard:output_type -> planet.v1.SwitchBoardResponse
+	8,  // 78: planet.v1.AdminService.ArchiveLedger:output_type -> planet.v1.ArchiveLedgerResponse
+	35, // 79: planet.v1.AdminService.GetVoidRehearsal:output_type -> planet.v1.GetVoidRehearsalResponse
+	37, // 80: planet.v1.AdminService.ControlVoidRehearsal:output_type -> planet.v1.ControlVoidRehearsalResponse
+	3,  // 81: planet.v1.AdminService.GetWorldVoid:output_type -> planet.v1.GetWorldVoidResponse
+	5,  // 82: planet.v1.AdminService.ControlWorldVoid:output_type -> planet.v1.ControlWorldVoidResponse
+	65, // [65:83] is the sub-list for method output_type
+	47, // [47:65] is the sub-list for method input_type
+	47, // [47:47] is the sub-list for extension type_name
+	47, // [47:47] is the sub-list for extension extendee
+	0,  // [0:47] is the sub-list for field type_name
 }
 
 func init() { file_planet_v1_admin_proto_init() }
@@ -3766,7 +3857,7 @@ func file_planet_v1_admin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_planet_v1_admin_proto_rawDesc), len(file_planet_v1_admin_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   42,
+			NumMessages:   43,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

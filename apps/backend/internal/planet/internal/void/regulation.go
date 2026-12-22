@@ -36,6 +36,7 @@ const (
 type Regulation struct {
 	Settings
 	Origin, Spore      uint32
+	ExtraSpores        []uint32
 	SporeIn, Counter   int // beats until landing and remaining counterattack beats
 	Remaining, Opening int
 	Reference, Change  int
@@ -47,9 +48,10 @@ type Regulation struct {
 }
 
 type event struct {
-	origin, spore          uint32
+	origin                 uint32
 	single                 bool // one world colony, distinct from the original Channel drill
-	wave, second           *wave
+	wave                   *wave
+	landings               []landing
 	settings               Settings
 	opening, initialHearts int
 	windowLimit            int
@@ -63,7 +65,7 @@ type event struct {
 	defences, brakes int
 }
 
-func (e *event) outbreak() bool { return e.single || e.spore != 0 }
+func (e *event) outbreak() bool { return e.single || len(e.landings) > 0 }
 
 func (e *event) startCombat(size, hearts int) {
 	e.opening, e.initialHearts = size, hearts
@@ -97,12 +99,21 @@ func (v *Invasion) Regulation() Regulation {
 		return Regulation{}
 	}
 	r := Regulation{
-		Settings: e.settings, Origin: e.origin, Spore: e.spore, Opening: e.opening,
+		Settings: e.settings, Origin: e.origin, Opening: e.opening,
 		Response: e.response, Hold: e.hold, Cooldown: e.cooldown, Effective: e.strength(), Defences: e.defences, Brakes: e.brakes,
+	}
+	if len(e.landings) > 0 {
+		r.Spore = e.landings[0].tile
+	}
+	if len(e.landings) > 1 {
+		r.ExtraSpores = make([]uint32, len(e.landings)-1)
+		for i, l := range e.landings[1:] {
+			r.ExtraSpores[i] = l.tile
+		}
 	}
 	if v.Erupting() {
 		r.Remaining = OpeningBeats - v.Beat
-		if e.spore != 0 {
+		if r.Spore != 0 {
 			r.SporeIn = max(0, SporeBeat-v.Beat)
 		}
 	} else {

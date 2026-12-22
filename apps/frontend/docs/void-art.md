@@ -9,11 +9,11 @@ on an empty world. All addresses are local and the ports change each run. Keep t
 1. Open **Play** and pick a flag. Open the private **Operator** link in a second tab. Keep the full fragment in
    that link. It controls this temporary world. Claim a free tile, then choose **Give test bonuses** to
    restock every local player who has made a claim. This goes through the normal wallet limits.
-2. Choose one or two fronts. Leave each site on **Automatic**, select **Pick on map**, enter coordinates,
+2. Choose one to five fronts. Leave each site on **Automatic**, select **Pick on map**, enter coordinates,
    or choose **Tile ID** and use `79722` as the origin on this fresh board. Select **Preview eruption**.
    Check the resolved sites and held tiles. Select **Start live event** and confirm.
 3. Open the leaderboard and choose **Void** during the protected first 15 seconds to see the outbreak.
-   In combat the same shortcut flies to an exposed tile. Up close a pale slash means one hit left on
+   In combat the same shortcut cycles through exposed tiles on surviving fronts. Up close a pale slash means one hit left on
    ordinary tissue. At a distance the slashes merge into a glint. Press a heart to see its current
    energy and capacity. The meter tracks each gain and expense, even under cover. An inward violet
    pulse marks a heart drawing energy from connected outer tiles. Press it to see the explanation.

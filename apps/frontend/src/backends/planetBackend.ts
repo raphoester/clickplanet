@@ -1753,7 +1753,7 @@ export function voidPatchOf(message: WorldVoid): VoidPatch {
     return {
         version: versionOf(message.version), opening: versionOf(message.opening),
         origin: message.origin, area: message.area, hearts: message.hearts,
-        spore: message.spore, sporeInBeats: message.sporeInBeats, counterattackBeats: message.counterattackBeats,
+        spore: message.spore, extraSpores: message.extraSpores, sporeInBeats: message.sporeInBeats, counterattackBeats: message.counterattackBeats,
         remainingBeats: message.remainingBeats, paused: message.paused,
         cells: message.cells, freed: message.freed, disarmed: message.disarmed,
         routes: message.routesChanged ? message.filaments : undefined,

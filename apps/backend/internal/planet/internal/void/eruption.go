@@ -2,11 +2,13 @@ package void
 
 import (
 	"errors"
+	"slices"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 )
 
 const (
+	MaxFronts     = 5
 	ColonySize    = 400
 	OpeningSize   = 2 * ColonySize
 	OpeningBeats  = 10
@@ -19,37 +21,40 @@ const (
 	localSize = 507
 )
 
-var ErrFootprint = errors.New("the outbreak needs room for six hearts per colony")
+var (
+	ErrFootprint = errors.New("the outbreak needs room for six hearts per colony")
+	ErrOverlap   = errors.New("the opening colonies overlap. Choose sites farther apart")
+)
 
-// Both colonies draw from the same worldwide activity budget.
+// All colonies draw from the same worldwide activity budget.
 func OutbreakRules() Rules {
 	r := DefaultRules()
 	r.Share = .40
 	return r
 }
 
-// Erupt starts on one tile. The only jump is a single airborne spore.
-// Neither plan reserves territory. A late protection can strand a branch
-// or stop the spore entirely, but can never divert it to another player.
-func Erupt(ground Ground, r Rules, centre, spore uint32) (*Invasion, error) {
-	if spore == 0 || spore == centre {
+// Erupt validates every colony before publishing the first tile. All spores
+// fly together. A late protection can block one without rerouting the others.
+func Erupt(ground Ground, r Rules, centre, spore uint32, extra ...uint32) (*Invasion, error) {
+	if spore == 0 || spore == centre || len(extra) > MaxFronts-2 {
 		return nil, ErrFootprint
 	}
 	v, err := erupt(ground, r, centre, ColonySize)
 	if err != nil {
 		return nil, err
 	}
-	second, err := planWave(ground, spore, ColonySize)
-	if err != nil {
-		return nil, err
-	}
 	occupied := cpcolls.NewSet(v.event.wave.order...)
-	for _, id := range second.order {
-		if occupied.Contains(id) {
-			return nil, ErrFootprint
+	for _, tile := range append([]uint32{spore}, extra...) {
+		w, err := planWave(ground, tile, ColonySize)
+		if err != nil {
+			return nil, err
 		}
+		if slices.ContainsFunc(w.order, occupied.Contains) {
+			return nil, ErrOverlap
+		}
+		occupied.Add(w.order...)
+		v.event.landings = append(v.event.landings, landing{tile, w})
 	}
-	v.event.spore, v.event.second = spore, second
 	return v, nil
 }
 
@@ -94,6 +99,18 @@ type wave struct {
 	roots    []uint32
 	order    []uint32
 	consumed int
+}
+
+type landing struct {
+	tile uint32
+	plan *wave // released on entry into combat, keeping the map marker
+}
+
+func (e *event) clearPlans() {
+	e.wave = nil
+	for i := range e.landings {
+		e.landings[i].plan = nil
+	}
 }
 
 // The breadth-first tree stays local even on a world with millions of tiles.
@@ -241,12 +258,16 @@ func (w *wave) viable(g Ground) bool {
 	return true
 }
 
-// ColonyClaims lets a host compare candidate sites without launching an
-// event, constructing sea routes, or modifying any of the underlying claims.
-func ColonyClaims(g Ground, centre uint32) (int, error) {
+// Footprint lets the host reject overlapping previews without a second plan.
+type Footprint struct {
+	Tiles []uint32
+	Held  int
+}
+
+func PlanColony(g Ground, centre uint32) (Footprint, error) {
 	w, err := planWave(g, centre, ColonySize)
 	if err != nil {
-		return 0, err
+		return Footprint{}, err
 	}
 	held := 0
 	for _, id := range w.order {
@@ -254,7 +275,7 @@ func ColonyClaims(g Ground, centre uint32) (int, error) {
 			held++
 		}
 	}
-	return held, nil
+	return Footprint{Tiles: w.order, Held: held}, nil
 }
 
 func (v *Invasion) Erupting() bool { return v.event != nil && v.event.wave != nil }
@@ -302,15 +323,18 @@ func (v *Invasion) spread(w *wave, age, duration int) {
 func (v *Invasion) advanceWave() {
 	e := v.event
 	v.spread(e.wave, v.Beat, OpeningBeats)
-	if e.second != nil && v.Beat >= SporeBeat {
-		if v.Beat == SporeBeat && v.ground.Site(e.spore) != Protected {
-			v.Cells[e.spore] = &Cell{Born: v.Beat, Hit: -2}
-			v.addHeart(e.spore, youngCapacity/2)
-		}
-		if v.Cells[e.spore] != nil {
-			v.spread(e.second, v.Beat-SporeBeat, OpeningBeats-SporeBeat)
-		} else {
-			e.second.consumed = e.second.target(v.Beat-SporeBeat, OpeningBeats-SporeBeat)
+	if v.Beat >= SporeBeat {
+		age, duration := v.Beat-SporeBeat, OpeningBeats-SporeBeat
+		for _, l := range e.landings {
+			if age == 0 && v.ground.Site(l.tile) != Protected {
+				v.Cells[l.tile] = &Cell{Born: v.Beat, Hit: -2}
+				v.addHeart(l.tile, youngCapacity/2)
+			}
+			if v.Cells[l.tile] != nil {
+				v.spread(l.plan, age, duration)
+			} else {
+				l.plan.consumed = l.plan.target(age, duration)
+			}
 		}
 	}
 	groups, _ := v.partition()
@@ -326,7 +350,7 @@ func (v *Invasion) advanceWave() {
 		v.markCore(h)
 	}
 	if v.Beat == OpeningBeats {
-		e.wave, e.second = nil, nil
+		e.clearPlans()
 		e.startCombat(len(v.Cells), len(v.Hearts))
 	}
 }

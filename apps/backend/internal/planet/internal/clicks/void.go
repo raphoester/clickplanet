@@ -19,6 +19,7 @@ type SpreadAim map[uint32]VoidTarget
 type VoidChange struct {
 	Opening                 MapVersion
 	Origin, Spore           uint32
+	ExtraSpores             []uint32
 	SporeIn, Counter        int
 	Area, Hearts, Remaining int
 	Paused                  bool

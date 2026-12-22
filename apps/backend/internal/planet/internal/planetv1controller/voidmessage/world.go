@@ -27,8 +27,18 @@ func WorldStatus(s world.Status) *planetv1.WorldVoidStatus {
 			fronts++
 		}
 	}
+	extra := make([]*planetv1.VoidSite, 0, len(r.ExtraSpores))
+	for i, tile := range r.ExtraSpores {
+		site := &planetv1.VoidSite{Tile: tile}
+		if i < len(s.ExtraPins) {
+			site.Coordinates = coordinates(s.ExtraPins[i])
+		}
+		extra = append(extra, site)
+		fronts++
+	}
 	return &planetv1.WorldVoidStatus{
-		Fronts: fronts, OriginCoordinates: coordinates(s.OriginPin), SporeCoordinates: coordinates(s.SporePin),
+		ExtraSites: extra,
+		Fronts:     fronts, OriginCoordinates: coordinates(s.OriginPin), SporeCoordinates: coordinates(s.SporePin),
 		Revision: s.Revision, Board: string(s.Board), Phase: s.Phase, Paused: r.Paused, Origin: r.Origin,
 		Spore: r.Spore, SporeInBeats: uint32(r.SporeIn), CounterattackBeats: uint32(r.Counter),
 		Area: uint32(s.Area), Hearts: uint32(s.Hearts), RemainingBeats: uint32(r.Remaining), GrowthLeft: uint32(r.GrowthLeft),
@@ -51,11 +61,13 @@ func WorldError(err error) error {
 		return connect.NewError(connect.CodeFailedPrecondition, world.ErrLanding)
 	case errors.Is(err, world.ErrCrossing):
 		return connect.NewError(connect.CodeFailedPrecondition, world.ErrCrossing)
+	case errors.Is(err, organism.ErrOverlap), errors.Is(err, organism.ErrFootprint):
+		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, world.ErrOrder), errors.Is(err, organism.ErrSettings):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, world.ErrBoard), errors.Is(err, world.ErrInactive), errors.Is(err, world.ErrRunning), errors.Is(err, clicks.ErrFrozen):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
-	case errors.Is(err, organism.ErrFootprint), errors.Is(err, organism.ErrSeed):
+	case errors.Is(err, organism.ErrSeed):
 		return connect.NewError(connect.CodeFailedPrecondition, organism.ErrFootprint)
 	default:
 		return fmt.Errorf("world Void: %w", err)

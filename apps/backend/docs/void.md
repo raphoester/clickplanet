@@ -99,15 +99,16 @@ remain unknown.
 
 ## Eruption and safeguards
 
-The `outbreak` scenario opens on **one tile**. The operator chooses one or two fronts. The default preview
-finds two separate land bodies with room for 400 connected tiles and six mature hearts apiece. A single
-front omits the spore and keeps the same energy and timing per colony. The preview checks geographic
-neighbours, excluding sea bridges. The operator confirms the displayed sites. Each wave rechecks
-protection and adjacency as it advances.
-A shield placed on the landing site before arrival blocks the spore. It has no alternative destination.
-The two colonies share one activity budget and have independent energy supplies.
+The world event opens on **one tile**. The operator chooses one to five fronts. The default preview
+finds two separate land bodies with room for 400 connected tiles and six mature hearts apiece.
+The preview resolves all explicit sites first. Additional sites may share a landmass if their planned
+territories do not overlap. The operator confirms the exact IDs. A failed recheck rejects the entire
+launch. Once the wave starts, each colony rechecks protection and adjacency as it spreads.
+All spores land on beat four (6 seconds). A new shield on a landing site blocks just that spore.
+The colonies share one activity budget and have independent energy supplies. With five unobstructed
+fronts, the wave finishes with 2,000 tiles and 30 hearts.
 
-The first ten beats are protected. With two fronts the spore arrives on beat four (6 seconds). The unblocked combined
+The first ten beats are protected. With two fronts, as in the `outbreak` rehearsal, the unblocked combined
 area follows `1 → 7 → 16 → 36 → 65 → 107 → 189 → 296 → 434 → 602 → 800`. The crossing is visual only.
 There is no supply line to sever. Strikes spend nothing and do no damage during the 15-second wave,
 regardless of activity, power or containment. Pause and stop apply immediately.
@@ -121,7 +122,7 @@ timing, as does the Channel exercise.
 | --- | --- |
 | Loss of at least 10% over 20 beats, or a lost heart in the first 30 seconds | Contract and suspend expansion. Multiply base income by 1.4, up to 200% power. The response starts on the qualifying strike and moves energy on the next beat. The defence cannot trigger below half the opening area. |
 | Gain of at least 6% over 20 beats | Multiply base income by 0.55, down to 50% power. Block new occupation, including reconnections. |
-| Any mode, including manual at 200% | The rolling 30-second allowance is the smaller of 60 tiles and 12% of actual opening area, rounded down, shared by both colonies. The allowance renews as earlier gains leave the window. |
+| Any mode, including manual at 200% | The rolling 30-second allowance is the smaller of 60 tiles and 12% of actual opening area, rounded down, shared by all colonies. The allowance renews as earlier gains leave the window. |
 
 Both automatic thresholds compare against the level 30 seconds ago, using the opening area until the first
 window fills. The denominator is the greater of that reference and the opening area. A response expires on the

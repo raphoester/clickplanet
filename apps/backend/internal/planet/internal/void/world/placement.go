@@ -3,11 +3,13 @@ package world
 import (
 	"cmp"
 	"errors"
+	"fmt"
 	"math"
 	"slices"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	organism "github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 )
 
 // Placement is used only for a read. An order carries the resolved tile
@@ -15,6 +17,17 @@ import (
 type Placement struct {
 	Fronts, Origin, Spore uint32
 	OriginPin, SporePin   *clicks.Pin
+	ExtraSites            []Site
+}
+
+type Site struct {
+	Tile uint32
+	Pin  *clicks.Pin
+}
+
+type choice struct {
+	tile uint32
+	organism.Footprint
 }
 
 var (
@@ -40,14 +53,12 @@ func (f *Front) pin(id uint32) *clicks.Pin {
 // Search a small area in geographic order. Never turn an ocean, a protected
 // region or an invalid exact tile into a random landing elsewhere. Limit
 // the number of full colony plans while the map's read lock is held.
-func (f *Front) resolve(tile uint32, pin *clicks.Pin) (uint32, int) {
+func (f *Front) resolve(tile uint32, pin *clicks.Pin) choice {
 	if pin == nil {
-		if tile != 0 {
-			if held, err := organism.ColonyClaims(f.board, tile); err == nil {
-				return tile, held
-			}
+		if plan, err := organism.PlanColony(f.board, tile); err == nil {
+			return choice{tile, plan}
 		}
-		return 0, 0
+		return choice{}
 	}
 	const radius = 75.0 / 6371 // 75 km on Earth, in radians
 	geo := f.board.Ground.Geography()
@@ -66,15 +77,15 @@ func (f *Front) resolve(tile uint32, pin *clicks.Pin) (uint32, int) {
 		if !organism.CanRoot(f.board, id) {
 			continue
 		}
-		if held, err := organism.ColonyClaims(f.board, id); err == nil {
-			return id, held
+		if plan, err := organism.PlanColony(f.board, id); err == nil {
+			return choice{id, plan}
 		}
 		examined++
 		if examined == 12 {
 			break
 		}
 	}
-	return 0, 0
+	return choice{}
 }
 
 // Preview resolves the selected sites before filling any blanks. In
@@ -83,42 +94,81 @@ func (f *Front) Preview(p Placement) (Status, error) {
 	if f.Active() {
 		return Status{}, ErrRunning
 	}
-	if p.Fronts > 2 || p.Fronts == 1 && (p.Spore != 0 || p.SporePin != nil) {
+	if p.Fronts == 0 {
+		p.Fronts = 2
+	}
+	if p.Fronts > organism.MaxFronts || len(p.ExtraSites) > max(0, int(p.Fronts)-2) ||
+		p.Fronts == 1 && (p.Spore != 0 || p.SporePin != nil) {
 		return Status{}, ErrOrder
 	}
-	if !validSite(p.Origin, p.OriginPin) || !validSite(p.Spore, p.SporePin) {
-		return Status{}, ErrCoordinates
-	}
-	origin, held := f.resolve(p.Origin, p.OriginPin)
-	if origin == 0 && (p.Origin != 0 || p.OriginPin != nil) {
-		return Status{}, ErrOrigin
-	}
-	spore, other := f.resolve(p.Spore, p.SporePin)
-	if spore == 0 && (p.Spore != 0 || p.SporePin != nil) {
-		return Status{}, ErrLanding
-	}
-	if origin == 0 {
-		origin, held = f.chooseSite(spore)
-		if origin == 0 {
-			return Status{}, organism.ErrFootprint
+	sites := [organism.MaxFronts]Site{{p.Origin, p.OriginPin}, {p.Spore, p.SporePin}}
+	copy(sites[2:], p.ExtraSites)
+	ids := make([]uint32, p.Fronts)
+	auto := siteSearch{occupied: cpcolls.NewSetWithCapacity[uint32](len(ids) * organism.ColonySize)}
+	held := 0
+	for i, site := range sites[:p.Fronts] {
+		if site.Tile == 0 && site.Pin == nil {
+			continue
 		}
-	}
-	area := organism.ColonySize
-	if p.Fronts != 1 {
-		if spore == 0 {
-			spore, other = f.chooseSite(origin)
-			if spore == 0 {
-				return Status{}, organism.ErrFootprint
+		if !validSite(site.Tile, site.Pin) {
+			return Status{}, ErrCoordinates
+		}
+		pick := f.resolve(site.Tile, site.Pin)
+		if pick.tile == 0 {
+			switch i {
+			case 0:
+				return Status{}, ErrOrigin
+			case 1:
+				return Status{}, ErrLanding
+			default:
+				return Status{}, fmt.Errorf("front %d: %w", i+1, organism.ErrFootprint)
 			}
 		}
-		if !f.across(origin, spore) {
+		if i == 1 && ids[0] != 0 && !f.across(ids[0], pick.tile) {
 			return Status{}, ErrCrossing
 		}
-		area = organism.OpeningSize
+		if slices.ContainsFunc(pick.Tiles, auto.occupied.Contains) {
+			return Status{}, fmt.Errorf("front %d: %w", i+1, organism.ErrOverlap)
+		}
+		ids[i] = pick.tile
+		auto.occupied.Add(pick.Tiles...)
+		held += pick.Held
+	}
+	for i, id := range ids {
+		if id != 0 {
+			continue
+		}
+		var across uint32
+		if len(ids) >= 2 && i < 2 {
+			across = ids[1-i]
+		}
+		pick := auto.choose(f, across, ids, i)
+		if pick.tile == 0 {
+			return Status{}, fmt.Errorf("front %d: %w", i+1, organism.ErrFootprint)
+		}
+		ids[i] = pick.tile
+		auto.occupied.Add(pick.Tiles...)
+		held += pick.Held
 	}
 	s := f.Status()
-	s.Regulatory.Origin, s.Regulatory.Spore = origin, spore
-	s.OriginPin, s.SporePin = f.pin(origin), f.pin(spore)
-	s.ProjectedArea, s.ProjectedHeld = area, held+other
+	s.Regulatory.Origin = ids[0]
+	if len(ids) > 1 {
+		if !f.across(ids[0], ids[1]) {
+			return Status{}, ErrCrossing
+		}
+		s.Regulatory.Spore = ids[1]
+		if len(ids) > 2 {
+			s.Regulatory.ExtraSpores = ids[2:]
+		}
+	}
+	f.locate(&s)
+	s.ProjectedArea, s.ProjectedHeld = len(ids)*organism.ColonySize, held
 	return s, nil
+}
+
+func (f *Front) locate(s *Status) {
+	s.OriginPin, s.SporePin = f.pin(s.Regulatory.Origin), f.pin(s.Regulatory.Spore)
+	for _, id := range s.Regulatory.ExtraSpores {
+		s.ExtraPins = append(s.ExtraPins, f.pin(id))
+	}
 }

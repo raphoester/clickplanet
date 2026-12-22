@@ -125,6 +125,68 @@ describe("Void on the live map", () => {
         expect(orders(a)).toEqual([])
     })
 
+    it("previews five sites and launches only their confirmed IDs, including automatic and GPS landings", async () => {
+        const a = new FakeAdmin()
+        render(<WorldVoidPanel planet={a}/>)
+        await screen.findByLabelText("Starting fronts")
+        change("Spore landing placement", "tile")
+        change("Spore landing tile", "202")
+        change("Starting fronts", "5")
+        expect(screen.getByDisplayValue("202")).toBeTruthy()
+        expect(screen.queryByRole("option", {name: /6 fronts/})).toBeNull()
+        change("Front 3 placement", "tile")
+        change("Front 3 tile", "303")
+        change("Front 5 placement", "gps")
+        change("Front 5 latitude", "0")
+        expect((await button("Preview eruption")).hasAttribute("disabled")).toBe(true)
+        change("Front 5 longitude", "34.2")
+        fireEvent.click(await button("Preview eruption"))
+        await screen.findByText("2000")
+        expect(screen.getByText("30")).toBeTruthy()
+        expect(a.askedFor("getWorldVoid").at(-1)).toEqual({preview: true, origin: 0, spore: 202, fronts: 5,
+            extraSites: [{tile: 303}, {tile: 0}, {tile: 0, coordinates: {latitude: 0, longitude: 34.2}}]})
+        fireEvent.click(await button("Start live event"))
+        expect(screen.getByText(/67501.*202.*303.*180002.*180003.*2000/)).toBeTruthy()
+        change("Front 3 tile", "304")
+        expect(screen.queryByText("Yes, start live event")).toBeNull()
+        expect(orders(a)).toEqual([])
+        fireEvent.click(await button("Preview eruption"))
+        await confirm("Start live event")
+        await screen.findByText(/#67501.*#202.*#304.*#180002.*#180003/)
+        expect(orders(a)).toEqual([{action: "start", revision: "earth", board: "earth-2", fronts: 5,
+            origin: 67501, spore: 202, extraTiles: [304, 180002, 180003], controls: {strength: 100, automatic: true, contain: false}}])
+    })
+
+    it("discards removed sites and rejects missing or duplicate preview destinations", async () => {
+        const a = new FakeAdmin()
+        const get = a.getWorldVoid.bind(a)
+        vi.spyOn(a, "getWorldVoid").mockImplementation(async req => {
+            const result = await get(req)
+            if (req.preview && result.event) {
+                if (req.fronts === 5) result.event.extraSites.pop()
+                if (req.fronts === 4) result.event.extraSites[1].tile = result.event.origin
+            }
+            return result
+        })
+        render(<WorldVoidPanel planet={a}/>)
+        await screen.findByLabelText("Starting fronts")
+        change("Starting fronts", "5")
+        change("Front 5 placement", "tile")
+        change("Front 5 tile", "555")
+        for (const n of ["5", "4"]) {
+            change("Starting fronts", n)
+            fireEvent.click(await button("Preview eruption"))
+            await screen.findByText(/another operator changed/)
+            expect(screen.queryByText("Start live event")).toBeNull()
+        }
+        change("Starting fronts", "3")
+        expect(screen.queryByDisplayValue("555")).toBeNull()
+        fireEvent.click(await button("Preview eruption"))
+        await screen.findByText("1200")
+        await confirm("Start live event")
+        await waitFor(() => expect(orders(a)).toMatchObject([{fronts: 3, extraTiles: [180001]}]))
+    })
+
     it("never offers a launch if the response silently adds a second front", async () => {
         const a = new FakeAdmin()
         const get = a.getWorldVoid.bind(a)
