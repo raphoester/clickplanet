@@ -152,8 +152,10 @@ function Launch({planet, status, pending, send}: Controls & {planet: Client}) {
                 <div><dt>Projected area</dt><dd>{projected.projectedArea}</dd></div>
                 <div><dt>Projected hearts</dt><dd>{projected.fronts * 6}</dd></div>
                 <div><dt>Already held</dt><dd>{projected.projectedHeld}</dd></div>
+                <div><dt>Shielded tiles</dt><dd>{projected.projectedShielded}</dd></div>
             </dl>
-            <p className="hint">Each front aims for 400 tiles and six hearts with 48 energy each. Newly protected ground can reduce the opening. Total area stays uncapped.</p>
+            <p className="hint">Existing shields stay on the land beneath the Void. Adding a shield after launch can still block the wave.
+                Each heart starts with 48 energy. Total area stays uncapped.</p>
             <div className="void-buttons">
                 <label>Base power <select value={strength} disabled={pending} onChange={e => power(Number(e.target.value))}>
                     {[50, 75, 100, 125, 150, 175, 200].map(n => <option value={n} key={n}>{n}%</option>)}
@@ -162,7 +164,8 @@ function Launch({planet, status, pending, send}: Controls & {planet: Client}) {
             </div>
             <ConfirmAction key={[...tiles, strength, contain].join("-")} label="Start live event" tone="danger" disabled={busy}
                 question={"Launch on " + status.board + " at tile " + projected.origin + " with " + flight + "? About " + projected.projectedArea +
-                    " tiles in the first 15 seconds, including " + projected.projectedHeld + " already held. " + strength +
+                    " tiles in the first 15 seconds, including " + projected.projectedHeld + " already held. " +
+                    (projected.projectedShielded ? projected.projectedShielded + " shielded tiles will be covered temporarily. " : "") + strength +
                     "% base power with automatic responses. " + (contain ? "Block all new occupation after the wave." : "Expansion can resume after the 30s counterattack.")}
                 run={() => send({action: "start", fronts: projected.fronts, origin: projected.origin, spore: projected.spore,
                     ...(landings.length > 1 && {extraTiles: landings.slice(1)}), controls: {strength, automatic: true, contain}})}

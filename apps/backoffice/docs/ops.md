@@ -14,10 +14,11 @@ first. Check the board and the season calendar before launch. The controls are u
    Fronts three to five can share a continent. Their opening territories must stay separate.
    Select **Preview eruption**. The server looks for a viable centre within 75 km of each pin. It refuses
    an unusable tile ID. Check the actual coordinates on the globe using the links, then compare **Already
-   held** with **Projected area**. Changing the count or a site cancels confirmation. A preview reserves
-   nothing and never starts the event.
+   held** with **Projected area**. **Shielded tiles** counts the tiles whose existing shields the wave
+   covers temporarily. The owner keeps these shields when the land is freed. Changing the count or a
+   site cancels confirmation. A preview reserves nothing and never starts the event.
 2. Choose **Base power** and whether to **Block growth after the wave**. Confirm **Start live event**.
-   The origin appears first. All other spores arrive together at 6 seconds. A newly protected landing
+   The origin appears first. All other spores arrive together at 6 seconds. A shield added after launch
    blocks only that spore. Each unobstructed front reaches 400 tiles and six hearts at 15 seconds,
    for up to 2,000 tiles and 30 hearts with five fronts. **Pause** and **Stop live event** work
    throughout. Players then have 30 seconds to attack while the Void can repair and reconnect.

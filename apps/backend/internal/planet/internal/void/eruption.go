@@ -54,6 +54,7 @@ func Erupt(ground Ground, r Rules, centre, spore uint32, extra ...uint32) (*Inva
 		}
 		occupied.Add(w.order...)
 		v.event.landings = append(v.event.landings, landing{tile, w})
+		v.event.rememberShields(ground, w)
 	}
 	return v, nil
 }
@@ -92,6 +93,7 @@ func erupt(ground Ground, r Rules, centre uint32, size int) (*Invasion, error) {
 		origin: centre, wave: wave,
 		settings: DefaultSettings(),
 	}
+	v.event.rememberShields(ground, wave)
 	return v, nil
 }
 
@@ -106,8 +108,39 @@ type landing struct {
 	plan *wave // released on entry into combat, keeping the map marker
 }
 
+// A shield already present at launch stays on the underlying claim. Record
+// only planned sites and only until the wave ends. A new layer placed ahead
+// of the wave still blocks that tile, including a spore's landing site.
+type shieldedGround interface {
+	OpeningShields(id uint32) int
+}
+
+func (e *event) rememberShields(g Ground, w *wave) {
+	shields, ok := g.(shieldedGround)
+	if !ok {
+		return
+	}
+	for _, id := range w.order {
+		if level := shields.OpeningShields(id); level > 0 {
+			if e.openingShields == nil {
+				e.openingShields = make(map[uint32]int)
+			}
+			e.openingShields[id] = level
+		}
+	}
+}
+
+func (v *Invasion) canEruptAt(id uint32) bool {
+	if v.ground.Site(id) == Protected {
+		return false
+	}
+	shields, ok := v.ground.(shieldedGround)
+	return !ok || shields.OpeningShields(id) <= v.event.openingShields[id]
+}
+
 func (e *event) clearPlans() {
 	e.wave = nil
+	e.openingShields = nil
 	for i := range e.landings {
 		e.landings[i].plan = nil
 	}
@@ -292,7 +325,7 @@ func (v *Invasion) spread(w *wave, age, duration int) {
 	// independent of activity, admin strength or attempted attacks.
 	target := w.target(age, duration)
 	for _, id := range w.order[w.consumed:target] {
-		if v.Cells[id] != nil || v.ground.Site(id) == Protected {
+		if v.Cells[id] != nil || !v.canEruptAt(id) {
 			continue
 		}
 		for _, n := range v.ground.Neighbours(id) {
@@ -326,7 +359,7 @@ func (v *Invasion) advanceWave() {
 	if v.Beat >= SporeBeat {
 		age, duration := v.Beat-SporeBeat, OpeningBeats-SporeBeat
 		for _, l := range e.landings {
-			if age == 0 && v.ground.Site(l.tile) != Protected {
+			if age == 0 && v.canEruptAt(l.tile) {
 				v.Cells[l.tile] = &Cell{Born: v.Beat, Hit: -2}
 				v.addHeart(l.tile, youngCapacity/2)
 			}

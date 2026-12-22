@@ -104,7 +104,9 @@ finds two separate land bodies with room for 400 connected tiles and six mature 
 The preview resolves all explicit sites first. Additional sites may share a landmass if their planned
 territories do not overlap. The operator confirms the exact IDs. A failed recheck rejects the entire
 launch. Once the wave starts, each colony rechecks protection and adjacency as it spreads.
-All spores land on beat four (6 seconds). A new shield on a landing site blocks just that spore.
+All spores land on beat four (6 seconds). The opening covers existing shields without consuming them.
+Adding a shield to a landing site after launch blocks just that spore, even if the site already had shields.
+Each checkpoint retains the starting shield levels for the planned cells until the wave ends.
 The colonies share one activity budget and have independent energy supplies. With five unobstructed
 fronts, the wave finishes with 2,000 tiles and 30 hearts.
 
@@ -366,7 +368,9 @@ rehearsal has no way to modify this state.
   eligible sites, preferring fewer claims. A pin searches in distance order out to 75 km, testing up to
   12 candidate plans per front. An exact tile ID never moves. Confirmation uses the previewed tile IDs
   and rechecks them. The preview reserves nothing. Actual expansion checks the ground
-  again on every beat. Capitals, locks, shields, active viruses, mines and traps are excluded. Claims carry no
+  again on every beat. Capitals, locks, active viruses, mines and traps are excluded. Automatic placement
+  prefers an unshielded core. The preview counts both claimed and shielded tiles. During combat the
+  ordinary shield cost applies to every advance. Claims carry no
   acquisition time, so recent ordinary claims do not have a guaranteed grace period.
 - **Clicks.** The [click decorator](../internal/planet/internal/clicks/usecases/click_usecase/void_click/usecase.go)
   counts successful, paid ordinary clicks. [Strikes](sessions.md) go through the same authentication,

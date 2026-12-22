@@ -52,6 +52,7 @@ type event struct {
 	single                 bool // one world colony, distinct from the original Channel drill
 	wave                   *wave
 	landings               []landing
+	openingShields         map[uint32]int
 	settings               Settings
 	opening, initialHearts int
 	windowLimit            int

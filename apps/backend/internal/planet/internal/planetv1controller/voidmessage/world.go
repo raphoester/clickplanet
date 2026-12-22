@@ -46,6 +46,7 @@ func WorldStatus(s world.Status) *planetv1.WorldVoidStatus {
 		Strikes: s.Strikes, Liberated: s.Liberated, LiveFilaments: uint32(s.Live), PendingFilaments: uint32(s.Pending),
 		Controls:      &planetv1.VoidControls{Strength: uint32(r.Strength), Automatic: r.Automatic, Contain: r.Contain},
 		ProjectedArea: uint32(s.ProjectedArea), ProjectedHeld: uint32(s.ProjectedHeld), Reference: uint32(r.Reference),
+		ProjectedShielded: uint32(s.ProjectedShielded),
 	}
 }
 

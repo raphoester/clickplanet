@@ -100,11 +100,17 @@ func (s *siteSearch) choose(f *Front, from uint32, sites []uint32, index int) ch
 			p, _ := geo.Position(other)
 			return point.X*p.X+point.Y*p.Y+point.Z*p.Z > .9
 		})
-		if near || !organism.CanRoot(f.board, id) {
+		// Look for an unshielded core first. On a fully fortified map,
+		// use the same opening rules as a pin for the remaining sample.
+		var centre organism.Ground = f.board
+		if i >= 256 && best.tile == 0 {
+			centre = openingBoard{f.board}
+		}
+		if near || !organism.CanRoot(centre, id) {
 			continue
 		}
 		s.plans++
-		plan, err := organism.PlanColony(f.board, id)
+		plan, err := organism.PlanColony(openingBoard{f.board}, id)
 		if err != nil || best.tile != 0 && plan.Held >= best.Held || slices.ContainsFunc(plan.Tiles, s.occupied.Contains) {
 			continue
 		}

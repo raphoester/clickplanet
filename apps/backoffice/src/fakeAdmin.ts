@@ -953,6 +953,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
             }))
             event.projectedArea = 400 * event.fronts
             event.projectedHeld = 12
+            event.projectedShielded = 7
         }
         return this.answer("getWorldVoid", request, new GetWorldVoidResponse({event}))
     }

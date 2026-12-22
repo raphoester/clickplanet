@@ -33,6 +33,15 @@ func TestFiveFrontWorldControls(t *testing.T) {
 	g, err := boards.Ground("earth-2")
 	require.NoError(t, err)
 	rows := storage.NewMemoryPersistence(nil)
+	// On the live board, the entire search radius at this Kansas pin
+	// had shields. They stay on each underlying claim throughout.
+	pin := clicks.Pin{Latitude: 37.4332, Longitude: -101.8901}
+	ids := g.Geography().Within(pin.Point(), 400.0/6371)
+	held := make([]storage.Tile, len(ids))
+	for i, id := range ids {
+		held[i] = storage.Tile{ID: id, Owner: "us", Shields: 3}
+	}
+	require.NoError(t, rows.Save(ctx, clicks.WorldStage, held, nil, nil))
 	clock := time.Unix(1_800_000_000, 0)
 	boot := func() *storage.Storage {
 		clock = clock.Add(time.Minute)
@@ -48,7 +57,12 @@ func TestFiveFrontWorldControls(t *testing.T) {
 		require.NoError(t, err)
 		return result.Msg.Event
 	}
-	preview := read(&planetv1.GetWorldVoidRequest{Preview: true, Fronts: 5})
+	preview := read(&planetv1.GetWorldVoidRequest{
+		Preview: true, Fronts: 5, OriginCoordinates: &planetv1.VoidCoordinates{Latitude: &pin.Latitude, Longitude: &pin.Longitude},
+	})
+	require.EqualValues(t, 400, preview.ProjectedShielded)
+	require.EqualValues(t, 400, preview.ProjectedHeld)
+	require.Equal(t, 3, s.Shields(preview.Origin))
 	require.Len(t, preview.ExtraSites, 3)
 	require.EqualValues(t, 2000, preview.ProjectedArea)
 	x := preview.ExtraSites
@@ -57,6 +71,7 @@ func TestFiveFrontWorldControls(t *testing.T) {
 		ExtraSites: []*planetv1.VoidSite{{Tile: x[0].Tile}, {Coordinates: x[1].Coordinates}, {Tile: x[2].Tile}},
 	}
 	chosen := read(req)
+	require.Equal(t, preview.ProjectedShielded, chosen.ProjectedShielded)
 	require.Equal(t, preview.ExtraSites, chosen.ExtraSites)
 	require.Equal(t, preview.Revision, chosen.Revision)
 	req.ExtraSites[1] = &planetv1.VoidSite{Coordinates: &planetv1.VoidCoordinates{Longitude: x[1].Coordinates.Longitude}}
@@ -86,6 +101,8 @@ func TestFiveFrontWorldControls(t *testing.T) {
 	combat := read(&planetv1.GetWorldVoidRequest{})
 	require.EqualValues(t, 2000, combat.Area)
 	require.EqualValues(t, 30, combat.Hearts)
+	require.Equal(t, len(ids)-400, s.Held("us"))
+	require.Equal(t, 3, s.Shields(chosen.Origin))
 	require.Equal(t, chosen.ExtraSites, combat.ExtraSites)
 	batch, err := s.StateBatchDense(1, g.Tiles())
 	require.NoError(t, err)
@@ -97,4 +114,9 @@ func TestFiveFrontWorldControls(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, end.Msg.Event.ExtraSites)
 	require.Zero(t, end.Msg.Event.Area)
+	s = boot()
+	require.Equal(t, len(ids), s.Held("us"))
+	for _, id := range ids {
+		require.Equal(t, 3, s.Shields(id))
+	}
 }

@@ -513,6 +513,13 @@ export class WorldVoidStatus extends Message<WorldVoidStatus> {
    */
   extraSites: VoidSite[] = [];
 
+  /**
+   * Tiles with existing shields that the opening will temporarily cover.
+   *
+   * @generated from field: uint32 projected_shielded = 30;
+   */
+  projectedShielded = 0;
+
   constructor(data?: PartialMessage<WorldVoidStatus>) {
     super();
     proto3.util.initPartial(data, this);
@@ -549,6 +556,7 @@ export class WorldVoidStatus extends Message<WorldVoidStatus> {
     { no: 27, name: "spore_coordinates", kind: "message", T: VoidCoordinates },
     { no: 28, name: "fronts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 29, name: "extra_sites", kind: "message", T: VoidSite, repeated: true },
+    { no: 30, name: "projected_shielded", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorldVoidStatus {

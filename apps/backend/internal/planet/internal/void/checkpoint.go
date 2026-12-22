@@ -31,6 +31,7 @@ type Checkpoint struct {
 	SecondRoots, SecondOrder            []uint32
 	SecondConsumed                      int
 	ExtraLandings                       []savedLanding
+	OpeningShields                      map[uint32]int
 	SeaClock                            int
 	Tides                               []savedTide
 	Lanes                               []savedLane
@@ -86,6 +87,7 @@ func (v *Invasion) Checkpoint() *Checkpoint {
 	}
 	if w := e.wave; w != nil {
 		s.Roots, s.Order, s.Consumed = slices.Clone(w.roots), slices.Clone(w.order), w.consumed
+		s.OpeningShields = maps.Clone(e.openingShields)
 	}
 	for i, l := range e.landings {
 		x := savedLanding{Tile: l.tile}
@@ -154,11 +156,15 @@ func (s *Checkpoint) restoreWaves(e *event, last uint32) bool {
 	}
 	var ok bool
 	e.wave, ok = restore(savedLanding{s.Origin, s.Roots, s.Order, s.Consumed}, size, 0)
-	if !ok || s.Spore == 0 {
-		return ok
+	if !ok {
+		return false
 	}
-	first := savedLanding{s.Spore, s.SecondRoots, s.SecondOrder, s.SecondConsumed}
-	for _, x := range append([]savedLanding{first}, s.ExtraLandings...) {
+	var landings []savedLanding
+	if s.Spore != 0 {
+		first := savedLanding{s.Spore, s.SecondRoots, s.SecondOrder, s.SecondConsumed}
+		landings = append([]savedLanding{first}, s.ExtraLandings...)
+	}
+	for _, x := range landings {
 		if x.Tile == 0 || x.Tile > last || x.Tile == s.Origin ||
 			slices.ContainsFunc(e.landings, func(l landing) bool { return l.tile == x.Tile }) {
 			return false
@@ -169,6 +175,12 @@ func (s *Checkpoint) restoreWaves(e *event, last uint32) bool {
 		}
 		e.landings = append(e.landings, landing{x.Tile, w})
 	}
+	for id, level := range s.OpeningShields {
+		if level <= 0 || !seen.Contains(id) {
+			return false
+		}
+	}
+	e.openingShields = maps.Clone(s.OpeningShields)
 	return true
 }
 

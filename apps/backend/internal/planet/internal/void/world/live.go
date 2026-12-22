@@ -38,7 +38,7 @@ func (f *Front) Restore(s State, opening clicks.MapVersion) error {
 		return organism.ErrCheckpoint
 	}
 	if s.Live != nil {
-		restored, err := organism.Restore(f.board, f.board.Ground.Tiles(), s.Live)
+		restored, err := organism.Restore(openingBoard{f.board}, f.board.Ground.Tiles(), s.Live)
 		if err != nil {
 			return fmt.Errorf("restore invasion: %w", err)
 		}
@@ -64,6 +64,7 @@ type Status struct {
 	Power                        float64
 	Strikes, Liberated           uint64
 	ProjectedArea, ProjectedHeld int
+	ProjectedShielded            int
 	OriginPin, SporePin          *clicks.Pin
 	ExtraPins                    []*clicks.Pin
 }

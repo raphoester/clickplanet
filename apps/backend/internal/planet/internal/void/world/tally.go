@@ -12,7 +12,7 @@ type counts map[string]uint32
 
 // Held returns a complete, independent tally for GetTerritories. A covered
 // tile is absent from both held and gain. Restoring it changes neither the
-// transfer ledger nor the player who holds it. Shielded tiles are protected.
+// transfer ledger nor the player who holds it. Shields stay on the claim.
 func (f *Front) Held(raw clicks.Tally) (clicks.Tally, error) {
 	var visible clicks.Tally
 	flags := counts{}
@@ -21,7 +21,7 @@ func (f *Front) Held(raw clicks.Tally) (clicks.Tally, error) {
 	if f.Active() {
 		for id := range f.invasion.Cells {
 			tile := f.board.Read(id)
-			if tile.ID != id || tile.Shields != 0 || tile.Lock != clicks.NoLock {
+			if tile.ID != id || tile.Lock != clicks.NoLock {
 				return clicks.Tally{}, ErrTally
 			}
 			if tile.Owner == "" {

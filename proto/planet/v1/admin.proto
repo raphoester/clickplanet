@@ -199,6 +199,8 @@ message WorldVoidStatus {
   VoidCoordinates spore_coordinates = 27;
   uint32 fronts = 28;
   repeated VoidSite extra_sites = 29;
+  // Tiles with existing shields that the opening will temporarily cover.
+  uint32 projected_shielded = 30;
 }
 
 message ArchiveLedgerRequest {

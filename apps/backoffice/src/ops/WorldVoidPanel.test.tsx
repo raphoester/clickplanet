@@ -143,10 +143,12 @@ describe("Void on the live map", () => {
         fireEvent.click(await button("Preview eruption"))
         await screen.findByText("2000")
         expect(screen.getByText("30")).toBeTruthy()
+        expect(screen.getByText("Shielded tiles").nextElementSibling?.textContent).toBe("7")
         expect(a.askedFor("getWorldVoid").at(-1)).toEqual({preview: true, origin: 0, spore: 202, fronts: 5,
             extraSites: [{tile: 303}, {tile: 0}, {tile: 0, coordinates: {latitude: 0, longitude: 34.2}}]})
         fireEvent.click(await button("Start live event"))
         expect(screen.getByText(/67501.*202.*303.*180002.*180003.*2000/)).toBeTruthy()
+        expect(screen.getByText(/7 shielded tiles will be covered temporarily/)).toBeTruthy()
         change("Front 3 tile", "304")
         expect(screen.queryByText("Yes, start live event")).toBeNull()
         expect(orders(a)).toEqual([])

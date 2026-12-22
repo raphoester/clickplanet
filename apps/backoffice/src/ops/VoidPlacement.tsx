@@ -94,6 +94,7 @@ function SiteMap({board, name, place, other, move}: {
     if (map.state === "failed") return <div role="alert">Map unavailable. You can still enter coordinates. <button type="button" className="button-small" onClick={retry}>Retry</button></div>
     return <div>
         <p className="hint">Tap to set <strong>{name}</strong>. Drag to pan and pinch or scroll to zoom.</p>
+        {place && <p className="hint">{name} · <a href={globeLinkOf(place)} target="_blank" rel="noreferrer">{placeWords(place)} ↗</a></p>}
         <CapitalMap places={map.value} capital={place} focusLabel="Site" name={name} icon={null}
             marks={other.map(mark => ({...mark, key: mark.name, kind: "flag", icon: null}))}
             onMove={move} label={"Choose " + name + " on " + board}/>

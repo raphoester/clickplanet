@@ -467,6 +467,8 @@ type WorldVoidStatus struct {
 	SporeCoordinates  *VoidCoordinates `protobuf:"bytes,27,opt,name=spore_coordinates,json=sporeCoordinates,proto3" json:"spore_coordinates,omitempty"`
 	Fronts            uint32           `protobuf:"varint,28,opt,name=fronts,proto3" json:"fronts,omitempty"`
 	ExtraSites        []*VoidSite      `protobuf:"bytes,29,rep,name=extra_sites,json=extraSites,proto3" json:"extra_sites,omitempty"`
+	// Tiles with existing shields that the opening will temporarily cover.
+	ProjectedShielded uint32 `protobuf:"varint,30,opt,name=projected_shielded,json=projectedShielded,proto3" json:"projected_shielded,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -695,6 +697,13 @@ func (x *WorldVoidStatus) GetExtraSites() []*VoidSite {
 		return x.ExtraSites
 	}
 	return nil
+}
+
+func (x *WorldVoidStatus) GetProjectedShielded() uint32 {
+	if x != nil {
+		return x.ProjectedShielded
+	}
+	return 0
 }
 
 type ArchiveLedgerRequest struct {
@@ -3386,7 +3395,7 @@ const file_planet_v1_admin_proto_rawDesc = "" +
 	"\vextra_tiles\x18\b \x03(\rR\n" +
 	"extraTiles\"L\n" +
 	"\x18ControlWorldVoidResponse\x120\n" +
-	"\x05event\x18\x01 \x01(\v2\x1a.planet.v1.WorldVoidStatusR\x05event\"\x81\b\n" +
+	"\x05event\x18\x01 \x01(\v2\x1a.planet.v1.WorldVoidStatusR\x05event\"\xb0\b\n" +
 	"\x0fWorldVoidStatus\x12\x1a\n" +
 	"\brevision\x18\x01 \x01(\tR\brevision\x12\x14\n" +
 	"\x05board\x18\x02 \x01(\tR\x05board\x12\x14\n" +
@@ -3418,7 +3427,8 @@ const file_planet_v1_admin_proto_rawDesc = "" +
 	"\x11spore_coordinates\x18\x1b \x01(\v2\x1a.planet.v1.VoidCoordinatesR\x10sporeCoordinates\x12\x16\n" +
 	"\x06fronts\x18\x1c \x01(\rR\x06fronts\x124\n" +
 	"\vextra_sites\x18\x1d \x03(\v2\x13.planet.v1.VoidSiteR\n" +
-	"extraSitesJ\x04\b\x16\x10\x17R\abarrier\"J\n" +
+	"extraSites\x12-\n" +
+	"\x12projected_shielded\x18\x1e \x01(\rR\x11projectedShieldedJ\x04\b\x16\x10\x17R\abarrier\"J\n" +
 	"\x14ArchiveLedgerRequest\x12\x19\n" +
 	"\breset_id\x18\x01 \x01(\tR\aresetId\x12\x17\n" +
 	"\adry_run\x18\x02 \x01(\bR\x06dryRun\"_\n" +
