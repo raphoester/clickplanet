@@ -102,7 +102,7 @@ func TestVoidRanksSurviveReconciliationAtTheirOriginalThresholds(t *testing.T) {
 	catalog := titles.CatalogOf(nil, titles.Void{})
 	original := []uint64{100, 1_000, 10_000, 50_000, 300_000}
 	ranks := titles.Void{}.Ranks()
-	var held titles.IDs
+	held := make(titles.IDs, 0, len(original))
 	for i, hits := range original {
 		rank := ranks[i]
 		held = append(held, rank.ID())
