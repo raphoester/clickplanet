@@ -239,6 +239,8 @@
   "title.missionsTo": "还需 {count, plural, other {# 个任务}} 达到 {next}",
   "title.fish": "{amount}条鱼",
   "title.fishTo": "还需 {amount}条鱼 达到 {next}",
+  "title.voidHits": "{count} 次直接命中",
+  "title.voidHitsTo": "再直接命中 {count} 次即可获得 {next}",
   "title.countTo": "还需 {count} 达到 {next}",
   "level.level": "等级 {level}",
   "level.short": "Lv {level}",

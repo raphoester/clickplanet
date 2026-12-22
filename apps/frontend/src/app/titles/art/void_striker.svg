@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -14 128 132" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<linearGradient id="metal" x1=".28" x2=".64" y2="1">
+<stop offset="0" stop-color="#ffffff"/>
+<stop offset="0.2" stop-color="#e7e7e7"/>
+<stop offset="0.4" stop-color="#b4b4b4"/>
+<stop offset="0.6" stop-color="#878787"/>
+<stop offset="0.8" stop-color="#b4b4b4"/>
+<stop offset="1" stop-color="#e7e7e7"/>
+</linearGradient>
+<linearGradient id="tone" x1=".28" x2=".64" y2="1">
+<stop offset="0" stop-color="#e7e7e7"/>
+<stop offset="0.25" stop-color="#878787"/>
+<stop offset="0.5" stop-color="#565656"/>
+<stop offset="0.75" stop-color="#2e2e2e"/>
+<stop offset="1" stop-color="#878787"/>
+</linearGradient>
+<linearGradient id="rim" x1=".15" y1=".1" x2=".84" y2=".90">
+<stop offset="0" stop-color="#ffffff"/>
+<stop offset="0.16666666666666666" stop-color="#e7e7e7"/>
+<stop offset="0.3333333333333333" stop-color="#b4b4b4"/>
+<stop offset="0.5" stop-color="#565656"/>
+<stop offset="0.6666666666666666" stop-color="#878787"/>
+<stop offset="0.8333333333333334" stop-color="#ffffff"/>
+<stop offset="1" stop-color="#878787"/>
+</linearGradient>
+<linearGradient id="inlay" x1=".28" x2=".64" y2="1">
+<stop offset="0" stop-color="#878787"/>
+<stop offset="0.3333333333333333" stop-color="#565656"/>
+<stop offset="0.6666666666666666" stop-color="#2e2e2e"/>
+<stop offset="1" stop-color="#2e2e2e"/>
+</linearGradient>
+</defs>
+<path d="M45 6Q50 3 55 6L87 24Q91 26 91 32V68Q91 74 87 76L55 94Q50 97 45 94L13 76Q9 74 9 68V32Q9 26 13 24Z" fill="url(#tone)" stroke="#1c1c1c" stroke-width="2.5" transform="translate(0 1.4)"/>
+<path d="M45 6Q50 3 55 6L87 24Q91 26 91 32V68Q91 74 87 76L55 94Q50 97 45 94L13 76Q9 74 9 68V32Q9 26 13 24Z" fill="url(#rim)" stroke="#1c1c1c" stroke-width="2.5"/>
+<path d="M45 6Q50 3 55 6L87 24Q91 26 91 32V68Q91 74 87 76L55 94Q50 97 45 94L13 76Q9 74 9 68V32Q9 26 13 24Z" fill="none" transform="translate(50 50) scale(0.94) translate(-50 -50)" stroke="#fff" opacity=".58" stroke-width="2.3" stroke-dasharray="43 49 16 32"/>
+<path d="M45 6Q50 3 55 6L87 24Q91 26 91 32V68Q91 74 87 76L55 94Q50 97 45 94L13 76Q9 74 9 68V32Q9 26 13 24Z" fill="url(#inlay)" stroke="#1c1c1c" stroke-width="3.5" transform="translate(50 50) scale(0.756) translate(-50 -50)"/>
+<path d="M45 6Q50 3 55 6L87 24Q91 26 91 32V68Q91 74 87 76L55 94Q50 97 45 94L13 76Q9 74 9 68V32Q9 26 13 24Z" fill="none" transform="translate(50 50) scale(0.687) translate(-50 -50)" stroke="url(#metal)" stroke-width="2.5" opacity=".7"/>
+<g stroke="#1c1c1c" stroke-width="3">
+<path d="M40 43C35 30 18 42 23 23C12 28 11 44 30 46Q21 55 15 50C18 62 35 58 40 43ZM56 60Q60 76 74 71Q82 69 84 78Q92 58 69 62C72 51 85 60 86 44C81 51 64 41 56 60Z" fill="url(#tone)"/>
+<path d="M27 67 63 22 85 15 80 37 34 74Z" fill="url(#metal)"/>
+<path d="M36 64 19 83 12 76 31 59Z" fill="url(#tone)"/>
+<path d="M13 54 19 48Q30 62 49 75L43 82Q25 73 13 54Z" fill="url(#metal)"/>
+<circle cx="30" cy="66" r="6" fill="#fff"/>
+<path d="M10 73 22 85 11 88 7 83Z" fill="url(#metal)"/>
+</g>
+<path d="M33 60 65 24 82 18 39 64Z" fill="#fff"/>
+<path d="M43 40 41 21 48 33ZM59 51 78 58 60 58ZM42 72 52 60 49 72Z" fill="url(#metal)"/>
+<g transform="translate(23 18) scale(0.55)">
+<path d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z" fill="#fff"/>
+</g>
+</svg>

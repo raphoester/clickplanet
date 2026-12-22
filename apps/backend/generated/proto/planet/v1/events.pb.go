@@ -1645,6 +1645,59 @@ func (x *RallyCalled) GetCalledAt() *timestamppb.Timestamp {
 	return nil
 }
 
+// The account's cumulative paid, direct strikes against the world Void across all invasions.
+type VoidStruck struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	StrikesInAll  uint64                 `protobuf:"varint,2,opt,name=strikes_in_all,json=strikesInAll,proto3" json:"strikes_in_all,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VoidStruck) Reset() {
+	*x = VoidStruck{}
+	mi := &file_planet_v1_events_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VoidStruck) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VoidStruck) ProtoMessage() {}
+
+func (x *VoidStruck) ProtoReflect() protoreflect.Message {
+	mi := &file_planet_v1_events_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VoidStruck.ProtoReflect.Descriptor instead.
+func (*VoidStruck) Descriptor() ([]byte, []int) {
+	return file_planet_v1_events_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *VoidStruck) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *VoidStruck) GetStrikesInAll() uint64 {
+	if x != nil {
+		return x.StrikesInAll
+	}
+	return 0
+}
+
 var File_planet_v1_events_proto protoreflect.FileDescriptor
 
 const file_planet_v1_events_proto_rawDesc = "" +
@@ -1795,7 +1848,12 @@ const file_planet_v1_events_proto_rawDesc = "" +
 	"\x06ground\x18\x05 \x01(\tR\x06ground\x12\x1f\n" +
 	"\vlandmass_id\x18\x06 \x01(\rR\n" +
 	"landmassId\x127\n" +
-	"\tcalled_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\bcalledAt*\xa8\x02\n" +
+	"\tcalled_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\bcalledAt\"Q\n" +
+	"\n" +
+	"VoidStruck\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\x12$\n" +
+	"\x0estrikes_in_all\x18\x02 \x01(\x04R\fstrikesInAll*\xa8\x02\n" +
 	"\fClickOutcome\x12\x1d\n" +
 	"\x19CLICK_OUTCOME_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13CLICK_OUTCOME_TAKEN\x10\x01\x12\x18\n" +
@@ -1823,7 +1881,7 @@ func file_planet_v1_events_proto_rawDescGZIP() []byte {
 }
 
 var file_planet_v1_events_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_planet_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_planet_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_planet_v1_events_proto_goTypes = []any{
 	(ClickOutcome)(0),             // 0: planet.v1.ClickOutcome
 	(*TilesTaken)(nil),            // 1: planet.v1.TilesTaken
@@ -1845,33 +1903,34 @@ var file_planet_v1_events_proto_goTypes = []any{
 	(*StreamOpened)(nil),          // 17: planet.v1.StreamOpened
 	(*AllegiancePledged)(nil),     // 18: planet.v1.AllegiancePledged
 	(*RallyCalled)(nil),           // 19: planet.v1.RallyCalled
-	(*timestamppb.Timestamp)(nil), // 20: google.protobuf.Timestamp
-	(*GlobePoint)(nil),            // 21: planet.v1.GlobePoint
+	(*VoidStruck)(nil),            // 20: planet.v1.VoidStruck
+	(*timestamppb.Timestamp)(nil), // 21: google.protobuf.Timestamp
+	(*GlobePoint)(nil),            // 22: planet.v1.GlobePoint
 }
 var file_planet_v1_events_proto_depIdxs = []int32{
-	20, // 0: planet.v1.TilesTaken.taken_at:type_name -> google.protobuf.Timestamp
+	21, // 0: planet.v1.TilesTaken.taken_at:type_name -> google.protobuf.Timestamp
 	2,  // 1: planet.v1.TilesTaken.tiles:type_name -> planet.v1.TakenTile
-	21, // 2: planet.v1.TakenTile.point:type_name -> planet.v1.GlobePoint
-	20, // 3: planet.v1.TakesForgotten.taken_at:type_name -> google.protobuf.Timestamp
+	22, // 2: planet.v1.TakenTile.point:type_name -> planet.v1.GlobePoint
+	21, // 3: planet.v1.TakesForgotten.taken_at:type_name -> google.protobuf.Timestamp
 	4,  // 4: planet.v1.TakesForgotten.taken:type_name -> planet.v1.FlagTakes
 	5,  // 5: planet.v1.FlagTakes.from:type_name -> planet.v1.PreviousTiles
-	20, // 6: planet.v1.BombLanded.landed_at:type_name -> google.protobuf.Timestamp
+	21, // 6: planet.v1.BombLanded.landed_at:type_name -> google.protobuf.Timestamp
 	7,  // 7: planet.v1.BombLanded.grounds:type_name -> planet.v1.GroundHit
-	20, // 8: planet.v1.FlagKnockedOut.knocked_out_at:type_name -> google.protobuf.Timestamp
-	20, // 9: planet.v1.Fortified.fortified_at:type_name -> google.protobuf.Timestamp
-	20, // 10: planet.v1.BoardSwitched.switched_at:type_name -> google.protobuf.Timestamp
-	20, // 11: planet.v1.TilesMoved.moved_at:type_name -> google.protobuf.Timestamp
-	20, // 12: planet.v1.ShieldPlaced.placed_at:type_name -> google.protobuf.Timestamp
-	20, // 13: planet.v1.ShieldsStruck.struck_at:type_name -> google.protobuf.Timestamp
+	21, // 8: planet.v1.FlagKnockedOut.knocked_out_at:type_name -> google.protobuf.Timestamp
+	21, // 9: planet.v1.Fortified.fortified_at:type_name -> google.protobuf.Timestamp
+	21, // 10: planet.v1.BoardSwitched.switched_at:type_name -> google.protobuf.Timestamp
+	21, // 11: planet.v1.TilesMoved.moved_at:type_name -> google.protobuf.Timestamp
+	21, // 12: planet.v1.ShieldPlaced.placed_at:type_name -> google.protobuf.Timestamp
+	21, // 13: planet.v1.ShieldsStruck.struck_at:type_name -> google.protobuf.Timestamp
 	14, // 14: planet.v1.ShieldsStruck.tiles:type_name -> planet.v1.StruckTile
-	20, // 15: planet.v1.ClickTried.tried_at:type_name -> google.protobuf.Timestamp
+	21, // 15: planet.v1.ClickTried.tried_at:type_name -> google.protobuf.Timestamp
 	0,  // 16: planet.v1.ClickTried.outcome:type_name -> planet.v1.ClickOutcome
-	21, // 17: planet.v1.ClickTried.position:type_name -> planet.v1.GlobePoint
-	20, // 18: planet.v1.MapRead.read_at:type_name -> google.protobuf.Timestamp
-	20, // 19: planet.v1.StreamOpened.opened_at:type_name -> google.protobuf.Timestamp
-	20, // 20: planet.v1.AllegiancePledged.pledged_at:type_name -> google.protobuf.Timestamp
-	21, // 21: planet.v1.RallyCalled.point:type_name -> planet.v1.GlobePoint
-	20, // 22: planet.v1.RallyCalled.called_at:type_name -> google.protobuf.Timestamp
+	22, // 17: planet.v1.ClickTried.position:type_name -> planet.v1.GlobePoint
+	21, // 18: planet.v1.MapRead.read_at:type_name -> google.protobuf.Timestamp
+	21, // 19: planet.v1.StreamOpened.opened_at:type_name -> google.protobuf.Timestamp
+	21, // 20: planet.v1.AllegiancePledged.pledged_at:type_name -> google.protobuf.Timestamp
+	22, // 21: planet.v1.RallyCalled.point:type_name -> planet.v1.GlobePoint
+	21, // 22: planet.v1.RallyCalled.called_at:type_name -> google.protobuf.Timestamp
 	23, // [23:23] is the sub-list for method output_type
 	23, // [23:23] is the sub-list for method input_type
 	23, // [23:23] is the sub-list for extension type_name
@@ -1892,7 +1951,7 @@ func file_planet_v1_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_planet_v1_events_proto_rawDesc), len(file_planet_v1_events_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   19,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

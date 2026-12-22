@@ -63,6 +63,10 @@ func (s *Storage) HoldsOf(tiles []uint32) []clicks.TileHold {
 // ForgetHolder takes the account off every tile in memory, then off every tile postgres keeps: the maps that do not play
 // too, so a map played again names it no more.
 func (s *Storage) ForgetHolder(ctx context.Context, account cpsession.AccountID) (int, error) {
+	// Wait for any drained strikes to commit or return to memory before erasing them.
+	s.flushing.Lock()
+	defer s.flushing.Unlock()
+
 	released := s.forgetHolderInMemory(account)
 	if err := s.persistence.ForgetHolder(ctx, account); err != nil {
 		return released, fmt.Errorf("failed to forget a holder in every map: %w", err)
@@ -76,6 +80,7 @@ func (s *Storage) forgetHolderInMemory(account cpsession.AccountID) int {
 
 	s.mines.forget(account)
 	s.traps.forget(account)
+	delete(s.invasion.strikes.Hits, account)
 	id, ok := s.board.holders.idOf(account)
 	if !ok {
 		return 0

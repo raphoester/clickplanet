@@ -10,12 +10,13 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/click_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/click_usecase/spread_click"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void/world"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
 )
 
 type World interface {
 	Covered(id uint32) bool
 	PaidWorldClick()
-	StrikeVoid(target world.Target, debit func() bool) bool
+	StrikeVoid(target world.Target, by cpsession.AccountID, debit func() bool) bool
 }
 
 // Guard runs before the throttle. A normal click on a covered tile must
@@ -60,7 +61,7 @@ func (u *UseCase) Execute(ctx context.Context, in click_usecase.In) (click_useca
 		return click_usecase.Out{}, fmt.Errorf("void strike: %w", err)
 	}
 	var checked bool
-	accepted := u.board.StrikeVoid(*in.Void, func() bool {
+	accepted := u.board.StrikeVoid(*in.Void, clicks.AccountOf(ctx), func() bool {
 		checked = true
 		return in.Debit()
 	})

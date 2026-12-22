@@ -9,11 +9,12 @@ import {metalOf, pictureOf, seasonOf} from "./titleArt.ts"
 
 afterEach(cleanup)
 
+const VOID_RANKS = ["void_scout", "void_striker", "void_hunter", "void_slayer", "void_reaper"]
 const RANKS = [
     "settler", "raider", "warlord", "conqueror", "warmaster", "loyal", "devoted", "unbroken", "talker", "chatterbox", "socialite",
     "icon", "guard", "defender", "protector", "warden", "bomber", "blaster", "wrecker", "destroyer", "looter", "hunter", "pirate",
     "captain", "student", "expert", "professor", "genius", "rookie", "agent", "operative", "spymaster", "fisherman",
-    "fish_killer", "fish_terminator", "sushi_boss", "og", "halloween_2026",
+    "fish_killer", "fish_terminator", "sushi_boss", ...VOID_RANKS, "og", "halloween_2026",
 ]
 const SEASON = [
     "gold", "silver", "bronze", "top_1", "top_2", "top_3", "battle_top_1", "battle_top_2", "battle_top_3", "veteran",
@@ -68,9 +69,13 @@ describe("TitleEmblem", () => {
         expect(pictureOf(named("unknown"), 20).known).toBe(false)
     })
 
-    it("gives all nine maximum ranks their own small artwork", () => {
+    it("uses all five metals in order for the Void", () => {
+        expect(VOID_RANKS.map((id) => metalOf(named(id)))).toEqual(["bronze", "silver", "gold", "platinum", "max"])
+    })
+
+    it("gives every maximum rank its own small artwork", () => {
         const maxima = RANKS.filter((id) => metalOf(named(id)) === "max")
-        expect(maxima).toHaveLength(9)
+        expect(maxima).toHaveLength(10)
         for (const id of maxima) {
             expect(pictureOf(named(id), 20).url).toContain(`/small/${id}.svg`)
         }

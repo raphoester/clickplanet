@@ -1,6 +1,40 @@
 package clicks
 
-import organism "github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void"
+import (
+	"github.com/google/uuid"
+
+	organism "github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
+)
+
+// VoidStrikes groups the direct hits saved with one world checkpoint.
+type VoidStrikes struct {
+	Batch uuid.UUID
+	Hits  map[cpsession.AccountID]int64
+}
+
+func (s *VoidStrikes) Add(account cpsession.AccountID) {
+	if account == cpsession.NoAccount {
+		return
+	}
+	if s.Hits == nil {
+		s.Batch = uuid.New()
+		s.Hits = make(map[cpsession.AccountID]int64)
+	}
+	s.Hits[account]++
+}
+
+// Flushes are serialized. Keep the failed batch's identity even when new
+// hits came in while waiting for an uncertain commit.
+func (s *VoidStrikes) Retry(failed VoidStrikes) {
+	if len(failed.Hits) == 0 {
+		return
+	}
+	for account, hits := range s.Hits {
+		failed.Hits[account] += hits
+	}
+	*s = failed
+}
 
 // VoidTarget identifies the tissue seen by a player, including the
 // growth beat so a later strand on the same tile is a different target.

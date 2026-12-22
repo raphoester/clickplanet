@@ -130,7 +130,7 @@ func TestWorldInvasion(t *testing.T) {
 	move, err := s.MoveHeld(holder, "de", time.Time{})
 	require.NoError(t, err)
 	require.Empty(t, move)
-	require.False(t, s.StrikeVoid(world.Target{Tile: origin, Opening: event.Void.Opening}, func() bool { t.Fatal("charged a protected target"); return true }))
+	require.False(t, s.StrikeVoid(world.Target{Tile: origin, Opening: event.Void.Opening}, holder, func() bool { t.Fatal("charged a protected target"); return true }))
 	s.VoidFrozen = func() clicks.Freeze { return true }
 	s.PulseVoid()
 	require.Equal(t, 1, snapshot().Area)
@@ -165,17 +165,22 @@ func TestWorldInvasion(t *testing.T) {
 		}
 	}
 	require.NotZero(t, target.Tile)
+	var credited clicks.VoidStrikes
+	s.RecordVoidStrikes = func(_ context.Context, strikes clicks.VoidStrikes) error {
+		credited = strikes
+		return nil
+	}
 	stale := target
 	stale.Opening = event.Void.Opening
-	require.False(t, s.StrikeVoid(stale, func() bool { t.Fatal("charged an old epoch"); return true }))
+	require.False(t, s.StrikeVoid(stale, holder, func() bool { t.Fatal("charged an old epoch"); return true }))
 	stale = target
 	stale.Born++
-	require.False(t, s.StrikeVoid(stale, func() bool { t.Fatal("charged a regrowth"); return true }))
-	require.False(t, s.StrikeVoid(target, func() bool { return false }))
+	require.False(t, s.StrikeVoid(stale, holder, func() bool { t.Fatal("charged a regrowth"); return true }))
+	require.False(t, s.StrikeVoid(target, holder, func() bool { return false }))
 	var wg sync.WaitGroup
 	var paid atomic.Int64
 	for range 25 {
-		wg.Go(func() { s.StrikeVoid(target, func() bool { paid.Add(1); return true }) })
+		wg.Go(func() { s.StrikeVoid(target, holder, func() bool { paid.Add(1); return true }) })
 	}
 	wg.Wait()
 	require.EqualValues(t, 3, paid.Load())
@@ -184,8 +189,13 @@ func TestWorldInvasion(t *testing.T) {
 	require.NoError(t, err)
 	require.EqualValues(t, 3, active.Strikes)
 	require.EqualValues(t, 1, active.Liberated)
+	rows.FailWith(errors.New("failed checkpoint"))
+	require.Error(t, s.Flush(ctx))
+	require.Empty(t, credited.Hits)
+	rows.FailWith(nil)
 	paused, err := s.ControlWorldVoid(ctx, world.Order{Action: "pause", Revision: active.Revision, Board: active.Board})
 	require.NoError(t, err)
+	require.Equal(t, map[cpsession.AccountID]int64{holder: 3}, credited.Hits)
 	require.True(t, paused.Regulatory.Paused)
 	require.False(t, slices.ContainsFunc(snapshot().Cells, func(c organism.Tissue) bool { return c.Open }))
 	s = boot()

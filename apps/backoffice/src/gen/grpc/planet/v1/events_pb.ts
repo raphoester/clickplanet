@@ -1380,3 +1380,48 @@ export class RallyCalled extends Message<RallyCalled> {
   }
 }
 
+/**
+ * The account's cumulative paid, direct strikes against the world Void across all invasions.
+ *
+ * @generated from message planet.v1.VoidStruck
+ */
+export class VoidStruck extends Message<VoidStruck> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: uint64 strikes_in_all = 2;
+   */
+  strikesInAll = protoInt64.zero;
+
+  constructor(data?: PartialMessage<VoidStruck>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.VoidStruck";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "strikes_in_all", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): VoidStruck {
+    return new VoidStruck().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): VoidStruck {
+    return new VoidStruck().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): VoidStruck {
+    return new VoidStruck().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: VoidStruck | PlainMessage<VoidStruck> | undefined, b: VoidStruck | PlainMessage<VoidStruck> | undefined): boolean {
+    return proto3.util.equals(VoidStruck, a, b);
+  }
+}
+

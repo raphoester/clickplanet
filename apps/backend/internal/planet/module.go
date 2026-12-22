@@ -76,6 +76,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/get_map_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/listen_for_events_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/map_density_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/record_void_strikes_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/eras"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/eras/postgres_era_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/eras/usecases/switch_board_usecase"
@@ -376,8 +377,10 @@ func NewModule(config Config) cpbootstrap.Module {
 			_, _ = log_return_placements.New(return_placements_usecase.New(placementStore, escrow), props.Logger).Execute(ctx)
 
 			capitalPlay := clicks.NewCapitalPlay(played.Capitals, cprules.Reader(inForce, clicks.CapitalsPart))
-			tilesStorage := inmemory_tile_storage.New(grounds, played, capitalPlay, config.TilesStorage, postgres_tile_store.New(db),
+			tileStore := postgres_tile_store.New(db)
+			tilesStorage := inmemory_tile_storage.New(grounds, played, capitalPlay, config.TilesStorage, tileStore,
 				db, escrow, clock, props.Logger)
+			tilesStorage.RecordVoidStrikes = record_void_strikes_usecase.New(tileStore, cpoutbox.New(db)).Execute
 			tilesStorage.ObserveWorldLock = promauto.With(props.Metrics).NewHistogram(prometheus.HistogramOpts{
 				Name:    "planet_transfer_world_lock_seconds",
 				Help:    "Time a tile transfer holds the world exclusively, including failed attempts.",

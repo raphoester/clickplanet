@@ -65,6 +65,8 @@ type Storage struct {
 	VoidFrozen func() clicks.Freeze
 	// A trap hit by the Void drains its attacking heart, never a player.
 	VoidTrap func(trap clicks.TrapSnapshot, reserve int) int
+	// Saves the players' direct strikes in the checkpoint transaction.
+	RecordVoidStrikes func(context.Context, clicks.VoidStrikes) error
 
 	clock         cptime.Clock
 	config        Config

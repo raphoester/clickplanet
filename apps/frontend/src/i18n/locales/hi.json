@@ -239,6 +239,8 @@
   "title.missionsTo": "{next} तक {count, plural, one {# मिशन} other {# मिशन}}",
   "title.fish": "{amount} मछलियाँ",
   "title.fishTo": "{next} तक {amount} मछलियाँ",
+  "title.voidHits": "{count, plural, one {# सीधा वार} other {# सीधे वार}}",
+  "title.voidHitsTo": "{next} के लिए {count, plural, one {# सीधा वार} other {# सीधे वार}} और",
   "title.countTo": "{next} तक {count}",
   "level.level": "लेवल {level}",
   "level.short": "Lv {level}",

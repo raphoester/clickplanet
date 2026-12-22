@@ -239,6 +239,8 @@
   "title.missionsTo": "{count, plural, one {# misión} many {# de misiones} other {# misiones}} para {next}",
   "title.fish": "{amount} de peces",
   "title.fishTo": "{amount} de peces para {next}",
+  "title.voidHits": "{count, plural, one {# golpe directo} many {# de golpes directos} other {# golpes directos}}",
+  "title.voidHitsTo": "{count, plural, one {# golpe directo} many {# de golpes directos} other {# golpes directos}} para {next}",
   "title.countTo": "{count} para {next}",
   "level.level": "Nivel {level}",
   "level.short": "Nv. {level}",

@@ -30,6 +30,6 @@ func seed(ctx context.Context, tiles ClaimableTiles, id uint32, flag string, wri
 		if err != nil || tile.owner == flag {
 			return err //nolint:wrapcheck // a test's seed.
 		}
-		return write.put(locked, ctx, Tile{id: id, owner: flag, holder: holderOf(ctx)})
+		return write.put(locked, ctx, Tile{id: id, owner: flag, holder: AccountOf(ctx)})
 	})
 }

@@ -56,6 +56,7 @@ type Stats struct {
 	messagesSent   uint64
 	bombsDropped   uint64
 	fishFried      uint64
+	voidStrikes    uint64
 	tilesFortified uint64
 	bonusesClaimed uint64
 	rightAnswers   uint64
@@ -98,6 +99,7 @@ type StatsSnapshot struct {
 	MessagesSent   uint64
 	BombsDropped   uint64
 	FishFried      uint64
+	VoidStrikes    uint64
 	TilesFortified uint64
 	BonusesClaimed uint64
 	RightAnswers   uint64
@@ -121,6 +123,7 @@ func (s StatsSnapshot) Restore() Stats {
 		messagesSent:   s.MessagesSent,
 		bombsDropped:   s.BombsDropped,
 		fishFried:      s.FishFried,
+		voidStrikes:    s.VoidStrikes,
 		tilesFortified: s.TilesFortified,
 		bonusesClaimed: s.BonusesClaimed,
 		rightAnswers:   s.RightAnswers,
@@ -145,6 +148,7 @@ func (s Stats) TakeSnapshot() StatsSnapshot {
 		MessagesSent:   s.messagesSent,
 		BombsDropped:   s.bombsDropped,
 		FishFried:      s.fishFried,
+		VoidStrikes:    s.voidStrikes,
 		TilesFortified: s.tilesFortified,
 		BonusesClaimed: s.bonusesClaimed,
 		RightAnswers:   s.rightAnswers,
@@ -186,6 +190,8 @@ func (s Stats) MessagesSent() uint64 { return s.messagesSent }
 func (s Stats) BombsDropped() uint64 { return s.bombsDropped }
 
 func (s Stats) FishFried() uint64 { return s.fishFried }
+
+func (s Stats) VoidStrikes() uint64 { return s.voidStrikes }
 
 func (s Stats) TilesFortified() uint64 { return s.tilesFortified }
 
@@ -261,6 +267,14 @@ func MessageAt(at time.Time) func(Stats) Stats {
 
 func BombAt(position uint64, fish uint64) func(Stats) Stats {
 	return func(s Stats) Stats { return s.WithBomb(position, fish) }
+}
+
+// Planet reports a lifetime total, so a duplicate or an older flush adds nothing.
+func VoidStrikes(inAll uint64) func(Stats) Stats {
+	return func(s Stats) Stats {
+		s.voidStrikes = max(s.voidStrikes, inAll)
+		return s
+	}
 }
 
 func FortifyAt(position uint64, tiles uint64) func(Stats) Stats {

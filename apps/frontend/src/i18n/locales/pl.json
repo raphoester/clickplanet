@@ -239,6 +239,8 @@
   "title.missionsTo": "{count, plural, one {# misja} few {# misje} many {# misji} other {# misji}} do tytułu {next}",
   "title.fish": "{amount} ryb",
   "title.fishTo": "{amount} ryb do tytułu {next}",
+  "title.voidHits": "{count, plural, one {# bezpośrednie trafienie} few {# bezpośrednie trafienia} many {# bezpośrednich trafień} other {# bezpośredniego trafienia}}",
+  "title.voidHitsTo": "Jeszcze {count, plural, one {# bezpośrednie trafienie} few {# bezpośrednie trafienia} many {# bezpośrednich trafień} other {# bezpośredniego trafienia}} do tytułu {next}",
   "title.countTo": "{count} do tytułu {next}",
   "level.level": "Poziom {level}",
   "level.short": "Poz. {level}",

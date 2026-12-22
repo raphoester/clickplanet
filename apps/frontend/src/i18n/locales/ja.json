@@ -239,6 +239,8 @@
   "title.missionsTo": "{count, plural, other {あとミッション#回で{next}}}",
   "title.fish": "{amount}匹の魚",
   "title.fishTo": "あと{amount}匹で{next}",
+  "title.voidHits": "直撃{count}回",
+  "title.voidHitsTo": "あと直撃{count}回で{next}",
   "title.countTo": "あと{count}で{next}",
   "level.level": "レベル {level}",
   "level.short": "Lv {level}",

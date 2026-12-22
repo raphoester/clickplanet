@@ -18,7 +18,7 @@ type Catalog struct {
 func NewCatalog() Catalog {
 	return CatalogOf(
 		[]Standalone{OG{}, Halloween2026{}},
-		Conquest{}, Devotion{}, Chatter{}, Defense{}, Bombs{}, Loot{}, Quiz{}, Missions{}, Fish{},
+		Conquest{}, Devotion{}, Chatter{}, Defense{}, Bombs{}, Loot{}, Quiz{}, Missions{}, Fish{}, Void{},
 	)
 }
 
@@ -591,3 +591,53 @@ func (SushiBoss) Name() string { return "Sushi Boss" }
 func (SushiBoss) Threshold() uint64 { return 10_000_000_000_000 }
 
 func (s SushiBoss) EarnedBy(career Career) bool { return career.stats.FishFried() >= s.Threshold() }
+
+type VoidScout struct{}
+
+func (VoidScout) ID() ID { return "void_scout" }
+
+func (VoidScout) Name() string { return "Void Scout" }
+
+func (VoidScout) Threshold() uint64 { return 100 }
+
+func (v VoidScout) EarnedBy(career Career) bool { return career.stats.VoidStrikes() >= v.Threshold() }
+
+type VoidStriker struct{}
+
+func (VoidStriker) ID() ID { return "void_striker" }
+
+func (VoidStriker) Name() string { return "Void Striker" }
+
+func (VoidStriker) Threshold() uint64 { return 1_000 }
+
+func (v VoidStriker) EarnedBy(career Career) bool { return career.stats.VoidStrikes() >= v.Threshold() }
+
+type VoidHunter struct{}
+
+func (VoidHunter) ID() ID { return "void_hunter" }
+
+func (VoidHunter) Name() string { return "Void Hunter" }
+
+func (VoidHunter) Threshold() uint64 { return 10_000 }
+
+func (v VoidHunter) EarnedBy(career Career) bool { return career.stats.VoidStrikes() >= v.Threshold() }
+
+type VoidSlayer struct{}
+
+func (VoidSlayer) ID() ID { return "void_slayer" }
+
+func (VoidSlayer) Name() string { return "Void Slayer" }
+
+func (VoidSlayer) Threshold() uint64 { return 50_000 }
+
+func (v VoidSlayer) EarnedBy(career Career) bool { return career.stats.VoidStrikes() >= v.Threshold() }
+
+type VoidReaper struct{}
+
+func (VoidReaper) ID() ID { return "void_reaper" }
+
+func (VoidReaper) Name() string { return "Void Reaper" }
+
+func (VoidReaper) Threshold() uint64 { return 300_000 }
+
+func (v VoidReaper) EarnedBy(career Career) bool { return career.stats.VoidStrikes() >= v.Threshold() }

@@ -105,6 +105,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/takes_forgotten_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/tiles_taken_by_country_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/tiles_taken_subscriber"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/void_struck_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/takes_by_country"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/takes_by_country/rpc_planet_account_takes"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/takes_by_country/usecases/backfill_takes_by_country_usecase"
@@ -218,6 +219,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		subscribed(cpredis.Subscribe(ctx, streams, "player-stats-messages", log_subscriber.New(message_sent_subscriber.New(recordStats), props.Logger))),
 		subscribed(cpredis.Subscribe(ctx, streams, "player-stats-bombs", log_subscriber.New(bomb_landed_subscriber.New(recordStats), props.Logger))),
 		subscribed(cpredis.Subscribe(ctx, streams, "player-stats-fortifies", log_subscriber.New(fortified_subscriber.New(recordStats), props.Logger))),
+		subscribed(cpredis.Subscribe(ctx, streams, "progression-stats-void", log_subscriber.New(void_struck_subscriber.New(recordStats), props.Logger))),
 		// The boxes tell catches since 2026-11-15, and the quizzes answers since 2026-11-13: each group handles what the
 		// bonuses module's stream held first.
 		subscribed(cpredis.SubscribeMoved(ctx, streams, "bonuses.v1.BonusClaimed", "player-stats-bonuses",

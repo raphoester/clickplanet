@@ -239,6 +239,8 @@
   "title.missionsTo": "{count, plural, one {# mission} other {# missions}} to {next}",
   "title.fish": "{amount} fish",
   "title.fishTo": "{amount} fish to {next}",
+  "title.voidHits": "{count, plural, one {# direct hit} other {# direct hits}}",
+  "title.voidHitsTo": "{count, plural, one {# direct hit} other {# direct hits}} to {next}",
   "title.countTo": "{count} to {next}",
   "level.level": "Level {level}",
   "level.short": "Lv {level}",

@@ -74,7 +74,7 @@ func (s *testSuite) TestTheDashboardMeasuresTheStreakAsOfToday() {
 	dashboard := s.dashboard(clock)
 	s.Equal("settler", dashboard.GetWorn().GetId())
 	s.Equal(map[string]uint64{
-		"conquest": 2, "devotion": 2, "chatter": 0, "defense": 0, "bombs": 0, "loot": 0, "quiz": 0, "missions": 0, "fish": 0,
+		"conquest": 2, "devotion": 2, "chatter": 0, "defense": 0, "bombs": 0, "loot": 0, "quiz": 0, "missions": 0, "fish": 0, "void": 0,
 	}, progress(dashboard), "the streak on its second day")
 
 	clock.Advance(72 * time.Hour)
@@ -87,6 +87,30 @@ func (s *testSuite) TestTheChatterTrackCountsTheMessagesSent() {
 	}
 
 	s.Equal(uint64(3), progress(s.dashboard(cptime.NewFixedClock(monday)))["chatter"])
+}
+
+func (s *testSuite) TestVoidStrikesShowFiveRanksWithoutCountingAsConquests() {
+	ctx := s.T().Context()
+	s.Require().NoError(s.stats.Record(ctx, ada, stats.VoidStrikes(10_000)))
+	s.Require().NoError(s.titles.Grant(ctx, titles.Holdings{ada: {"void_scout", "void_striker", "void_hunter"}}, monday))
+	s.Require().NoError(s.worn.Wear(ctx, ada, "void_scout", monday))
+
+	dashboard := s.dashboard(cptime.NewFixedClock(monday))
+	s.Zero(progress(dashboard)["conquest"])
+	s.Equal("void_hunter", dashboard.GetWorn().GetId())
+	s.Require().Len(dashboard.GetWearable(), 1)
+	tracks := dashboard.GetTracks()
+	index := slices.IndexFunc(tracks, func(track *progressionv1.Track) bool { return track.GetId() == "void" })
+	s.Require().NotEqual(-1, index)
+	void := tracks[index]
+	s.Equal("The Void", void.GetName())
+	s.Equal(uint64(10_000), void.GetProgress())
+	s.Require().Len(void.GetSteps(), 5)
+	for i, id := range []string{"void_scout", "void_striker", "void_hunter", "void_slayer", "void_reaper"} {
+		step := void.GetSteps()[i]
+		s.Equal(id, step.GetTitle().GetId())
+		s.Equal(i < 3, step.GetEarned())
+	}
 }
 
 func (s *testSuite) TestTheBonusTracksCountWhatTheStatsKept() {
@@ -112,7 +136,7 @@ func (s *testSuite) TestAnAccountWithNoStatsStartsEveryTrackAtZero() {
 	s.Nil(dashboard.GetWorn())
 	s.Empty(dashboard.GetWearable())
 	s.Equal(map[string]uint64{
-		"conquest": 0, "devotion": 0, "chatter": 0, "defense": 0, "bombs": 0, "loot": 0, "quiz": 0, "missions": 0, "fish": 0,
+		"conquest": 0, "devotion": 0, "chatter": 0, "defense": 0, "bombs": 0, "loot": 0, "quiz": 0, "missions": 0, "fish": 0, "void": 0,
 	}, progress(dashboard))
 }
 

@@ -6,7 +6,11 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/google/uuid"
+	"github.com/lib/pq"
+
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
 )
 
 func (s *Store) LoadVoid(ctx context.Context, played clicks.MapID) ([]byte, error) {
@@ -30,4 +34,44 @@ func (s *Store) SaveVoid(ctx context.Context, played clicks.Stage, data []byte) 
 		return fmt.Errorf("save world Void: %w", err)
 	}
 	return nil
+}
+
+// Only the latest flush can be retried. A retry may include further hits
+// made before the previous commit was acknowledged.
+func (s *Store) CountVoidStrikes(ctx context.Context, strikes clicks.VoidStrikes) (map[cpsession.AccountID]uint64, error) {
+	accounts := make([]string, 0, len(strikes.Hits))
+	hits := make([]int64, 0, len(strikes.Hits))
+	for account, n := range strikes.Hits {
+		accounts = append(accounts, account.String())
+		hits = append(hits, n)
+	}
+	rows, err := s.db.On(ctx).QueryContext(ctx, `
+		INSERT INTO void_strikes AS kept (account_id, total, last_batch, last_count)
+		SELECT account, hits, $1, hits FROM unnest($2::uuid[], $3::bigint[]) AS batch(account, hits)
+		ON CONFLICT (account_id) DO UPDATE SET
+			total = kept.total + excluded.last_count -
+				CASE WHEN kept.last_batch = excluded.last_batch THEN kept.last_count ELSE 0 END,
+			last_batch = excluded.last_batch,
+			last_count = excluded.last_count
+		WHERE kept.last_batch <> excluded.last_batch OR kept.last_count < excluded.last_count
+		RETURNING account_id, total
+	`, strikes.Batch, pq.Array(accounts), pq.Array(hits))
+	if err != nil {
+		return nil, fmt.Errorf("count Void strikes: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	totals := make(map[cpsession.AccountID]uint64, len(accounts))
+	for rows.Next() {
+		var account uuid.UUID
+		var total uint64
+		if err := rows.Scan(&account, &total); err != nil {
+			return nil, fmt.Errorf("scan Void strike total: %w", err)
+		}
+		totals[cpsession.AccountID(account)] = total
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read Void strike totals: %w", err)
+	}
+	return totals, nil
 }

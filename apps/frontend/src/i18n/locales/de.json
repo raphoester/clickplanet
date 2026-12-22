@@ -239,6 +239,8 @@
   "title.missionsTo": "{count, plural, one {# Mission} other {# Missionen}} bis {next}",
   "title.fish": "{amount} Fische",
   "title.fishTo": "{amount} Fische bis {next}",
+  "title.voidHits": "{count, plural, one {# Volltreffer} other {# Volltreffer}}",
+  "title.voidHitsTo": "Noch {count, plural, one {# Volltreffer} other {# Volltreffer}} bis {next}",
   "title.countTo": "{count} bis {next}",
   "level.level": "Level {level}",
   "level.short": "Lv. {level}",
