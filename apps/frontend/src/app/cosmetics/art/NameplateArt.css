@@ -40,6 +40,12 @@
     --trim-bottom: repeating-linear-gradient(150deg, var(--art-stone) 0 6px, var(--art-flash) 6px 9px);
 }
 
+.cosmetic-trim.cosmetic-void {
+    --trim-rim: var(--void-glint);
+    --trim-top: linear-gradient(110deg, var(--art-edge), var(--art-rim) 25%, var(--art-lit) 50%, var(--art-rim) 75%, var(--art-edge));
+    --trim-bottom: linear-gradient(90deg, var(--art-rim), var(--art-deep) 44% 56%, var(--art-rim));
+}
+
 .cosmetic-trim.cosmetic-orbit {
     --trim-rim: color-mix(in srgb, color-mix(in srgb, var(--euros) 55%, var(--euros-light)) 60%, var(--art-flash));
     --trim-top: repeating-linear-gradient(90deg, var(--art-lit) 0 3px, var(--art-edge) 3px 6px);
@@ -210,6 +216,11 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+    .cosmetic-void-heart {
+        transform-origin: 100px 36px;
+        animation: cosmetic-heartbeat 1.5s ease-in-out infinite var(--endless, running);
+    }
+
     .cosmetic-reflection {
         position: absolute;
         inset: 3% 2% 8%;
@@ -225,6 +236,13 @@
         opacity: .21;
         animation: cosmetic-sweep 5.2s ease-in-out infinite var(--endless, running);
     }
+}
+
+@keyframes cosmetic-heartbeat {
+    0%, 32%, 100% { transform: none; }
+    8% { transform: rotate(-4deg) scale(.93, .86); }
+    16% { transform: scale(1.03); }
+    22% { transform: scale(.97, .94); }
 }
 
 @keyframes cosmetic-sweep {

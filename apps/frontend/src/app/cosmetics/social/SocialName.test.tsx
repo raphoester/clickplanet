@@ -9,7 +9,7 @@ import {useNameplates} from "../../nameplates/nameplatesStore.ts"
 import {usePlayerCard} from "../../players/playerCardStore.ts"
 import PlayersPanel from "../../players/PlayersPanel.tsx"
 import {useRoster} from "../../players/rosterStore.ts"
-import {countrySets} from "../countrySets.ts"
+import {cosmeticSets} from "../cosmeticSets.ts"
 import {useWorn, WORN_BATCH_MS} from "../wornStore.ts"
 
 const ana = {accountId: "a", key: "first", name: "آنا", color: NameColor.TEAL, guest: false, admin: true, countryCode: "fr"}
@@ -62,7 +62,7 @@ it("shares one late appearance read across chat groups and the roster, skipping 
     expect(screen.getAllByRole("button", {name: ana.name})).toEqual(buttons)
 })
 
-it.each(Object.values(countrySets))("keeps the profile buttons and badges when wearing $frame.id", ({frame, finish}) => {
+it.each(Object.values(cosmeticSets))("keeps the profile buttons and badges when wearing $frame.id", ({frame, finish}) => {
     useNameplates.getState().learn([ana])
     useRoster.setState({state: {kind: "ready", entries: [ana]}})
     useBadges.setState({badges: {a: {streak: 17, wornTitle: {id: "og", name: "OG"}}}})

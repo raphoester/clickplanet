@@ -40,11 +40,19 @@ func TestProductionCosmeticSalesUseTheApprovedLiveCatalog(t *testing.T) {
 		"frame.orbit":      {299, "", []item{{"frame.orbit", "frame"}}},
 		"pack.pl":          {500, "pl", []item{{"frame.pl", "frame"}, {"emotes.pl", "emote_pack"}, {"effect.pl", "effect"}}},
 		"pack.pw":          {500, "pw", []item{{"frame.pw", "frame"}, {"emotes.pw", "emote_pack"}, {"effect.pw", "effect"}}},
+		"pack.void":        {500, "", []item{{"frame.void", "frame"}, {"emotes.void", "emote_pack"}, {"effect.void", "effect"}}},
 		"emotes.rivals":    {199, "", []item{{"emotes.rivals", "emote_pack"}}},
 	}
 	require.Len(t, sales.Offers, len(approved))
 	got := make(map[string]product)
 	for _, offer := range sales.Offers {
+		if offer.ProductID == "pack.void" {
+			assert.True(t, offer.WalletOnly)
+			assert.Empty(t, offer.PriceID)
+		} else {
+			assert.False(t, offer.WalletOnly)
+			assert.NotEmpty(t, offer.PriceID)
+		}
 		assert.Equal(t, "eur", offer.Currency)
 		assert.Empty(t, offer.Season)
 		assert.True(t, offer.StartsAt.IsZero())

@@ -69,7 +69,7 @@ describe("the display case", () => {
         expect(events.sort()).toEqual(["impression", "preview"])
     })
 
-    it.each(["nameplate.solar", "nameplate.aurora", "nameplate.tidal", "frame.orbit", "frame.pl", "frame.pw", "frame.demo"])(
+    it.each(["nameplate.solar", "nameplate.aurora", "nameplate.tidal", "frame.orbit", "frame.pl", "frame.pw", "frame.void", "frame.demo"])(
         "renders the same %s design on the profile and map", async itemId => {
             const draw = vi.fn(renderArt)
             render(<DisplayCase {...props} itemId={itemId} renderArt={draw} mapBackdrop={<span>Globe</span>}/>)

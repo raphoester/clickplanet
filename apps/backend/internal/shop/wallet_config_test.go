@@ -152,6 +152,38 @@ func TestWalletSwitchPreservesBrowsingButRefusesNewAndResumedDirectCheckouts(t *
 	assert.Len(t, c.directCosmetics(art).Offers(now), 7)
 }
 
+func TestWalletOnlyCosmeticsCannotEnterDirectCheckout(t *testing.T) {
+	now := time.Now().UTC()
+	clock := cptime.NewFixedClock(now)
+	c := walletConfig()
+	direct := c.Cosmetics.Offers
+	pack := cosmetics.Offer{
+		ProductID: "pack.void", WalletOnly: true, Amount: 500, Currency: "eur",
+		Items: []cosmetics.Item{
+			{ItemID: "frame.void", Slot: cosmetics.Frame},
+			{ItemID: "emotes.void", Slot: cosmetics.EmotePack},
+			{ItemID: "effect.void", Slot: cosmetics.Effect},
+		},
+	}
+	c.Cosmetics.Offers = append(c.Cosmetics.Offers, pack)
+	listed, err := c.cosmeticCatalog()
+	require.NoError(t, err)
+	require.Contains(t, listed.Offers(now), pack)
+
+	// Even a direct checkout wired to the full browsing catalog must refuse before reserving an order.
+	sales := cosmetics.New(clock, listed, nil, nil)
+	_, err = sales.Create(t.Context(), cosmetics.Checkout{
+		Product: pack.ProductID, StartsNow: true, Amount: pack.Amount, Currency: pack.Currency,
+	})
+	require.ErrorIs(t, err, cosmetics.ErrUnavailable)
+
+	c.Wallet.Enabled = false
+	listed, err = c.cosmeticCatalog()
+	require.NoError(t, err)
+	require.Equal(t, direct, listed.Offers(now))
+	require.Equal(t, direct, c.directCosmetics(listed).Offers(now))
+}
+
 func TestAPackSaleIsWholeLeavesMoneyAndKeepsXsollaOff(t *testing.T) {
 	from := time.Date(2026, 12, 20, 9, 0, 0, 0, time.UTC)
 	sale := PackSaleConfig{Name: "christmas", PercentOff: 30, From: from, Until: from.Add(7 * 24 * time.Hour)}

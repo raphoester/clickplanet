@@ -399,7 +399,7 @@ until the new client is available. Complete the [wallet checks](../../apps/backe
 and verify that recorded payment modes agree with the live key. Start one Shop writer.
 Verify the [wallet catalog](../../apps/backend/docs/wallet.md#prices-and-retries) and check
 the logs for `wallet recovery failed`. Every rollback image must include Shop migrations through
-`20261213151812_wallet_local_payments` and Progression's `20261212232408_paid_freeze_decisions`.
+`20261222205034_wallet_gifts` and Progression's `20261222164253_streak_repair`.
 
 **Local payments** are enabled here with `shop.wallet.localPayments`. Check the active payment
 methods in Stripe's live configuration and read access to balance transactions. Test a localized
@@ -430,8 +430,9 @@ Existing pages can settle. Delivery, revocations, refunds and disputes still nee
    | Rivals emotes | `txcd_10000000` | 1.99 EUR, one-off |
    | Poland or Palau set with one frame, four chat emotes and a capture effect | `txcd_10000000` | 5.00 EUR each, one-off |
 
-   In `backend.yaml`, `shop.stripe.plans` and `shop.cosmetics.offers` name the active price for each offer.
+   In `backend.yaml`, `shop.stripe.plans` and `shop.cosmetics.offers` name the active price for each direct offer.
    Each amount must match its Stripe price. Keep past prices available for outstanding orders.
+   The Void set has `walletOnly: true`, costs 125 Shekels and has no Stripe price.
 3. **The terms on Stripe's page**: `https://clickplanet.lol/sale` and `https://clickplanet.lol/privacy`.
 4. **A restricted key** (`STRIPE_SECRET_KEY`) needs write access to Checkout Sessions, Subscriptions and Refunds
    and read access to Invoices, Invoice Payments, Prices, Products, Payment Intents, Charges and Disputes.

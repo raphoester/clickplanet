@@ -1,5 +1,5 @@
-// Package wallet records Shekels. Only verified Checkout receipts fund the
-// account. A spend is a separate, buyer-confirmed operation, including after a redirect.
+// Package wallet records Shekel payments, gifts and returns. A spend is a
+// separate, buyer-confirmed operation, including after a redirect.
 package wallet
 
 import (

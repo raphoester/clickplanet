@@ -47,14 +47,15 @@ describe("ShopFunnel", () => {
         expect(screen.getByText("Including cosmetics").nextSibling?.textContent).toBe("2")
     })
 
-    it("keeps historical frame filters and lets the operator select each country set", async () => {
+    it("keeps historical frame filters and lets the operator select each cosmetic set", async () => {
         const getJourneyFunnel = vi.fn(async () => new GetJourneyFunnelResponse())
         render(<ShopFunnel client={{getJourneyFunnel}}/>)
         await screen.findByText(/No matching browser reports/)
         for (const [name, id] of [
             ["Sunwing frame", "nameplate.solar"], ["Polar ice frame", "nameplate.aurora"],
             ["Tidal frame", "nameplate.tidal"], ["Orbit frame", "frame.orbit"],
-            ["Poland set", "pack.pl"], ["Palau set", "pack.pw"], ["Shekel top-ups", "shekels"], ["Streak freeze", "freeze"],
+            ["Poland set", "pack.pl"], ["Palau set", "pack.pw"], ["Void set", "pack.void"],
+            ["Shekel top-ups", "shekels"], ["Streak freeze", "freeze"],
         ]) {
             expect(screen.getByRole<HTMLOptionElement>("option", {name}).value).toBe(id)
         }

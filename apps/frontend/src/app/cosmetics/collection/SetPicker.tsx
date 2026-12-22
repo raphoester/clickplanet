@@ -1,5 +1,7 @@
 import {t, translator} from "../../../i18n/page.ts"
 import CountryFlag from "../../components/CountryFlag.tsx"
+import {EmoteArt} from "../art/index.ts"
+import {type CosmeticSet, cosmeticSets} from "../cosmeticSets.ts"
 
 type Props = {
     products: readonly string[]
@@ -7,21 +9,31 @@ type Props = {
     onChoose: (id: string) => void
 }
 
-// Only registered pack.<country> products reach this shelf. Keep both flags one tap away while
-// there are two. A larger catalog gets native scrolling and type-ahead without growing the case.
+const sets = new Map<string, CosmeticSet>(Object.values(cosmeticSets).map(set => [set.pack.id, set]))
+
+// Only registered sets reach this shelf. A theme without a country uses its own reaction as a mark.
+function choice(id: string) {
+    const set = sets.get(id)
+    if (!set) return
+    return set.country
+        ? {id, label: translator().country(set.country), icon: <CountryFlag code={set.country}/>}
+        : {id, label: t(set.pack.name), icon: <EmoteArt design={set.emotes.id} reaction={0}/>}
+}
+
 export function SetPicker({products, selected, onChoose}: Props) {
-    if (products.length < 2) return null
+    const choices = products.map(choice).filter(choice => choice !== undefined)
+    if (choices.length < 2) return null
     const label = t("collection.sets")
-    const country = (id: string) => id.slice("pack.".length)
-    if (products.length === 2) return <div className="collection-countries segments segments-quiet" role="group" aria-label={label}>
-        {products.map(id => <button key={id} type="button" className="segment" aria-pressed={id === selected} onClick={() => onChoose(id)}>
-            <CountryFlag code={country(id)}/>{translator().country(country(id))}
-        </button>)}
+    if (choices.length === 2) return <div className="collection-countries segments segments-quiet" role="group" aria-label={label}>
+        {choices.map(({id, icon, label}) =>
+            <button key={id} type="button" className="segment" aria-pressed={id === selected} onClick={() => onChoose(id)}>
+                {icon}{label}
+            </button>)}
     </div>
     return <div className="collection-countries segments segments-quiet">
-        <CountryFlag code={country(selected)}/>
+        {choices.find(choice => choice.id === selected)?.icon}
         <select className="field" aria-label={label} value={selected} onChange={event => onChoose(event.target.value)}>
-            {products.map(id => <option key={id} value={id}>{translator().country(country(id))}</option>)}
+            {choices.map(({id, label}) => <option key={id} value={id}>{label}</option>)}
         </select>
     </div>
 }

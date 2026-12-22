@@ -8,11 +8,28 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/cosmetics"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/margins"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/packsale"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/plans"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/wallet"
 )
+
+func TestVoidSetIncludesAllThreePiecesFor125Shekels(t *testing.T) {
+	items := []cosmetics.Item{
+		{ItemID: "frame.void", Slot: cosmetics.Frame},
+		{ItemID: "emotes.void", Slot: cosmetics.EmotePack},
+		{ItemID: "effect.void", Slot: cosmetics.Effect},
+	}
+	catalog, err := cosmetics.NewCatalog([]cosmetics.Offer{{
+		ProductID: "pack.void", WalletOnly: true, Amount: 500, Currency: "eur", Items: items,
+	}})
+	require.NoError(t, err)
+	catalog.WalletEnabled = true
+	service := wallet.New(cptime.SystemClock{}, catalog, nil, nil, nil)
+	require.Contains(t, service.Offers(), wallet.Offer{SKU: "pack.void", Cost: 125, Items: items})
+}
 
 func TestPackSavingsAreExactAgainstTheSmallestPack(t *testing.T) {
 	packs := wallet.Packs()

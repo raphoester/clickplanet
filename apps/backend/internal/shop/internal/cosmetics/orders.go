@@ -119,7 +119,7 @@ func (s *Sales) Create(ctx context.Context, in Checkout) (Page, error) {
 	}
 	now := s.clock.Now().UTC()
 	for _, offer := range s.catalog.Offers(now) {
-		if offer.ProductID != in.Product {
+		if offer.ProductID != in.Product || offer.WalletOnly {
 			continue
 		}
 		// A stale client must never turn a sandbox offer or a different price into a live checkout.

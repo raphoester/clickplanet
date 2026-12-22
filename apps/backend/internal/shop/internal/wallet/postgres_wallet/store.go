@@ -29,7 +29,8 @@ var _ wallet.Store = Store{}
 func (s Store) HasOrders(ctx context.Context) (bool, error) {
 	var exists bool
 	if err := s.db.On(ctx).QueryRowContext(ctx, `SELECT EXISTS (SELECT FROM wallet_orders)
-		OR EXISTS (SELECT FROM wallet_direct_returns)`).Scan(&exists); err != nil {
+		OR EXISTS (SELECT FROM wallet_direct_returns)
+		OR EXISTS (SELECT FROM wallet_gifts)`).Scan(&exists); err != nil {
 		return false, fmt.Errorf("check for wallet orders: %w", err)
 	}
 	return exists, nil
@@ -44,6 +45,7 @@ func (s Store) CheckMode(ctx context.Context, live bool) error {
 	}
 	var mismatch bool
 	if err := s.db.On(ctx).QueryRowContext(ctx, `SELECT EXISTS (SELECT FROM wallet_orders WHERE livemode <> $1)
+	OR EXISTS (SELECT FROM wallet_gifts WHERE livemode <> $1)
 	OR EXISTS (SELECT FROM payments WHERE livemode <> $1)
 	OR EXISTS (SELECT FROM cosmetic_orders WHERE checkout_live <> $1 OR livemode <> $1)`, live).Scan(&mismatch); err != nil {
 		return fmt.Errorf("check wallet receipt modes: %w", err)
@@ -71,6 +73,8 @@ func (s Store) Balance(ctx context.Context, buyer orders.AccountID) (int64, erro
 		UNION ALL
 		SELECT r.delta FROM wallet_direct_returns r JOIN payments p ON p.id=r.payment_id
 		WHERE p.account_id=$1 AND p.livemode=$2
+		UNION ALL
+		SELECT delta FROM wallet_gifts WHERE account_id=$1 AND livemode=$2
 	) entries`,
 		buyer.String(), s.live).Scan(&balance); err != nil {
 		return 0, fmt.Errorf("sum wallet entries: %w", err)
@@ -105,6 +109,9 @@ func (s Store) Activity(ctx context.Context, buyer orders.AccountID) ([]wallet.A
 	UNION ALL
 	SELECT r.id,r.id,'flag.'||p.plan::text,r.delta,0,0,0,r.delta,'refunded',r.recorded_at
 	FROM wallet_direct_returns r JOIN payments p ON p.id=r.payment_id WHERE p.account_id=$1 AND p.livemode=$2
+	UNION ALL
+	SELECT id,id,'wallet.gift',delta,0,0,0,0,'delivered',recorded_at
+	FROM wallet_gifts WHERE account_id=$1 AND livemode=$2
 	ORDER BY agreed_at DESC,id DESC LIMIT 50`, buyer.String(), s.live)
 	if err != nil {
 		return nil, fmt.Errorf("query recent wallet orders: %w", err)

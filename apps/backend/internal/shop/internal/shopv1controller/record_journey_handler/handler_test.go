@@ -67,12 +67,14 @@ func TestOnlyKnownObservationsFromAnAccountWhileSelling(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, id, store.account)
 	assert.False(t, store.linked)
-	r := report()
-	r.Event = "auth_return"
-	r.Product = "pack.pw"
-	_, err = on.RecordJourney(player, connect.NewRequest(r))
-	require.NoError(t, err)
-	assert.True(t, store.linked)
+	for _, product := range []string{"pack.pl", "pack.pw", "pack.void"} {
+		r := report()
+		r.Event = "auth_return"
+		r.Product = product
+		_, err = on.RecordJourney(player, connect.NewRequest(r))
+		require.NoError(t, err)
+		assert.True(t, store.linked)
+	}
 	store.err = journeys.ErrFull
 	_, err = on.RecordJourney(guest, connect.NewRequest(report()))
 	assert.Equal(t, connect.CodeResourceExhausted, connect.CodeOf(err))

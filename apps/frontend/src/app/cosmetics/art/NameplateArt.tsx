@@ -1,16 +1,17 @@
 import {type ReactNode, useId} from "react"
 import {canonicalFrameId} from "../../../domain/cosmetics.ts"
-import {countrySets} from "../countrySets.ts"
+import {cosmeticSets} from "../cosmeticSets.ts"
 import {edition} from "./edition.ts"
 import {Enamel, Glint, Jewel, Mirror, Stamp} from "./Enamel.tsx"
 import {OrbitEnds, Star, Trails} from "./Orbit.tsx"
 import {Lagoon, Reef} from "./Palau.tsx"
 import {AirMail, Feathers, Ice, Sunwing, Wave} from "./Plumage.tsx"
 import TagTrim from "./TagTrim.tsx"
+import {Tendrils, VoidHeart} from "./Void.tsx"
 import "./NameplateArt.css"
 
-const sides = {sunwing: Sunwing, ice: Ice, wave: Wave, feathers: Feathers, reef: Reef, orbit: Trails, mail: AirMail}
-const crests = {eagle: Eagle, sunrise: Sunrise, north: North, shell: Shell, lagoon: Lagoon, star: Star, stamp: Postmark}
+const sides = {sunwing: Sunwing, ice: Ice, wave: Wave, feathers: Feathers, reef: Reef, orbit: Trails, mail: AirMail, tendrils: Tendrils}
+const crests = {eagle: Eagle, sunrise: Sunrise, north: North, shell: Shell, lagoon: Lagoon, star: Star, stamp: Postmark, heart: VoidHeart}
 type Plate = {finish: string, side: keyof typeof sides, crest: keyof typeof crests}
 
 const plates = new Map<string, Plate>([
@@ -20,7 +21,7 @@ const plates = new Map<string, Plate>([
     ["frame.orbit", {finish: "orbit", side: "orbit", crest: "star"}],
 ])
 
-for (const {finish, frame} of Object.values(countrySets)) {
+for (const {finish, frame} of Object.values(cosmeticSets)) {
     plates.set(frame.id, {finish, side: frame.side, crest: frame.crest})
 }
 
@@ -54,7 +55,7 @@ function Illustration({plate}: {plate: Plate}) {
         <svg className="cosmetic-wings" viewBox="0 0 600 220" preserveAspectRatio="none" focusable="false">
             <Enamel id={id}/>
             <Mirror id={id + "-wing"} width={600}><Side id={id}/></Mirror>
-            {side !== "orbit" && <>
+            {side !== "orbit" && side !== "tendrils" && <>
                 <Glint x={88} y={55}/>
                 <Glint x={524} y={142} scale={.65}/>
                 <path fill="var(--art-lit)" d="M66 144h4v4h-4zM481 40h4v4h-4zM117 25h3v3h-3zM562 165h3v3h-3z"/>
@@ -75,7 +76,7 @@ function Illustration({plate}: {plate: Plate}) {
         </svg>
         <svg className="cosmetic-crest" viewBox="0 0 200 68" focusable="false" strokeLinejoin="round">
             <Crest id={id}/>
-            <Glint x={88} y={22} scale={.74}/>
+            {crest !== "heart" && <Glint x={88} y={22} scale={.74}/>}
         </svg>
         <span className="cosmetic-reflection"/>
     </span>
