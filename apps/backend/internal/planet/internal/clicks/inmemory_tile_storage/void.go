@@ -10,6 +10,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	organism "github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void/world"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
 )
 
 // One instance per world epoch. Its clock and the entire visible overlay
@@ -19,6 +20,7 @@ type invasion struct {
 	revision string
 	routes   []organism.Filament
 	paid     int
+	strikes  clicks.VoidStrikes
 	sampling int
 	dirty    bool
 	disarmed []uint32
@@ -144,12 +146,15 @@ func (s *Storage) PaidWorldClick() {
 	}
 }
 
-func (s *Storage) StrikeVoid(want world.Target, debit func() bool) bool {
+func (s *Storage) StrikeVoid(want world.Target, by cpsession.AccountID, debit func() bool) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	f := s.invasion.front
 	if f == nil || !f.Strike(want, debit).Hit {
 		return false
+	}
+	if s.RecordVoidStrikes != nil {
+		s.invasion.strikes.Add(by)
 	}
 	if !f.Active() {
 		s.invasion.revision = uuid.NewString()

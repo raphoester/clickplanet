@@ -24,6 +24,17 @@ func (s *testSuite) TestWorldVoid() {
 	operator.link("void-operator")
 	operator.becomeOperator()
 	player := s.game.newPlayer(t)
+	player.link("void-fighter")
+	// A previous invasion left this fighter three direct hits short of the first title.
+	steps := player.track("void").GetSteps()
+	require.Len(t, steps, 5)
+	require.False(t, steps[0].GetEarned())
+	scout := steps[0].GetThreshold()
+	require.Greater(t, scout, uint64(3))
+	_, err := s.game.schema(t, "planet").On(ctx).ExecContext(ctx, `
+		INSERT INTO void_strikes(account_id, total, last_batch, last_count)
+		VALUES ($1, $2, gen_random_uuid(), $2)`, player.account(), scout-3)
+	require.NoError(t, err)
 	api := player.clicks()
 	const origin = uint32(79722)
 	// Keep one claim on the other side of the world. The flag must
@@ -60,7 +71,7 @@ func (s *testSuite) TestWorldVoid() {
 		}
 		return res.Msg.GetEvent(), nil
 	}
-	_, err := read(true)
+	_, err = read(true)
 	require.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
 	operator.adminSignIn("void-operator")
 	state, err := read(true)
@@ -204,6 +215,14 @@ func (s *testSuite) TestWorldVoid() {
 	_, err = strike(origin, 0)
 	require.Equal(t, connect.CodeAborted, connect.CodeOf(err))
 	require.EqualValues(t, 2, held())
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		track := player.on(c).track("void")
+		require.Len(c, track.GetSteps(), 5)
+		assert.Equal(c, scout, track.GetProgress())
+		assert.Equal(c, "void_scout", track.GetSteps()[0].GetTitle().GetId())
+		assert.True(c, track.GetSteps()[0].GetEarned())
+		assert.False(c, track.GetSteps()[1].GetEarned())
+	}, 10*time.Second, 100*time.Millisecond, "the fighter keeps their direct hits and title after the invasion")
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		after := s.game.roundStandingOf(tickOf(t, c), flag)
 		assert.InEpsilon(c, 2*during.GetShare(), after.GetShare(), 1e-9)

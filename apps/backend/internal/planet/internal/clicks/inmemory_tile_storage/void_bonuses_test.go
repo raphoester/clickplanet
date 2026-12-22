@@ -3,6 +3,7 @@
 package inmemory_tile_storage_test
 
 import (
+	"context"
 	"log/slog"
 	"slices"
 	"testing"
@@ -435,6 +436,11 @@ func (b *battlefield) resistance(t *testing.T, id uint32) int {
 
 func testFullRing(t *testing.T, b *battlefield) {
 	ctx := cpctx.AddAccountToContext(cpctx.AddIPToContext(t.Context(), "198.51.100.2"), uuid.NewString())
+	var direct int64
+	b.RecordVoidStrikes = func(_ context.Context, strikes clicks.VoidStrikes) error {
+		direct += strikes.Hits[clicks.AccountOf(ctx)]
+		return nil
+	}
 	geo := b.ground.Geography()
 	disc := clicks.Disc(geo, outbreak, 3)
 	inside := append([]uint32{outbreak}, clicks.Disc(geo, outbreak, 2)...)
@@ -482,6 +488,7 @@ func testFullRing(t *testing.T, b *battlefield) {
 	after, err := b.WorldVoid(nil)
 	require.NoError(t, err)
 	require.EqualValues(t, 1+len(inside), after.Strikes-before.Strikes)
+	require.EqualValues(t, 3, direct, "only the three direct hits count, including the one that closed the ring")
 	for _, id := range inside[1:] {
 		require.Equal(t, 2, b.cell(t, id).HP, "one hit on tile %d", id)
 	}
@@ -493,6 +500,7 @@ func testFullRing(t *testing.T, b *battlefield) {
 	click(nil)
 	require.Zero(t, hands.Kept(holder).Enclosures)
 	require.Equal(t, resistance-2, b.resistance(t, outbreak))
+	require.EqualValues(t, 3, direct, "a land click with bonus damage adds no direct hits")
 	for _, id := range inside[1:] {
 		require.Equal(t, 1, b.cell(t, id).HP, "second ring on tile %d", id)
 	}
@@ -560,11 +568,11 @@ func testIsolated(t *testing.T, b *battlefield) {
 	pay := func() bool { paid++; return true }
 	left := c.HP
 	for remaining := left; remaining > 0; remaining-- {
-		require.True(t, b.StrikeVoid(target, pay))
+		require.True(t, b.StrikeVoid(target, b.flagHolder, pay))
 		c = b.cell(t, outbreak)
 		require.Equal(t, remaining-1, c.HP)
 	}
-	require.False(t, b.StrikeVoid(target, pay))
+	require.False(t, b.StrikeVoid(target, b.flagHolder, pay))
 	require.Equal(t, left, paid)
 	require.False(t, b.Covered(outbreak))
 	require.False(t, slices.ContainsFunc(b.view(t).Cells, func(c organism.Tissue) bool { return c.ID == outbreak }))

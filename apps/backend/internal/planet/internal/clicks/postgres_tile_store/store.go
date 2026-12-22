@@ -424,5 +424,8 @@ func (s *Store) ForgetHolder(ctx context.Context, account cpsession.AccountID) e
 	if _, err := s.db.On(ctx).ExecContext(ctx, `DELETE FROM traps WHERE account = $1`, uuid.UUID(account)); err != nil {
 		return fmt.Errorf("failed to take a holder's traps off: %w", err)
 	}
+	if _, err := s.db.On(ctx).ExecContext(ctx, `DELETE FROM void_strikes WHERE account_id = $1`, uuid.UUID(account)); err != nil {
+		return fmt.Errorf("failed to forget a holder's Void strikes: %w", err)
+	}
 	return nil
 }

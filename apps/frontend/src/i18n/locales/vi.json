@@ -239,6 +239,8 @@
   "title.missionsTo": "{count, plural, other {# nhiệm vụ}} để đạt {next}",
   "title.fish": "{amount} con cá",
   "title.fishTo": "{amount} con cá để đạt {next}",
+  "title.voidHits": "{count} đòn trực tiếp",
+  "title.voidHitsTo": "Còn {count} đòn trực tiếp để đạt {next}",
   "title.countTo": "{count} để đạt {next}",
   "level.level": "Cấp {level}",
   "level.short": "Lv {level}",

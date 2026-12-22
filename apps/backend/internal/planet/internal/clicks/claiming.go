@@ -132,7 +132,7 @@ func claim(ctx context.Context, tiles Claimable, id uint32, flag string, write w
 		return Impact{}, err //nolint:wrapcheck // a pure delegation: the storage already named what failed.
 	}
 
-	claimed, impact, err := write.decide(tile, flag, holderOf(ctx))
+	claimed, impact, err := write.decide(tile, flag, AccountOf(ctx))
 	if err != nil {
 		return Impact{}, err
 	}

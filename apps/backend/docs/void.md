@@ -20,7 +20,7 @@ claim, lock and shield placement. Keeping occupation alongside the claim lets Pl
 | Planet | Runs the living organism, accepts paid strikes, protects the underlying claim, updates territory totals and saves the event with the map. |
 | Scoring | Reads the same projected totals at opening, live and close. Its held-and-gain formula stays the same. |
 | Game and backoffice | The globe renders the affected sites. The operator reads a preview, chooses the origin, tunes the event, pauses or releases the land. |
-| Gamemaster and Progression | The normal season schedule and award path remain in place. No event command ends a season or cancels an award. |
+| Gamemaster and Progression | Season awards run as usual. Progression hears each player's lifetime direct strikes for the Void title track. |
 
 The Void has no flag, player account, allegiance, stake or donation path. Anyone may strike any exposed tile
 regardless of their own position or country. There is no minigame. The experiment ends when all tissue is gone.
@@ -375,12 +375,19 @@ rehearsal has no way to modify this state.
   strike counts once for activity and earns no PvP take. The [nine bonuses](charges.md#fighting-the-world-void)
   use their existing inventory. Bonus damage increases the operator's hit count without increasing the
   human activity estimate. Only directly paid clicks contribute to that estimate.
+- **Title credit.** Each successful direct strike counts once for its account, even at a rally discount.
+  Hits on shields and hearts count equally, so several players can share the work on a tile. The last
+  hit gets no extra credit. Refusals, bonus damage and both practice modes give none.
+  The map flush saves the hits by account in `planet.void_strikes` and queues each new lifetime total
+  as `VoidStruck` in the same transaction as the checkpoint. Only one flush runs at a time. If the
+  commit reply is lost, the retry keeps its batch ID and adds only hits beyond the saved batch count.
+  Totals survive a map reset. Forgetting the account clears its pending hits and saved total.
 - **Ownership and scoring.** A covered claim remains in the tile store. A claim, charge, move or province lock
   cannot change it. Occupation immediately subtracts from country, province and landmass holdings. Liberating the
   tile or stopping the run restores the counts. As in [daily scoring](scoring.md), a flag at zero held tiles drops
   out of the ranking. A loss today reduces both held and daily gain. An occupation already present at the daily
   cutoff reduces held without deducting the loss a second time. A later recovery increases that day's gain. Completed
-  scores, PvP transfers, individual take counts and titles are untouched.
+  scores, PvP transfers, individual take counts and season titles are untouched.
 - **Publication.** A map write sends changed cells, freed IDs, sprung defences and any replacement set of filaments in one
   [versioned event](map-version.md). The map's `VoidCell.hp` is the current hit count. For a heart this is
   its energy, with `energy_capacity` giving the maximum. Spending and income update even a covered heart.

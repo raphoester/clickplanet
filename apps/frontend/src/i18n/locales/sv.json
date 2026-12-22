@@ -239,6 +239,8 @@
   "title.missionsTo": "{count, plural, one {# uppdrag} other {# uppdrag}} till {next}",
   "title.fish": "{amount} fisk",
   "title.fishTo": "{amount} fisk till {next}",
+  "title.voidHits": "{count, plural, one {# direktträff} other {# direktträffar}}",
+  "title.voidHitsTo": "{count, plural, one {# direktträff} other {# direktträffar}} kvar till {next}",
   "title.countTo": "{count} till {next}",
   "level.level": "Nivå {level}",
   "level.short": "Nv {level}",

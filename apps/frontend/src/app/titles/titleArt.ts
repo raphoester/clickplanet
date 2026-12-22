@@ -76,6 +76,11 @@ const TITLE_METALS: Partial<Record<string, Metal>> = {
     fish_killer: "silver",
     fish_terminator: "gold",
     sushi_boss: "max",
+    void_scout: "bronze",
+    void_striker: "silver",
+    void_hunter: "gold",
+    void_slayer: "platinum",
+    void_reaper: "max",
 }
 
 const PICTURES = import.meta.glob<string>("./art/*.svg", {eager: true, query: "?url", import: "default"})
@@ -142,6 +147,7 @@ const TRACK_LINES: Partial<Record<string, TrackLines>> = {
     quiz: {step: "title.rightAnswers", left: "title.rightAnswersTo"},
     missions: {step: "title.missions", left: "title.missionsTo"},
     fish: {step: "title.fish", left: "title.fishTo", inWords: true},
+    void: {step: "title.voidHits", left: "title.voidHitsTo"},
 }
 
 const IN_WORDS: Intl.NumberFormatOptions = {notation: "compact", compactDisplay: "long"}

@@ -239,6 +239,8 @@
   "title.missionsTo": "{count, plural, one {# миссия} few {# миссии} many {# миссий} other {# миссии}} до {next}",
   "title.fish": "{amount} рыб",
   "title.fishTo": "{amount} рыб до {next}",
+  "title.voidHits": "{count, plural, one {# прямой удар} few {# прямых удара} many {# прямых ударов} other {# прямого удара}}",
+  "title.voidHitsTo": "Ещё {count, plural, one {# прямой удар} few {# прямых удара} many {# прямых ударов} other {# прямого удара}} до {next}",
   "title.countTo": "{count} до {next}",
   "level.level": "Уровень {level}",
   "level.short": "Ур. {level}",

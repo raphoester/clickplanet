@@ -58,6 +58,10 @@ tables.**
 - **`fish_fried` is the exact sum in a `bigint`, never rounded.** A `bigint` holds about 7,000 times every fish in the
   sea, while a total kept to 3 digits would stop growing once a bomb's fish round away. A bomb told twice fries its
   fish once, under the bomb's mark.
+- **`void_strikes` keeps the highest lifetime total from Planet's [`VoidStruck`](void.md#binding-the-world-adapter).**
+  This makes repeated and out-of-order deliveries harmless. Direct hits across invasions advance The Void
+  title track without adding takes, streak days or XP. The global hit count includes bonus damage and
+  cannot reconstruct individual progress for earlier invasions.
 - **The groups kept player's names** (`player-stats`, `player-titles`, …) when the module left player. A group reads
   its stream from the start, so a new name would count every fact in the streams again. Never rename a group.
 - **No copy in memory: every call reads or writes postgres.** A take reaches progression over the bus, so a click
@@ -222,8 +226,8 @@ from planet's ledger.** A filled account is left as it is, so a second run chang
 ## An account forgotten
 
 **`PlayerForgotten` deletes everything progression keeps of the account, one group per concept**, each deleting what is
-left. Known gaps: a fact from a token minted before the delete (a token lives an hour) can make a new stats row, and a
-grant read before the forget can leave title rows.
+left. A fact still in transit, including a queued Void total, or a token minted before deletion (valid for an hour)
+can create a new stats row. A grant read before the forget can leave title rows.
 
 ## The tables and their move
 

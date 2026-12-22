@@ -239,6 +239,8 @@
   "title.missionsTo": "{count, plural, other {# misi}} lagi untuk {next}",
   "title.fish": "{amount} ikan",
   "title.fishTo": "{amount} ikan lagi untuk {next}",
+  "title.voidHits": "{count} serangan langsung",
+  "title.voidHitsTo": "{count} serangan langsung lagi untuk {next}",
   "title.countTo": "{count} lagi untuk {next}",
   "level.level": "Tahap {level}",
   "level.short": "Lv {level}",

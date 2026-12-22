@@ -239,6 +239,8 @@
   "title.missionsTo": "{count, plural, zero {# مهمة} one {مهمة واحدة} two {مهمتان} few {# مهام} many {# مهمة} other {# مهمة}} إلى {next}",
   "title.fish": "{amount} سمكة",
   "title.fishTo": "{amount} سمكة حتى {next}",
+  "title.voidHits": "{count, plural, zero {# إصابة مباشرة} one {إصابة مباشرة واحدة} two {إصابتان مباشرتان} few {# إصابات مباشرة} many {# إصابة مباشرة} other {# إصابة مباشرة}}",
+  "title.voidHitsTo": "{count, plural, zero {# إصابة مباشرة} one {إصابة مباشرة واحدة} two {إصابتان مباشرتان} few {# إصابات مباشرة} many {# إصابة مباشرة} other {# إصابة مباشرة}} لنيل لقب {next}",
   "title.countTo": "{count} إلى {next}",
   "level.level": "المستوى {level}",
   "level.short": "م {level}",

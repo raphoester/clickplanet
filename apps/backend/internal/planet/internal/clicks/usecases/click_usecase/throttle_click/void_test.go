@@ -16,6 +16,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void/world"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpratelimit"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -26,7 +27,7 @@ type liveFront struct {
 
 func (f *liveFront) Covered(id uint32) bool { return id == f.cell.Tile }
 func (f *liveFront) PaidWorldClick()        { f.claims++ }
-func (f *liveFront) StrikeVoid(aim world.Target, pay func() bool) bool {
+func (f *liveFront) StrikeVoid(aim world.Target, _ cpsession.AccountID, pay func() bool) bool {
 	if aim != f.cell || !pay() {
 		return false
 	}

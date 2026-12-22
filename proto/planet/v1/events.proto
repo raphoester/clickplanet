@@ -238,3 +238,9 @@ message RallyCalled {
   uint32 landmass_id = 6;
   google.protobuf.Timestamp called_at = 7;
 }
+
+// The account's cumulative paid, direct strikes against the world Void across all invasions.
+message VoidStruck {
+  string account_id = 1;
+  uint64 strikes_in_all = 2;
+}

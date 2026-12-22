@@ -239,6 +239,8 @@
   "title.missionsTo": "{count, plural, one {# mise} few {# mise} many {# mise} other {# misí}} do titulu {next}",
   "title.fish": "{amount} ryb",
   "title.fishTo": "{amount} ryb do titulu {next}",
+  "title.voidHits": "{count, plural, one {# přímý zásah} few {# přímé zásahy} many {# přímého zásahu} other {# přímých zásahů}}",
+  "title.voidHitsTo": "Ještě {count, plural, one {# přímý zásah} few {# přímé zásahy} many {# přímého zásahu} other {# přímých zásahů}} do titulu {next}",
   "title.countTo": "{count} do titulu {next}",
   "level.level": "Úroveň {level}",
   "level.short": "Úr. {level}",

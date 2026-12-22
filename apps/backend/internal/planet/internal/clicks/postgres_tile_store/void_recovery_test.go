@@ -3,17 +3,24 @@
 package postgres_tile_store_test
 
 import (
+	"context"
+	"errors"
 	"log/slog"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 
 	mapdata "github.com/raphoester/clickplanet.lol-backend/generated/map"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/embedded_board"
 	storage "github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/inmemory_tile_storage"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/record_void_strikes_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/eras"
 	organism "github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void/world"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpoutbox"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -56,9 +63,10 @@ func (s *testSuite) TestWorldVoidAndOwnersCommitTogether() {
 	s.Require().NoError(err)
 	s.Require().NoError(tiles.Flush(ctx))
 	s.Equal("fr", s.load()[origin])
-	for range 4 {
+	for range organism.OpeningBeats {
 		tiles.PulseVoid()
 	}
+	s.checkVoidStrikeRollback(tiles, g.Tiles())
 	live, err := tiles.WorldVoid(nil)
 	s.Require().NoError(err)
 	paused, err := tiles.ControlWorldVoid(ctx, world.Order{Action: "pause", Revision: live.Revision, Board: live.Board})
@@ -78,4 +86,48 @@ func (s *testSuite) TestWorldVoidAndOwnersCommitTogether() {
 	tiles = boot()
 	s.False(tiles.Covered(origin))
 	s.Equal(1, tiles.Held("fr"))
+}
+
+func (s *testSuite) checkVoidStrikeRollback(tiles *storage.Storage, last uint32) {
+	ctx := s.T().Context()
+	view, err := tiles.StateBatchDense(1, last)
+	s.Require().NoError(err)
+	var aim world.Target
+	for _, cell := range view.Void.Cells {
+		if cell.Open && cell.HP == 3 {
+			aim = world.Target{Opening: view.Void.Opening, Tile: cell.ID, Born: cell.Born}
+			break
+		}
+	}
+	s.Require().NotZero(aim.Tile)
+	account := cpsession.AccountID(uuid.New())
+	record := record_void_strikes_usecase.New(s.store, cpoutbox.New(s.db))
+	rollback := errors.New("roll back after queueing the total")
+	tiles.RecordVoidStrikes = func(ctx context.Context, strikes clicks.VoidStrikes) error {
+		if err := record.Execute(ctx, strikes); err != nil {
+			return err
+		}
+		return rollback
+	}
+	check := func(wantHits, wantEvents int) {
+		var hits, events int
+		s.Require().NoError(s.db.On(ctx).QueryRowContext(ctx, `
+			SELECT COALESCE((SELECT total FROM void_strikes WHERE account_id = $1), 0),
+				(SELECT count(*) FROM outbox WHERE event = 'planet.v1.VoidStruck')
+		`, uuid.UUID(account)).Scan(&hits, &events))
+		s.Equal(wantHits, hits)
+		s.Equal(wantEvents, events)
+		data, err := s.store.LoadVoid(ctx, clicks.World)
+		s.Require().NoError(err)
+		saved, err := world.Decode(data)
+		s.Require().NoError(err)
+		s.EqualValues(wantHits, saved.Strikes)
+	}
+	s.Require().True(tiles.StrikeVoid(aim, account, func() bool { return true }))
+	s.Require().ErrorIs(tiles.Flush(ctx), rollback)
+	check(0, 0)
+	tiles.RecordVoidStrikes = record.Execute
+	s.Require().True(tiles.StrikeVoid(aim, account, func() bool { return true }))
+	s.Require().NoError(tiles.Flush(ctx))
+	check(2, 1)
 }
