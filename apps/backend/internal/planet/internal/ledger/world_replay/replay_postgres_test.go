@@ -73,12 +73,16 @@ func TestTwoReplaysAskedAtOnceRunOneAfterTheOther(t *testing.T) {
 	require.NoError(t, <-replayed)
 }
 
-type counted struct{ entries int }
+type counted struct {
+	entries int
+	last    ledger.Entry
+}
 
 func (*counted) Done(ledger.Entry) bool { return false }
 
-func (c *counted) Record(ledger.Entry) error {
+func (c *counted) Record(entry ledger.Entry) error {
 	c.entries++
+	c.last = entry
 	return nil
 }
 
@@ -89,8 +93,10 @@ func (*counted) Cut(time.Time, clicks.BoardID, ledger.Carry) {}
 func TestARevertReadsTheCurrentSeasonFromItsReset(t *testing.T) {
 	db := server.OpenNewSchema(t, "planet", migrations.FS)
 	reset := painted.Add(time.Hour)
-	stored := make([]inmemory_ledger_storage.Stored, 0, 3)
-	for position, at := range []time.Time{painted, reset, reset.Add(time.Minute)} {
+	// A click can get its timestamp just before the reset and its position just after it.
+	times := []time.Time{painted, reset.Add(-time.Second), reset, reset.Add(-time.Millisecond), reset.Add(time.Minute)}
+	stored := make([]inmemory_ledger_storage.Stored, 0, len(times))
+	for position, at := range times {
 		entry, err := take(vandal, 1, "ie", "cn", at).Entry()
 		require.NoError(t, err)
 		entry.Stage = clicks.WorldStage
@@ -108,8 +114,10 @@ func TestARevertReadsTheCurrentSeasonFromItsReset(t *testing.T) {
 	read, err := world.Replay(t.Context(), func(clicks.Stage) ledger.Replayed { return replayed })
 	require.NoError(t, err)
 
-	assert.Equal(t, ledger.Span{From: 5, Before: 7}, read)
+	assert.Equal(t, ledger.Span{From: 6, Before: 9}, read)
 	assert.Equal(t, 2, replayed.entries)
+	assert.Equal(t, vandal, replayed.last.Account)
+	assert.Equal(t, "203.0.113.7", replayed.last.Scope)
 }
 
 func TestAMapFromBeforeAResetWhoseRowsLeftForR2IsRefused(t *testing.T) {

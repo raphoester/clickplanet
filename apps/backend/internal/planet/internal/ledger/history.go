@@ -110,26 +110,34 @@ func (h *History) Record(entry Entry) error {
 		_, err := EventOf(entry)
 		return err
 	}
-	h.frameUpTo(entry.At)
+	// Capture just the time in the replay callback so a plain take keeps the entry on the stack.
+	at := entry.At
+	h.frameUpTo(at)
 	if h.failed != nil {
 		return h.failed
+	}
+	during := !at.Before(h.since)
+	if taking, plain := h.erasure.PlainTake(entry); plain {
+		h.take(taking, at, during)
+		return nil
 	}
 	event, kept, err := h.erasure.Read(entry)
 	if err != nil || !kept {
 		return err
 	}
-	during := !entry.At.Before(h.since)
-	event.Replay(func(taking Taking) {
-		h.owners[taking.Tile] = Owner{Country: taking.Country, At: entry.At}
-		h.changed.Add(taking.Tile)
-		if during && !taking.Moved {
-			h.hits[EraTile{Era: h.era, Tile: taking.Tile}]++
-		}
-	})
+	event.Replay(func(taking Taking) { h.take(taking, at, during) })
 	if during {
 		event.Strikes(func(strike Strike) { h.hits[EraTile{Era: h.era, Tile: strike.Tile}]++ })
 	}
 	return nil
+}
+
+func (h *History) take(taking Taking, at time.Time, during bool) {
+	h.owners[taking.Tile] = Owner{Country: taking.Country, At: at}
+	h.changed.Add(taking.Tile)
+	if during && !taking.Moved {
+		h.hits[EraTile{Era: h.era, Tile: taking.Tile}]++
+	}
 }
 
 // Wipe empties the map, as a reset does with no event in the ledger. A wipe at a step's time is in that frame.

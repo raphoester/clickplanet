@@ -38,15 +38,6 @@ type erased struct {
 	erasing   *erasing
 }
 
-// The events between the kept position and the head keep their order by the primary key.
-const erasedEvents = `
-	SELECT position, map, board, kind, tile, COALESCE(scope, ''), COALESCE(account::text, ''), country, previous,
-		taken_at, payload, forgotten
-	FROM ledger_events
-	WHERE position >= $1 AND position < $2 AND taken_at >= $3
-	ORDER BY position
-`
-
 // Before answers an erasure of the caller's own, which has read every event before position.
 func (e *Erasures) Before(ctx context.Context, position ledger.Position) (*ledger.Erasure, error) {
 	forgotten, err := e.forgettings.Forgetting(ctx)
@@ -61,10 +52,9 @@ func (e *Erasures) Before(ctx context.Context, position ledger.Position) (*ledge
 	if err != nil {
 		return nil, err
 	}
-	resets, cuts := after(next.erasing.at, plan.resets, plan.cuts)
-	if _, _, _, err := e.replay.play(ctx, next.erasing, resets, cuts,
-		erasedEvents, int64(next.before), int64(position), plan.blank, //nolint:gosec // a position fits a bigint.
-	); err != nil {
+	plan.from = max(plan.from, next.before)
+	plan.resets, plan.cuts = after(next.erasing.at, plan.resets, plan.cuts)
+	if _, _, _, err := e.replay.play(ctx, next.erasing, plan, position); err != nil {
 		return nil, fmt.Errorf("failed to read the ledger before its head: %w", err)
 	}
 	next.before = position
@@ -116,8 +106,10 @@ func (e *erasing) clone() *erasing {
 func (e *erasing) Done(ledger.Entry) bool { return false }
 
 func (e *erasing) Record(entry ledger.Entry) error {
-	if _, _, err := e.erasure.Read(entry); err != nil {
-		return err //nolint:wrapcheck // play names the event.
+	if _, plain := e.erasure.PlainTake(entry); !plain {
+		if _, _, err := e.erasure.Read(entry); err != nil {
+			return err //nolint:wrapcheck // play names the event.
+		}
 	}
 	e.at = entry.At
 	return nil

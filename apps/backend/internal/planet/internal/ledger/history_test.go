@@ -121,6 +121,21 @@ func TestAHistoryCountsEachTilesChangesAndShieldHitsDuringTheWindowOnly(t *testi
 	assert.Equal(t, map[ledger.EraTile]uint32{{Tile: 1}: 2, {Tile: 4}: 1}, history.Hits())
 }
 
+func TestAHistoryDoesNotAllocatePerPlainTakeBetweenFrames(t *testing.T) {
+	history, err := newHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
+	require.NoError(t, err)
+	fr := keptEntry(t, take(1, "fr", historySince.Add(time.Minute)))
+	de := keptEntry(t, take(1, "de", historySince.Add(time.Minute)))
+	// AllocsPerRun warms up the tile and the opening frame before measuring.
+	allocations := testing.AllocsPerRun(100, func() {
+		if err = history.Record(fr); err == nil {
+			err = history.Record(de)
+		}
+	})
+	require.NoError(t, err)
+	assert.Zero(t, allocations)
+}
+
 func TestAWipeAtTheWindowsStartOpensItOnAnEmptyMap(t *testing.T) {
 	history, err := newHistory(historySince, historyUntil, time.Hour, clicks.WorldStage)
 	require.NoError(t, err)

@@ -1,6 +1,7 @@
 package world_replay_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -8,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/eras/postgres_era_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/world_replay"
@@ -32,7 +34,35 @@ func seedSeason(t testing.TB) *cppg.Postgres {
 
 func TestAReplayReadsItsSeasonByThePrimaryKeyAndNotTheSeasonsBefore(t *testing.T) {
 	db := seedSeason(t)
-	rows, err := db.On(t.Context()).QueryContext(t.Context(), "EXPLAIN "+world_replay.Events, 150000, painted)
+	start := painted.Add(150000 * time.Second)
+	end := start.Add(time.Hour)
+	_, err := db.On(t.Context()).ExecContext(t.Context(), "INSERT INTO map_resets (id, at) VALUES ('new-season', $1)", start)
+	require.NoError(t, err)
+	world := world_replay.NewPostgresReplay(db, postgres_era_store.New(db), noCarries{})
+	history, err := ledger.NewHistory(start, end, time.Hour, clicks.WorldStage, func(ledger.Frame) error { return nil })
+	require.NoError(t, err)
+	err = db.InTx(t.Context(), func(ctx context.Context) error {
+		read := func() int64 {
+			var rows int64
+			require.NoError(t, db.On(ctx).QueryRowContext(ctx, `
+				SELECT seq_tup_read + idx_tup_fetch FROM pg_stat_xact_user_tables
+				WHERE relid = 'ledger_events'::regclass`).Scan(&rows))
+			return rows
+		}
+		before := read()
+		plan, err := world.Plan(ctx, start, end)
+		require.NoError(t, err)
+		span, err := world.Replay(ctx, plan, end, history)
+		require.NoError(t, err)
+		assert.Equal(t, ledger.Span{From: 150000, Before: 153600}, span)
+		// Allow one minute of overlap at each end and the probes for both positions.
+		fetched := read() - before
+		assert.GreaterOrEqual(t, fetched, int64(3600))
+		assert.Less(t, fetched, int64(3800))
+		return nil
+	})
+	require.NoError(t, err)
+	rows, err := db.On(t.Context()).QueryContext(t.Context(), "EXPLAIN "+world_replay.Events, 149940, 153660)
 	require.NoError(t, err)
 	defer func() { require.NoError(t, rows.Close()) }()
 	var lines []string
@@ -44,7 +74,9 @@ func TestAReplayReadsItsSeasonByThePrimaryKeyAndNotTheSeasonsBefore(t *testing.T
 	require.NoError(t, rows.Err())
 	plan := strings.Join(lines, "\n")
 
-	assert.Contains(t, plan, "Index Cond: (\"position\" >= ", plan)
+	assert.Contains(t, plan, "ledger_events_pkey", plan)
+	assert.Contains(t, plan, "\"position\" >= ", plan)
+	assert.Contains(t, plan, "\"position\" < ", plan)
 	assert.NotContains(t, plan, "Seq Scan", plan)
 	assert.NotContains(t, plan, "Sort", plan)
 }

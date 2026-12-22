@@ -3,6 +3,7 @@ package world_replay
 import (
 	"context"
 	"fmt"
+	"math"
 	"time"
 
 	"golang.org/x/sync/semaphore"
@@ -46,6 +47,7 @@ const replayTimeout = 10 * time.Minute
 // its carry-over, and the resets from the blank map on.
 type Plan struct {
 	Eras   []eras.Era
+	since  time.Time
 	blank  time.Time
 	from   ledger.Position
 	resets []time.Time
@@ -86,18 +88,17 @@ func (q *PostgresReplay) Plan(ctx context.Context, since, until time.Time) (Plan
 	if err != nil {
 		return Plan{}, err //nolint:wrapcheck // From names the read.
 	}
-	return Plan{Eras: all, blank: blank, from: from, resets: resets, cuts: cuts}, nil
+	return Plan{Eras: all, since: since, blank: blank, from: from, resets: resets, cuts: cuts}, nil
 }
 
-// Positions follow time, so a replay starts at the blank map's position and stops at the first event its reader is
-// done with. Each event names its map and its board, and the reader keeps the world's on the board of its era.
-const events = `
-	SELECT position, map, board, kind, tile, COALESCE(scope, ''), COALESCE(account::text, ''), country, previous,
-		taken_at, payload, forgotten
-	FROM ledger_events
-	WHERE position >= $1 AND taken_at >= $2
-	ORDER BY position
-`
+// Position and time move together. Filtering on both in SQL makes postgres underestimate the rows to
+// sort and choose a parallel scan of the entire ledger. Check the exact times in play instead.
+const (
+	eventColumns = `SELECT position, map, board, kind, tile, country, previous, taken_at, payload, forgotten`
+	byPosition   = ` FROM ledger_events WHERE position >= $1 AND position < $2 ORDER BY position`
+	events       = eventColumns + byPosition
+	withCallers  = eventColumns + `, COALESCE(scope, ''), COALESCE(account::text, '')` + byPosition
+)
 
 // Replay plays the plan's events, resets and cuts up to until on replayed, on the stage of its first era, and answers
 // the positions of the events it played.
@@ -109,8 +110,17 @@ func (q *PostgresReplay) Replay(ctx context.Context, plan Plan, until time.Time,
 	ctx, cancel := context.WithTimeout(ctx, replayTimeout)
 	defer cancel()
 
-	read, resets, cuts, err := q.play(ctx, replayed, plan.resets, plan.cuts, events,
-		int64(plan.from), plan.blank) //nolint:gosec // a position fits a bigint.
+	// A revert plans from now to now and reads to the live end. For a history, bound the database
+	// read too: closing the rows when Done fires still drains the rest of the result over the wire.
+	before := ledger.Position(math.MaxInt64)
+	if plan.since.Before(until) {
+		end, err := postgres_ledger_positions.Until(ctx, q.db.On(ctx), until)
+		if err != nil {
+			return ledger.Span{}, err //nolint:wrapcheck // Until names the read.
+		}
+		before = end
+	}
+	read, resets, cuts, err := q.play(ctx, replayed, plan, before)
 	if err != nil {
 		return ledger.Span{}, err
 	}
@@ -120,14 +130,12 @@ func (q *PostgresReplay) Replay(ctx context.Context, plan Plan, until time.Time,
 
 // play answers the positions of the events it played, and the resets and cuts after the last one.
 func (q *PostgresReplay) play(
-	ctx context.Context, replayed ledger.Replayed, resets []time.Time, cuts []cut, query string, args ...any,
+	ctx context.Context, replayed ledger.Replayed, plan Plan, before ledger.Position,
 ) (ledger.Span, []time.Time, []cut, error) {
-	rows, err := q.db.On(ctx).QueryContext(ctx, query, args...)
-	if err != nil {
-		return ledger.Span{}, nil, nil, fmt.Errorf("failed to read the ledger: %w", err)
+	resets, cuts := plan.resets, plan.cuts
+	if plan.from >= before {
+		return ledger.Span{}, resets, cuts, nil
 	}
-	defer func() { _ = rows.Close() }()
-
 	// Scan's destinations escape to the heap. Reuse them for the whole
 	// stream. Each reader gets a value, and Scan copies the payload bytes.
 	var (
@@ -135,12 +143,32 @@ func (q *PostgresReplay) play(
 		position int64
 		entry    ledger.Entry
 	)
+	query := events
+	fields := []any{
+		&position, &entry.Stage.Map, &entry.Stage.Board, &entry.Kind, &entry.Tile,
+		&entry.Country, &entry.Previous, &entry.At, &entry.Payload, &entry.Forgotten,
+	}
+	switch replayed.(type) {
+	case *ledger.History, *erasing:
+		// Frames and erasures need the forgotten mark, never the caller behind each click.
+	default:
+		query = withCallers
+		fields = append(fields, &entry.Scope, &entry.Account)
+	}
+	rows, err := q.db.On(ctx).QueryContext(ctx, query, int64(plan.from), int64(before)) //nolint:gosec // positions fit a bigint.
+	if err != nil {
+		return ledger.Span{}, nil, nil, fmt.Errorf("failed to read the ledger: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
 	for rows.Next() {
-		if err := rows.Scan(&position, &entry.Stage.Map, &entry.Stage.Board, &entry.Kind, &entry.Tile, &entry.Scope,
-			&entry.Account, &entry.Country, &entry.Previous, &entry.At, &entry.Payload, &entry.Forgotten); err != nil {
+		if err := rows.Scan(fields...); err != nil {
 			return ledger.Span{}, nil, nil, fmt.Errorf("failed to scan an event: %w", err)
 		}
 		entry.At = entry.At.UTC()
+		if entry.At.Before(plan.blank) {
+			continue
+		}
 		if replayed.Done(entry) {
 			break
 		}
