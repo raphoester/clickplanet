@@ -7,6 +7,7 @@ export type OpenGround = {
     positions: ArrayLike<number>
     ownerOf(tile: number): string | undefined
     shieldsOf(tile: number): number
+    covered?(tile: number): boolean
     // While the reach plays, a click off the front is stopped.
     reach: boolean
 }
@@ -15,7 +16,7 @@ type Lit = {nearestTo(point: Point, passes: (tile: number) => boolean): number |
 
 // A tile one click takes: another flag's or free, with no shield.
 export const opensOn = (ground: OpenGround) => (tile: number): boolean =>
-    outcomeOf(ground.ownerOf(tile), ground.flag, ground.shieldsOf(tile)) === "taken"
+    !ground.covered?.(tile) && outcomeOf(ground.ownerOf(tile), ground.flag, ground.shieldsOf(tile)) === "taken"
 
 // The open front tile nearest the point; for a flag with no land and no reach, the open tile nearest the point.
 export function openTileNear(front: Lit, point: Point, ground: OpenGround): number | undefined {

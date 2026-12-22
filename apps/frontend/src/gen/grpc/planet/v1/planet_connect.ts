@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CallRallyRequest, CallRallyResponse, ClickRequest, ClickResponse, DropBombRequest, DropBombResponse, GetAllegianceRequest, GetAllegianceResponse, GetBudgetRequest, GetBudgetResponse, GetChargeRulesRequest, GetChargeRulesResponse, GetChargesRequest, GetChargesResponse, GetFortressesRequest, GetFortressesResponse, GetHeldTilesRequest, GetHeldTilesResponse, GetHoldingsRequest, GetHoldingsResponse, GetLandmassRequest, GetLandmassResponse, GetLossRecapRequest, GetLossRecapResponse, GetMapRequest, GetMapResponse, GetMinesRequest, GetMinesResponse, GetProvinceRequest, GetProvinceResponse, GetRalliesRequest, GetRalliesResponse, GetRecentMapHistoryRequest, GetRecentMapHistoryResponse, GetTileHolderRequest, GetTileHolderResponse, GetTrapsRequest, GetTrapsResponse, KeepTilesRequest, KeepTilesResponse, LayMineRequest, LayMineResponse, LayTrapRequest, LayTrapResponse, ListenForEventsRequest, MapDensityRequest, MapDensityResponse, PlaceShieldRequest, PlaceShieldResponse, PlanetEvent, PledgeAllegianceRequest, PledgeAllegianceResponse, UseRefillRequest, UseRefillResponse, UseVirusRequest, UseVirusResponse } from "./planet_pb.js";
+import { CallRallyRequest, CallRallyResponse, ClickRequest, ClickResponse, DropBombRequest, DropBombResponse, GetAllegianceRequest, GetAllegianceResponse, GetBudgetRequest, GetBudgetResponse, GetChargeRulesRequest, GetChargeRulesResponse, GetChargesRequest, GetChargesResponse, GetFortressesRequest, GetFortressesResponse, GetHeldTilesRequest, GetHeldTilesResponse, GetHoldingsRequest, GetHoldingsResponse, GetLandmassRequest, GetLandmassResponse, GetLossRecapRequest, GetLossRecapResponse, GetMapRequest, GetMapResponse, GetMinesRequest, GetMinesResponse, GetProvinceRequest, GetProvinceResponse, GetRalliesRequest, GetRalliesResponse, GetRecentMapHistoryRequest, GetRecentMapHistoryResponse, GetTileHolderRequest, GetTileHolderResponse, GetTrapsRequest, GetTrapsResponse, GetVoidFrontRequest, GetVoidFrontResponse, KeepTilesRequest, KeepTilesResponse, LayMineRequest, LayMineResponse, LayTrapRequest, LayTrapResponse, ListenForEventsRequest, MapDensityRequest, MapDensityResponse, PlaceShieldRequest, PlaceShieldResponse, PlanetEvent, PledgeAllegianceRequest, PledgeAllegianceResponse, StrikeVoidRequest, StrikeVoidResponse, UseRefillRequest, UseRefillResponse, UseVirusRequest, UseVirusResponse } from "./planet_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -310,6 +310,30 @@ export const ClickService = {
       O: GetHeldTilesResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Land, hearts and the caller's independent practice bank in an invited Void rehearsal.
+     * Both rehearsal methods require a click session. Neither can change the world or its scoring.
+     *
+     * @generated from rpc planet.v1.ClickService.GetVoidFront
+     */
+    getVoidFront: {
+      name: "GetVoidFront",
+      I: GetVoidFrontRequest,
+      O: GetVoidFrontResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Strike a specific growth on an invited practice map. The server checks its age and the next
+     * number in the caller's bank before spending one practice click. A miss never becomes a claim.
+     *
+     * @generated from rpc planet.v1.ClickService.StrikeVoid
+     */
+    strikeVoid: {
+      name: "StrikeVoid",
+      I: StrikeVoidRequest,
+      O: StrikeVoidResponse,
+      kind: MethodKind.Unary,
     },
   }
 } as const;

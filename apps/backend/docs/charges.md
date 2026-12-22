@@ -64,6 +64,32 @@ Every charge has a `charges.<kind>.off` switch. Enclosures and spreads also have
 - **The bonuses' set of the same name must weigh 0 a kind its planet set turns off or makes unlimited**, or a box drawn
   that kind pays nothing. The bonuses module cannot see planet's switches, so the operator keeps the two sets in step.
 
+## Fighting the world Void
+
+On the [live world](void.md#binding-the-world-adapter), a charge can affect the invading tissue while the
+original flag and holder remain underneath. The opening wave and a paused invasion reject damage.
+Ordinary strikes, spreads, explosions and viruses hit exposed cells. A closed ring also reaches the
+buried cells inside it. A liberated tile immediately returns to its former state. One paid click
+counts once towards the Void's activity, regardless of secondary hits. During [contraction](void.md#eruption-and-safeguards),
+mature hearts spend connected outer shields to replenish their own energy. The affected tiles take fewer
+hits to clear. The shields and the flag on the land underneath stay intact.
+
+| Bonus | Effect on the live map |
+| --- | --- |
+| Spread | Aim on land or exposed tissue. Each exposed neighbour in reach takes one hit. A protected cell stays intact. A neighbour that was covered before the click cannot become a conquest during that spread. The rest of the disc follows normal PvP rules. |
+| Enclose | Close a continuous ring of visible tiles under one flag. Each Void tile inside takes one hit, even buried tissue and sealed hearts. A heart loses one energy and dies immediately at zero. A ring containing only paused or erupting tissue costs nothing. |
+| Bomb | A blast deals one hit per exposed tile. A tsunami spends water against ordinary tissue shields and hits, or against the exposed heart’s remaining energy. Sealed tissue blocks the wave. |
+| Virus | Aim at an exposed, uninfected cell, even above your own flag. Each seed attacks one available exposed neighbour per tick, or bites its own cell again. The usual dose limit and interval apply. Pausing suspends the seeds. Liberation cures them. A land virus can hit adjacent exposed tissue without starting a seed on it. |
+| Rally | The rally discount applies to a direct strike just as it does to a land click. |
+| Refill | Restores the same click bank, including fractional debits. |
+| Shield | Place on your land. A combat advance consumes one shield and fails. A second attempt on that beat cannot strip another shield. |
+| Mine | A combat advance after shields are gone triggers the mine. Its explosion damages exposed tissue in range and applies the ordinary mine rules on clear land. |
+| Trap | The advance fails and the attacking heart loses up to the configured amount of energy. Losing the last point kills it. No human pays for the Void's step. |
+
+A covered cell cannot receive a new shield, mine or trap. An armed or shielded site is skipped during the
+initial eruption. Afterwards those defences work on contact, including at a sea landing. Their removal
+travels with the map version even when the owner stays the same.
+
 ## Spread
 
 - **The server picks the tiles, off its own map.** A client that named the tiles could name any tiles it liked.
@@ -90,7 +116,11 @@ Every charge has a `charges.<kind>.off` switch. Enclosures and spreads also have
   coast, a lake's shore, a lattice corner) is open. So ringing a country means holding its coasts and lakes too.
 - **A shape too big takes nothing.** Taking part of it would mean choosing which part, and there is no good answer.
 - **Only a click that takes a tile closes a shape**, read from the claim's outcome after the write. A click on a tile
-  already held, or one a shield stopped, closes nothing.
+  already held, or one a shield stopped, closes nothing. Liberating the final wall tile also closes a ring if
+  the flag it reveals is the caller's. A covered tile never forms a wall, even above the caller's own flag.
+  The size limit counts land and Void together. The same charge claims the clear interior and deals one hit
+  to every enclosed Void tile. The damage never takes the underlying flags. A pocket of tissue alone sends
+  its damage in a Void update and its wall with an empty fill in the enclosure event.
 - **A charge is spent only by a click that closed a pocket.** **One click that closes several shapes fills them all
   for one charge** (the owner: that is skill); each shape is held to `maxTiles` on its own.
 - **Why 25 tiles**: the wall around a 25-tile pocket costs about 20 clicks, so the reward matches the planning.

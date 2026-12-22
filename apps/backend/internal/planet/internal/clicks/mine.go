@@ -49,7 +49,7 @@ func (s MineSnapshot) Payer() Payer {
 
 // Laid is the mine on its tile, which must be its flag's and hold no mine. A trap may wait there too.
 func (m Mine) Laid(tile Tile, mined bool) (Mine, error) {
-	if tile.id != m.tile || tile.owner != m.flag || mined {
+	if tile.covered || tile.id != m.tile || tile.owner != m.flag || mined {
 		return Mine{}, ErrNotMineable
 	}
 

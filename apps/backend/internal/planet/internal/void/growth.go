@@ -1,0 +1,346 @@
+package void
+
+import (
+	"slices"
+
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
+)
+
+const (
+	shieldsPerBeat = 13
+	matureSize     = 37 // three rings around a centre
+	// Two five-ring territories (91 hexes each) can support a parent
+	// and a growing child. Sizes are local to the supplying heart.
+	nurserySize = 2 * 91
+)
+
+func (v *Invasion) defending() bool {
+	return v.event != nil && v.event.response == Defending
+}
+
+// During an automatic defence, mature hearts reclaim one energy per
+// shield from their own connected tissue. The flood is nearest-first,
+// so work backwards to leave the core and its supply routes intact.
+// At least one hit remains on every tile. No territory changes hands.
+func (v *Invasion) contract(groups []*basin) {
+	// Power settings affect fresh income only. Existing tissue always
+	// gives up the same number of shields at most.
+	active := v.defending() && v.Power > 0
+	for _, g := range groups {
+		h := g.heart
+		h.Contracting = false
+		if !active || !h.Mature {
+			continue
+		}
+		left := min(shieldsPerBeat, h.Capacity()-h.Reserve)
+		for i := len(g.cells) - 1; i >= 0 && left > 0; i-- {
+			c := v.Cells[g.cells[i]]
+			if c.Core != 0 || c.Investment > 0 || c.Born == v.Beat || c.HP <= 1 {
+				continue
+			}
+			draw := min(left, c.HP-1)
+			c.HP -= draw
+			h.Reserve += draw
+			h.Contracting = true
+			left -= draw
+		}
+	}
+}
+
+func (v *Invasion) tend(g *basin) {
+	h := g.heart
+	// Only a hit to the heart or its lobes warrants a local contraction.
+	// An outer loss can request support without hoarding rescue energy.
+	threatened := v.Beat-h.Wounded <= 2
+	defensive := v.defending() || (threatened && v.Beat-v.Cells[h.Tile].Hit <= 2)
+	// The flood lists the heart and its immediate supply first. At equal
+	// distance the core and the unborn heart get care before the outer skin.
+	support := min(4, h.spendable())
+	for _, vital := range []bool{true, false} {
+		for _, id := range g.injured {
+			c := v.Cells[id]
+			if (c.Core != 0 || c.Investment > 0) != vital || support == 0 || v.Beat-c.Hit <= 1 {
+				continue
+			}
+			if !vital && (defensive || h.Reserve <= h.Capacity()/6) {
+				continue
+			}
+			support--
+			h.Reserve--
+			c.HP++
+		}
+	}
+	if v.Power == 0 {
+		return
+	}
+	if v.closeBreach(h) || defensive {
+		return
+	}
+	// During the first 20 combat pulses, players can take land and kill
+	// hearts. Repairs and rescue still run, but no egg, bud or outward push
+	// can consume the starting reserve. This is independent of Auto.
+	if v.event != nil && v.event.spore != 0 && v.Beat <= OpeningBeats+CounterBeats {
+		return
+	}
+	if !h.Mature && len(g.cells) >= matureSize && !threatened && v.fullRing(h.Tile) {
+		h.Mature = true
+		v.markCore(h)
+	}
+	// Resume an existing investment before starting a new one.
+	if len(g.buds) > 0 {
+		id := g.buds[0]
+		due := Gestation - v.Cells[id].Investment
+		if !threatened || due <= 3 {
+			spend := min(2, due, max(0, h.Reserve-h.emergency()))
+			h.Reserve -= spend
+			v.incubate(id, spend)
+		}
+	} else if h.Mature && v.Beat-h.Wounded > 8 && len(g.cells) >= nurserySize && h.Reserve >= h.emergency()+Armor {
+		// Commit only after twelve seconds without losing ground or taking
+		// a direct hit. A short lull lets an existing egg resume first.
+		// At low activity a heart receives at most one unit per beat.
+		// A strict greater-than test would always buy a tile first.
+		if id := v.nursery(g); id != 0 {
+			h.Reserve--
+			v.incubate(id, 1)
+		}
+	}
+	if threatened && len(g.injured) > 0 {
+		return
+	}
+	for n := v.arm(g); n < 3 && h.Reserve >= h.emergency()+Armor && v.canOccupy(); n++ {
+		id := v.growthSite(g)
+		if id == 0 {
+			break
+		}
+		h.Reserve -= Armor
+		if v.enter(id, &Cell{HP: Armor, Hit: -2, Born: v.Beat, Source: h.Tile}, h) {
+			g.cells = append(g.cells, id)
+		}
+	}
+}
+
+// A pierced ventricle diverts expansion back to the shortest open breach.
+// One full beat without repair gives a coordinated rush a chance to finish.
+func (v *Invasion) closeBreach(h *Heart) bool {
+	if v.Beat-h.Wounded > 8 {
+		return false
+	}
+	wound := false
+	tiles := h.Radius()
+	mend := func(from, id uint32) {
+		if v.Cells[id] != nil {
+			return
+		}
+		at, cut := v.Freed[id]
+		if !cut || v.site(id) == Protected {
+			return
+		}
+		wound = true
+		if tiles == 0 || h.spendable() < Armor || v.Beat-at <= 1 || !v.canOccupy() {
+			return
+		}
+		if source := v.Cells[from]; source == nil || source.Source != h.Tile || source.Born == v.Beat {
+			return
+		}
+		h.Reserve -= Armor
+		tiles--
+		v.enter(id, &Cell{HP: Armor, Core: h.Tile, Source: h.Tile, Born: v.Beat, Hit: -2}, h)
+	}
+	for _, near := range v.ground.Neighbours(h.Tile) {
+		mend(h.Tile, near)
+	}
+	if h.Mature {
+		for _, near := range v.ground.Neighbours(h.Tile) {
+			for _, far := range v.ground.Neighbours(near) {
+				mend(near, far)
+			}
+		}
+	}
+	return wound
+}
+
+func (v *Invasion) fullRing(id uint32) bool {
+	if len(v.ground.Neighbours(id)) < 6 {
+		return false
+	}
+	for _, a := range v.ground.Neighbours(id) {
+		if len(v.ground.Neighbours(a)) < 6 {
+			return false
+		}
+		for _, b := range v.ground.Neighbours(a) {
+			if c := v.Cells[b]; c == nil || c.Source != id || c.Investment > 0 {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func (v *Invasion) markCore(h *Heart) {
+	mark := func(id uint32) {
+		if c := v.Cells[id]; c != nil && c.Investment == 0 && (c.Core == 0 || c.Core == h.Tile) {
+			c.Core = h.Tile
+			c.Source = h.Tile
+			c.Isolated = 0
+		}
+	}
+	mark(h.Tile)
+	for _, t := range v.ground.Neighbours(h.Tile) {
+		mark(t)
+		if h.Mature {
+			for _, u := range v.ground.Neighbours(t) {
+				mark(u)
+			}
+		}
+	}
+}
+
+func (v *Invasion) incubate(id uint32, units int) {
+	c := v.Cells[id]
+	c.Investment += units
+	if c.Investment < Gestation {
+		return
+	}
+	c.Investment = 0
+	v.markCore(v.addHeart(id, Gestation/2))
+}
+
+// The flood ends farthest from the parent. A nursery must be surrounded by
+// this heart's own tissue and far enough away to grow its own core.
+func (v *Invasion) nursery(g *basin) uint32 {
+	for i := len(g.cells) - 1; i >= 0; i-- {
+		id := g.cells[i]
+		c := v.Cells[id]
+		if c.Core != 0 || c.HP < Armor || len(v.ground.Neighbours(id)) < 6 {
+			continue
+		}
+		clear := true
+		for _, n := range v.ground.Neighbours(id) {
+			a := v.Cells[n]
+			if a == nil || a.Source != g.heart.Tile || a.Core != 0 || a.Investment > 0 {
+				clear = false
+				break
+			}
+		}
+		if clear {
+			return id
+		}
+	}
+	return 0
+}
+
+func (v *Invasion) growthSite(g *basin) uint32 {
+	var selected uint32
+	best := -1
+	// Prefer vacant ground, then fill recesses in the edge before growing
+	// long tips. A stable tie break avoids a bias to low tile ids on the globe.
+	for _, id := range g.cells {
+		for _, t := range v.ground.Neighbours(id) {
+			if v.Cells[t] != nil {
+				continue
+			}
+			if _, fresh := v.Freed[t]; fresh {
+				continue
+			}
+			site := v.site(t)
+			if site == Protected {
+				continue
+			}
+			score := 0
+			// Widen the beach while the batch is forming. Use ordinary
+			// land growth and keep vacant ground ahead of settled tiles.
+			for _, l := range v.sea.anchors[t] {
+				if l.tide.paid > 0 && l.From == 0 && v.site(l.other(t)) != Protected {
+					score += 700
+					break
+				}
+			}
+			if site == Vacant {
+				score += 2000
+			}
+			for _, n := range v.ground.Neighbours(t) {
+				if v.Cells[n] != nil {
+					score += 100
+				}
+			}
+			score += int((t*2654435761 + uint32(v.Beat)*2246822519) >> 26)
+			if score > best {
+				best, selected = score, t
+			}
+		}
+	}
+	return selected
+}
+
+// Supply uses up to three disjoint living routes each beat. Each carries at
+// most two units. No second donor gets to use a strand that's already full.
+func (v *Invasion) support(groups []*basin) {
+	if len(groups) < 2 {
+		return
+	}
+	busy := cpcolls.NewSet[uint32]()
+	for _, g := range groups {
+		h := g.heart
+		if v.Beat-h.Wounded > 2 {
+			continue
+		}
+		need := min(6, 2*h.Capacity()/3-h.Reserve)
+		for lane := 0; lane < 3 && need > 0; lane++ {
+			path := v.donorPath(h.Tile, busy)
+			if len(path) == 0 {
+				break
+			}
+			donor := v.Hearts[path[0]]
+			amount := min(need, 2, donor.Reserve-donor.emergency())
+			donor.Reserve -= amount
+			h.Reserve += amount
+			need -= amount
+			busy.Add(path[1 : len(path)-1]...)
+			v.Transfers = append(v.Transfers, Transfer{Path: path, Energy: amount})
+			if len(path) == 2 {
+				break
+			}
+		}
+	}
+}
+
+func (v *Invasion) donorPath(start uint32, busy *cpcolls.Set[uint32]) []uint32 {
+	parent := map[uint32]uint32{start: 0}
+	queue := []uint32{start}
+	for at := 0; at < len(queue); at++ {
+		for _, next := range v.connected(queue[at]) {
+			if c := v.Cells[next]; c == nil || c.Isolated > 0 || busy.Contains(next) {
+				continue
+			}
+			if _, seen := parent[next]; seen {
+				continue
+			}
+			parent[next] = queue[at]
+			if h := v.Hearts[next]; h != nil && v.Beat-h.Wounded > 2 && h.Reserve > h.emergency() {
+				path := []uint32{}
+				for t := next; t != 0; t = parent[t] {
+					path = append(path, t)
+				}
+				return path
+			}
+			queue = append(queue, next)
+		}
+	}
+	return nil
+}
+
+// Stable order is part of the simulator's reproducibility contract.
+func (v *Invasion) Tiles() []uint32   { return sorted(v.Cells) }
+func (v *Invasion) Centres() []uint32 { return sorted(v.Hearts) }
+
+func (v *Invasion) Front() []uint32 {
+	edge := make([]uint32, 0)
+	for id := range v.Cells {
+		if v.Exposed(id) {
+			edge = append(edge, id)
+		}
+	}
+	slices.Sort(edge)
+	return edge
+}

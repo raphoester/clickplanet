@@ -1,0 +1,181 @@
+import type {MapVersion, Ownerships, VoidCell, VoidLink, VoidPatch, VoidTarget} from "../backends/backend.ts"
+import type {MapClock} from "./mapClock.ts"
+import type {Peeked} from "./tilePeek.ts"
+
+type Head = Omit<VoidPatch, "cells" | "freed" | "routes">
+export type VoidStatus = Pick<Head, "area" | "hearts" | "remainingBeats" | "paused"> & {
+    hits?: number
+    energyCapacity?: number
+    sealedHeart?: boolean
+    contracting?: boolean
+    pressedHeart?: Peeked
+}
+type Section = Pick<Ownerships, "version" | "range" | "worldVoid">
+
+// A wave fits within 18 land steps from the origin. Frame the whole
+// footprint from the first beat so the growth stays visible on a phone.
+// An orthographic globe projects a radian to half the height times zoom.
+export function eruptionZoom(width: number, height: number, spacing: number): number {
+    return Math.min(0.9 * width / height, 0.62) / (18 * spacing)
+}
+
+// The owner and the tissue above it have independent versions. In particular
+// a streamed hit must not stop a slower map read from filling in the owner.
+// Only touched cells need a version outside a completed range read.
+export class WorldVoid {
+    private readonly tissue = new Map<number, VoidCell>()
+    private readonly hits = new Map<number, number>()
+    private readonly reads = new Map<number, number>()
+    private links: readonly VoidLink[] = []
+    private linksAt = -1
+    private latest = -1
+    private state?: Head
+    private nextSpore = false
+    private shownFlight = false
+
+    constructor(private readonly clock: MapClock, private readonly batchSize: number) {}
+
+    get head(): Head | undefined { return this.state }
+    get cells(): ReadonlyMap<number, VoidCell> { return this.tissue }
+    get routes(): readonly VoidLink[] { return this.links }
+
+    target(tile: number): VoidTarget | undefined {
+        const c = this.tissue.get(tile)
+        if (!this.state || this.state.paused || this.state.remainingBeats || !c?.open) return
+        return {opening: this.state.opening, born: c.born}
+    }
+
+    // The origin may have been liberated long ago. Find a live front on
+    // demand, including an isolated heart, without tracking a moving pin.
+    focus(): number | undefined {
+        if (!this.state) return
+        if (!this.state.remainingBeats && !this.state.paused) {
+            for (const cell of this.tissue.values()) if (cell.open) return cell.tileId
+        }
+        if (this.tissue.has(this.state.origin)) return this.state.origin
+        return this.tissue.keys().next().value ?? this.state.origin
+    }
+
+    // The existing leaderboard button first frames the flight, then cycles
+    // between real targets. A dead colony leaves no stale camera destination.
+    visit(positions: Float32Array): {tile: number, across?: number} | undefined {
+        const head = this.state
+        if (!head) return
+        const {origin, spore, remainingBeats, paused} = head
+        if (spore && remainingBeats && (!this.shownFlight || head.sporeInBeats)) {
+            this.shownFlight = true
+            return {tile: origin, across: spore}
+        }
+        if (spore) {
+            const a = (origin - 1) * 3, b = (spore - 1) * 3
+            const x = positions[b] - positions[a], y = positions[b + 1] - positions[a + 1], z = positions[b + 2] - positions[a + 2]
+            for (const cell of this.tissue.values()) {
+                if (!paused && !remainingBeats && !cell.open) continue
+                const i = (cell.tileId - 1) * 3
+                const onSecond = positions[i] * x + positions[i + 1] * y + positions[i + 2] * z > 0
+                if (onSecond !== this.nextSpore) continue
+                this.nextSpore = !this.nextSpore
+                return {tile: cell.tileId}
+            }
+        }
+        const tile = this.focus()
+        return tile === undefined ? undefined : {tile}
+    }
+
+    status(tile?: number): VoidStatus | undefined {
+        if (!this.state) return
+        const {area, hearts, remainingBeats, paused} = this.state
+        const cell = tile === undefined ? undefined : this.tissue.get(tile)
+        const heart = !!cell && cell.core === tile
+        return {
+            area, hearts, remainingBeats, paused,
+            sealedHeart: heart && !cell.open,
+            contracting: heart && cell.contracting,
+            hits: cell && (heart || cell.open) ? cell.hp : undefined,
+            energyCapacity: heart ? cell.energyCapacity : undefined,
+        }
+    }
+
+    // A lobe carries its heart's ID too. Only the centre can open a tip.
+    inspect(press?: Peeked): VoidStatus | undefined {
+        if (!press || this.tissue.get(press.spot)?.core !== press.spot) return this.status()
+        const status = this.status(press.spot)
+        return status && {...status, pressedHeart: press}
+    }
+
+    reset() {
+        this.tissue.clear()
+        this.hits.clear()
+        this.reads.clear()
+        this.linksAt = this.latest = -1
+        this.links = []
+        this.nextSpore = this.shownFlight = false
+        this.state = undefined
+    }
+
+    private headOf({epoch, seq}: MapVersion, patch?: VoidPatch) {
+        if (!this.clock.counts({epoch, seq})) return false
+        if (!patch?.area) {
+            if (seq < this.latest) return false
+            const changed = this.state !== undefined
+            if (changed) this.reset()
+            this.latest = seq
+            return changed
+        }
+        if (patch.opening.epoch !== epoch) return false
+        if (this.state?.opening.seq !== patch.opening.seq) {
+            if (seq < this.latest) return false
+            this.reset()
+        }
+        if (seq >= this.latest) {
+            this.latest = seq
+            const {version, opening, area, hearts, origin, remainingBeats, paused} = patch
+            const {spore, sporeInBeats, counterattackBeats} = patch
+            this.state = {version, opening, area, hearts, origin, remainingBeats, paused, spore, sporeInBeats, counterattackBeats}
+        }
+        // Only the first range includes the route list. The others can arrive later
+        // or earlier, and a strike without route changes leaves the list alone.
+        if (patch.routes !== undefined && seq >= this.linksAt) {
+            this.linksAt = seq
+            this.links = patch.routes
+        }
+        return true
+    }
+
+    read({range: {start, end}, version, worldVoid}: Section): boolean {
+        if (!this.headOf(version, worldVoid)) return false
+        if (!worldVoid?.area) return true
+        const batch = this.batch(start)
+        if ((this.reads.get(batch) ?? -1) >= version.seq) return false
+        this.reads.set(batch, version.seq)
+        // Missing cells in a fresh range are liberations, except for strikes
+        // and new growth that already arrived after this particular read.
+        if (this.tissue.size || this.hits.size) {
+            for (let tile = start; tile <= end; tile++) {
+                if ((this.hits.get(tile) ?? -1) > version.seq) continue
+                this.tissue.delete(tile)
+                this.hits.delete(tile)
+            }
+        }
+        for (const cell of worldVoid.cells) {
+            if (!this.hits.has(cell.tileId)) this.tissue.set(cell.tileId, cell)
+        }
+        return true
+    }
+
+    apply(change: VoidPatch): boolean {
+        if (!this.headOf(change.version, change)) return false
+        if (change.area === 0) return true
+        const {seq} = change.version
+        const newer = (tile: number) => {
+            if ((this.reads.get(this.batch(tile)) ?? -1) >= seq || (this.hits.get(tile) ?? -1) >= seq) return false
+            this.hits.set(tile, seq)
+            return true
+        }
+        for (const tile of change.freed) if (newer(tile)) this.tissue.delete(tile)
+        for (const cell of change.cells) if (newer(cell.tileId)) this.tissue.set(cell.tileId, cell)
+        return true
+    }
+
+    private batch(tile: number) { return Math.floor((tile - 1) / this.batchSize) }
+}

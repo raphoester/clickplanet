@@ -37,6 +37,9 @@
     --alert-shade: var(--gold-shade);
     --alert-ink: var(--gold-ink);
 
+    --void-glint: #D7C9F3;
+    --void-muscle: #C692C7;
+
     /* Use the same colour when a resource is earned, held or spent. */
     --clicks: #FFE600;
     --clicks-light: #FFF79A;

@@ -1,0 +1,125 @@
+import {describe, expect, it} from "vitest"
+import type {VoidCell, VoidPatch} from "../backends/backend.ts"
+import {MapClock} from "./mapClock.ts"
+import {eruptionZoom, WorldVoid} from "./worldVoid.ts"
+
+const version = (seq: number) => ({epoch: 4, seq})
+const cell = (tileId: number, hp = 3): VoidCell => ({
+    tileId, hp, contracting: false, born: 3, open: true, source: 2, core: 0, energyCapacity: 0, gestation: 0, dying: 0,
+})
+const patch = (seq: number, data: Partial<VoidPatch> = {}): VoidPatch => ({
+    version: version(seq), opening: version(3), area: 8, hearts: 1, remainingBeats: 0, origin: 2,
+    paused: false, cells: [], freed: [], ...data,
+})
+const range = {start: 1, end: 10}
+
+describe("world invasion on a map assembled from separate batches", () => {
+    it("frames the spore and then alternates live fronts, even when a centre has been lost", () => {
+        const v = new WorldVoid(new MapClock(), 10)
+        const positions = new Float32Array([1, 0, 0, 0, 1, 0, 0.99, 0.01, 0, 0.01, 0.99, 0])
+        v.apply(patch(4, {origin: 1, spore: 2, remainingBeats: 9, sporeInBeats: 3, cells: [cell(1)]}))
+        expect(v.visit(positions)).toEqual({tile: 1, across: 2})
+        expect(v.target(1)).toBeUndefined()
+        v.apply(patch(5, {origin: 1, spore: 2, counterattackBeats: 20, cells: [cell(4), cell(3)], freed: [1]}))
+        expect(v.head?.counterattackBeats).toBe(20)
+        expect(v.visit(positions)?.tile).toBe(3)
+        expect(v.visit(positions)?.tile).toBe(4)
+        expect(v.target(4)).toBeDefined()
+        v.apply(patch(6, {origin: 1, spore: 2, freed: [3]}))
+        expect(v.visit(positions)?.tile).toBe(4)
+        v.apply(patch(7, {area: 0}))
+        expect(v.visit(positions)).toBeUndefined()
+    })
+
+    it("frames both sides of the protected wave clear of the HUD in portrait and landscape", () => {
+        for (const [width, height] of [[320, 568], [390, 844], [1152, 740]]) {
+            for (const spacing of [0.002, 0.004]) {
+                const zoom = eruptionZoom(width, height, spacing)
+                const projected = height * zoom * 18 * spacing
+                expect(projected).toBeLessThan(width)
+                expect(projected).toBeLessThan(height * 0.65)
+                expect(projected).toBeGreaterThan(Math.min(width, height) * 0.6)
+            }
+        }
+    })
+
+    it("keeps live hits, removals and routes over a late range", () => {
+        const v = new WorldVoid(new MapClock(), 10)
+        const routes = [{fromTile: 4, toTile: 11, remaining: 3}]
+        v.apply(patch(18, {cells: [cell(1, 1)], freed: [2], routes}))
+        v.read({range, version: version(16), worldVoid: patch(16, {cells: [cell(1), cell(2), cell(3)], routes: []})})
+        expect(v.cells.get(1)?.hp).toBe(1)
+        expect(v.cells.has(2)).toBe(false)
+        expect(v.cells.has(3)).toBe(true)
+        expect(v.routes).toEqual(routes)
+        expect(v.target(1)).toEqual({opening: version(3), born: 3})
+        v.read({range, version: version(21), worldVoid: patch(21, {cells: [cell(2)], routes: []})})
+        expect([...v.cells.keys()]).toEqual([2])
+        expect(v.routes).toEqual([])
+        v.apply(patch(20, {cells: [cell(1)]}))
+        expect(v.cells.has(1)).toBe(false)
+    })
+
+    it("accepts a slower second range without rewinding the control state", () => {
+        const v = new WorldVoid(new MapClock(), 10)
+        v.read({range, version: version(19), worldVoid: patch(19, {cells: [cell(1)], paused: true})})
+        v.read({range: {start: 11, end: 20}, version: version(15), worldVoid: patch(15, {cells: [cell(15)]})})
+        expect(v.cells.size).toBe(2)
+        expect(v.target(15)).toBeUndefined()
+        v.apply(patch(21, {cells: [{...cell(15), open: false}]}))
+        expect(v.target(15)).toBeUndefined()
+        expect(v.target(1)).toBeDefined()
+    })
+
+    it("finds a live edge after the epicentre falls and uses energy as the exact hit count", () => {
+        const v = new WorldVoid(new MapClock(), 10)
+        v.apply(patch(12, {origin: 3, cells: [{...cell(7), core: 7, open: false, energyCapacity: 36}, {...cell(6, 21), core: 6, energyCapacity: 144}, cell(8)]}))
+        expect(v.focus()).toBe(6)
+        expect(v.status(6)?.hits).toBe(21)
+        expect(v.status(7)?.hits).toBe(3)
+        expect(v.target(7)).toBeUndefined()
+        expect(v.status(7)?.sealedHeart).toBe(true)
+        expect(v.status(6)?.sealedHeart).toBe(false)
+        v.apply(patch(13, {origin: 3, freed: [6]}))
+        expect(v.focus()).toBe(8)
+        expect(v.status(6)?.hits).toBeUndefined()
+        v.apply(patch(14, {area: 0}))
+        expect(v.focus()).toBeUndefined()
+    })
+
+    it("inspects only a pressed heart, including through a live exposure change", () => {
+        const v = new WorldVoid(new MapClock(), 10)
+        const tip = {spot: 7, touch: false, point: {x: 155, y: 190}}
+        const heart = {...cell(7, 11), core: 7, open: false, energyCapacity: 36}
+        v.apply(patch(18, {cells: [heart, {...cell(6), core: 7}, cell(8)]}))
+        expect(v.inspect()?.pressedHeart).toBeUndefined()
+        for (const spot of [6, 8, 9]) expect(v.inspect({...tip, spot})?.pressedHeart).toBeUndefined()
+        expect(v.inspect(tip)).toMatchObject({pressedHeart: tip, sealedHeart: true, energyCapacity: 36, hits: 11})
+        expect(v.target(7)).toBeUndefined()
+        v.apply(patch(19, {cells: [{...heart, hp: 51, energyCapacity: 144, contracting: true}]}))
+        expect(v.inspect(tip)).toMatchObject({pressedHeart: tip, sealedHeart: true, contracting: true, energyCapacity: 144, hits: 51})
+        v.apply(patch(20, {cells: [{...heart, open: true, hp: 10, energyCapacity: 144}]}))
+        expect(v.inspect(tip)).toMatchObject({pressedHeart: tip, sealedHeart: false, contracting: false, energyCapacity: 144, hits: 10})
+        expect(v.target(7)).toBeDefined()
+        v.apply(patch(21, {freed: [7]}))
+        expect(v.inspect(tip)?.pressedHeart).toBeUndefined()
+    })
+
+    it("discards stopped overlays and old epochs even on cached answers", () => {
+        const clock = new MapClock()
+        const v = new WorldVoid(clock, 10)
+        v.apply(patch(10, {cells: [cell(1)]}))
+        v.read({range, version: version(5)})
+        expect(v.head?.area).toBe(8)
+        v.apply(patch(11, {area: 0}))
+        v.read({range, version: version(10), worldVoid: patch(10, {cells: [cell(1)]})})
+        expect(v.head).toBeUndefined()
+        expect(v.cells.size).toBe(0)
+        v.apply(patch(15, {opening: version(15), cells: [cell(2)], remainingBeats: 9}))
+        expect(v.target(2)).toBeUndefined()
+        clock.opened({epoch: 5, seq: 0})
+        v.reset()
+        expect(v.apply(patch(16, {cells: [cell(2)]}))).toBe(false)
+        expect(v.cells.size).toBe(0)
+    })
+})

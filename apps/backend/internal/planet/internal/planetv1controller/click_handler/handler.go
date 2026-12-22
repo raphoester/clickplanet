@@ -5,8 +5,10 @@ import (
 
 	"connectrpc.com/connect"
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/click_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/clickbudget"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void/world"
 )
 
 type UseCase interface {
@@ -25,12 +27,17 @@ func (h ClickHandler) Click(
 	ctx context.Context,
 	req *connect.Request[planetv1.ClickRequest],
 ) (*connect.Response[planetv1.ClickResponse], error) {
-	out, err := h.useCase.Execute(ctx, click_usecase.In{
+	in := click_usecase.In{
 		TileID:    req.Msg.GetTileId(),
 		CountryID: req.Msg.GetCountryId(),
 		Spread:    req.Msg.GetSpread(),
 		Enclose:   req.Msg.GetEnclose(),
-	})
+	}
+	if t := req.Msg.GetVoidTarget(); t != nil {
+		v := t.GetOpening()
+		in.Void = &world.Target{Tile: in.TileID, Opening: clicks.MapVersion{Epoch: v.GetEpoch(), Seq: v.GetSeq()}, Born: int(t.GetBorn())}
+	}
+	out, err := h.useCase.Execute(ctx, in)
 	if err != nil {
 		return nil, toConnect(err, out)
 	}

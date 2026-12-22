@@ -13,7 +13,9 @@ aimed and drawn.
 - **A use takes its charge off at once, and gives it back unless the server says none is held**: a bomb, a virus, a
   mine, a trap, a rally, a shield.
 - **An accepted click sent with spread on takes a spread click off, and the player's own `tilesEnclosed` an enclosure**,
-  not while that kind is unlimited or off.
+  unless that kind is unlimited or off. A ring around only Void still has a wall and an empty fill.
+  Play its outline and sound, count the charge once and let the Void update show the damage. No flag changes
+  hands underneath the tissue. Clearing the last piece of Void over a friendly wall tile can complete the ring.
 - **The sizes and switches are rules** (`GetChargeRules`), read at load, on each `rulesChanged`, and when the stream
   comes back after a gap that may have hidden one.
 - **The gates come from two modules**: whether they are on and the open kinds from bonuses' `GetGrantRules`, the ladder

@@ -13,6 +13,12 @@ type Owners interface {
 	Owner(tile uint32) (string, bool)
 }
 
+// A world with an active Void has two kinds of targets. Separate them
+// before spending the charge so a freed flag cannot join the land claims.
+type occupiedSurface interface {
+	PocketTargets(inside []uint32) ([]uint32, []clicks.VoidTarget)
+}
+
 type Terrain struct {
 	neighbours Neighbours
 	owners     Owners
@@ -29,7 +35,11 @@ func (t Terrain) Holds(tile uint32, country string) bool {
 
 func (t Terrain) PocketClosedBy(tile uint32, country string, maxTiles int) Pocket {
 	search := pocketSearch{terrain: t, country: country, maxTiles: maxTiles, seen: cpcolls.NewSet[uint32]()}
-	return joined(search.around(tile))
+	pocket := joined(search.around(tile))
+	if surface, ok := t.owners.(occupiedSurface); ok && !pocket.Empty() {
+		pocket.inside, pocket.tissue = surface.PocketTargets(pocket.inside)
+	}
+	return pocket
 }
 
 func (t Terrain) onEdge(tile uint32) bool {

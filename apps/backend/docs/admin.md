@@ -33,6 +33,25 @@ Each module's operator calls are its `AdminService`, in its `admin.proto`, serve
 **The [shop’s financial calls](shop.md#monthly-commerce) and [funnel](shop.md#shop-journeys) require an identified backoffice operator** even on the
 console listener. The shop refuses calls without the operator account and calls made through a connected app.
 
+## Void on the live map
+
+Planet's `GetWorldVoid` reports the running event or the idle board. With `preview` it estimates the opening
+at a supplied tile, or searches for a suitable origin if the tile is zero. A preview never reserves a tile.
+`ControlWorldVoid` takes the board name, latest revision and one of `start`, `tune`, `pause`, `resume` or
+`stop`. Only `start` takes an origin. Only `start` and `tune` take a complete set of controls.
+
+Every accepted order invalidates that revision. Ordinary pulses and strikes keep it until extinction.
+A different board, server restart or competing order requires a fresh read. A timeout can follow a successful
+order. Read [live status](../../backoffice/docs/ops.md#void-on-the-live-map) before trying again.
+See [release and recovery](void.md#release-and-recovery) for the effect on players and scores.
+
+## Void rehearsal
+
+Planet's `GetVoidRehearsal` and `ControlVoidRehearsal` read and change the
+[isolated room](void.md#shared-rehearsal) behind the [operator panel](../../backoffice/docs/ops.md#void-rehearsal).
+Every command requires the last operator revision. Only a new order or terminal state changes that revision.
+The invitation for a paused group is separate from the revision and grants no operator access.
+
 ## `GrantCharges`
 
 - **The rules' caps hold**: each kind stops at the size the rule set in force gives it, and none of a kind the rules

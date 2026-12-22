@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClickPlanet · L’éruption du Void</title>
+<style>
+:root{color-scheme:dark;--text:#f2f4ff;--dim:#b3bbd1;--line:#30374b;--base:#0c101b;--surface:#141b2a;--amber:#ffdc76;--violet:#baa7ff;--green:#73e8c7;--pink:#ff938e}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:30px 24px 70px;background:var(--base);color:var(--text);font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;max-width:980px}
+h1,h2,h3,p,figure{margin:0}
+header,nav,.line,.selector,.labels,.key{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+header,.line,.labels{justify-content:space-between}
+header{margin-bottom:32px}
+header b{letter-spacing:.08em;text-transform:uppercase;font-size:13px;color:var(--amber)}
+nav{font-size:14px}
+h1{font-size:clamp(34px,6.6vw,57px);font-weight:770;line-height:1.04;letter-spacing:-.05em}
+h2{font-size:clamp(22px,3.8vw,28px);line-height:1.18;letter-spacing:-.025em;margin-bottom:8px}
+h3{font-size:16px}
+p,small,figcaption,.labels{color:var(--dim)}
+p{max-width:78ch;margin-top:8px}
+strong{color:var(--text)}
+a{color:var(--green);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{color:white}
+a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+section{margin-top:32px}
+.box{margin:20px 0 0;background:var(--surface);padding:24px;border:1px solid var(--line);border-radius:18px}
+.selector{gap:16px;margin:16px 0}
+label{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:14px;font-weight:600}
+select{font:inherit;padding:8px 11px;background:var(--base);border:1px solid #495573;color:var(--text);border-radius:8px;max-width:100%}
+input{accent-color:var(--amber);margin:0}
+figure{margin:24px 0 20px}
+#counts{--tc:var(--pink)}
+#curve{position:relative;margin:20px 20px 0 50px;height:195px}
+#cursor{position:absolute;height:100%;width:1px;left:25%;background:var(--amber);z-index:1;pointer-events:none}
+#curve svg{width:100%;height:100%;overflow:visible}
+#axis{position:absolute;inset:-10px calc(100% + 10px) -10px -54px;display:flex;flex-direction:column;justify-content:space-between;text-align:right}
+#axis,.labels,figcaption,.key{font-size:13px;color:var(--dim)}
+#slider{width:calc(100% - 52px);margin:6px -9px 0 40px;cursor:ew-resize}
+.labels{margin:0 12px 0 46px;line-height:1}
+#mark{color:var(--amber)}
+#counts>div{display:grid;grid-template-columns:1fr .8fr .8fr auto;align-items:center;gap:14px;font-size:14px;padding:12px 0;border-top:1px solid var(--line)}
+#counts b{display:flex;align-items:center;gap:9px;color:var(--series)}
+#counts b:before{content:"";width:20px;border-top:3px solid}
+#counts div:first-child b:before{border-top-style:dashed}
+#counts small{font-size:12px}
+#counts a{font-size:14px}
+#explain{margin:16px 0 0;border-left:3px solid var(--green);padding-left:12px}
+#surface{margin-top:16px}
+#surface>div{display:grid;grid-template-columns:104px 1fr 115px 106px;gap:12px;align-items:center;border-top:1px solid var(--line);padding:13px 0;font-size:14px}
+#surface small{display:block;font-size:13px}
+.track{position:relative;height:8px;background:#2c354b;border-radius:4px}
+.track:after{content:"";position:absolute;left:var(--opening);border-left:1px dashed white;top:-9px;bottom:-9px}
+.track span,.track i{position:absolute;background:var(--violet);height:8px;border-radius:6px}
+.track i{transform:translate(-50%,-25%);width:14px;height:14px;box-shadow:0 0 0 2px var(--surface);background:var(--green);z-index:1}
+.key{margin:6px 0 12px;gap:18px}
+.key span:first-child{color:var(--green)}.key span:nth-child(2){color:var(--violet)}
+details{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
+summary{font-weight:bold;cursor:pointer}
+footer{font-size:14px;margin-top:30px}
+[hidden]{display:none!important}
+@media(max-width:680px){
+body{padding:18px 14px 40px;font-size:15px}
+.box{border-radius:14px;padding:15px}
+header{margin-bottom:22px}
+#counts>div{grid-template-columns:1fr 1fr;gap:6px 8px}
+#counts>div>*:nth-child(even){text-align:right}
+#counts b:before{width:13px}
+#surface>div{grid-template-columns:1fr 1fr 1fr;gap:18px 6px}
+.track{grid-row:2;grid-column:1/-1;margin:0 6px 6px}
+#surface>div>*:last-child{text-align:right}
+#surface>div>*:nth-child(3){text-align:center}
+.selector{align-items:flex-start;gap:8px}
+#curve{height:159px;margin:22px 10px 0 42px}
+#slider{width:calc(100% - 34px);margin-left:34px}
+.labels{margin:0 4px 0 38px}
+#counts b{gap:5px}
+}
+</style>
+</head>
+<body>
+<header><b>ClickPlanet · Terre 2</b><nav><a href="ClickPlanet-Void.html">Jouer à l’éruption</a><a href="ClickPlanet-Void-Eruption.csv" download>Données CSV</a></nav></header>
+<h1>Combien de temps<br>tient le Void ?</h1>
+<p>Deux foyers, 800 cases et douze cœurs en 15 secondes. Pendant les 30 secondes suivantes, les joueurs peuvent attaquer et le Void peut se défendre. Chaque cœur commence le combat avec 48 points d’énergie sur 144. Il puise dans cette réserve pour se défendre et s’étendre. À zéro, il meurt.</p>
+<main>
+<section class="box">
+<h2>L’assaut des premières secondes</h2>
+<p>Les 25 joueurs ont chacun 60 clics en réserve. Certains visent les cœurs, les autres jouent ailleurs sur la carte. Chaque réglage est testé avec les mêmes 100 groupes simulés. Le chronomètre part à la fin de la vague.</p>
+<div class="selector">
+<label>Attaquants
+<select id="attackers"><option value="40">10 sur 25</option><option value="60" selected>15 sur 25</option><option value="100">25 sur 25</option></select>
+</label>
+<label>Intervention
+<select id="order">
+<optgroup label="Passage à 200 % en combat" id="delays">
+<option value="3">Après 3 s</option><option value="6" selected>Après 6 s</option><option value="9">Après 9 s</option><option value="12">Après 12 s</option><option value="15">Après 15 s</option>
+</optgroup>
+<optgroup label="Puissance dès le départ">
+<option value="50">Départ à 50 %</option><option value="125">Départ à 125 %</option><option value="150">Départ à 150 %</option><option value="175">Départ à 175 %</option><option value="200">Départ à 200 %</option>
+</optgroup>
+</select>
+</label>
+</div>
+<figure>
+<div class="line"><h3>Parties où le Void est encore vivant</h3><b id="mark"></b></div>
+<div id="curve">
+<div id="axis" aria-hidden="true"><span>100 %</span><span>75 %</span><span>50 %</span><span>25 %</span><span>0 %</span></div>
+<i id="cursor"></i>
+<svg id="plot" viewBox="0 0 120 100" preserveAspectRatio="none" role="img" aria-label="Survie du Void au cours des 120 secondes de combat"></svg>
+</div>
+<input type="range" min="0" max="120" value="30" id="slider" aria-label="Seconde de combat">
+<div class="labels"><span>0 s</span><span>30 s</span><span>60 s</span><span>90 s</span><span>120 s</span></div>
+</figure>
+<div id="counts" aria-live="polite"></div>
+<div class="line">
+<label>Essai à rejouer <select id="seed"></select></label>
+<small>La médiane mesure le temps avant la disparition du Void.</small>
+</div>
+<p id="explain"></p>
+</section>
+<section>
+<h2>La coordination change tout</h2>
+<p id="coordination"></p>
+<p id="growth"></p>
+</section>
+<section class="box">
+<h2>À quel effort le front se stabilise-t-il ?</h2>
+<p>On part de 800 cases. Cette fois les joueurs ciblent le Void avec une précision variable, à 100 % de puissance de base, en mode automatique.</p>
+<div class="selector">
+<label>Groupe <select id="size"><option value="5">5 joueurs · 10 min</option><option value="12" selected>12 joueurs · 30 min</option><option value="25">25 joueurs · 10 min</option></select></label>
+<label>Présence <select id="pattern"><option value="steady">Régulière</option><option value="sessions">Par sessions</option></select></label>
+</div>
+<div class="key"><span>● Moyenne</span><span>━ 80 % centraux</span><span>┆ Départ à 800</span><span id="scale"></span></div>
+<div id="surface" aria-live="polite"></div>
+<p id="range"></p>
+</section>
+<details><summary>Méthode et limites des 5 100 essais</summary>
+<p>Quand il reste du tissu autour du cœur, les joueurs doivent d’abord dégager ses six voisins. Chaque coup sur un cœur exposé lui retire un point d’énergie. La puissance réglée en régie modifie le prochain apport d’énergie. Elle ne ranime aucun cœur.</p>
+<p>Un coup sur un cœur ou l’un de ses lobes suspend son expansion pendant deux pulsations. Si le Void perd 10 % de sa surface en 30 secondes ou un cœur pendant les 30 premières secondes, il se contracte. Pendant 18 secondes au maximum, chaque cœur mature peut absorber jusqu’à 13 boucliers par pulsation sur les cases extérieures qui lui sont encore reliées. Un bouclier lui rend un point d’énergie et fragilise la case. Les joueurs peuvent couper le lien.</p>
+<p>Les 4 500 assauts durent au plus deux minutes de combat. Les 600 autres parties durent jusqu’à 10 ou 30 minutes. Une victoire anticipée conserve une surface finale de zéro. L’échelle des graphiques s’adapte à la plus grande surface finale observée et reste commune à tous les groupes. La bande couvre les 10ᵉ à 90ᵉ centiles.</p>
+<p>Le scénario coordonné privilégie les cases entamées et les voies vers un cœur. Les agents agissent au plus quatre fois par seconde, avec un départ légèrement décalé. Les autres profils font des pauses et certains se rechargent moins vite. Les clics simulés hors du Void alimentent aussi son activité.</p>
+<p>Le jeu emploie la même carte et le même moteur Go pour le navigateur, la régie et le calcul des résultats. Les rejeux commencent avec les réglages de la ligne choisie. Toucher une case, modifier le groupe ou intervenir en régie peut changer leur issue.</p>
+<p>Les joueurs réels peuvent s’organiser autrement, cliquer plus vite ou abandonner. Ces essais servent à choisir les commandes à préparer. Ils ne mesurent ni la rétention ni la probabilité d’un résultat le jour du lancement.</p>
+</details>
+</main>
+<footer><p>Pour les rejeux hors ligne, garde ce rapport, le jeu et le CSV dans le même dossier.</p></footer>
+<script id="data" type="text/plain">
+<!-- trials -->
+</script>
+<script>
+/* report */
+</script>
+</body>
+</html>

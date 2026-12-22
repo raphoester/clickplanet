@@ -48,6 +48,10 @@ func (s *stubNeighbours) Around(_ string, tile uint32, rings int) []uint32 {
 	return slices.Clone(s.around[tile])
 }
 
+func onLand(s spread_click.Spreader) spread_click.Prepare {
+	return func(uint32) spread_click.Spreader { return s }
+}
+
 type recordingStorage struct {
 	tiles  map[uint32]string
 	sprung []clicks.TrapSnapshot
@@ -101,7 +105,7 @@ func setup(t *testing.T, clicksLeft int, err error, rules func() charges.Rules) 
 	}
 	f.hands.Keep(caller, charges.Held{SpreadClicks: clicksLeft})
 	f.useCase = spread_click.New(stubClick{storage: f.storage, err: err},
-		charges.NewCharges(f.hands, rules), f.reach, f.storage, f.publisher)
+		charges.NewCharges(f.hands, rules), f.reach, onLand(f.storage), f.publisher)
 
 	return f
 }
@@ -307,7 +311,7 @@ func TestASpreadTakesOnlyTheNeighboursInTheFlagsReach(t *testing.T) {
 	hands.Keep(caller, charges.Held{SpreadClicks: 1})
 	publisher := &recordingPublisher{}
 	useCase := spread_click.New(stubClick{storage: storage}, charges.NewCharges(hands, charges.TestRules),
-		armReach{"fr": {90, 91}}, storage, publisher)
+		armReach{"fr": {90, 91}}, onLand(storage), publisher)
 
 	_, err := useCase.Execute(played(t), click_usecase.In{TileID: 100, CountryID: "fr", Spread: true})
 

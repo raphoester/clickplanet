@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
+import type {VoidStatus} from "../../domain/worldVoid.ts";
 import {BoardGround, ClashStage, createGlobe, FlagShot, Globe} from './globe.ts';
 import type {Pin} from '../../domain/flags.ts';
 import type {FlagPicture} from '@clickplanet/globe/domain/flagPicture.ts';
@@ -85,6 +86,7 @@ export function useGlobe(options: UseGlobeOptions) {
 
     const [status, setStatus] = useState<GlobeStatus>({state: 'loading'})
     const [tilesCount, setTilesCount] = useState(0)
+    const [worldVoid, setWorldVoid] = useState<VoidStatus>()
     // The share of the tiles read, until they are all drawn.
     const [tilesLoading, setTilesLoading] = useState<number | undefined>(0)
 
@@ -138,6 +140,7 @@ export function useGlobe(options: UseGlobeOptions) {
         let cancelled = false
 
         setStatus({state: 'loading'})
+        setWorldVoid(undefined)
         setTilesLoading(0)
 
         const refused = useRefusedClicks.getState()
@@ -201,6 +204,9 @@ export function useGlobe(options: UseGlobeOptions) {
             shielder,
             onNotice: bonus.notify,
             onClickAccepted,
+            onVoidChange: (status) => {
+                if (!cancelled) setWorldVoid(status)
+            },
             onFortified: news.tellFortified,
             onPeek: recordPeek,
             onPeekEnd: endPeek,
@@ -309,6 +315,7 @@ export function useGlobe(options: UseGlobeOptions) {
     const flyToLastLoss = useCallback(() => globeRef.current?.flyToLastLoss(), [])
     const flyToMission = useCallback((target: MissionTarget) => globeRef.current?.flyToMission(target), [])
     const flyToTile = useCallback((tile: number) => globeRef.current?.flyToTile(tile), [])
+    const flyToVoid = useCallback(() => globeRef.current?.flyToVoid(), [])
     const flyToPoint = useCallback((direction: GlobePoint) => globeRef.current?.flyToPoint(direction) ?? 0, [])
     const sleep = useCallback((asleep: boolean) => globeRef.current?.sleep(asleep), [])
     const setClashStage = useCallback((stage: ClashStage | undefined, raise: number) => {
@@ -356,6 +363,8 @@ export function useGlobe(options: UseGlobeOptions) {
         flyToLastLoss,
         flyToMission,
         flyToTile,
+        worldVoid,
+        flyToVoid,
         flyToPoint,
         sleep,
         setClashStage,

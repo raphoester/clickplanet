@@ -16,6 +16,7 @@ type Tile struct {
 	shields int
 	holder  cpsession.AccountID
 	lock    LockID
+	covered bool
 }
 
 type TileSnapshot struct {
@@ -34,13 +35,17 @@ func (t Tile) TakeSnapshot() TileSnapshot {
 	return TileSnapshot{ID: t.id, Owner: t.owner, Shields: t.shields, Holder: t.holder, Lock: t.lock}
 }
 
+// Covered excludes a tile from play without inventing a lock id or
+// changing the snapshot that persistence and the holder book keep.
+func (t Tile) Covered() Tile { t.covered = true; return t }
+
 // foreignTo is whether the tile is blank or wears a flag other than this one.
 func (t Tile) foreignTo(flag string) bool {
-	return t.owner != flag
+	return !t.covered && t.owner != flag
 }
 
 func (t Tile) Clicked(flag string, by cpsession.AccountID) (Tile, Impact, error) {
-	if t.lock != NoLock {
+	if t.lock != NoLock || t.covered {
 		return t, Impact{}, fmt.Errorf("tile %d: %w", t.id, ErrLocked)
 	}
 	claimed, impact := t.Claimed(flag, by)
@@ -49,7 +54,7 @@ func (t Tile) Clicked(flag string, by cpsession.AccountID) (Tile, Impact, error)
 
 func (t Tile) Claimed(flag string, by cpsession.AccountID) (Tile, Impact) {
 	impact := Impact{Tile: t.id, Owner: t.owner, Outcome: OutcomeOf(t.owner, flag, t.shields)}
-	if t.lock != NoLock {
+	if t.lock != NoLock || t.covered {
 		impact.Outcome = Unchanged
 	}
 	switch impact.Outcome {

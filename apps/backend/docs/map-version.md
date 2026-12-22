@@ -34,6 +34,22 @@ versions of one epoch; a version of another epoch means the map started again, a
 - **The tile map is one preallocated array indexed by tile id**: the owner (a `uint16` index into a table of codes),
   the shields (a `uint8`) and the holder (a `uint32` index into a table of accounts), 8 bytes a tile with padding.
 
+## Occupation by the Void
+
+The dense owner indexes keep the underlying flags. During a [world event](void.md#binding-the-world-adapter)
+each batch adds `world_void` at that same version with the event header and the occupied cells inside its
+range. The first range also carries the complete set of crossings. The stream sends changed cells, freed IDs
+and any replacement crossing list. A terminal event with zero area clears everything at once.
+
+An advance can spring a mine or trap and fail to take the tile. The stream then includes its ID in
+`world_void.disarmed` even if neither the flag nor the occupied area changes. The client clears both
+marks and remembers the version so that a late placement receipt or an older inventory read cannot
+put them back. A newer placement can arm the tile again.
+
+Clients compare versions for ownership, occupation and crossings independently. An old ownership batch may
+still fill in the flag under a newer wound. It cannot cover a tile freed by a later strike. New epochs discard
+the entire layer. A quiet pulse that changes only private reserves publishes nothing.
+
 ## The tally: what each flag holds
 
 - **`Storage.Tally()` walks the held counts under one read lock**: every flag that holds a tile, and every landmass and

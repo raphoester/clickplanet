@@ -20,6 +20,7 @@ type VirusID string
 // Virus spreads into blank tiles and the land of every other flag. Each tile it infected infects one such tile next to it
 // at each tick, until it made its most infections, a take or a struck shield each. A change of owner cures a tile.
 type Virus struct {
+	aim        *VoidTarget // request only, never persisted as a land target
 	id         VirusID
 	account    cpsession.AccountID
 	scope      string
@@ -68,6 +69,13 @@ func (v Virus) TakeSnapshot() VirusSnapshot {
 // NewVirus is a virus aimed at a tile, which has hit no flag yet.
 func NewVirus(id VirusID, account cpsession.AccountID, scope string, linked bool, flag string, tile uint32) Virus {
 	return Virus{id: id, account: account, scope: scope, linked: linked, flag: flag, tile: tile}
+}
+
+// AtVoid binds only the first dose to the exact cell seen on the map.
+// Later doses come from the infection the map holds, as on ordinary land.
+func (v Virus) AtVoid(target *VoidTarget) Virus {
+	v.aim = target
+	return v
 }
 
 // Payer is who pays for what its takes spring: the virus's player, as it used it.

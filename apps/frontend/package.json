@@ -6,6 +6,11 @@
   "scripts": {
     "dBuild": "docker build -t clickplanet-front:local -f Dockerfile ../..",
     "dev": "vite --host 0.0.0.0",
+    "void": "sh void/build.sh",
+    "void:shared": "sh void/shared.sh",
+    "void:world": "sh void/world.sh",
+    "void:study": "sh void/study.sh",
+    "void:test": "sh void/test.sh",
     "build": "tsc -b && vite build && npm run copy:static",
     "test": "vitest run",
     "test:watch": "vitest",

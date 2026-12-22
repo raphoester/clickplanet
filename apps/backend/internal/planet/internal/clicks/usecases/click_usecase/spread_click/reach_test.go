@@ -54,7 +54,7 @@ func reachingChain(t *testing.T, spreadClicks int, rules func() charges.Rules) (
 	hands := charges.NewMemoryStore()
 	hands.Keep(caller, charges.Held{SpreadClicks: spreadClicks})
 	reach := clicks.NewReach(func() clicks.Reaching { return true }, row, noBridges{}, land)
-	spreads := spread_click.New(land, charges.NewCharges(hands, rules), reach, land, &recordingPublisher{})
+	spreads := spread_click.New(land, charges.NewCharges(hands, rules), reach, onLand(land), &recordingPublisher{})
 
 	return reach_click.New(spreads, reach), land, hands
 }

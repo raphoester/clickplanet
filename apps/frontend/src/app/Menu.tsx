@@ -61,6 +61,7 @@ export type BoardPlaceProps = {
     countryOrder?: CountryOrder,
     onCountryOrder?: (order: CountryOrder) => void,
     hallOfFame?: HallOfFameSeasons,
+    voidLocator?: ReactNode,
 }
 
 export type YouPlaceProps = {
@@ -354,6 +355,7 @@ export function BoardPlace(props: BoardPlaceProps & {headless?: boolean}) {
     if (props.standings) {
         return <>
             {hallOfFame}
+            {props.voidLocator}
             <BoardViews {...props.standings}
                         country={props.country}
                         countries={countries}
@@ -362,6 +364,7 @@ export function BoardPlace(props: BoardPlaceProps & {headless?: boolean}) {
     }
     return <>
         {hallOfFame}
+        {props.voidLocator}
         {countries}
     </>
 }

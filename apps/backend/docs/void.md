@@ -1,0 +1,390 @@
+# The Void
+
+**The world event starts only on an operator's order.** Use [Void · live map](../../backoffice/docs/ops.md#void-on-the-live-map)
+in Ops. The normal [play page](../../frontend/docs/void-art.md#play-on-a-local-world) renders the event from
+Planet's own map. No operator control is sent to a game client. There is no automatic start at a season boundary.
+
+The [offline game and shared rehearsal](../../frontend/docs/void-art.md) use the Go rules in WebAssembly and
+in Planet respectively. The native simulator uses the same rules, input order, 250 ms player clock and
+geography. A rehearsal has its own in-memory map and click balances. It cannot change a claim or a season.
+
+## One organism in Planet
+
+[The engine](../internal/planet/internal/void) is a concept inside Planet. It reads a stable ordering of land
+neighbours, candidate coastal pairs and a classification of each site. A second map owner would need to arbitrate every
+claim, lock and shield placement. Keeping occupation alongside the claim lets Planet decide all of them under
+[one lock](tile-claim.md). The [generated context map](context-map.md) has no new arrows.
+
+| Owner | World behaviour |
+| --- | --- |
+| Planet | Runs the living organism, accepts paid strikes, protects the underlying claim, updates territory totals and saves the event with the map. |
+| Scoring | Reads the same projected totals at opening, live and close. Its held-and-gain formula stays the same. |
+| Game and backoffice | The globe renders the affected sites. The operator reads a preview, chooses the origin, tunes the event, pauses or releases the land. |
+| Gamemaster and Progression | The normal season schedule and award path remain in place. No event command ends a season or cancels an award. |
+
+The Void has no flag, player account, allegiance, stake or donation path. Anyone may strike any exposed tile
+regardless of their own position or country. There is no minigame. The experiment ends when all tissue is gone.
+A new invasion requires a fresh manual start. There is no fixed territory cap. An ignored invasion can keep
+growing into reachable land while other players spend clicks. The rehearsal only has its local board. Filling
+it has no effect on a season.
+
+### What the front can reach
+
+The sea has no tiles. The [board's bridges](reach.md) locate potential crossings. The
+[shoreline walk](../internal/planet/internal/void/shoreline/chart.go) extends each pair along both
+coasts in matching directions, stopping at a cape or at 24 pairs. Each anchor occurs only once within
+its crossing. Two different passages may touch the same small island. The rehearsal crops this chart
+after the walk, so the edge of its viewport cannot manufacture a coast.
+
+Earth 2 has 1,422 passages covering 3,999 distinct pairs. All 718 single-pair crossings touch a one-tile
+island. Before protection checks, every passage between two larger land masses offers at least two
+anchors per shore. Only 22 reach the full width of 24. A volley can still be narrower if the Void holds
+only part of the coast or targets are protected.
+
+A flood from tile 301477 reaches 539,785 of
+1,004,443 non-capital tiles over land. Including every potential sea link raises this to 1,004,390.
+Both figures exclude capitals at every step and assume no other protections. They bound geographic
+access. They ignore time, energy, defence and the smaller rehearsal region. Total occupation remains
+an unreachable condition for global defeat.
+
+### Crossing and reconnection
+
+1. A calm heart pays three units of surplus for each bud. Each uses one of its three ordinary growth
+   purchases that beat. Coast growth favours nearby eligible anchors while the passage prepares. The
+   group launches when all lanes are accounted for or no other pair is within one eligible land step.
+   Payments for intercepted buds still count towards departure. No particular tile controls the group.
+2. The volley charges for four beats, then crosses for four beats (six seconds each). The issuing
+   anchor is exposed throughout. A cut immediately removes its strand. The other end becomes an
+   ordinary three-hit tile on arrival. Growth pauses at zero activity, under containment or braking
+   and when the rolling allowance runs out. Each landing checks protection and capacity separately.
+   A lock cancels that tip. At an armed shore the usual [defences](charges.md#fighting-the-world-void)
+   intercept the landing.
+3. A live link passes supply in both directions. The engine includes it when assigning tissue to hearts,
+   finding isolated fragments and routing transfers. Exposure, land expansion, core rings, embryo sites
+   and terrestrial repair paths still use land edges. A paid tip that loses its inland supply can finish
+   while its anchor lives. It inherits the fragment's original deadline.
+4. Either anchor breaks the connection. When the last path to a heart disappears, a stranded colony
+   has the normal twelve beats (18 seconds) to reconnect. After a full beat of grace, a fragment without
+   a land route can try one of its recently broken links per beat. Both shores must still have tissue
+   on or adjacent to the old ends. Replacing the filament costs three units plus three for a missing
+   departure tile. A rescue travels for four beats. A tip arriving on the last beat can save the colony.
+   The organism skips a rescue that cannot reach the fragment by that deadline. A local heart requires
+   ordinary gestation and can sustain its own land if the passage closes.
+
+The `channel` rehearsal fast-forwards a real eruption inland from Calais with three accepted world clicks
+per beat until the first volley sails. It opens with six hearts in France, no British heart and 24
+independently funded tips. A single bank of 60 can immediately cut 20 intact filaments. Replenishment,
+repairs, further attacks and the much narrower routes via other islands can change the result. In this
+drill, focused pilots prioritise exposed anchors. Other encounters keep their usual targeting.
+The playback clock starts at departure and retains the preceding growth history.
+
+```sh
+go run ./internal/planet/internal/void/lab/simulate -scenario channel -seconds 120 \
+    -players 10 -effort 0,10,20,30,40,50 -pattern rally -style focused,mixed -seed 8601 -runs 100
+```
+
+This produces 1,200 matched trials with zero through five initial defenders. The Channel columns record
+direct connections at 6 and 30 seconds, tiles under the Void on the British flag at 6 seconds, 30 seconds
+and the end, and the first beat with no direct route at or after 6 seconds (`first_gap_s`, zero if none).
+`reconnected` records a later direct connection. A blank sample falls outside the run.
+
+With two initial defenders and focused targeting, all 100 runs had a break by 30 seconds. In 59 runs
+there were no British tiles under the Void after two minutes. With mixed targeting those figures fall
+to 19 and 5 respectively. Each pilot in the mixed group has a one-in-three chance of prioritising
+anchors on each burst. The other pilots start on a random exposed tile and then attack nearby.
+Both profiles give everyone a full bank, stagger the first attack by up to one second and allow later
+bursts to switch targets. These outcomes measure the scripted attacks. Human reaction time and accuracy
+remain unknown.
+
+## Eruption and safeguards
+
+The `outbreak` scenario opens on **one tile**. The preview finds two separate land bodies with room for
+400 connected tiles and six mature hearts apiece. It checks geographic neighbours, excluding sea bridges.
+The operator confirms the displayed pair. Each wave rechecks protection and adjacency as it advances.
+A shield placed on the landing site before arrival blocks the spore. It has no alternative destination.
+The two colonies share one activity budget and have independent energy supplies.
+
+The first ten beats are protected. A single spore arrives on beat four (6 seconds). The unblocked combined
+area follows `1 → 7 → 16 → 36 → 65 → 107 → 189 → 296 → 434 → 602 → 800`. The crossing is visual only.
+There is no supply line to sever. Strikes spend nothing and do no damage during the 15-second wave,
+regardless of activity, power or containment. Pause and stop apply immediately.
+
+At 15 seconds players can strike. For the next 20 beats (30 seconds), hearts can repair breaches and
+reconnect tissue while outward growth, new sea expeditions and reproduction wait. Further growth uses
+the actual opening area and the settings then in force. Saved single-site events keep their original
+timing, as does the Channel exercise.
+
+| Condition in combat | Effect |
+| --- | --- |
+| Loss of at least 10% over 20 beats, or a lost heart in the first 30 seconds | Contract and suspend expansion. Multiply base income by 1.4, up to 200% power. The response starts on the qualifying strike and moves energy on the next beat. The defence cannot trigger below half the opening area. |
+| Gain of at least 6% over 20 beats | Multiply base income by 0.55, down to 50% power. Block new occupation, including reconnections. |
+| Any mode, including manual at 200% | The rolling 30-second allowance is the smaller of 60 tiles and 12% of actual opening area, rounded down, shared by both colonies. The allowance renews as earlier gains leave the window. |
+
+Both automatic thresholds compare against the level 30 seconds ago, using the opening area until the first
+window fills. The denominator is the greater of that reference and the opening area. A response expires on the
+twelfth following beat, up to 18 seconds later. Then 20 beats pass before another response can fire. Corrections
+never stack. Switching to manual clears an active response immediately, preserving the cooldown.
+No correction resurrects dead hearts, refunds attacks or launches a second wave. Players can still outpace it.
+
+**Contraction** happens after income and before supply on each active beat of an automatic defence. Every
+mature heart can convert up to 13 shields into as many units of energy, limited by its remaining capacity.
+It takes them from its own connected territory, farthest first. It skips core tiles, embryos and tiles born
+on that beat. Each tile keeps its last hit. A cut keeps the detached tissue out of the next transfer.
+Operator power changes income only. No shields move while paused or at zero activity.
+
+All hearts suspend expansion, new sea investments and gestation spending during this response. They can still
+protect a core or an embryo, patch a breach, rescue a fragment and help another heart. A previously funded
+crossing can land. A fragment can finish a viable egg with its own sap. The operator's growth block applies
+even to returning strands and landings.
+
+The same rate check covers growth, breach repair, reconnection and widening. The operator's `growth_left`
+shows how much net growth is currently permitted. A value of zero can be temporary even without operator
+intervention.
+
+## Shared rehearsal
+
+[Ops → Void rehearsal](../../backoffice/docs/ops.md#void-rehearsal) operates one room in each Planet process.
+The room loads only geographic data, on demand. A waiting runner advances the match only after a manual start.
+The event expires after six hours of play. A restart loses the room. Keep an operator and the invited players
+on the same process. There is no failover, durable event log or job that can restart an extinct match.
+
+- `AdminService.GetVoidRehearsal` returns the state, the last two minutes of samples and 16 recent changes.
+  `ControlVoidRehearsal` accepts `start` for bots, `prepare` for a paused invitation, then `players`, `tune`,
+  `pause`, `resume` or `stop`. Every order quotes the current opaque revision. Accepted commands and terminal
+  states rotate it. A beat leaves it valid. After a conflict or timeout read again before issuing another order.
+  The initial group fixes the scenario (`outbreak` by default, or `channel`). The readout separates pending
+  and connected filaments. The player frame carries the two tile IDs and the remaining phase of each strand.
+- `ClickService.GetVoidFront` and `StrikeVoid` require a [click token](sessions.md) and a separate invitation.
+  They share one lock with the controller and clock. The front includes only public tissue and the caller's
+  practice wallet. A read with the current version can omit unchanged tissue. A shot names the board, tile,
+  growth beat and next accepted strike number. Stale, repeated, protected or paused hits spend nothing.
+- A room admits up to 100 distinct accounts. Each gets 60 practice clicks, refilling by one tenth of a click
+  per tick. The same account shares its wallet across tabs. Finishing discards the wallets and identifiers.
+  The old invitation can read the terminal frame until another event starts. Only extinction credits victory.
+- The [local launcher](../internal/planet/internal/void/lab/sandbox) exposes just these four handlers and their
+  pages on a random loopback port. Its temporary operator key and separate browser cookies work only in the
+  launcher. It loads no application secrets and opens no database connection.
+
+## What a hit buys
+
+- Ordinary tissue has two shields and a final hit. The heart stays covered while any adjacent tissue survives.
+  Press a heart to see its current energy and capacity. A covered heart costs nothing to inspect.
+- **Energy is the heart's life.** Young and mature hearts use the same rule. A direct strike on an exposed
+  heart or an Enclose hit on a covered heart drains one energy. A heart with 13 energy dies on the thirteenth
+  hit if nothing changes between hits. The centre disappears immediately and reveals the flag underneath.
+  Each neighbouring tile keeps its own shields.
+- The same energy pays for repair, growth, reproduction and supply. A heart can spend down to one energy on
+  emergency work. It will leave a breach open if closing it would kill it. Traps can take that last point
+  during an attempted advance, before another heart or the next income payment can help.
+- Every 1.5 seconds the engine assigns tissue to the nearest living heart through occupied neighbours. Ties
+  go to the lower centre id. A heart can repair up to four damaged tiles per beat after a full beat of grace.
+  Each point costs one unit. Cores and embryos come first. A low reserve stops peripheral care without cutting
+  off a branch. A recent core breach can be rebuilt for three units per lobe, one or two lobes per beat.
+- A young heart holds up to 36 units and keeps 12 for emergencies. With 37 connected tiles, two full rings and a
+  quiet core, it grows from 7 to 19 core tiles. Its capacity becomes 144 and it keeps 36 for emergencies.
+  Each mature founder in a two-site outbreak starts with 48 energy. Maturing during play preserves the actual balance.
+  A hit to the heart or its lobes pauses that heart's expansion, gestation and outer repairs for two beats
+  in either control mode. A distant loss can still request support and delay growth while tissue heals.
+  Only automatic defence lets a heart withdraw shields.
+  Growth buys up to three armoured tiles per heart per beat. It prefers vacant ground, then concave edges,
+  and avoids newly liberated ground for eight beats. Repair and reconnection can retake a cut directly.
+- A threatened heart can receive up to two units per living route on up to three routes per beat. The engine
+  greedily finds shortest routes, excluding intermediate cells already used. Supply is settled on that beat.
+  The travelling pulse shows the route. Cutting it stops subsequent deliveries. Two surviving hearts on
+  opposite sides of a cut keep their own circulation.
+- A heartless fragment can strand up to nine units from its former supplier's surplus. Both ends work on
+  one shortest route across at most eight unoccupied, eligible tiles. They buy up to three armoured tiles
+  per fragment per beat and use spare capacity to widen contact. Repeated cuts do not redirect the route.
+  Without a rescue the fragment dies after twelve beats.
+- A mature heart can start a brood at 182 locally supplied tiles, after eight full beats without losing a
+  tile or taking a core hit. The egg costs 30 units, funded from surplus over multiple beats. Under attack
+  it keeps prior investment. After a distant loss, an egg within three units of birth can still receive
+  energy unless its supplier is defending its core. An isolated egg can finish from stranded energy. A new heart starts with 15 energy. Destroying an egg loses its investment. Without a living heart
+  or viable egg, the remaining tissue collapses on the next beat.
+
+## Activity and calibration
+
+In the world adapter, only accepted human clicks anywhere on the world feed the Void, including strikes. In a
+rehearsal the inputs are simulated clicks and accepted practice strikes. Empty tabs, refusals, passive
+charge effects and the Void's own actions add nothing. The short exponential average has a five-second half-life
+and falls to zero after four empty beats. Approaching zero stops new income and expansion. Existing reserves
+can still fund repairs and rescues. The long average has a 72-hour half-life. Before launch, a minute containing paid clicks triggers a checkpoint
+of the reference rate. A quiet world produces no repeated writes. The event freezes that reference at launch
+so a fight cannot change its own reference rate.
+
+```text
+reference = 4.8 clicks/s in the lab (12 linked players spending 0.4/s each)
+share = 0.40 for outbreak, 0.41 for the older campaign
+global income per beat = 1.5 × share × reference × (short average / reference)^0.90
+```
+
+All living hearts divide that income, retaining fractional credit. Each share is capped at four units per beat
+when young and nine when mature, then multiplied by the effective power. Reproduction adds a store and another
+active front without multiplying income.
+The sublinear exponent makes the cost per click fall as more players engage. The target is a roughly stationary
+front at 40% of typical clicking power. It is a territorial target, separate from the chance to kill all hearts.
+
+### Eruption trials
+
+Run `npm run void:study` in `apps/frontend` to rebuild the 5,100 trials and the interactive report.
+The matrix covers 2,000 trials with and without corrections, 1,000 delayed interventions, 1,500 initial
+power trials and 600 longer runs. Each series shares seeds with its controls. An individual replay from
+`apps/backend` uses the following command.
+
+```sh
+go run ./internal/planet/internal/void/lab/simulate -scenario outbreak -seed 8101 -runs 1 \
+    -players 25 -effort 60 -style focused -pattern rally -seconds 135 -retune 6=200
+```
+
+`seconds` and `limit_seconds` include the 15-second wave. The first loss of a heart, first response,
+`area_30s` and `retune_after_s` use the combat clock. `retuned` is false if combat ended before the order.
+The report keeps these runs in the denominator. `max_rise_30s` checks the rolling increase at beat boundaries.
+
+For a quick two-continent replay, use `-seconds 195 -seed 33201 -runs 9 -players 25 -effort 40,60,100
+-style focused -pattern rally` with the outbreak scenario at default power. With all 25 players focused,
+the median clear time was 97.5 seconds of combat across those nine scripts. Five of nine groups at 60%
+and none at 40% cleared within three minutes of combat. These are deterministic examples. They exclude
+real reaction times, bonus use and coordination.
+
+To check sustained growth across many rolling windows, run two hours of combat with 25 players
+spending all their clicks elsewhere. With this seed the native and WebAssembly engines reached
+4,489 occupied tiles and 36 hearts at normal power. Both accepted 72,004 world clicks. The largest
+rolling 30-second increase was 41 tiles. In the browser run the Calais link arrived at 26 min 18 s.
+
+```sh
+go run ./internal/planet/internal/void/lab/simulate -scenario outbreak -seed 8101 -runs 1 \
+    -players 25 -effort 0 -style mixed -pattern steady -seconds 7215 -strength 100
+```
+
+### Campaign trials and player profiles
+
+From `apps/backend`, run a short sample or repeat the validation sets. The commands write one CSV record per
+match, stop on extinction and keep the original time limit in each row.
+
+```sh
+pkg=./internal/planet/internal/void
+go test -tags testing "$pkg/..."
+go run "$pkg/lab/simulate" -players 12 -effort 20,40,60 -runs 2 -seconds 120
+go run "$pkg/lab/simulate" -runs 100 -seed 3001 -seconds 480 -pattern steady,sessions,rally -style scattered,mixed,focused > /tmp/void-8m.csv
+go run "$pkg/lab/simulate" -runs 50 -seed 3201 -seconds 1800 -pattern steady,sessions -style mixed > /tmp/void-30m.csv
+```
+
+The separate `campaign` exercise starts with three mature hearts on 507 tiles. The two-continent
+outbreak uses the Earth 2 terrain around both landings. In the lab
+a non-Void click consumes a player's bank and contributes to activity without simulating an entire PvP game.
+
+- **Steady** starts with small balances, staggered bursts of 3–11 clicks and a warm global rate.
+- **Sessions** distributes initial balances across 0–60, staggers arrivals and keeps one goal per visit.
+  Visits last about 25–120 seconds with 10–70 second breaks. One in four simulated players refills at
+  the slower guest rate of 0.2/s. The rest refill at 0.4/s. The guest share and visit lengths are assumptions.
+- **Rally** opens with full banks and a coordinated fraction committed to an initial 60-click burst.
+  Subsequent bursts choose again. This tests a concentrated opening.
+- **Scattered** picks a random exposed tile, then stays nearby. **Focused** prioritizes vulnerable embryos,
+  cores and damaged cells. **Mixed** aims deliberately one time in three. The scheduling and targeting
+  random streams are independent so the same seed gives each strategy comparable opportunities.
+
+`effort` is the requested participation. `strikes / clicks` measures what players actually spent.
+`final - initial` is the net territory change from the Void's perspective. `saved` counts direct liberations,
+including a repeat if the Void regrew. `won` means players removed every occupied tile. `start_units` and
+`final_units` include remaining tissue health, stored energy and egg investment.
+
+### What the older campaign trials showed
+
+These historical results predate the change to energy as the heart's only life pool.
+The two long commands above produce 8,100 eight-minute trials and 900 thirty-minute trials. Each setting uses
+the same seeds as its peers. Tuning used different seeds. At 12 players with mixed targeting, each row below
+averages 50 half-hour trials. Actual effort pools paid strikes and clicks. Early victories keep a final size
+of zero. A negative change means players pushed the front back.
+
+| Spending | Target | Actual | Mean change from 507 | Median change | Human wins |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Steady | 20% | 19.8% | +520.2 | +522 | 0/50 |
+| Steady | 40% | 39.8% | −4.7 | +4 | 0/50 |
+| Steady | 60% | 60.0% | −507 | −507 | 50/50 |
+| Sessions | 20% | 20.7% | +449.7 | +437.5 | 0/50 |
+| Sessions | 40% | 40.1% | −26.1 | −8.5 | 2/50 |
+| Sessions | 60% | 58.8% | −496.2 | −507 | 47/50 |
+
+Target selection matters. In the eight-minute session trials with a 40% target, focused attackers cleared the
+same three hearts in 10/100 games at five players, 50/100 at twelve and 96/100 at twenty-five. The targeting
+model can see every exposed tile and the energy of each heart. It is an upper bound on coordination.
+
+The most brittle opening was a synchronized rush with full banks. In the 25-player rally with 10 focused
+attackers, all 100 groups cleared three hearts, with a median time of about ten seconds. Changing starting
+conditions is a manual lever. Six hearts also start with almost double the area and reserves. They still
+divide the same income. In a separate set of 40 matched trials, 40 groups cleared three hearts within 30
+seconds, compared with 9 for six hearts. With 15 focused attackers all 40 groups cleared even the six-heart
+opening within 30 seconds. Adding hearts alone cannot guarantee an event length.
+
+The 640 opening checks can be repeated with these settings. The initial number of hearts is in
+`initial_hearts`. To inspect one run in the browser use [the replay parameters](../../frontend/docs/void-art.md).
+
+```sh
+for n in 3 4 5 6; do
+    go run "$pkg/lab/simulate" -hearts "$n" -seed 4101 -runs 40 -seconds 120 -players 25 -effort 40,60 -pattern rally -style focused > "/tmp/void-rally-$n.csv"
+    go run "$pkg/lab/simulate" -hearts "$n" -seed 4101 -runs 40 -seconds 120 -players 25 -effort 40 -pattern sessions -style focused > "/tmp/void-session-$n.csv"
+    go run "$pkg/lab/simulate" -hearts "$n" -seed 4101 -runs 40 -seconds 120 -players 12 -effort 40 -pattern steady -style mixed > "/tmp/void-steady-$n.csv"
+done
+```
+
+## Binding the world adapter
+
+[The storage adapter](../internal/planet/internal/clicks/inmemory_tile_storage/void.go) owns the
+[front](../internal/planet/internal/void/world) under the existing tiles lock. The regular world clock wakes every
+1.5 seconds. A frozen map or an arena suspends the world. The arena saves its own map, and returning reads the
+world and its stored organism together. A wipe or carry to another board clears the old event. The separate
+rehearsal has no way to modify this state.
+
+- **Opening.** `GetWorldVoid` with `preview` simulates the ten beats under a read lock. A blank origin samples
+  eligible sites, preferring fewer claims. The preview reserves nothing. Actual expansion checks the ground
+  again on every beat. Capitals, locks, shields, active viruses, mines and traps are excluded. Claims carry no
+  acquisition time, so recent ordinary claims do not have a guaranteed grace period.
+- **Clicks.** The [click decorator](../internal/planet/internal/clicks/usecases/click_usecase/void_click/usecase.go)
+  counts successful, paid ordinary clicks. [Strikes](sessions.md) go through the same authentication,
+  country and refusal checks. A strike has a world opening version and a cell's birth beat. The tile lock protects
+  target validation, the single click debit and damage. An out-of-date target cannot attack a flag. Each accepted
+  strike counts once for activity and earns no PvP take. The [nine bonuses](charges.md#fighting-the-world-void)
+  use their existing inventory. Bonus damage increases the operator's hit count without increasing the
+  human activity estimate. Only directly paid clicks contribute to that estimate.
+- **Ownership and scoring.** A covered claim remains in the tile store. A claim, charge, move or province lock
+  cannot change it. Occupation immediately subtracts from country, province and landmass holdings. Liberating the
+  tile or stopping the run restores the counts. As in [daily scoring](scoring.md), a flag at zero held tiles drops
+  out of the ranking. A loss today reduces both held and daily gain. An occupation already present at the daily
+  cutoff reduces held without deducting the loss a second time. A later recovery increases that day's gain. Completed
+  scores, PvP transfers, individual take counts and titles are untouched.
+- **Publication.** A map write sends changed cells, freed IDs, sprung defences and any replacement set of filaments in one
+  [versioned event](map-version.md). The map's `VoidCell.hp` is the current hit count. For a heart this is
+  its energy, with `energy_capacity` giving the maximum. Spending and income update even a covered heart.
+  The `contracting` flag identifies a heart that converted shields on the latest beat of an active defence.
+  A beat with no visible change advances only private state. Each `GetMap` range includes the
+  relevant cells beside its regular flag data. The first range holds the complete route list. Area zero removes
+  the overlay. Strictly separate versions per site keep a late read of an owner from reversing a streamed hit.
+- **Recovery.** `planet.world_void` keeps a private, versioned binary checkpoint. It includes activity, pending
+  clicks, fractional energy, wounds, brood, separation timers, controls, wave and crossings.
+  When reading older saves, each heart retains its stored energy. Extra tile HP and temporary barriers
+  are discarded. A depleted heart is removed before the first beat.
+  The flush copies the state under the tiles lock, then compresses it for the ordinary transaction. Failed writes
+  become dirty again. Each operator order flushes before the reply. A lost reply can still mean success.
+  Restart resumes from the last successful flush without simulating offline time. A fresh epoch invalidates
+  pre-restart targets, and a fresh control revision rejects delayed orders.
+- **Limits.** Real-time age and effort estimates come from the server. No user identity is included in the Void
+  layer. There is no fixed territory cap, automatic season loss, automatic victory award or automatic restart.
+  A global defeat without titles would need a separate decision and a path around the ordinary
+  [finale awards](season-titles.md). Stopping an event simply returns the land.
+
+## Release and recovery
+
+1. Run the [local world test](../../frontend/docs/void-art.md#play-on-a-local-world) first. Include the Planet
+   migration, API and both sets of generated clients in the change to `main`. The [backend workflow](../../../.github/workflows/deploy-backend.yml)
+   and the Workers for the [game](../../../deploy/vps/README.md#the-games-worker) and
+   [backoffice](../../backoffice/docs/deploy.md) deploy independently. Wait for all three before starting an event.
+2. Ask players with old tabs to reload. A previous client cannot paint or strike the new tissue. In
+   [Ops → Void · live map](https://backoffice.clickplanet.lol/#/worldVoid), verify the target board and
+   preview again. Check that the season is still playing and no switch, reset or arena is imminent. Use
+   [the live controls](../../backoffice/docs/ops.md#void-on-the-live-map).
+3. For an immediate hold, pause. This keeps land occupied. To restore holdings, stop and confirm that the area
+   returns to zero on a fresh page. If a command times out, reread the status before deciding what to do next.
+   Neither operation changes an already recorded score.
+4. Before rolling back to a binary without this feature, stop and verify the event while the new API is still
+   available. Deploy compatible game clients before opening another run. A restart of the current service resumes
+   a running event, including any operator pause.

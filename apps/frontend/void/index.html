@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="fr">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover" />
+        <meta name="theme-color" content="#10172b" />
+        <title>ClickPlanet · Le Void</title>
+        <style>
+            {{tokens}}
+            {{style}}
+        </style>
+    </head>
+    <body>
+        <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+                <symbol id="play" viewBox="0 0 24 24"><path d="M7 4L20 12 7 20Z" fill="currentColor" /></symbol>
+                <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="4" /></symbol>
+                <symbol id="again" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1.4 7" /></symbol>
+                <symbol id="setup" viewBox="0 0 24 24">
+                    <path d="M3 7h3m5 0h10M3 17h10m5 0h3" />
+                    <circle cx="8.5" cy="7" r="2.5" />
+                    <circle cx="15.5" cy="17" r="2.5" />
+                </symbol>
+                <symbol id="target" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="7" />
+                    <path d="M12 2V7M12 17V22M2 12H7M17 12H22" />
+                </symbol>
+                <symbol id="strait" viewBox="0 0 24 24">
+                    <path d="M3 7q3-3 6 0t6 0t6 0M3 12q3-3 6 0t6 0t6 0M3 17q3-3 6 0t6 0t6 0" />
+                </symbol>
+                <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16" /></symbol>
+                <symbol id="minus" viewBox="0 0 24 24"><path d="M4 12h16" /></symbol>
+                <symbol id="bolt" viewBox="0 0 24 24">
+                    <path d="M13 1L3 14h7l-1 9L21 9h-8l2-8Z" fill="currentColor" />
+                </symbol>
+                <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6" /></symbol>
+                <symbol id="star" viewBox="0 0 24 24">
+                    <path d="M12 2l3 6.4 7 .9-5.2 5 1.4 7.3-6.2-3.5-6.2 3.5 1.4-7.3-5.2-5 7-.9Z" fill="currentColor" />
+                </symbol>
+                <symbol id="pulse" viewBox="0 0 36 24"><path d="M1 13h8l4-9 5 17 4-11 3 3h10" /></symbol>
+                <symbol id="monitor" viewBox="0 0 24 24">
+                    <path d="M3 19V5M3 19h18M6 14l4-6 4 5 6-9M16 4h4v4" />
+                </symbol>
+            </defs>
+        </svg>
+        <canvas
+            id="world"
+            aria-label="Front du Void. Clique sur les cases du bord pour les libérer. Glisse pour déplacer la carte."
+            tabindex="0"
+        ></canvas>
+        <header>
+            <div class="plate status">
+                <div class="scope">
+                    <svg><use href="#pulse" /></svg>
+                </div>
+                <div>
+                    <h1>Le Void</h1>
+                    <div id="status">…</div>
+                    <div class="pulse" role="img" aria-label="Une pulsation toutes les 1,5 secondes">
+                        <div id="beat"></div>
+                    </div>
+                </div>
+            </div>
+            <!-- solo -->
+            <nav class="plate" aria-label="Partie">
+                <button id="clock" title="Pause (espace)" aria-label="Pause">
+                    <svg><use href="#pause" /></svg>
+                </button>
+                <button id="restart" title="Recommencer" aria-label="Recommencer">
+                    <svg><use href="#again" /></svg>
+                </button>
+                <button id="desk" title="Régie en direct (R)" aria-controls="panel" aria-expanded="false" aria-label="Régie" hidden>
+                    <svg><use href="#monitor" /></svg>
+                    <span>Régie</span>
+                </button>
+                <button id="lab" title="Scénarios et joueurs" aria-haspopup="dialog" aria-label="Scénarios et joueurs">
+                    <svg><use href="#setup" /></svg>
+                    <span>Simulation</span>
+                </button>
+            </nav>
+            <!-- /solo -->
+        </header>
+        <div id="phase" class="plate" role="status" hidden></div>
+        <!-- solo -->
+        <aside class="plate" id="panel" aria-label="Régie en direct" hidden>
+            <div class="line"><strong>Régie</strong><span id="event-time"></span>
+                <button id="hide-panel" aria-label="Fermer la régie"><svg><use href="#close" /></svg></button>
+            </div>
+            <div class="line territory"><strong id="land"></strong><span id="trend"></span></div>
+            <svg id="history" viewBox="0 0 240 54" preserveAspectRatio="none" role="img" aria-label="Surface occupée">
+                <path id="fill"></path><path id="base"></path><path id="curve"></path>
+            </svg>
+            <div class="line detail">
+                <span id="interval"></span>
+                <span id="allowance" title="Cases supplémentaires autorisées sur les 30 secondes glissantes" hidden></span>
+                <span id="growth"></span>
+            </div>
+            <div id="effect"></div>
+            <div class="detail" id="scheduled" hidden></div>
+            <div class="line detail"><span>Puissance de base</span><strong id="effective"></strong></div>
+            <div class="desk-actions">
+                <button id="weaken" aria-label="Réduire la puissance de 25 points">−25</button>
+                <button id="normal" title="Revenir à 100 %"></button>
+                <button id="strengthen" aria-label="Augmenter la puissance de 25 points">+25</button>
+                <button id="maximum" title="Passer à 200 %" aria-label="Puissance maximale, 200 %">Max</button>
+            </div>
+            <div class="desk-actions">
+                <button id="automatic" aria-pressed="true">Auto</button>
+                <button id="contain" aria-pressed="false">Bloquer l’expansion</button>
+            </div>
+            <div class="line">
+                <label for="pace">Vitesse</label>
+                <select id="pace" aria-label="Vitesse de la régie"></select>
+                <button id="stop">Arrêter</button>
+            </div>
+            <div class="desk-actions" id="really-stop" hidden>
+                <button id="release">Libérer la carte</button>
+                <button id="cancel-stop">Annuler</button>
+            </div>
+            <details><summary>Règles de sécurité</summary>
+                <p>En 15 s, une spore ouvre un second foyer. Pendant les 30 s suivantes, les joueurs peuvent attaquer et les cœurs se défendre. Le Void reprend ensuite son expansion avec une marge de 60 cases par tranche glissante de 30 s. Sa surface totale reste libre.</p>
+                <p>En 30 s, une perte de 10 % renforce la défense et une avancée de 6 % bloque la propagation. Le calcul prend au minimum la surface de départ. Chaque correction dure jusqu’à 18 s, suivies de 30 s de repos.</p>
+                <p>Perdre un cœur dans les 30 premières secondes déclenche aussi la défense. Elle augmente de 40 % l’énergie reçue à chaque pulsation, avec une puissance plafonnée à 200 %.</p>
+                <p>Si un coup atteint le cœur ou l’un de ses lobes, ce cœur suspend son expansion pendant deux pulsations. En défense automatique, tous les cœurs suspendent leur expansion. Les cœurs matures absorbent les boucliers des cases extérieures encore reliées à eux. Chaque bouclier rapporte un point d’énergie.</p>
+                <p>Frappe le cœur dès qu’il est isolé. Chaque coup lui coûte un point d’énergie. À zéro, il meurt.</p>
+            </details>
+        </aside>
+        <!-- /solo -->
+        <div id="callout" hidden></div>
+        <div id="toast" role="status" hidden></div>
+        <div class="plate controls" aria-label="Vue">
+            <button hidden id="coast" title="Voir la traversée" aria-label="Voir la traversée">
+                <svg><use href="#strait" /></svg>
+            </button>
+            <button id="in" title="Zoom avant" aria-label="Zoom avant">
+                <svg><use href="#plus" /></svg>
+            </button>
+            <button id="center" title="Voir toute l’invasion" aria-label="Recentrer">
+                <svg><use href="#target" /></svg>
+            </button>
+            <button id="out" title="Zoom arrière" aria-label="Zoom arrière">
+                <svg><use href="#minus" /></svg>
+            </button>
+        </div>
+        <footer>
+            <!-- solo -->
+            <div id="launch" class="plate" hidden>
+                <button class="go" id="erupt"><svg><use href="#play" /></svg><span id="begin-label">Déclencher l’éruption</span></button>
+                <p id="begin-hint">Deux continents. 15 s avant la riposte.</p>
+            </div>
+            <!-- /solo -->
+            <p id="guide">Clique sur le bord noir. Chaque bouclier absorbe un clic.</p>
+            <div class="plate balance">
+                <svg class="bolt"><use href="#bolt" /></svg>
+                <div class="clicks">
+                    <div class="line">
+                        <strong>
+                            <span id="amount">60</span>
+                            <em>/ 60</em>
+                        </strong>
+                        <span id="refill">+0,4 / s</span>
+                    </div>
+                    <div class="track"><div id="meter"></div></div>
+                </div>
+                <div class="score">
+                    <svg><use href="#star" /></svg>
+                    <div>
+                        <strong id="saved">0</strong>
+                        <small>Libérations</small>
+                    </div>
+                </div>
+            </div>
+        </footer>
+        <!-- solo -->
+        <div id="hold" class="plate" hidden>
+            <span>En pause</span>
+            <button id="resume" class="go">Reprendre</button>
+        </div>
+        <dialog id="settings">
+            <div class="line">
+                <h2>Simulation</h2>
+                <button class="dismiss" aria-label="Fermer">
+                    <svg><use href="#close" /></svg>
+                </button>
+            </div>
+            <section>
+                <h3>Scénario</h3>
+                <div id="situations" class="choices">
+                    <button data-mode="outbreak">Éruption</button>
+                    <button data-mode="channel">La Manche</button>
+                    <button data-mode="contact">Premier contact</button>
+                    <button data-mode="artery">L’artère</button>
+                    <button data-mode="embryo">L’embryon</button>
+                    <button data-mode="campaign">Invasion</button>
+                </div>
+                <p id="mission"></p>
+                <label id="opening" for="hearts" hidden>
+                    Cœurs au départ
+                    <select id="hearts">
+                        <option>3</option>
+                        <option>4</option>
+                        <option>5</option>
+                        <option>6</option>
+                    </select>
+                </label>
+            </section>
+            <section>
+                <label for="others">
+                    Joueurs simulés
+                    <output id="population"></output>
+                </label>
+                <input id="others" type="range" min="0" max="25" value="0" />
+                <label for="effort">
+                    Effort contre le Void
+                    <output id="commitment"></output>
+                </label>
+                <input id="effort" type="range" min="0" max="100" value="20" />
+                <label for="tactics">
+                    Attaques
+                    <select id="tactics">
+                        <option value="scattered">Dispersées</option>
+                        <option value="mixed" selected>Mixtes</option>
+                        <option value="focused">Coordonnées</option>
+                    </select>
+                </label>
+                <label for="pattern">
+                    Rythme
+                    <select id="pattern">
+                        <option value="steady">Par rafales</option>
+                        <option value="sessions">Par sessions</option>
+                        <option value="rally">Assaut groupé</option>
+                    </select>
+                </label>
+                <label for="speed">
+                    Vitesse
+                    <select id="speed">
+                        <option value="1">× 1</option>
+                        <option value="2">× 2</option>
+                        <option value="5">× 5</option>
+                        <option value="10">× 10</option>
+                    </select>
+                </label>
+            </section>
+            <section id="report">
+                <div class="line">
+                    <h3>Bilan du front</h3>
+                    <span id="timer"></span>
+                </div>
+                <p id="change"></p>
+                <div id="losses"></div>
+                <p id="figures"></p>
+            </section>
+            <div class="actions"><button id="apply" class="go">Reprendre</button></div>
+        </dialog>
+        <!-- /solo -->
+        <dialog id="won">
+            <svg class="medal"><use href="#star" /></svg>
+            <h2 id="outcome">Le Void a disparu</h2>
+            <p id="result"></p>
+            <!-- solo -->
+            <button class="go" id="againGame">Rejouer</button>
+            <button id="another">Changer de scénario</button>
+            <!-- /solo -->
+        </dialog>
+        <div id="start" role="status">Chargement du front…</div>
+        <!-- solo -->
+        <script id="engine" type="application/octet-stream">
+            {{engine}}
+        </script>
+        <!-- /solo -->
+        <script id="area" type="application/octet-stream">
+            {{area}}
+        </script>
+        <script id="flags" type="application/json">
+            {{flags}}
+        </script>
+        <!-- solo -->
+        <script>
+            {{runtime}}
+        </script>
+        <!-- /solo -->
+        {{connection}}
+        <script>
+            {{application}}
+        </script>
+    </body>
+</html>

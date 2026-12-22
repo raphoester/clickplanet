@@ -36,7 +36,7 @@ func (s *Storage) Lock(lock clicks.LockID, holder cpsession.AccountID, board cli
 		if !held || state.holder != id || state.owner == unownedCode {
 			return fmt.Errorf("%w: tile %d", clicks.ErrNotHeld, tile)
 		}
-		if state.lock != noLock {
+		if s.board.locked(tile) {
 			return fmt.Errorf("%w: tile %d", clicks.ErrLockedAgain, tile)
 		}
 	}
@@ -344,7 +344,7 @@ func (s *Storage) freeHeldLocked(account cpsession.AccountID) []uint32 {
 	var free []uint32
 	for tile := uint32(1); tile <= s.board.last(); tile++ {
 		state := s.board.tiles[tile]
-		if state.holder == holder && state.owner != unownedCode && state.lock == noLock {
+		if state.holder == holder && state.owner != unownedCode && !s.board.locked(tile) {
 			free = append(free, tile)
 		}
 	}
@@ -358,18 +358,5 @@ func (s *Storage) ProvinceHoldings(province clicks.ProvinceID) ([]clicks.Holding
 	if !s.provinces.known(province) {
 		return nil, s.stage.Board, false
 	}
-	counts := map[holding]int{}
-	for _, tile := range s.provinces.tilesOf(province) {
-		state := s.board.tiles[tile]
-		if state.owner != unownedCode && state.holder != noHolder {
-			counts[holding{holder: state.holder, owner: state.owner}]++
-		}
-	}
-	holdings := make([]clicks.Holding, 0, len(counts))
-	for key, tiles := range counts {
-		holdings = append(holdings, clicks.Holding{
-			Account: s.board.holders.accountOf(key.holder), Flag: s.board.nameOf(key.owner), Tiles: tiles,
-		})
-	}
-	return holdings, s.stage.Board, true
+	return s.holdingsLocked(s.provinces.tilesOf(province)), s.stage.Board, true
 }

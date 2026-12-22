@@ -41,6 +41,7 @@ only an index (see the root [Docs rule](../../CLAUDE.md#docs-rule)). Read the do
 - [The map reset](docs/map-reset.md) — waits for the book before it, wipes once on a detached context, a new epoch.
 - [The map's last 24 hours](docs/recent-map-history.md) — rewound from memory, a size budget, no accounts.
 - [A claim is one lock](docs/tile-claim.md) — owner, shields and holder are one aggregate; why a lock, not versions.
+- [The Void](docs/void.md) — world event, occupation and scoring, operator controls, recovery and repeatable simulations.
 - [Who holds the tiles](docs/tile-holders.md) — the holder is a field of the tile, not a ledger view.
 - [A shield's way to the tile](docs/placements.md) — the placement row between the hand and the flush; the boot gives back.
 - [Charges](docs/charges.md) — the wallet and each charge's invariants: spread, enclose, bomb, shields, fortify, virus,

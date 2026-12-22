@@ -1,0 +1,320 @@
+package e2e_test
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"time"
+
+	"connectrpc.com/connect"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
+)
+
+// The operator, the player and a spectator use the normal production
+// listeners. An invitation to a rehearsal is never involved.
+func (s *testSuite) TestWorldVoid() {
+	t := s.T()
+	ctx, cancel := context.WithTimeout(t.Context(), 45*time.Second)
+	defer cancel()
+	operator := s.game.newPlayer(t)
+	operator.link("void-operator")
+	operator.becomeOperator()
+	player := s.game.newPlayer(t)
+	api := player.clicks()
+	const origin = uint32(79722)
+	// Keep one claim on the other side of the world. The flag must
+	// remain on the live ranking with half its original share.
+	const flag = "mx"
+	player.click(origin, flag)
+	player.click(920000, flag)
+	// The virus later targets the Void over this player's own flag.
+	helper := s.game.newPlayer(t)
+	helper.pledge("py")
+	helper.click(457, "py")
+	held := func() uint32 {
+		r, err := api.GetHoldings(ctx, connect.NewRequest(&planetv1.GetHoldingsRequest{}))
+		require.NoError(t, err)
+		for _, row := range r.Msg.GetCountries() {
+			if row.GetCountryId() == flag {
+				return row.GetTiles()
+			}
+		}
+		return 0
+	}
+	require.EqualValues(t, 2, held())
+	desk := planetv1connect.NewAdminServiceClient(http.DefaultClient, s.game.adminURL)
+	header := func(h http.Header) {
+		h.Set("Origin", adminOrigin)
+		h.Set("Cookie", operator.cookie+"; "+operator.adminCookie)
+	}
+	read := func(preview bool) (*planetv1.WorldVoidStatus, error) {
+		req := connect.NewRequest(&planetv1.GetWorldVoidRequest{Preview: preview, Origin: origin})
+		header(req.Header())
+		res, err := desk.GetWorldVoid(ctx, req)
+		if err != nil {
+			return nil, fmt.Errorf("read Void: %w", err)
+		}
+		return res.Msg.GetEvent(), nil
+	}
+	_, err := read(true)
+	require.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
+	operator.adminSignIn("void-operator")
+	state, err := read(true)
+	require.NoError(t, err)
+	require.Equal(t, "earth-2", state.GetBoard())
+	require.Positive(t, state.GetProjectedHeld())
+	require.EqualValues(t, 800, state.GetProjectedArea())
+	require.NotZero(t, state.GetSpore())
+	command := func(action string, from *planetv1.WorldVoidStatus) (*planetv1.WorldVoidStatus, error) {
+		m := &planetv1.ControlWorldVoidRequest{Revision: from.GetRevision(), Board: from.GetBoard(), Action: action}
+		if action == "start" {
+			m.Origin = origin
+			m.Spore = from.GetSpore()
+			m.Controls = from.GetControls()
+		}
+		if action == "tune" {
+			m.Controls = &planetv1.VoidControls{Strength: 125, Automatic: true, Contain: true}
+		}
+		req := connect.NewRequest(m)
+		header(req.Header())
+		res, e := desk.ControlWorldVoid(ctx, req)
+		if e != nil {
+			return nil, fmt.Errorf("order Void: %w", e)
+		}
+		return res.Msg.GetEvent(), nil
+	}
+	events, err := api.ListenForEvents(ctx, connect.NewRequest(&planetv1.ListenForEventsRequest{}))
+	require.NoError(t, err)
+	defer func() { _ = events.Close() }()
+	require.True(t, events.Receive())
+	first, err := command("start", state)
+	require.NoError(t, err)
+	require.Equal(t, "eruption", first.GetPhase())
+	_, err = command("stop", state)
+	require.Equal(t, connect.CodeAborted, connect.CodeOf(err))
+	next := func() *planetv1.WorldVoid {
+		for events.Receive() {
+			if d := events.Msg().GetWorldVoid(); d != nil {
+				return d
+			}
+		}
+		t.Fatalf("no world patch: %v", events.Err())
+		return nil
+	}
+	head := next()
+	require.EqualValues(t, 1, head.GetArea())
+	require.Equal(t, state.GetSpore(), head.GetSpore())
+	require.EqualValues(t, 4, head.GetSporeInBeats())
+	require.Equal(t, origin, head.GetCells()[0].GetTileId())
+	strike := func(tile, born uint32) (*connect.Response[planetv1.ClickResponse], error) {
+		req := connect.NewRequest(&planetv1.ClickRequest{CountryId: flag, TileId: tile, VoidTarget: &planetv1.VoidTarget{Opening: head.GetOpening(), Born: born}})
+		player.send(req.Header())
+		return api.Click(ctx, req)
+	}
+	_, err = strike(origin, 0)
+	require.Equal(t, connect.CodeAborted, connect.CodeOf(err))
+	for d := head; d.GetRemainingBeats() > 0; {
+		d = next()
+	}
+	tuned, err := command("tune", first)
+	require.NoError(t, err)
+	require.EqualValues(t, 125, tuned.GetControls().GetStrength())
+	require.EqualValues(t, 800, tuned.GetArea())
+	require.EqualValues(t, 12, tuned.GetHearts())
+	require.Positive(t, tuned.GetCounterattackBeats())
+	snapshot := func() *planetv1.GetMapResponse {
+		batch, e := api.GetMap(ctx, connect.NewRequest(&planetv1.GetMapRequest{StartTileId: 1, EndTileId: origin}))
+		require.NoError(t, e)
+		return batch.Msg
+	}
+	batch := snapshot()
+	require.Equal(t, head.GetOpening().GetEpoch(), batch.GetWorldVoid().GetOpening().GetEpoch())
+	require.Equal(t, batch.GetVersion().GetSeq(), batch.GetWorldVoid().GetVersion().GetSeq())
+	var target *planetv1.VoidCell
+	for _, c := range batch.GetWorldVoid().GetCells() {
+		if c.GetOpen() && c.GetHp() == 3 && c.GetTileId() > 1000 {
+			target = c
+			break
+		}
+	}
+	require.NotNil(t, target)
+	for range 3 {
+		r, e := strike(target.GetTileId(), target.GetBorn())
+		require.NoError(t, e)
+		require.NotNil(t, r.Msg.GetBudget())
+	}
+	_, err = strike(target.GetTileId(), target.GetBorn())
+	require.Equal(t, connect.CodeAborted, connect.CodeOf(err))
+	paused, err := command("pause", tuned)
+	require.NoError(t, err)
+	require.True(t, paused.GetPaused())
+	require.EqualValues(t, 3, paused.GetStrikes())
+	require.EqualValues(t, 1, paused.GetLiberated())
+	require.EqualValues(t, 1, held())
+	during := s.game.roundStandingOf(t, flag)
+	require.Positive(t, during.GetShare())
+	require.EqualValues(t, 2, player.myTally().GetTiles(), "a strike grants no take")
+
+	// A second player uses the live wallet on the same board. The
+	// opening's northern edge is adjacent to 80290 and the bare tile
+	// 297389 on earth-2. None of these takes belong to the first player.
+	grant := connect.NewRequest(&planetv1.GrantChargesRequest{
+		AccountId: helper.account(), SpreadClicks: 3, Enclosures: 1, Bombs: 1, Viruses: 1, Rallies: 1,
+	})
+	header(grant.Header())
+	_, err = desk.GrantCharges(ctx, grant)
+	require.NoError(t, err)
+	var resumed *planetv1.WorldVoidStatus
+	s.exerciseVoidBonuses(ctx, helper, origin, head, func() {
+		resumed, err = command("resume", paused)
+		require.NoError(t, err)
+	})
+
+	stopped, err := command("stop", resumed)
+	require.NoError(t, err)
+	require.Zero(t, stopped.GetArea())
+	require.Nil(t, snapshot().GetWorldVoid())
+	_, err = strike(origin, 0)
+	require.Equal(t, connect.CodeAborted, connect.CodeOf(err))
+	require.EqualValues(t, 2, held())
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		after := s.game.roundStandingOf(tickOf(t, c), flag)
+		assert.InEpsilon(c, 2*during.GetShare(), after.GetShare(), 1e-9)
+	}, 10*time.Second, 100*time.Millisecond, "scoring sees the original territory again")
+	holder, err := api.GetTileHolder(ctx, connect.NewRequest(&planetv1.GetTileHolderRequest{TileId: origin}))
+	require.NoError(t, err)
+	require.Equal(t, player.account(), holder.Msg.GetHolder().GetAccountId())
+}
+
+func (s *testSuite) exerciseVoidBonuses(ctx context.Context, helper *gamer, origin uint32, head *planetv1.WorldVoid, resume func()) {
+	t := s.T()
+	t.Helper()
+	api := helper.clicks()
+	edge := func(id uint32) *planetv1.VoidCell {
+		t.Helper()
+		r, e := api.GetMap(ctx, connect.NewRequest(&planetv1.GetMapRequest{StartTileId: id, EndTileId: id}))
+		require.NoError(t, e)
+		if len(r.Msg.GetWorldVoid().GetCells()) == 0 {
+			return nil
+		}
+		return r.Msg.GetWorldVoid().GetCells()[0]
+	}
+	aim := &planetv1.VoidTarget{Opening: head.GetOpening(), Born: edge(457).GetBorn()}
+	click := func(id uint32, target *planetv1.VoidTarget, spread, enclose bool) (*planetv1.ClickBudget, error) {
+		request := connect.NewRequest(&planetv1.ClickRequest{CountryId: "py", TileId: id, VoidTarget: target, Spread: spread, Enclose: enclose})
+		helper.send(request.Header())
+		res, e := api.Click(ctx, request)
+		if e != nil {
+			return nil, fmt.Errorf("play bonus: %w", e)
+		}
+		return res.Msg.GetBudget(), nil
+	}
+	virus := func() error {
+		req := connect.NewRequest(&planetv1.UseVirusRequest{TileId: 457, CountryId: "py", VoidTarget: aim})
+		helper.send(req.Header())
+		if _, e := api.UseVirus(ctx, req); e != nil {
+			return fmt.Errorf("infect the Void: %w", e)
+		}
+		return nil
+	}
+	_, err := click(457, aim, true, false)
+	require.Equal(t, connect.CodeAborted, connect.CodeOf(err))
+	require.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(virus()))
+	require.EqualValues(t, 3, helper.charges().GetSpreadClicksLeft())
+	require.EqualValues(t, 1, helper.charges().GetViruses())
+	resume()
+
+	point := &planetv1.GlobePoint{X: -0.63766336, Y: 0.76951522, Z: 0.03509632}
+	rally := connect.NewRequest(&planetv1.CallRallyRequest{CountryId: "py", Point: point})
+	helper.send(rally.Header())
+	_, err = api.CallRally(ctx, rally)
+	require.NoError(t, err)
+	_, err = click(457, aim, true, true)
+	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+	budget, err := click(457, aim, true, false)
+	require.NoError(t, err)
+	require.InDelta(t, .5, budget.GetSpent(), 1e-9)
+	require.EqualValues(t, 2, helper.charges().GetSpreadClicksLeft())
+	require.EqualValues(t, 2, edge(457).GetHp())
+	require.EqualValues(t, 2, edge(80290).GetHp())
+	heart := edge(origin)
+	require.False(t, heart.GetOpen())
+	require.EqualValues(t, 144, heart.GetEnergyCapacity())
+	require.Positive(t, heart.GetHp())
+	require.LessOrEqual(t, heart.GetHp(), heart.GetEnergyCapacity())
+
+	_, err = click(297389, nil, true, false)
+	require.NoError(t, err)
+	require.EqualValues(t, 1, helper.charges().GetSpreadClicksLeft())
+	require.EqualValues(t, 1, edge(457).GetHp())
+	require.NoError(t, virus())
+	require.Zero(t, helper.charges().GetViruses())
+	require.Nil(t, edge(457))
+	owner, err := api.GetTileHolder(ctx, connect.NewRequest(&planetv1.GetTileHolderRequest{TileId: 457}))
+	require.NoError(t, err)
+	require.Equal(t, helper.account(), owner.Msg.GetHolder().GetAccountId())
+	_, err = click(457, aim, true, false)
+	require.Equal(t, connect.CodeAborted, connect.CodeOf(err))
+	require.EqualValues(t, 1, helper.charges().GetSpreadClicksLeft())
+
+	beforeBomb := edge(80290).GetHp()
+	require.Positive(t, beforeBomb)
+	bomb := connect.NewRequest(&planetv1.DropBombRequest{CountryId: "py", Target: point})
+	helper.send(bomb.Header())
+	_, err = api.DropBomb(ctx, bomb)
+	require.NoError(t, err)
+	require.Equal(t, beforeBomb-1, edge(80290).GetHp())
+	require.Zero(t, helper.charges().GetBombs())
+
+	// At the other end of the eruption, leave a disc of seven cells in
+	// the middle of a twelve-tile wall. The centre has no exposed edge.
+	const closing = uint32(299933)
+	wall := []uint32{
+		298470, 298471, 298472, 298837, 299201, 299567, 299934, // Clear the infested section first.
+		298834, 299197, 299564, 299932, closing,
+	}
+	for _, id := range wall[:7] {
+		c := edge(id)
+		require.True(t, c.GetOpen(), "expose %d", id)
+		for range c.GetHp() {
+			_, err = click(id, &planetv1.VoidTarget{Opening: head.GetOpening(), Born: c.GetBorn()}, false, false)
+			require.NoError(t, err)
+		}
+	}
+	for _, id := range wall[:len(wall)-1] {
+		_, err = click(id, nil, false, false)
+		require.NoError(t, err)
+	}
+	const centre = uint32(299199)
+	require.False(t, edge(centre).GetOpen())
+	require.EqualValues(t, 1, helper.charges().GetEnclosures())
+	spectator := s.game.listen(t, ctx)
+	req := connect.NewRequest(&planetv1.ListenForEventsRequest{})
+	helper.send(req.Header())
+	own, err := api.ListenForEvents(ctx, req)
+	require.NoError(t, err)
+	defer func() { _ = own.Close() }()
+	require.True(t, own.Receive())
+	_, err = click(closing, nil, false, true)
+	require.NoError(t, err)
+	require.Zero(t, helper.charges().GetEnclosures())
+	for _, id := range []uint32{centre, 298835, 298836, 299198, 299200, 299565, 299566} {
+		require.EqualValues(t, 2, edge(id).GetHp(), "one hit on %d", id)
+	}
+	require.Eventually(t, func() bool { return spectator.enclosureAt(closing) != nil }, 3*time.Second, 10*time.Millisecond)
+	event := spectator.enclosureAt(closing)
+	require.ElementsMatch(t, wall, event.GetWallTileIds())
+	require.Empty(t, event.GetFilledTileIds(), "no underlying flag is taken")
+	require.False(t, event.GetYours())
+	for own.Receive() {
+		if ack := own.Msg().GetTilesEnclosed(); ack.GetClosingTileId() == closing {
+			require.True(t, ack.GetYours(), "the spender must see the charge deduction")
+			return
+		}
+	}
+	t.Fatalf("no enclosure acknowledgement: %v", own.Err())
+}

@@ -1,0 +1,298 @@
+#desk[aria-expanded="true"] {
+    background: var(--panel-light);
+    color: var(--gold);
+}
+#phase {
+    position: absolute;
+    top: var(--safe-top);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 10px 16px;
+    pointer-events: none;
+    color: #ffb49a;
+    font-size: 13px;
+    font-weight: 720;
+    white-space: nowrap;
+    background: rgba(37, 10, 23, 0.95);
+    border-color: #9c454e;
+    box-shadow: 0 2px 18px #59193354;
+}
+#phase[data-kind="brake"],
+#phase[data-kind="safe"] {
+    color: #b2edda;
+    background: rgba(11, 33, 41, 0.96);
+    border-color: #46887d;
+}
+#phase::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-right: 8px;
+    vertical-align: 1px;
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor;
+}
+#launch {
+    padding: 12px;
+    pointer-events: auto;
+    text-align: center;
+    max-width: 100%;
+}
+#launch button {
+    min-height: 46px;
+    width: 100%;
+    padding: 0 20px;
+}
+#launch p {
+    margin: 11px 5px 0;
+    font-size: 13px;
+    color: var(--text-soft);
+}
+#launch:not([hidden]) ~ * {
+    display: none;
+}
+#panel {
+    position: absolute;
+    top: calc(var(--safe-top) + 60px);
+    right: var(--pad);
+    width: 280px;
+    max-width: calc(100% - var(--pad) * 2);
+    max-height: calc(100% - var(--safe-top) - var(--safe-bottom) - 62px);
+    display: grid;
+    gap: 9px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 10px 14px 14px;
+    font-size: 13px;
+    line-height: 1.35;
+    z-index: 4;
+    background: var(--panel-shade);
+}
+#panel .line {
+    gap: 8px;
+}
+#panel .line:first-child > strong {
+    font-size: 16px;
+}
+#event-time {
+    margin-left: auto;
+    color: var(--text-muted);
+}
+#panel button {
+    height: 34px;
+    padding: 0 9px;
+    font-size: 12px;
+}
+#panel #hide-panel {
+    width: 34px;
+    min-width: 34px;
+    margin-right: -6px;
+}
+#panel button:disabled {
+    opacity: 0.43;
+    cursor: default;
+}
+.territory strong {
+    font-size: 16px;
+}
+.detail {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+#trend,
+#effective {
+    color: var(--gold);
+    font-size: 12px;
+}
+#history {
+    width: 100%;
+    height: 54px;
+    background: linear-gradient(transparent 48%, var(--line) 50%, transparent 52%), var(--panel-sunk);
+    border-radius: var(--radius-xs);
+}
+#history #fill {
+    fill: #b195f626;
+    stroke: none;
+}
+#curve {
+    stroke: #c4a2ff;
+    stroke-width: 2;
+}
+#base {
+    stroke: var(--text-muted);
+    stroke-width: 1;
+    stroke-dasharray: 4 5;
+}
+#effect {
+    color: var(--text-soft);
+    font-size: 12px;
+}
+.desk-actions {
+    display: flex;
+    gap: 6px;
+}
+.desk-actions button,
+#stop {
+    flex-grow: 1;
+    background: var(--panel-raised);
+    border-color: var(--line);
+}
+.desk-actions button:hover,
+#stop:hover {
+    background: var(--panel-light);
+}
+.desk-actions [aria-pressed="true"] {
+    border-color: var(--gold);
+    color: var(--gold);
+}
+#stop,
+#release {
+    color: #ffb2a1;
+}
+#panel label,
+#pace {
+    font-size: 12px;
+}
+#pace {
+    min-width: 68px;
+    padding: 8px;
+}
+#panel details {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+#panel summary {
+    cursor: pointer;
+}
+#panel details p {
+    margin-top: 6px;
+}
+#phase[data-kind="sea"] {
+    color: #ffdd90;
+    background: rgba(26, 16, 36, 0.96);
+    border-color: #896f4c;
+    box-shadow: 0 2px 18px #24103554;
+}
+@media (max-width: 975px) {
+    #desk span {
+        display: none;
+    }
+    #phase {
+        top: calc(var(--safe-top) + 74px);
+        font-size: 12px;
+        padding: 7px 12px;
+    }
+    #phase:not([hidden]) ~ #toast {
+        top: calc(var(--safe-top) + 147px);
+    }
+}
+@media (max-width: 520px) {
+    #panel {
+        top: calc(var(--safe-top) + 69px);
+        max-height: calc(100% - var(--safe-top) - var(--safe-bottom) - 80px);
+    }
+    #phase {
+        top: calc(var(--safe-top) + 68px);
+    }
+    #panel:not([hidden]) ~ #hold {
+        z-index: 5;
+    }
+    .choices button {
+        font-size: 12px;
+        padding: 0 6px;
+    }
+}
+@media (max-width: 365px) {
+    nav button {
+        min-width: 32px;
+        width: 32px;
+    }
+    .controls {
+        bottom: calc(var(--safe-bottom) + 126px);
+    }
+    .status {
+        padding: 9px;
+    }
+    #status {
+        font-size: 10px;
+    }
+    #launch button {
+        padding: 0 12px;
+    }
+}
+@media (max-height: 500px) {
+    #phase {
+        top: calc(var(--safe-top) + 60px);
+    }
+    #launch p {
+        display: none;
+    }
+    #launch {
+        padding: 6px;
+    }
+}
+
+/* The opening stays visible while adjusting power on a narrow screen. */
+@media (min-width: 660px) {
+    .directing :is(footer, #hold, #toast) {
+        left: calc(50% - 155px);
+    }
+    .directing footer {
+        width: min(418px, calc(100% - 330px));
+    }
+    .directing .controls {
+        right: calc(280px + 2 * var(--pad));
+        bottom: calc(var(--safe-bottom) + 115px);
+    }
+}
+@media (min-width: 660px) and (max-width: 975px) {
+    .directing #phase {
+        left: calc(50% - 150px);
+    }
+    .directing #guide {
+        display: none;
+    }
+    .directing .controls {
+        left: var(--pad);
+        right: auto;
+        bottom: calc(var(--safe-bottom) + 78px);
+    }
+}
+@media (max-width: 659px) {
+    .directing {
+        --sheet: min(345px, 42%);
+    }
+    #panel {
+        top: auto;
+        left: var(--pad);
+        bottom: var(--safe-bottom);
+        width: auto;
+        height: var(--sheet);
+        align-content: start;
+        gap: 5px;
+        padding: 6px 12px 12px;
+    }
+    #panel #history {
+        height: 30px;
+    }
+    #panel #hide-panel {
+        height: 30px;
+    }
+    .directing #hold {
+        top: calc(50% - min(173px, 21%));
+        z-index: 5;
+    }
+    .directing footer {
+        bottom: calc(var(--sheet) + var(--safe-bottom) + 8px);
+        width: min(416px, calc(100% - 2 * var(--pad)));
+    }
+    .directing :is(#guide, #launch p, .controls) {
+        display: none;
+    }
+    .directing .balance, .directing #launch {
+        padding: 6px 10px;
+    }
+}

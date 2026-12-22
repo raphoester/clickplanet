@@ -139,6 +139,8 @@ describe("Inventory", () => {
         rerender(inventory({charges, notice: {notice: "virusRefused", seq: 1}}))
 
         expect(bubble()).toBe("A virus can't take your own tile or a shielded one")
+        rerender(inventory({charges, notice: {notice: "voidVirusRefused", seq: 2}}))
+        expect(bubble()).toBe("Virus kept. Try another pale mark.")
     })
 
     it("counts the mines held, aims them and says how", () => {

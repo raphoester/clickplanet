@@ -6,7 +6,7 @@ export type ModerationPage = "notes" | "reports" | "players" | "graffiti" | "sub
 export type ClipsPage = "clips" | "lab" | "videos"
 export type OperationsPage =
     | "titles" | "discord" | "rules" | "bonusRules" | "antibotRules" | "missionRules" | "coinRules"
-    | "schedule" | "seasons" | "timeline" | "promo" | "flags" | "commerce"
+    | "schedule" | "seasons" | "timeline" | "promo" | "flags" | "commerce" | "void" | "worldVoid"
 export type PageId = "home" | "replay" | ModerationPage | ClipsPage | OperationsPage
 
 export type MenuGroup = {label: string, pages: {page: PageId, label: string}[]}
@@ -32,6 +32,8 @@ export const MENU: MenuGroup[] = [
         pages: [
             {page: "commerce", label: "Commerce"},
             {page: "timeline", label: "Timeline"},
+            {page: "void", label: "Void rehearsal"},
+            {page: "worldVoid", label: "Void · live map"},
             {page: "titles", label: "Reconcile titles"},
             {page: "discord", label: "Link Discord members"},
             {page: "rules", label: "Game rules"},

@@ -15,6 +15,15 @@ app or a package. What `package.json` does not say:
 - **The fake is gated on `import.meta.env.DEV` too.** An unset `VITE_*` variable is not folded away in a build, so
   without the `DEV` check the fakes would ship in the production bundle.
 - **`/play?fakeBoard=earth-2`** plays another board the page carries, in fake mode only.
+- **`npm run void:world` starts a [local world](void-art.md#play-on-a-local-world)** with the game,
+  Planet and the live operator panel. It needs Go, Docker and installed packages in both frontend and
+  backoffice. Ctrl+C discards that world's database.
+- **`npm run void` builds [the Void](void-art.md)** with Go and the installed frontend packages.
+  Open `void/dist/ClickPlanet-Void.html` for the eruption or `void/dist/ClickPlanet-Void-Manche.html`
+  for a Channel crossing. `npm run void:test` checks play and native replays in Chrome.
+  `npm run void:shared` starts a loopback rehearsal with the backoffice controls and a separate player view.
+  `npm run void:study` regenerates the 5,100 trials, CSV and interactive report.
+  Use `npm run void:study -- --channel` for 1,200 Channel trials and paired replays.
 - **A build that keeps the fake**, to time the page as it ships:
   `NODE_ENV=development VITE_FAKE_BACKEND=1 npx vite build --mode development`. It is bundled and minified, and keeps
   `DEV`.

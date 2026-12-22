@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void/world"
 )
 
 type TilesChecker interface {
@@ -21,6 +22,10 @@ type In struct {
 
 	Spread  bool
 	Enclose bool
+	Void    *world.Target
+	// Set only by the throttle for a strike. Called under the map lock
+	// after validating the exact outbreak, growth beat and exposure.
+	Debit func() bool
 }
 
 type Out struct {

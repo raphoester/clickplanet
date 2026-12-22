@@ -1,6 +1,64 @@
 # Ops
 
-The Ops pages: the Timeline, the rule sets of each module, the rule schedule, the seasons, and two one-off tools.
+Ops contains the Timeline, each module's rule sets, the rule schedule, the seasons, the live Void controls, the rehearsal and two one-off tools.
+
+## Void on the live map
+
+**Ops → Void · live map** controls the actual world. Players see the event on the globe, spend real clicks and
+temporarily lose occupied land from their flag totals. Try the [local world](../../frontend/docs/void-art.md#play-on-a-local-world)
+first. Check the board and the season calendar before launch. The controls are unavailable on an arena.
+
+1. Leave **Origin tile** empty to look for open ground, or give a tile ID. Select **Preview eruption**. Check
+   **Already held** against **Projected area**. A preview reserves nothing. Player actions can change the
+   opening. Change the origin and preview again if too many holdings are at risk.
+2. Choose **Base power** and whether to **Block growth after the wave**. Confirm **Start live event**.
+   The spore reaches the second site at 6 seconds. A protected landing blocks it. An unobstructed
+   eruption reaches 800 tiles and 12 hearts at 15 seconds. **Pause** and **Stop live event** work
+   throughout. Players then have 30 seconds to attack while the Void can repair and reconnect.
+   Normal expansion resumes afterwards if growth is allowed.
+3. Watch occupation, net change, hearts, clicks per second, effective power and sea links. **Strengthen** and
+   **Weaken** adjust base power in steps of 25 percentage points between 50% and 200%. **Max power** sets 200%.
+   Power changes adjust incoming energy on the next beat. They cannot refill a heart on demand.
+   During automatic defence, hearts stop expanding and mature hearts reclaim energy by removing
+   shields from their connected outer tiles. Cutting the connection stops that supply. Breach repairs
+   and rescues still cost energy. **Use manual** cancels the automatic response. The
+   [rolling growth limit](../../backend/docs/void.md#eruption-and-safeguards) remains in effect in both modes.
+   There is no ceiling on total area.
+4. **Block growth** keeps combat open while stopping new occupations after the wave. **Allow growth** reverses
+   that order. **Pause** stops the clock and rejects strikes immediately. Occupied land still counts as lost.
+   **Resume** continues from that point. Closing the tab has no effect on the event.
+5. **Stop live event** releases all land. Verify that the area returns to zero and the globe clears.
+   Previously settled scores stay unchanged. A new event requires a new launch. Neither stopping nor losing
+   the event ends the season.
+
+Read status again after a timeout, restart or conflicting order. A successful command can outlive its reply.
+[Release and recovery](../../backend/docs/void.md#release-and-recovery) covers rollbacks and older game clients.
+
+## Void rehearsal
+
+This page controls a [single in-memory practice match](../../backend/docs/void.md#shared-rehearsal).
+It cannot change the active season, country totals or a player's ordinary click budget. The demo backend
+only models command receipts. For a running clock use the [local rehearsal](../../frontend/docs/void-art.md#rehearse-with-the-operator-panel)
+or an API with the practice handlers.
+
+1. Pick a starting point, simulated group, arrival pattern and seed. **Start eruption** or **Start crossing**
+   launches the bots. **Invite players** stages a paused match. Share the player link, check the joined
+   count and choose **Resume**. Use **Humans
+   only** for a match with no bots. A hosted invitation needs `VITE_VOID_PLAYER_URL` at build time.
+2. The eruption lasts 15 seconds. **Channel crossing** opens directly in combat with 24 pending filaments.
+   Watch **Sea links** for how many have connected. Zero effort with active simulated players lets the
+   humans defend both coasts. A match with nobody clicking stops expanding. The first growth comparison
+   in this scenario includes the 30 seconds before departure.
+   The combat clock starts at zero when strikes open. The chart and recent
+   commands use total event time. The page refreshes 500 ms after each completed read while running.
+   The server keeps playing if the tab closes.
+3. **Max power** sets 200%. Hearts earn energy at the new rate on the next beat. Each heart dies at
+   zero energy. **Reset power** returns to 100%. **Use manual** cancels temporary corrections. The
+   [growth rate limit](../../backend/docs/void.md#eruption-and-safeguards) still applies. The 30-second
+   allowance renews over time. Total occupation can keep increasing.
+4. **Block growth** allows strikes and prevents all new occupation once combat starts. **Pause** freezes
+   both sides, including the opening wave. **End rehearsal** releases all territory without a victory.
+   Each command needs confirmation. Conflicts and timeouts refresh the view without repeating the action.
 
 ## The rule pages
 
