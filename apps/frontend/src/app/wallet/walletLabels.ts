@@ -29,6 +29,7 @@ export function saleTitle(name: ShekelSaleName): string {
 export function productName(sku: string): string {
     switch (sku) {
         case "freeze": return t("shop.item.streakFreeze")
+        case "repair": return t("streak.repair.item")
         case "flag.week": return t("credit.held", {count: 1, time: t("shop.plan.week")})
         case "flag.month": return t("credit.held", {count: 1, time: t("shop.plan.month")})
         case "flag.year": return t("credit.held", {count: 1, time: t("shop.plan.year")})

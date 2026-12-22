@@ -11,6 +11,7 @@ import SignInButtons from "../account/SignInButtons.tsx"
 import {useAccount} from "../account/useAccount.ts"
 import "../account/Account.css"
 import {usePanelSound} from "../sound/interfaceSounds.ts"
+import RepairOffer from "../streak/RepairOffer.tsx"
 import {nameFit} from "../shop/nameFit.ts"
 import {ShekelAmount} from "./ShekelAmount.tsx"
 import {ShekelIcon} from "./ShekelArt.tsx"
@@ -150,6 +151,7 @@ function Content({account, view, onHistory}: Props & {view: Dialog | "history", 
     }
     return <>
         {readError && readStatus}
+        {linked && <RepairOffer/>}
         {!balanceBlocked && !catalog.topUpsPaused && balance !== undefined && balance < 0 && <p role="alert">{t("wallet.debt")}</p>}
         {catalog.sale && !catalog.topUpsPaused && <WalletSale sale={catalog.sale}/>}
         {catalog.topUpsPaused ? <p role="status">{t("wallet.paused")}</p>

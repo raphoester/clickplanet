@@ -7,7 +7,7 @@ import {ShekelSaleName as SaleName, WalletPaymentMethod as Method, WalletState a
 import type {CheckoutTarget} from "../domain/shop.ts"
 import {sameTarget} from "../domain/shopReturn.ts"
 import {samePack, validSelection, WALLET_GOODS, WALLET_ID, type ShekelSaleName, type TopUp, type WalletBalance, type WalletCatalog,
-    type WalletSpend, type WalletState, type WalletPaymentMethod} from "../domain/wallet.ts"
+    type StreakRepair, type WalletSpend, type WalletState, type WalletPaymentMethod} from "../domain/wallet.ts"
 import {absent} from "./clientTransport.ts"
 import {SESSION_HEADER, type SessionProvider} from "./session.ts"
 import {type BuyGood, type BuyPack, type Wallet, WalletRefused} from "./wallet.ts"
@@ -49,25 +49,26 @@ function amount(value: bigint): number {
     return n
 }
 
-function orderOf({id, operationId, sku, quantity, cents, state, balance, liveMode, url, refundedCents, revokedShekels, method}: TopUpPb): TopUp {
+function orderOf({id, operationId, sku, quantity, cents, state, balance, liveMode, url, refundedCents, revokedShekels, method, repairDay}: TopUpPb): TopUp {
     if (!WALLET_ID.test(id) || !WALLET_ID.test(operationId) || !quantity || !cents) throw new Error("invalid top-up")
+    if (sku === "repair" ? !validSelection(sku, undefined, repairDay) : repairDay) throw new Error("invalid repair target")
     const known = STATES[state]
     return {
         id, operationId, sku, quantity, cents, liveMode, balance: amount(balance), url: url || undefined, refundedCents, revokedShekels,
-        method: methodOf(method) ?? "unknown",
+        method: methodOf(method) ?? "unknown", repairDay: repairDay || undefined,
         state: known === "delivered" || known === "refunded" ? "unknown" : known ?? "unknown",
     }
 }
 
-function receiptOf({id, operationId, sku, cost, target, state, balance, liveMode}: SpendPb): WalletSpend {
+function receiptOf({id, operationId, sku, cost, target, state, balance, liveMode, repairDay}: SpendPb): WalletSpend {
     const where: CheckoutTarget | undefined = target.case === "submissionId" ? {kind: "submission", id: target.value}
         : target.case === "flag" ? {kind: "flag", flag: target.value} : undefined
-    if (!WALLET_ID.test(id) || !WALLET_ID.test(operationId) || !cost || !validSelection(sku, where)) {
+    if (!WALLET_ID.test(id) || !WALLET_ID.test(operationId) || !cost || !validSelection(sku, where, repairDay || undefined)) {
         throw new Error("invalid spend receipt")
     }
     const known = STATES[state]
     return {
-        id, operationId, sku, cost, target: where, liveMode, balance: amount(balance),
+        id, operationId, sku, cost, target: where, repairDay: repairDay || undefined, liveMode, balance: amount(balance),
         state: known === "delivered" || known === "refunded" || known === "processing" ? known : "unknown",
     }
 }
@@ -137,13 +138,22 @@ export class ConnectWallet implements Wallet {
         })
     }
 
-    public create({operationId, quantity, cents, startsNow, liveMode, sku, source, method = "card"}: BuyPack, signal?: AbortSignal): Promise<TopUp> {
+    public repair(signal?: AbortSignal): Promise<StreakRepair | undefined> {
+        return this.buyer(signal, async options => {
+            const {lostOn, days, expiresAt} = await this.client.getMyStreakRepair({}, options)
+            if (!lostOn) return
+            if (!validSelection("repair", undefined, lostOn) || days < 2 || !expiresAt) throw new Error("invalid streak repair")
+            return {lostOn, days, expiresAt: expiresAt.toDate().getTime()}
+        })
+    }
+
+    public create({operationId, quantity, cents, startsNow, liveMode, sku, source, method = "card", repairDay}: BuyPack, signal?: AbortSignal): Promise<TopUp> {
         return this.buyer(signal, async options => {
             const order = orderOf(await this.client.createTopUp({
                 operationId, quantity, expectedCents: cents, startsNow, liveMode, sku, source,
-                method: ENUM_METHODS[method],
+                method: ENUM_METHODS[method], repairDay,
             }, options))
-            if (order.liveMode !== liveMode || order.operationId !== operationId || order.sku !== (sku ?? "")
+            if (order.liveMode !== liveMode || order.operationId !== operationId || order.sku !== (sku ?? "") || order.repairDay !== repairDay
                 || !samePack(order, {quantity, cents}) || (order.method ?? "card") !== method) {
                 throw new Error("different top-up")
             }
@@ -159,14 +169,14 @@ export class ConnectWallet implements Wallet {
         })
     }
 
-    public spend({operationId, sku, cost, startsNow, liveMode, target}: BuyGood, signal?: AbortSignal): Promise<WalletSpend> {
+    public spend({operationId, sku, cost, startsNow, liveMode, target, repairDay}: BuyGood, signal?: AbortSignal): Promise<WalletSpend> {
         return this.buyer(signal, async options => {
             const spend = receiptOf(await this.client.spendShekels({
-                operationId, sku, expectedShekels: cost, startsNow, liveMode,
+                operationId, sku, expectedShekels: cost, startsNow, liveMode, repairDay,
                 target: target?.kind === "submission" ? {case: "submissionId", value: target.id}
                     : target && {case: "flag", value: target.flag},
             }, options))
-            if (spend.liveMode !== liveMode || spend.operationId !== operationId || spend.sku !== sku || spend.cost !== cost ||
+            if (spend.liveMode !== liveMode || spend.operationId !== operationId || spend.sku !== sku || spend.cost !== cost || spend.repairDay !== repairDay ||
                 (target && (!spend.target || !sameTarget(target, spend.target)))) throw new Error("different spend")
             return spend
         })

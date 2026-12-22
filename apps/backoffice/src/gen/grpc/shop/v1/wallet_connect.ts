@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CreateTopUpRequest, GetMySpendRequest, GetMyTopUpRequest, GetMyWalletRequest, GetMyWalletResponse, GetWalletCatalogRequest, GetWalletCatalogResponse, SpendShekelsRequest, WalletSpend, WalletTopUp } from "./wallet_pb.js";
+import { CreateTopUpRequest, GetMySpendRequest, GetMyStreakRepairRequest, GetMyStreakRepairResponse, GetMyTopUpRequest, GetMyWalletRequest, GetMyWalletResponse, GetWalletCatalogRequest, GetWalletCatalogResponse, SpendShekelsRequest, WalletSpend, WalletTopUp } from "./wallet_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -35,6 +35,17 @@ export const WalletService = {
       name: "GetMyWallet",
       I: GetMyWalletRequest,
       O: GetMyWalletResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Private. Empty when the buyer has no current repair offer.
+     *
+     * @generated from rpc shop.v1.WalletService.GetMyStreakRepair
+     */
+    getMyStreakRepair: {
+      name: "GetMyStreakRepair",
+      I: GetMyStreakRepairRequest,
+      O: GetMyStreakRepairResponse,
       kind: MethodKind.Unary,
     },
     /**

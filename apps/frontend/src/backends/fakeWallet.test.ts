@@ -37,7 +37,7 @@ describe("the development wallet", () => {
         ])
         expect(catalog?.prices).toEqual({
             "nameplate.solar": 75, "nameplate.aurora": 75, "nameplate.tidal": 75, "frame.orbit": 75, "emotes.rivals": 50,
-            "pack.pl": 125, "pack.pw": 125, "flag.week": 125, "flag.month": 350, "flag.year": 3000, freeze: 5,
+            "pack.pl": 125, "pack.pw": 125, "flag.week": 125, "flag.month": 350, "flag.year": 3000, freeze: 5, repair: 15,
         })
         await expect(wallet.mine()).rejects.toBeInstanceOf(WalletRefused)
         buyer = "a"
@@ -98,6 +98,113 @@ describe("the development wallet", () => {
         wallet.settleTopUp("reversed")
         expect((await wallet.mine()).balance).toBe(-5)
         await expect(wallet.spend(freeze())).rejects.toBeInstanceOf(WalletRefused)
+    })
+
+    it("keeps the lost streak through a delayed payment, a new UTC day and the player's first take", async ({onTestFinished}) => {
+        const time = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-22T23:59:00Z"))
+        onTestFinished(() => time.mockRestore())
+        let buyer = FAKE_YOU
+        const progression = new FakePresenceBackend()
+        const wallet = new FakeWallet(true, () => buyer, () => false, undefined, undefined, progression)
+        const clicker = progression.counting({clickTile: async () => {}})
+        const repairDay = "2026-12-22"
+        const repair = {...freeze(), sku: "repair", cost: 15, repairDay}
+        const payment = {...pack(), sku: "repair", quantity: 15, cents: 60, repairDay}
+        expect(await wallet.repair()).toBeUndefined()
+        progression.missDays(2)
+        expect(await wallet.repair()).toEqual({lostOn: repairDay, days: 9, expiresAt: Date.parse("2026-12-23")})
+        await expect(wallet.create({...payment, repairDay: "2026-12-21"})).rejects.toBeInstanceOf(WalletRefused)
+        wallet.respondTopUp("processing")
+        const order = await wallet.create(payment)
+        expect(order).toMatchObject({state: "processing", repairDay})
+        await clicker.clickTile(1, "fr")
+        expect(progression.badgeOf(buyer)?.streak).toBe(1)
+        time.mockReturnValue(Date.parse("2026-12-23T00:05:00Z"))
+        expect(await wallet.repair()).toBeUndefined()
+        wallet.settleTopUp("paid")
+        expect(await wallet.topUp(order.id)).toMatchObject({state: "paid", balance: 15, repairDay})
+        expect(await wallet.repair()).toEqual({lostOn: repairDay, days: 9, expiresAt: Date.parse("2026-12-23T00:35:00Z")})
+        buyer = "another"
+        expect(await wallet.repair()).toBeUndefined()
+        buyer = FAKE_YOU
+        await clicker.clickTile(2, "fr")
+        const level = progression.ownLevel()
+        expect(progression.badgeOf(buyer)?.streak).toBe(2)
+        await expect(wallet.spend({...repair, repairDay: "2026-12-21"})).rejects.toBeInstanceOf(WalletRefused)
+        wallet.respondSpend("processing")
+        expect(await wallet.spend(repair)).toMatchObject({state: "processing", balance: 0, repairDay})
+        expect(await wallet.repair()).toBeUndefined()
+        time.mockReturnValue(Date.parse("2026-12-23T00:36:00Z"))
+        await wallet.settleSpend("delivered")
+        expect(await wallet.spend(repair)).toMatchObject({state: "delivered", balance: 0, repairDay})
+        expect(await progression.progress(buyer)).toMatchObject({streakCurrent: 13, freezesHeld: 1, level})
+        expect(await wallet.repair()).toBeUndefined()
+        await expect(wallet.spend({...repair, repairDay: "2026-12-21"})).rejects.toBeInstanceOf(WalletRefused)
+        await expect(wallet.create({...payment, repairDay: "2026-12-21"})).rejects.toBeInstanceOf(WalletRefused)
+    })
+
+    it("covers midnight when a confirmed repair is delivered the next day", async ({onTestFinished}) => {
+        const time = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-22T23:59:00Z"))
+        onTestFinished(() => time.mockRestore())
+        const progression = new FakePresenceBackend()
+        const wallet = new FakeWallet(true, () => FAKE_YOU, () => false, undefined, undefined, progression)
+        progression.missDays(2)
+        await wallet.create(pack())
+        wallet.respondSpend("processing")
+        const receipt = await wallet.spend({...freeze(), sku: "repair", cost: 15, repairDay: "2026-12-22"})
+        expect(await wallet.repair()).toBeUndefined()
+        time.mockReturnValue(Date.parse("2026-12-23T00:01:00Z"))
+        await wallet.settleSpend("delivered")
+        expect(await wallet.receipt(receipt.operationId)).toMatchObject({state: "delivered"})
+        expect(progression.badgeOf(FAKE_YOU)?.streak).toBe(12)
+    })
+
+    it("lets a funded player repair once before playing and still earn the day's XP", async () => {
+        const progression = new FakePresenceBackend()
+        const wallet = new FakeWallet(true, () => FAKE_YOU, () => false, undefined, undefined, progression)
+        await wallet.create(pack())
+        progression.missDays(1)
+        expect(await wallet.repair()).toBeUndefined()
+        progression.missDays(1)
+        const repair = {...freeze(), sku: "repair", cost: 15, repairDay: (await wallet.repair())?.lostOn}
+        const level = progression.ownLevel()
+        expect(await wallet.spend(repair)).toMatchObject({state: "delivered", balance: 335})
+        expect(await progression.progress(FAKE_YOU)).toMatchObject({streakCurrent: 11, level})
+        await expect(wallet.spend({...repair, operationId: crypto.randomUUID()})).rejects.toBeInstanceOf(WalletRefused)
+        await progression.counting({clickTile: async () => {}}).clickTile(1, "fr")
+        expect(progression.ownLevel().xp).toBe(level.xp + 101)
+        expect(progression.badgeOf(FAKE_YOU)?.streak).toBe(12)
+        expect((await wallet.mine()).balance).toBe(335)
+    })
+
+    it("allows a pack to keep a repair open but never extends it on a second checkout during grace", async ({onTestFinished}) => {
+        const time = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-22T23:59:00Z"))
+        onTestFinished(() => time.mockRestore())
+        const progression = new FakePresenceBackend()
+        const wallet = new FakeWallet(true, () => FAKE_YOU, () => false, undefined, undefined, progression)
+        progression.missDays(2)
+        await wallet.create(pack())
+        time.mockReturnValue(Date.parse("2026-12-23T00:15:00Z"))
+        await wallet.create(pack())
+        expect((await wallet.repair())?.expiresAt).toBe(Date.parse("2026-12-23T00:29:00Z"))
+        time.mockReturnValue(Date.parse("2026-12-23T00:29:00Z"))
+        expect(await wallet.repair()).toBeUndefined()
+        await expect(wallet.spend({...freeze(), sku: "repair", cost: 15, repairDay: "2026-12-22"})).rejects.toBeInstanceOf(WalletRefused)
+        expect((await wallet.mine()).balance).toBe(700)
+    })
+
+    it("refunds a delayed repair when another freeze already saved the same streak", async () => {
+        const progression = new FakePresenceBackend()
+        const wallet = new FakeWallet(true, () => FAKE_YOU, () => false, undefined, undefined, progression)
+        progression.missDays(2)
+        await wallet.create(pack())
+        wallet.respondSpend("processing")
+        const repair = await wallet.spend({...freeze(), sku: "repair", cost: 15, repairDay: (await wallet.repair())?.lostOn})
+        progression.grantFreezes(1)
+        await wallet.settleSpend("delivered")
+        expect(await wallet.receipt(repair.operationId)).toMatchObject({state: "refunded", balance: 350})
+        expect(await wallet.repair()).toBeUndefined()
+        expect(progression.badgeOf(FAKE_YOU)?.streak).toBe(11)
     })
 
     it("grants the actual wearable set to its buyer only and respects the freeze cap", async () => {

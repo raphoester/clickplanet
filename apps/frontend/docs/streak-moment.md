@@ -22,9 +22,26 @@ freezes](../../backend/docs/progression.md#streak-freezes)).
 - **No line says what a streak or a freeze is**: UI copy is not documentation ([`DESIGN.md`](../DESIGN.md)).
 - **It plays in the announcements queue** ([Battles](battle.md#the-announcements-queue)), and closes in every tab.
 
-**Not built yet**: selling a freeze in the moment, a second button beside the freezes left.
+## Restoring a streak
+
+The announcement and the right to restore the streak have separate lifetimes. Closing the announcement records
+the usual guide marks. The buyer's private `GetMyStreakRepair` read supplies the actual length, lost UTC day and
+expiry. The public badge, personal best, guide marks and browser storage cannot establish eligibility.
+
+While a repair is available, the one-time loss screen reads **Save your streak!** The main button
+names the lost run and its Shekel price. **Continue without restoring** closes the announcement. The player can
+still open a review from Bonuses or the Shekel balance while eligible. None of these screens counts down.
+
+The server deadline still retires the offer on an open page. A verified [top-up](storefront.md#testing-shekels)
+can extend it, so the receipt shows the freshly read deadline in local time alongside the repair action.
+The buyer still has to confirm the spend.
+
+A delivered repair removes any queued loss for this account, refreshes the badge and bypasses the cached
+progress card. A pending spend or an approved top-up alone never advances the displayed streak.
 
 ## In fake mode
 
 After `signIn()`, the first take plays 9 → 10. `missDays(1)` plays "Streak saved!", `giveFreezes(1)` gives one more
-(2 at most), and `missDays(3)` with too few freezes plays "Streak lost". A reload sets the fake's streak back to 9.
+(2 at most), and `missDays(3)` with too few freezes plays "Streak lost". To test a fresh loss from the starting
+one freeze, use `missDays(2)`. Choose **Continue without restoring**, open the Shekel balance and restore the streak from there.
+A reload sets the fake's streak back to 9.

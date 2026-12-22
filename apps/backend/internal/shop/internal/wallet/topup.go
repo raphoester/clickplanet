@@ -15,6 +15,7 @@ import (
 )
 
 type Checkout struct {
+	RepairDay string
 	Method    Method
 	Country   Country
 	Buyer     orders.AccountID
@@ -26,6 +27,7 @@ type Checkout struct {
 }
 
 type TopUp struct {
+	RepairDay     string
 	ID            ID
 	Method        Method
 	Country       Country
@@ -115,6 +117,7 @@ type Refund struct {
 }
 
 type Result struct {
+	VerifiedAt    time.Time
 	State         State
 	Intent        payments.IntentID
 	PaidAt        time.Time
@@ -156,8 +159,12 @@ func (s *Service) Create(ctx context.Context, in Checkout) (Page, error) {
 	if s.catalog.LiveMode != s.live {
 		return Page{}, ErrUnavailable
 	}
+	if (in.SKU == RepairSKU) != (in.RepairDay != "") {
+		return Page{}, ErrInvalid
+	}
 	order := TopUp{
-		ID: ID(uuid.NewString()), Method: in.Method, Country: in.Country, Buyer: in.Buyer, RequestID: in.RequestID,
+		RepairDay: in.RepairDay,
+		ID:        ID(uuid.NewString()), Method: in.Method, Country: in.Country, Buyer: in.Buyer, RequestID: in.RequestID,
 		Quote: in.Quote, SKU: in.SKU, LiveMode: s.live, AgreedAt: s.clock.Now().UTC().Truncate(time.Second),
 		Source: in.Source, State: Pending,
 	}
@@ -179,8 +186,11 @@ func (s *Service) Create(ctx context.Context, in Checkout) (Page, error) {
 	}
 	tariff := s.Tariff()
 	order.ListCents, order.PercentOff = tariff.terms(in.Quote.Quantity)
-	offer := s.offer(in.SKU)
-	order, err := s.store.Reserve(ctx, order, offer, tariff)
+	offer, err := s.fundingOffer(ctx, order)
+	if err != nil {
+		return Page{}, err
+	}
+	order, err = s.store.Reserve(ctx, order, offer, tariff)
 	if err != nil {
 		return Page{}, fmt.Errorf("reserve top-up: %w", err)
 	}
@@ -190,7 +200,10 @@ func (s *Service) Create(ctx context.Context, in Checkout) (Page, error) {
 	}
 	answer := page.(Page)
 	if answer.URL != "" && order.SKU != "" {
-		offer = s.offer(order.SKU)
+		offer, err = s.fundingOffer(ctx, order)
+		if err != nil {
+			return Page{}, err
+		}
 		latest, err := s.store.Reserve(ctx, order, offer, tariff)
 		if err != nil {
 			return Page{}, fmt.Errorf("recheck shortfall: %w", err)
@@ -200,6 +213,24 @@ func (s *Service) Create(ctx context.Context, in Checkout) (Page, error) {
 		}
 	}
 	return answer, nil
+}
+
+// An open checkout must still target the loss on its original reservation day.
+// An empty offer lets Reserve replay a settled order without issuing a new URL.
+func (s *Service) fundingOffer(ctx context.Context, order TopUp) (Offer, error) {
+	if order.SKU == RepairSKU {
+		if order.RepairDay != order.AgreedAt.UTC().Format(time.DateOnly) {
+			return Offer{}, nil
+		}
+		repair, err := s.repairAt(ctx, order.Buyer, order.AgreedAt)
+		if err != nil {
+			return Offer{}, err
+		}
+		if repair.LostOn != order.RepairDay {
+			return Offer{}, nil
+		}
+	}
+	return s.offer(order.SKU), nil
 }
 
 func (s *Service) provider(order TopUp) (Gateway, error) {
@@ -325,6 +356,9 @@ func (s *Service) check(ctx context.Context, order TopUp) (Page, error) {
 	}
 	if result.State == Pending {
 		return Page{Order: order, URL: result.URL}, nil
+	}
+	if result.State == Paid {
+		result.VerifiedAt = s.clock.Now()
 	}
 	if err := s.store.Apply(ctx, order, result); err != nil {
 		return Page{}, fmt.Errorf("settle top-up: %w", err)

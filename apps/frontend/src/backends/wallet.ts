@@ -1,7 +1,7 @@
 import type {CheckoutTarget} from "../domain/shop.ts"
-import type {Pack, TopUp, WalletBalance, WalletCatalog, WalletSpend, WalletPaymentMethod} from "../domain/wallet.ts"
+import type {Pack, StreakRepair, TopUp, WalletBalance, WalletCatalog, WalletSpend, WalletPaymentMethod} from "../domain/wallet.ts"
 
-type Decision = {operationId: string, startsNow: boolean, liveMode: boolean}
+type Decision = {operationId: string, startsNow: boolean, liveMode: boolean, repairDay?: string}
 export type BuyPack = Decision & Pack & {sku?: string, source?: string, method?: WalletPaymentMethod}
 export type BuyGood = Decision & {sku: string, cost: number, target?: CheckoutTarget}
 
@@ -10,6 +10,7 @@ export interface Wallet {
     // A disabled or absent service leaves direct checkout in place. A failed read does not.
     catalog(): Promise<WalletCatalog | undefined>
     mine(signal?: AbortSignal): Promise<WalletBalance>
+    repair(signal?: AbortSignal): Promise<StreakRepair | undefined>
     create(request: BuyPack, signal?: AbortSignal): Promise<TopUp>
     topUp(id: string, signal?: AbortSignal): Promise<TopUp>
     spend(request: BuyGood, signal?: AbortSignal): Promise<WalletSpend>

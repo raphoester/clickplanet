@@ -6,7 +6,7 @@ import type {CheckoutTarget} from "../../domain/shop.ts"
 import {sameTarget} from "../../domain/shopReturn.ts"
 import {
     type Pack, methodsForQuote, samePack, shortfall, type TopUp, type WalletPaymentMethod, validSelection, WALLET_GOODS, WALLET_ID,
-    type WalletActivity, type WalletCatalog, type WalletSpend,
+    type StreakRepair, type WalletActivity, type WalletCatalog, type WalletSpend,
 } from "../../domain/wallet.ts"
 import type {AccountStore} from "../account/accountStore.ts"
 import {useFlagForm} from "../flags/flagFormStore.ts"
@@ -23,13 +23,16 @@ import {
 type Account = Pick<AccountStore, "state" | "subscribe" | "load">
 type Navigate = (url: string) => void
 // art: the item's own picture, shown beside its name in the review.
-export type WalletSelection = {sku: string, label: string, art?: ReactNode, target?: CheckoutTarget, onDelivered?: () => void}
+export type WalletSelection = {
+    sku: string, label: string, art?: ReactNode, target?: CheckoutTarget, repairDay?: string, onDelivered?: () => void,
+}
 
 export type WalletStore = {
     mode: "loading" | "direct" | "shekels" | "error"
     catalog?: WalletCatalog
     demo: boolean
     linked: boolean
+    buyerId?: string
     balance?: number
     activity: WalletActivity[]
     loading: boolean
@@ -49,6 +52,11 @@ export type WalletStore = {
     pendingSku?: string
     pendingFreeze: boolean
     deliveredFreeze: number
+    repair?: StreakRepair
+    repairLoading: boolean
+    repairError: boolean
+    deliveredRepair: number
+    refreshRepair: () => void
     open: () => void
     select: (selection: WalletSelection) => void
     choose: (pack: Pack, exact?: boolean) => void
@@ -71,6 +79,7 @@ const CLOSED = {
 const EMPTY = {
     ...CLOSED, linked: false, busy: false, loading: false, readError: false, balance: undefined, activity: [],
     pendingTarget: undefined, pendingSku: undefined, pendingFreeze: false, deliveredFreeze: 0,
+    buyerId: undefined, repair: undefined, repairLoading: false, repairError: false, deliveredRepair: 0,
 }
 type Check = {liveMode?: boolean} & (
     {kind: "spend", operationId: string, requested?: WalletSelection} | {kind: "topUp", id?: string}
@@ -80,12 +89,25 @@ function waiting(state: string) {
     return state === "pending" || state === "processing" || state === "unknown"
 }
 
-function matches({selection: {sku, target}, cost}: PendingSpend, other: Pick<WalletSelection, "sku" | "target">, price: number) {
-    return sku === other.sku && cost === price && (target ? !!other.target && sameTarget(target, other.target) : !other.target)
+function matches({selection: {sku, target, repairDay}, cost}: PendingSpend, other: Pick<WalletSelection, "sku" | "target" | "repairDay">, price: number) {
+    return sku === other.sku && cost === price && repairDay === other.repairDay &&
+        (target ? !!other.target && sameTarget(target, other.target) : !other.target)
+}
+
+function eligible(state: WalletStore, selection: WalletSelection) {
+    const {sku, target, repairDay} = selection
+    return validSelection(sku, target, repairDay) && (sku !== "repair" ||
+        (!state.repairLoading && !state.repairError && !!state.repair && state.repair.lostOn === repairDay && state.repair.expiresAt > Date.now()))
+}
+
+// Time added after a verified credit is for spending, never for starting another repair checkout.
+export function canFundRepair(day?: string) {
+    return day === undefined || day === new Date().toISOString().slice(0, 10)
 }
 
 function product(selection?: WalletSelection) {
-    return WALLET_GOODS.find(sku => sku === selection?.sku) ?? "shekels"
+    const sku = WALLET_GOODS.find(good => good === selection?.sku)
+    return sku === "repair" ? "shekels" : sku ?? "shekels"
 }
 
 // Xsolla's sandbox and live Pay Station have different origins: a test order never opens the live page.
@@ -119,6 +141,8 @@ export const useWallet = create<WalletStore>()((set, get) => {
     let session = new AbortController()
     let catalogRead = 0
     let walletRead = 0
+    let repairRead = 0
+    let repairEnd: ReturnType<typeof setTimeout> | undefined
     let profileWait: ReturnType<typeof setTimeout> | undefined
     let timer: ReturnType<typeof setTimeout> | undefined
     let until = 0
@@ -142,6 +166,8 @@ export const useWallet = create<WalletStore>()((set, get) => {
         session.abort()
         session = new AbortController()
         walletRead++
+        repairRead++
+        clearTimeout(repairEnd)
         clearTimeout(profileWait)
         clearTimeout(timer)
         payment = purchase = checking = undefined
@@ -177,7 +203,7 @@ export const useWallet = create<WalletStore>()((set, get) => {
         if (previous?.accountId && previous.accountId === buyer.accountId && get().linked) return
         const saved = buyer.accountId && !backend.demo ? savedRecovery(buyer.accountId, catalog?.liveMode) : undefined
         if (mode === "direct" && !visit?.id && !saved?.spend && !saved?.payment) return
-        set({linked: true})
+        set({linked: true, buyerId: buyer.accountId})
         // Don't expose the previous buyer's saved intent while the profile is still on its way.
         clearTimeout(profileWait)
         if (!buyer.accountId) {
@@ -192,6 +218,7 @@ export const useWallet = create<WalletStore>()((set, get) => {
             remember()
         }
         void readBalance()
+        if (get().dialog === "wallet" || purchase?.selection.sku === "repair" || payment?.sku === "repair") void readRepair()
         if (visit?.id) {
             const original = payment?.id === visit.id ? payment : undefined
             set({...CLOSED, dialog: "result", selection: original?.selection, cancelled: !!visit.cancelled})
@@ -245,6 +272,24 @@ export const useWallet = create<WalletStore>()((set, get) => {
         const {catalog} = get()
         if (typeof liveMode !== "boolean" || (catalog && catalog.liveMode !== liveMode) ||
             (expected !== undefined && expected !== liveMode)) throw new Error("different wallet mode")
+    }
+
+    // Eligibility belongs to this buyer, independently of the dismissed moment or any tab's checkout.
+    // A verified payment can extend the deadline. A stale read must never undo a delivery or that extension.
+    async function readRepair() {
+        if (!buyer?.accountId || get().mode !== "shekels" || !get().catalog?.prices.repair) return
+        const read = ++repairRead
+        set({repairLoading: true, repairError: false})
+        try {
+            const repair = await backend.repair(session.signal)
+            if (read !== repairRead) return
+            clearTimeout(repairEnd)
+            const left = repair ? repair.expiresAt - Date.now() : 0
+            set({repair: left > 0 ? repair : undefined, repairLoading: false})
+            if (left > 0) repairEnd = setTimeout(() => set({repair: undefined}), left)
+        } catch {
+            if (read === repairRead) set({repair: undefined, repairLoading: false, repairError: true})
+        }
     }
 
     async function readBalance() {
@@ -307,13 +352,21 @@ export const useWallet = create<WalletStore>()((set, get) => {
             const own = purchase?.operationId === receipt.operationId ? purchase : undefined
             if (own && (own.liveMode !== receipt.liveMode || !matches(own, receipt, receipt.cost))) throw new Error("unrelated receipt")
             if (pending && !purchase) {
-                const {sku, target, operationId, cost, liveMode} = receipt
-                purchase = {operationId, liveMode, cost, selection: {sku, target, label: sku}}
+                const {sku, target, repairDay, operationId, cost, liveMode} = receipt
+                purchase = {operationId, liveMode, cost, selection: {sku, target, repairDay, label: sku}}
             }
             if (pending && purchase?.operationId === receipt.operationId) purchase.known = true
             if (!pending && own) purchase = undefined
             if (receipt.state === "delivered") {
                 if (receipt.sku === "freeze") result.deliveredFreeze = get().deliveredFreeze + 1
+                if (receipt.sku === "repair") {
+                    repairRead++
+                    clearTimeout(repairEnd)
+                    result.repair = undefined
+                    result.repairLoading = false
+                    result.repairError = false
+                    result.deliveredRepair = get().deliveredRepair + 1
+                }
                 delivered = own?.selection.onDelivered
                 if (receipt.target && !delivered) {
                     void useFlags.getState().refresh()
@@ -326,7 +379,7 @@ export const useWallet = create<WalletStore>()((set, get) => {
             // Match the server order ID and the original terms, never SKU alone.
             if (payment && (payment.id === receipt.id || !payment.id && payment.operationId === receipt.operationId)) {
                 if (payment.liveMode !== receipt.liveMode || !samePack(payment, receipt) ||
-                    (payment.sku ?? "") !== receipt.sku ||
+                    (payment.sku ?? "") !== receipt.sku || payment.selection?.repairDay !== receipt.repairDay ||
                     receipt.method !== "unknown" && (payment.method ?? "card") !== (receipt.method ?? "card")) {
                     throw new Error("unrelated top-up")
                 }
@@ -342,6 +395,8 @@ export const useWallet = create<WalletStore>()((set, get) => {
         else checking = undefined
         remember()
         set(result)
+        if ((receipt.state === "paid" && (!receipt.sku || receipt.sku === "repair")) ||
+            (receipt.sku === "repair" && receipt.state === "refunded")) void readRepair()
         if (refreshBalance) void readBalance()
         try {
             delivered?.()
@@ -353,6 +408,7 @@ export const useWallet = create<WalletStore>()((set, get) => {
 
     function failed(rejected: boolean, refreshBalance = true) {
         if (rejected) {
+            if (get().selection?.sku === "repair") void readRepair()
             if (checking?.kind === "spend" && checking.operationId === purchase?.operationId) purchase = undefined
             if (checking?.kind === "topUp") payment = undefined
             checking = undefined
@@ -433,12 +489,13 @@ export const useWallet = create<WalletStore>()((set, get) => {
         if (review !== get()) return
         const {busy, loading, readError, mode, catalog, balance, selection, dialog, quote, exact, method} = review
         if (busy || loading || readError || mode !== "shekels" || !catalog?.enabled || balance === undefined || !buyer?.accountId) return
+        if (selection && !eligible(review, selection)) return
         const {liveMode} = catalog
         const {signal} = session
         if (dialog === "spend" && selection) {
-            const {sku, target} = selection
+            const {sku, target, repairDay} = selection
             const cost = catalog.prices[sku]
-            if (!validSelection(sku, target) || !cost || balance < cost) return
+            if (!cost || balance < cost) return
             if (purchase) return retry(selection)
             const previous = retries.find(item => item.liveMode === liveMode && matches(item, selection, cost))
             const operationId = previous?.operationId ?? crypto.randomUUID()
@@ -451,7 +508,7 @@ export const useWallet = create<WalletStore>()((set, get) => {
             remember()
             set({...CLOSED, dialog: "result", selection, busy: true})
             try {
-                const receipt = await backend.spend({sku, cost, target, operationId, startsNow: true, liveMode}, signal)
+                const receipt = await backend.spend({sku, cost, target, repairDay, operationId, startsNow: true, liveMode}, signal)
                 if (signal.aborted) return
                 if (receipt.operationId !== operationId) throw new Error("different spend")
                 finish(receipt)
@@ -460,27 +517,30 @@ export const useWallet = create<WalletStore>()((set, get) => {
             }
         } else if (dialog === "topUp" && quote) {
             if (catalog.topUpsPaused) return
+            if (!canFundRepair(selection?.repairDay)) return get().back()
             const offered = methodsForQuote(catalog, quote, exact)
             if (!offered.includes(method)) return
             const sku = exact ? selection?.sku : undefined
+            const repairDay = exact ? selection?.repairDay : undefined
             if (exact ? !sku || !samePack(quote, shortfall(catalog, catalog.prices[sku], balance))
                 : !catalog.packs.some(pack => samePack(pack, quote))) {
                 set({...CLOSED, dialog: "result", error: "unavailable"})
                 return
             }
             const operationId = payment && payment.liveMode === liveMode && samePack(quote, payment)
-                && payment.sku === sku && (payment.method ?? "card") === method ? payment.operationId : crypto.randomUUID()
+                && payment.sku === sku && payment.selection?.repairDay === repairDay && (payment.method ?? "card") === method
+                ? payment.operationId : crypto.randomUUID()
             payment = {...quote, liveMode, sku, operationId, selection, method}
             begin({kind: "topUp", liveMode})
             remember()
             const dismissalsAtConfirmation = dismissals
             set({...CLOSED, dialog: "result", selection, busy: true})
             try {
-                const order = await backend.create({...quote, liveMode, sku, operationId, source: visitSource(), startsNow: true, method}, signal)
+                const order = await backend.create({...quote, liveMode, sku, repairDay, operationId, source: visitSource(), startsNow: true, method}, signal)
                 if (signal.aborted) return
                 requireMode(order.liveMode, liveMode)
                 if (order.operationId !== operationId || !samePack(quote, order) || order.sku !== (sku ?? "")
-                    || (order.method ?? "card") !== method) throw new Error("different order")
+                    || order.repairDay !== repairDay || (order.method ?? "card") !== method) throw new Error("different order")
                 begin({kind: "topUp", id: order.id, liveMode})
                 const current = get()
                 // Reopening the pending result does not restore permission to redirect.
@@ -504,7 +564,7 @@ export const useWallet = create<WalletStore>()((set, get) => {
     function stage(selection?: WalletSelection) {
         const {mode, linked, busy, catalog} = get()
         if (busy || mode !== "shekels" || !catalog) return
-        if (selection && (!validSelection(selection.sku, selection.target) || !catalog.prices[selection.sku])) return
+        if (selection && (!eligible(get(), selection) || !catalog.prices[selection.sku])) return
         if (!selection) trackShop("visit", {product: "shekels"})
         else if (selection.sku === "freeze") trackShop("intent", {product: "freeze"})
         if (!linked && selection) {
@@ -516,6 +576,7 @@ export const useWallet = create<WalletStore>()((set, get) => {
         }
         if (selection && purchase) return retry(selection)
         set({...CLOSED, dialog: selection ? "spend" : "wallet", selection})
+        if (!selection || selection.sku === "repair") void readRepair()
         void readBalance()
     }
 
@@ -531,7 +592,8 @@ export const useWallet = create<WalletStore>()((set, get) => {
             const {busy, loading, readError, selection, catalog, mode, dialog, linked, balance} = get()
             if (busy || loading || readError || (linked && balance === undefined)) return
             if (!catalog || catalog.topUpsPaused || mode !== "shekels") return
-            if (exact ? dialog !== "spend" || !selection || balance === undefined ||
+            if (exact && !canFundRepair(selection?.repairDay)) return get().back()
+            if (exact ? dialog !== "spend" || !selection || !eligible(get(), selection) || balance === undefined ||
                 !samePack(pack, shortfall(catalog, catalog.prices[selection.sku], balance))
                 : dialog !== "wallet" || !catalog.packs.some(p => samePack(pack, p))) return
             trackShop("intent", {product: "shekels"})
@@ -582,7 +644,9 @@ export const useWallet = create<WalletStore>()((set, get) => {
         refreshCatalog: () => {
             if (backend) void readMode(true)
         },
+        refreshRepair: () => void readRepair(),
         refresh: () => {
+            if (get().repair || get().repairError || get().dialog === "wallet" || get().selection?.sku === "repair") void readRepair()
             if (get().mode === "error") void readMode()
             else if (buyer && !buyer.accountId && get().linked) void account.load()
             else if (checking && !get().busy) void verify()
@@ -606,6 +670,18 @@ export const useWallet = create<WalletStore>()((set, get) => {
         },
     }
 })
+
+// The wallet refreshes its offer on open and after funding. The other doors ask when they appear,
+// including when the account or catalog arrived after a loss was announced.
+export function useRepair(refresh: boolean, accountId?: string) {
+    const buyer = useWallet(s => s.mode === "shekels" && s.catalog?.prices.repair ? s.buyerId : undefined)
+    const repair = useWallet(s => s.repair)
+    const owner = buyer && (!accountId || buyer === accountId) ? buyer : undefined
+    useEffect(() => {
+        if (refresh && owner) useWallet.getState().refreshRepair()
+    }, [refresh, owner])
+    return owner ? repair : undefined
+}
 
 export function useWalletFeed(backend: Wallet, account: Account, go: Navigate, visit?: WalletVisit) {
     useEffect(() => {

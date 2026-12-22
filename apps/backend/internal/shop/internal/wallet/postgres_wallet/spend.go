@@ -19,9 +19,11 @@ import (
 func (s Store) Receipt(ctx context.Context, buyer orders.AccountID, requestID string) (wallet.Receipt, error) {
 	r := wallet.Receipt{Buyer: buyer, RequestID: requestID}
 	var submission, flag string
-	err := s.db.On(ctx).QueryRowContext(ctx, `SELECT id,sku,quantity,state,submission,flag,agreed_at,revoking,livemode
+	var expires sql.NullTime
+	err := s.db.On(ctx).QueryRowContext(ctx, `SELECT id,sku,quantity,state,submission,flag,agreed_at,revoking,livemode,repair_day,repair_expires_at
 	FROM wallet_orders WHERE kind='spend' AND account_id=$1 AND request_id=$2`, buyer.String(), requestID).
-		Scan(&r.ID, &r.SKU, &r.Cost, &r.State, &submission, &flag, &r.AgreedAt, &r.Revoking, &r.LiveMode)
+		Scan(&r.ID, &r.SKU, &r.Cost, &r.State, &submission, &flag, &r.AgreedAt, &r.Revoking, &r.LiveMode, &r.RepairDay, &expires)
+	r.RepairExpiresAt = expires.Time
 	if errors.Is(err, sql.ErrNoRows) {
 		return r, wallet.ErrUnknown
 	}
@@ -65,6 +67,32 @@ func available(ctx context.Context, db cppg.Querier, buyer orders.AccountID, ite
 	return nil
 }
 
+// RepairPurchased also covers the interval between a debit and its delivery.
+// Both funding and spending recheck it under the buyer lock.
+func (s Store) RepairPurchased(ctx context.Context, buyer orders.AccountID, day string) (bool, error) {
+	var purchased bool
+	err := s.db.On(ctx).QueryRowContext(ctx, `SELECT EXISTS (SELECT FROM wallet_orders WHERE account_id=$1 AND livemode=$2
+		AND kind='spend' AND repair_day=$3 AND state IN ('processing','delivered'))`, buyer.String(), s.live, day).Scan(&purchased)
+	if err != nil {
+		return false, fmt.Errorf("check existing repair: %w", err)
+	}
+	return purchased, nil
+}
+
+func (s Store) checkRepair(ctx context.Context, buyer orders.AccountID, day string) error {
+	if day == "" {
+		return nil
+	}
+	purchased, err := s.RepairPurchased(ctx, buyer, day)
+	if err != nil {
+		return err
+	}
+	if purchased {
+		return wallet.ErrUnavailable
+	}
+	return nil
+}
+
 func (s Store) Debit(ctx context.Context, r wallet.Receipt, offer wallet.Offer, same []orders.Target) (wallet.Receipt, error) {
 	if r.LiveMode != s.live {
 		return wallet.Receipt{}, wallet.ErrMismatch
@@ -84,6 +112,9 @@ func (s Store) Debit(ctx context.Context, r wallet.Receipt, offer wallet.Offer, 
 			return err
 		}
 		if err := available(ctx, db, r.Buyer, offer.Items); err != nil {
+			return err
+		}
+		if err := s.checkRepair(ctx, r.Buyer, r.RepairDay); err != nil {
 			return err
 		}
 		if r.Target != (orders.Target{}) {
@@ -108,10 +139,10 @@ func (s Store) Debit(ctx context.Context, r wallet.Receipt, offer wallet.Offer, 
 			items = sql.NullString{String: string(encoded), Valid: true}
 		}
 		_, err = db.ExecContext(ctx, `INSERT INTO wallet_orders
-		(id,account_id,request_id,kind,quantity,sku,agreed_at,items,submission,flag,state,check_at,livemode)
-		VALUES ($1,$2,$3,'spend',$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+		(id,account_id,request_id,kind,quantity,sku,agreed_at,items,submission,flag,state,check_at,livemode,repair_day,repair_expires_at)
+		VALUES ($1,$2,$3,'spend',$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
 			r.ID, r.Buyer.String(), r.RequestID, r.Cost, r.SKU, r.AgreedAt, items, r.Target.Submission(), r.Target.Flag(),
-			r.State, r.AgreedAt.Add(time.Minute), r.LiveMode)
+			r.State, r.AgreedAt.Add(time.Minute), r.LiveMode, r.RepairDay, sql.NullTime{Time: r.RepairExpiresAt, Valid: r.RepairDay != ""})
 		if err != nil {
 			return fmt.Errorf("record wallet spend: %w", err)
 		}

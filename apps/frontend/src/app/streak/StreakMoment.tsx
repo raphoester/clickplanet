@@ -8,6 +8,8 @@ import {useModalDialog} from "@clickplanet/ui/useDialog.ts"
 import {PlaySound} from "../sound/soundPlayer.ts"
 import MomentFrame from "../moment/Moment.tsx"
 import FreezeIcon from "./FreezeIcon.tsx"
+import {useRepair} from "../wallet/walletStore.ts"
+import {RepairButton} from "./RepairOffer.tsx"
 import "./StreakMoment.css"
 
 const HEAD: Record<Moment["kind"], Key> = {
@@ -41,6 +43,8 @@ export default function StreakMoment({moment, play, onClose}: StreakMomentProps)
     const [ready, setReady] = useState(false)
     const reveal = REVEAL[moment.kind]
     const broken = moment.kind === "broken"
+    const offer = useRepair(broken, moment.accountId)
+    const repair = broken ? offer : undefined
 
     useEffect(() => {
         if (!broken) play("title")
@@ -57,12 +61,16 @@ export default function StreakMoment({moment, play, onClose}: StreakMomentProps)
 
     return <MomentFrame dialog={dialog}
                    headId={headId}
-                   head={t(HEAD[moment.kind])}
+                   head={t(repair ? "streak.repair.title" : HEAD[moment.kind])}
                    labelledBy={`${headId} ${daysId}`}
                    mood={broken ? "quiet" : "default"}
-                   className={`streak-moment streak-moment--${moment.kind}`}
+                   className={`streak-moment streak-moment--${moment.kind}${repair ? " streak-moment--repairable" : ""}`}
                    style={timing}
-                   actions={ready && <button type="button" className="button button-action" onClick={onClose}>{t("common.ok")}</button>}>
+                   stacked={!!repair}
+                   actions={ready && (repair ? <>
+                       <RepairButton repair={repair} onOpen={onClose}/>
+                       <button type="button" className="button button-secondary" onClick={onClose}>{t("streak.repair.skip")}</button>
+                   </> : <button type="button" className="button button-action" onClick={onClose}>{t("common.ok")}</button>)}>
         <div className="streak-moment-art" aria-hidden="true">
             {!broken && <div className="moment-rays streak-moment-rays"/>}
             <span className="streak-moment-fire" style={{"--fire": `url("${PICTURES.flame}")`} as CSSProperties}>
@@ -75,7 +83,7 @@ export default function StreakMoment({moment, play, onClose}: StreakMomentProps)
                 </span>}
             </span>}
             <span className="streak-moment-count">
-                <span className="streak-moment-from">{translator().number(moment.from)}</span>
+                <span className="streak-moment-from">{translator().number(repair?.days ?? moment.from)}</span>
                 {!broken && <span className="streak-moment-to">{translator().number(moment.to)}</span>}
             </span>
         </div>

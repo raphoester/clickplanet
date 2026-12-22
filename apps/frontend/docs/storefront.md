@@ -81,6 +81,12 @@ Keep the payment method attached to the confirmation and the returned receipt. A
 authorize a live debit. During a funding pause, check that the player can read earlier receipts and
 spend their balance. A shortage must not open another payment page.
 
+For a [lost streak](streak-moment.md#restoring-a-streak), both the exact top-up and the spend identify the UTC
+day of the loss. Check the returned day on each receipt, including a retry after a reload. After a verified
+top-up, a fresh read of the buyer's offer gives the deadline to show in local time on the receipt alone.
+This also works for an ordinary pack or a return without tab storage. The extra time after midnight allows
+spending the balance. A new exact repair checkout can only start on the original UTC day.
+
 ## The flag on the globe
 
 - `FlagWorld` layers an original animated flag, capital and optional name over the board image from the home page.

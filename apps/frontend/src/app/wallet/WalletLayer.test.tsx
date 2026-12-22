@@ -4,10 +4,13 @@ import {act, cleanup, fireEvent, render, screen, within} from "@testing-library/
 import userEvent from "@testing-library/user-event"
 import {FakeAccountBackend} from "../../backends/fakeAccountBackend.ts"
 import {FAKE_YOU} from "../../backends/fakeAccounts.ts"
+import {FakePresenceBackend} from "../../backends/fakePresenceBackend.ts"
 import {FakeWallet} from "../../backends/fakeWallet.ts"
 import {NoSession} from "../../backends/session.ts"
 import {AccountStore} from "../account/accountStore.ts"
 import Modal from "../components/Modal.tsx"
+import StreakMoment from "../streak/StreakMoment.tsx"
+import {BROKEN_REVEAL} from "../../domain/streakMoment.ts"
 import {SpendButton} from "./ShekelAmount.tsx"
 import WalletLayer from "./WalletLayer.tsx"
 import {useWallet} from "./walletStore.ts"
@@ -16,6 +19,7 @@ let stop: (() => void) | undefined
 afterEach(() => {
     cleanup()
     stop?.()
+    vi.useRealTimers()
     vi.restoreAllMocks()
     sessionStorage.clear()
     useWallet.setState(useWallet.getInitialState(), true)
@@ -30,7 +34,8 @@ async function shop(linked = true, {liveMode = false, topUpsPaused = false, bala
     })
     await account.load()
     const grant = vi.fn(() => true)
-    const wallet = new FakeWallet(true, () => FAKE_YOU, grant, undefined, xsollaDemo)
+    const presence = new FakePresenceBackend()
+    const wallet = new FakeWallet(true, () => FAKE_YOU, grant, undefined, xsollaDemo, presence)
     const charge = vi.spyOn(wallet, "create")
     const spend = vi.spyOn(wallet, "spend")
     if (liveMode || topUpsPaused) {
@@ -41,14 +46,156 @@ async function shop(linked = true, {liveMode = false, topUpsPaused = false, bala
     const navigate = vi.fn()
     await act(async () => { stop = useWallet.getState().serve(wallet, account, navigate) })
     render(<WalletLayer account={account}/>)
-    return {account, wallet, charge, spend, grant, navigate, user: userEvent.setup()}
+    return {account, wallet, charge, spend, grant, navigate, presence, user: userEvent.setup()}
 }
 
 const button = (name: string | RegExp) => screen.getByRole("button", {name}) as HTMLButtonElement
 const agree = () => screen.getByRole("checkbox") as HTMLInputElement
 const open = () => act(async () => useWallet.getState().open())
+const broken = {kind: "broken" as const, accountId: FAKE_YOU, from: 9, to: 0, best: 23, freezesHeld: 1}
+
+function expectNoRepairDeadline() {
+    expect(screen.queryByRole("timer")).toBeNull()
+    expect(screen.queryByText(/^Confirm the repair before/)).toBeNull()
+}
 
 describe("Shekels", () => {
+    it("keeps a dismissed loss in the wallet and requires a separate spend after topping up", async () => {
+        vi.useFakeTimers()
+        vi.setSystemTime(new Date("2026-12-22T23:59:50Z"))
+        const {charge, spend, presence} = await shop()
+        presence.missDays(2)
+        const close = vi.fn()
+        const loss = render(<StreakMoment moment={broken} play={vi.fn()} onClose={close}/>)
+        await act(async () => vi.advanceTimersByTimeAsync(BROKEN_REVEAL.ready * 1000))
+        expect(useWallet.getState().repair?.expiresAt).toBe(Date.parse("2026-12-23T00:00:00Z"))
+        expect(screen.getByRole("heading", {name: "Save your streak!"})).toBeTruthy()
+        expectNoRepairDeadline()
+        expect(screen.queryByText(/find this offer again/)).toBeNull()
+        expect(screen.queryByRole("button", {name: "Not now"})).toBeNull()
+        const restore = () => button("Restore my 9-day streak 15 Shekels")
+        expect(restore()).toBeTruthy()
+        fireEvent.click(button("Continue without restoring"))
+        expect(close).toHaveBeenCalledOnce()
+        loss.unmount()
+        expect(charge).not.toHaveBeenCalled()
+        expect(spend).not.toHaveBeenCalled()
+
+        await open()
+        expectNoRepairDeadline()
+        await act(async () => restore().click())
+        expectNoRepairDeadline()
+        fireEvent.click(button(/^Top up 15 Shekels/))
+        expectNoRepairDeadline()
+        expect(screen.getByText(/confirm the repair on your receipt/)).toBeTruthy()
+        fireEvent.click(agree())
+        const extended = Date.now() + 30 * 60_000
+        await act(async () => button(/Pay.*€0.60/).click())
+        expect(charge.mock.calls[0][0]).toMatchObject({sku: "repair", repairDay: "2026-12-22", quantity: 15})
+        expect(screen.getByText("Shekels added")).toBeTruthy()
+        expect(screen.queryByRole("timer")).toBeNull()
+        expect(screen.getByText(/^Confirm the repair before/)).toBeTruthy()
+        expect(document.querySelector("time")?.dateTime).toBe(new Date(extended).toISOString())
+        expect(restore()).toBeTruthy()
+        expect(spend).not.toHaveBeenCalled()
+        fireEvent.click(button("OK"))
+        await act(async () => vi.advanceTimersByTimeAsync(15_000))
+
+        await open()
+        expectNoRepairDeadline()
+        expect(useWallet.getState().repair?.expiresAt).toBe(extended)
+        await act(async () => restore().click())
+        expectNoRepairDeadline()
+        expect(agree().checked).toBe(false)
+        expect(button(/Spend.*15/).disabled).toBe(true)
+        fireEvent.click(agree())
+        await act(async () => button(/Spend.*15/).click())
+        expect(spend).toHaveBeenCalledOnce()
+        expect(spend.mock.calls[0][0]).toMatchObject({sku: "repair", repairDay: "2026-12-22", cost: 15})
+        expect(screen.getByText("Streak saved!")).toBeTruthy()
+        expect(useWallet.getState().deliveredRepair).toBe(1)
+        fireEvent.click(button("OK"))
+        await open()
+        expect(screen.queryByRole("button", {name: /Restore my/})).toBeNull()
+    })
+
+    it("retires the offer at the server deadline even without a visible countdown", async () => {
+        vi.useFakeTimers()
+        vi.setSystemTime(new Date("2026-12-22T23:59:58Z"))
+        const {charge, spend, presence} = await shop()
+        presence.missDays(2)
+        const close = vi.fn()
+        render(<StreakMoment moment={broken} play={vi.fn()} onClose={close}/>)
+        await act(async () => vi.advanceTimersByTimeAsync(BROKEN_REVEAL.ready * 1000))
+        expect(button(/Restore my/)).toBeTruthy()
+        expectNoRepairDeadline()
+        await act(async () => vi.advanceTimersByTimeAsync(2_000))
+        expect(screen.queryByRole("button", {name: /Restore my/})).toBeNull()
+        expect(screen.getByRole("heading", {name: "Streak lost"})).toBeTruthy()
+        fireEvent.click(button("OK"))
+        expect(close).toHaveBeenCalledOnce()
+        expect(charge).not.toHaveBeenCalled()
+        expect(spend).not.toHaveBeenCalled()
+    })
+
+    it("offers a repair on a verified pack receipt even without a saved selection", async () => {
+        const {wallet, user, spend} = await shop()
+        const lostOn = new Date().toISOString().slice(0, 10)
+        vi.spyOn(wallet, "repair").mockResolvedValue({days: 12, lostOn, expiresAt: Date.now() + 60_000})
+        await open()
+        await user.click(button(/Add 50/))
+        await user.click(agree())
+        await user.click(button(/Pay.*€2.00/))
+        expect(useWallet.getState().selection).toBeUndefined()
+        await user.click(button("Restore my 12-day streak 15 Shekels"))
+        expect(agree().checked).toBe(false)
+        expect(spend).not.toHaveBeenCalled()
+    })
+
+    it("explains an expired repair on the receipt without losing the credit", async () => {
+        const {wallet, user, presence, spend} = await shop()
+        presence.missDays(2)
+        await open()
+        await user.click(button(/Restore my/))
+        await user.click(button(/^Top up 15 Shekels/))
+        await user.click(agree())
+        vi.spyOn(wallet, "repair").mockResolvedValue(undefined)
+        await user.click(button(/Pay.*€0.60/))
+        expect(screen.getByText("This streak can no longer be restored.")).toBeTruthy()
+        expect(useWallet.getState().balance).toBe(15)
+        expect(spend).not.toHaveBeenCalled()
+    })
+
+    it("reopens a delayed repair payment and checks it before offering to spend", async () => {
+        vi.useFakeTimers()
+        vi.setSystemTime(new Date("2026-12-22T23:59:50Z"))
+        const {charge, spend, wallet, presence} = await shop()
+        presence.missDays(2)
+        const close = vi.fn()
+        const loss = render(<StreakMoment moment={broken} play={vi.fn()} onClose={close}/>)
+        await act(async () => vi.advanceTimersByTimeAsync(BROKEN_REVEAL.ready * 1000))
+        await act(async () => button(/Restore my/).click())
+        expect(close).toHaveBeenCalledOnce()
+        loss.unmount()
+        wallet.respondTopUp("processing")
+        fireEvent.click(button(/^Top up 15 Shekels/))
+        fireEvent.click(agree())
+        await act(async () => button(/Pay.*€0.60/).click())
+        expect(screen.getByText("Processing")).toBeTruthy()
+        expectNoRepairDeadline()
+        fireEvent.click(button("OK"))
+        await open()
+        await act(async () => button(/Restore my/).click())
+        expect(screen.queryByRole("button", {name: /^Top up 15/})).toBeNull()
+        expectNoRepairDeadline()
+        wallet.settleTopUp("paid")
+        await act(async () => button("Check status").click())
+        expect(screen.getByText("Shekels added")).toBeTruthy()
+        expect(button(/Restore my/)).toBeTruthy()
+        expect(charge).toHaveBeenCalledOnce()
+        expect(spend).not.toHaveBeenCalled()
+    })
+
     it("keeps public packs visible while a balance read stalls or fails, and unlocks them after retry", async () => {
         const {user, wallet, charge} = await shop(true, {liveMode: true, balance: 20})
         let fail!: (error: Error) => void

@@ -110,7 +110,8 @@ func TopUp(order wallet.TopUp, url string, balance int64) *shopv1.WalletTopUp {
 		revoked = order.Quote.Quantity - order.NetCredited()
 	}
 	return &shopv1.WalletTopUp{
-		Id: string(order.ID), OperationId: order.RequestID, Quantity: order.Quote.Quantity, Cents: order.Quote.Cents,
+		RepairDay: order.RepairDay,
+		Id:        string(order.ID), OperationId: order.RequestID, Quantity: order.Quote.Quantity, Cents: order.Quote.Cents,
 		Sku: order.SKU, State: State(order.State), Url: url, Balance: balance, LiveMode: order.LiveMode,
 		RefundedCents: order.RefundedCents, RevokedShekels: revoked, Method: MethodProto(order.Method),
 	}
@@ -118,7 +119,8 @@ func TopUp(order wallet.TopUp, url string, balance int64) *shopv1.WalletTopUp {
 
 func Spend(receipt wallet.Receipt, balance int64) *shopv1.WalletSpend {
 	answer := &shopv1.WalletSpend{
-		Id: string(receipt.ID), OperationId: receipt.RequestID, Sku: receipt.SKU, Cost: receipt.Cost,
+		RepairDay: receipt.RepairDay,
+		Id:        string(receipt.ID), OperationId: receipt.RequestID, Sku: receipt.SKU, Cost: receipt.Cost,
 		State: State(receipt.State), Balance: balance, LiveMode: receipt.LiveMode,
 	}
 	if id := receipt.Target.Submission(); id != "" {

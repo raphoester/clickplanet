@@ -15,6 +15,7 @@ import {useTeaserCards} from "../battle/teaserCardsStore.ts"
 import {acceptedClicks} from "../clicks/acceptedClicks.ts"
 import {useShopPanel} from "../shop/shopPanelStore.ts"
 import {useShop} from "../shop/shopStore.ts"
+import {useWallet} from "../wallet/walletStore.ts"
 import {useAnnouncements} from "./announcementsStore.ts"
 import Moments from "./Moments.tsx"
 import {MOMENTS_CHANNEL} from "./useMomentsAcrossTabs.ts"
@@ -57,6 +58,7 @@ afterEach(() => {
     useSchedule.setState(NO_SCHEDULE)
     useTeaserCards.getState().serve(undefined)
     useShop.setState(useShop.getInitialState(), true)
+    useWallet.setState(useWallet.getInitialState(), true)
     useShopPanel.setState(useShopPanel.getInitialState(), true)
     useGuides.setState({known: false, marks: NO_MARKS, unsent: []})
     vi.useRealTimers()
@@ -75,6 +77,15 @@ function onSale(): number {
 }
 
 describe("Moments", () => {
+    it("waits for the receipt to close before revealing the new streak", () => {
+        useWallet.setState({dialog: "result"})
+        useAnnouncements.getState().announce({kind: "streak", moment: {kind: "extended", accountId: "ana", from: 0, to: 10}})
+        render(moments(true))
+        expect(screen.queryByRole("dialog")).toBeNull()
+        act(() => useWallet.getState().close())
+        expect(screen.getByRole("dialog", {name: "Streak extended! 10 days in a row"})).toBeDefined()
+    })
+
     it("shows nothing before the map is loaded, then the first moment queued", () => {
         queueTwo()
         const {rerender} = render(moments(false))

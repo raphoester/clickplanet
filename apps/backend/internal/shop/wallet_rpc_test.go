@@ -95,8 +95,10 @@ func TestWalletOnlyCatalogIsPublicAndPauseBlocksWrites(t *testing.T) {
 	for _, o := range catalog.Msg.GetOffers() {
 		costs[o.GetSku()] = o.GetCost()
 	}
-	assert.Equal(t, map[string]uint32{"freeze": 5, "flag.week": 125, "flag.month": 350, "flag.year": 3000, "frame.orbit": 75}, costs)
+	assert.Equal(t, map[string]uint32{"freeze": 5, "repair": 15, "flag.week": 125, "flag.month": 350, "flag.year": 3000, "frame.orbit": 75}, costs)
 	for token, code := range map[string]connect.Code{"": connect.CodeUnauthenticated, "guest": connect.CodePermissionDenied} {
+		_, err = client.GetMyStreakRepair(ctx, asWalletBuyer(token, &shopv1.GetMyStreakRepairRequest{}))
+		assert.Equal(t, code, connect.CodeOf(err))
 		_, err = client.GetMyWallet(ctx, asWalletBuyer(token, &shopv1.GetMyWalletRequest{}))
 		assert.Equal(t, code, connect.CodeOf(err))
 		_, err = client.CreateTopUp(ctx, asWalletBuyer(token, &shopv1.CreateTopUpRequest{}))
@@ -177,6 +179,10 @@ func (p *walletProvider) TopUpResult(_ context.Context, o wallet.TopUp) (wallet.
 }
 
 type delayedFlag struct{}
+
+func (delayedFlag) BrokenStreak(context.Context, orders.AccountID) (wallet.BrokenStreak, error) {
+	return wallet.BrokenStreak{}, nil
+}
 
 func (delayedFlag) Preflight(_ context.Context, d wallet.Delivery) ([]orders.Target, func(), error) {
 	return []orders.Target{d.Target}, func() {}, nil

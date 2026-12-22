@@ -115,13 +115,14 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
     private ownChoice?: string
     // The signed-in player's XP: giveXp() and each take add to it.
     private ownXp?: number
-    // Whether this page took a tile yet: its first take is the day's, worth a day played.
-    private tookToday = false
+    // The first take of each UTC day is worth a day played, even across a checkout.
+    private tookOn?: string
     // The signed-in player's streak: the day's first take adds one, as the server's.
     private ownStreak = YOU.streak
     // The signed-in player's streak freezes held, and the days they kept on its streak.
     private ownFreezes = 1
     private ownFrozen: string[] = []
+    private broken?: {lostOn: string, days: number, lastDay: number, frozen: string[]}
     // The days missDays() moved the fake's today on by, so each one freezes days of its own.
     private daysPassed = 0
     private readonly listeners = new Set<ProgressionEvents>()
@@ -167,9 +168,10 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
         return {
             clickTile: async (tileId, countryId, switches) => {
                 await clicker.clickTile(tileId, countryId, switches)
-                const day = this.tookToday ? [] : [{source: "daysPlayed" as const, xp: 100}]
-                if (!this.tookToday) this.ownStreak++
-                this.tookToday = true
+                const today = utcDayOf(this.now())
+                const day = this.tookOn === today ? [] : [{source: "daysPlayed" as const, xp: 100}]
+                if (this.tookOn !== today) this.ownStreak++
+                this.tookOn = today
                 this.gain([{source: "tilesTaken", xp: 1}, ...day])
             },
         }
@@ -180,16 +182,41 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
     public missDays(days: number): {streak: number, freezesHeld: number} {
         const missed = Array.from({length: days}, (_, i) => utcDayOf(this.now() + (this.daysPassed + i + 1) * DAY_MS))
         this.daysPassed += days + 1
-        this.tookToday = false
+        this.tookOn = undefined
+        this.broken = undefined
         if (days <= this.ownFreezes) {
             this.ownFreezes -= days
             this.ownFrozen.push(...missed)
             this.ownStreak += days
         } else {
+            // Put the simulated gap immediately before the real UTC day so the shop's countdown runs on its clock.
+            const lastDay = Date.parse(utcDayOf(this.now())) - (days + 1) * DAY_MS
+            if (this.ownStreak >= 2) {
+                this.broken = {lostOn: utcDayOf(lastDay + (this.ownFreezes + 2) * DAY_MS),
+                    days: this.ownStreak, lastDay, frozen: this.ownFrozen}
+            }
             this.ownStreak = 0
             this.ownFrozen = []
         }
         return {streak: this.ownStreak, freezesHeld: this.ownFreezes}
+    }
+
+    public lostStreak(accountId: string) {
+        if (accountId !== FAKE_YOU || !this.broken) return
+        const {days, lostOn} = this.broken
+        return {days, lostOn}
+    }
+
+    public repairStreak(accountId: string, lostOn: string, agreedAt: number): boolean {
+        const lost = this.broken
+        if (accountId !== FAKE_YOU || !lost || lost.lostOn !== lostOn) return false
+        const delivery = Math.max(agreedAt, this.now())
+        if (delivery >= Date.parse(lostOn) + 2 * DAY_MS) return false
+        const through = this.tookOn ? Date.parse(this.tookOn) : Date.parse(utcDayOf(delivery)) - DAY_MS
+        this.ownStreak = lost.days + (through - lost.lastDay) / DAY_MS
+        this.ownFrozen = lost.frozen
+        this.broken = undefined
+        return true
     }
 
     // As a purchase's grant: all of them kept, or none when the account would hold more than the cap. Answers how many
@@ -197,13 +224,30 @@ export class FakePresenceBackend implements PresenceBackend, PlayerReader, Progr
     public grantFreezes(freezes: number): number {
         if (this.ownFreezes + freezes > FAKE_FREEZES_HELD) return 0
         this.ownFreezes += freezes
+        this.checkCoverage()
         return freezes
     }
 
     // As the operator's GrantFreezes, but kept to the cap rather than refused.
     public giveFreezes(freezes: number): number {
         this.ownFreezes = Math.min(FAKE_FREEZES_HELD, this.ownFreezes + freezes)
+        this.checkCoverage()
         return this.ownFreezes
+    }
+
+    // Until the first take fixes the loss, a new freeze can still cover the gap and make a repair unnecessary.
+    private checkCoverage() {
+        const lost = this.broken
+        if (!lost || this.tookOn) return
+        const missed = (Date.parse(utcDayOf(this.now())) - lost.lastDay) / DAY_MS - 1
+        if (missed > this.ownFreezes) {
+            lost.lostOn = utcDayOf(lost.lastDay + (this.ownFreezes + 2) * DAY_MS)
+            return
+        }
+        this.ownStreak = lost.days + missed
+        this.ownFrozen = [...lost.frozen, ...Array.from({length: missed}, (_, i) => utcDayOf(lost.lastDay + (i + 1) * DAY_MS))]
+        this.ownFreezes -= missed
+        this.broken = undefined
     }
 
     private gain(gains: {source: XpSource, xp: number}[]): {level: PlayerLevel, heard: boolean} {

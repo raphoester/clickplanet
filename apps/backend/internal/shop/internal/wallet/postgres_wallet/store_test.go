@@ -51,12 +51,17 @@ func (g *gateway) TopUpRefund(_ context.Context, charge string, intent payments.
 }
 
 type grants struct {
+	loss      wallet.BrokenStreak
 	preflight func()
 	alias     orders.Target
 	attempts  []wallet.Delivery
 	revoked   []wallet.Delivery
 	refused   bool
 	err       error
+}
+
+func (g *grants) BrokenStreak(context.Context, orders.AccountID) (wallet.BrokenStreak, error) {
+	return g.loss, nil
 }
 
 func (g *grants) Preflight(_ context.Context, d wallet.Delivery) ([]orders.Target, func(), error) {

@@ -463,6 +463,88 @@ export class GetMyWalletRequest extends Message<GetMyWalletRequest> {
 }
 
 /**
+ * @generated from message shop.v1.GetMyStreakRepairRequest
+ */
+export class GetMyStreakRepairRequest extends Message<GetMyStreakRepairRequest> {
+  constructor(data?: PartialMessage<GetMyStreakRepairRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.GetMyStreakRepairRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMyStreakRepairRequest {
+    return new GetMyStreakRepairRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetMyStreakRepairRequest {
+    return new GetMyStreakRepairRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetMyStreakRepairRequest {
+    return new GetMyStreakRepairRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetMyStreakRepairRequest | PlainMessage<GetMyStreakRepairRequest> | undefined, b: GetMyStreakRepairRequest | PlainMessage<GetMyStreakRepairRequest> | undefined): boolean {
+    return proto3.util.equals(GetMyStreakRepairRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message shop.v1.GetMyStreakRepairResponse
+ */
+export class GetMyStreakRepairResponse extends Message<GetMyStreakRepairResponse> {
+  /**
+   * The UTC date of this loss, YYYY-MM-DD. Use it for both checkout and spend.
+   *
+   * @generated from field: string lost_on = 1;
+   */
+  lostOn = "";
+
+  /**
+   * @generated from field: uint32 days = 2;
+   */
+  days = 0;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp expires_at = 3;
+   */
+  expiresAt?: Timestamp;
+
+  constructor(data?: PartialMessage<GetMyStreakRepairResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.GetMyStreakRepairResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "lost_on", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "days", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "expires_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMyStreakRepairResponse {
+    return new GetMyStreakRepairResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetMyStreakRepairResponse {
+    return new GetMyStreakRepairResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetMyStreakRepairResponse {
+    return new GetMyStreakRepairResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetMyStreakRepairResponse | PlainMessage<GetMyStreakRepairResponse> | undefined, b: GetMyStreakRepairResponse | PlainMessage<GetMyStreakRepairResponse> | undefined): boolean {
+    return proto3.util.equals(GetMyStreakRepairResponse, a, b);
+  }
+}
+
+/**
  * @generated from message shop.v1.GetMyWalletResponse
  */
 export class GetMyWalletResponse extends Message<GetMyWalletResponse> {
@@ -660,6 +742,11 @@ export class CreateTopUpRequest extends Message<CreateTopUpRequest> {
    */
   method = WalletPaymentMethod.UNSPECIFIED;
 
+  /**
+   * @generated from field: string repair_day = 9;
+   */
+  repairDay = "";
+
   constructor(data?: PartialMessage<CreateTopUpRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -676,6 +763,7 @@ export class CreateTopUpRequest extends Message<CreateTopUpRequest> {
     { no: 6, name: "source", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 7, name: "live_mode", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 8, name: "method", kind: "enum", T: proto3.getEnumType(WalletPaymentMethod) },
+    { no: 9, name: "repair_day", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateTopUpRequest {
@@ -800,6 +888,11 @@ export class WalletTopUp extends Message<WalletTopUp> {
    */
   method = WalletPaymentMethod.UNSPECIFIED;
 
+  /**
+   * @generated from field: string repair_day = 13;
+   */
+  repairDay = "";
+
   constructor(data?: PartialMessage<WalletTopUp>) {
     super();
     proto3.util.initPartial(data, this);
@@ -820,6 +913,7 @@ export class WalletTopUp extends Message<WalletTopUp> {
     { no: 10, name: "revoked_shekels", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 11, name: "live_mode", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 12, name: "method", kind: "enum", T: proto3.getEnumType(WalletPaymentMethod) },
+    { no: 13, name: "repair_day", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WalletTopUp {
@@ -889,6 +983,13 @@ export class SpendShekelsRequest extends Message<SpendShekelsRequest> {
    */
   liveMode = false;
 
+  /**
+   * Required only for a streak repair.
+   *
+   * @generated from field: string repair_day = 8;
+   */
+  repairDay = "";
+
   constructor(data?: PartialMessage<SpendShekelsRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -904,6 +1005,7 @@ export class SpendShekelsRequest extends Message<SpendShekelsRequest> {
     { no: 5, name: "submission_id", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
     { no: 6, name: "flag", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
     { no: 7, name: "live_mode", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 8, name: "repair_day", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SpendShekelsRequest {
@@ -1016,6 +1118,11 @@ export class WalletSpend extends Message<WalletSpend> {
    */
   liveMode = false;
 
+  /**
+   * @generated from field: string repair_day = 10;
+   */
+  repairDay = "";
+
   constructor(data?: PartialMessage<WalletSpend>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1033,6 +1140,7 @@ export class WalletSpend extends Message<WalletSpend> {
     { no: 7, name: "submission_id", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
     { no: 8, name: "flag", kind: "scalar", T: 9 /* ScalarType.STRING */, oneof: "target" },
     { no: 9, name: "live_mode", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 10, name: "repair_day", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WalletSpend {

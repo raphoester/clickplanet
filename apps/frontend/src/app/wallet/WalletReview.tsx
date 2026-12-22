@@ -3,10 +3,11 @@ import {methodsForQuote, samePack, shortfall, type Pack, type WalletCatalog, typ
 import {t, translator} from "../../i18n/page.ts"
 import {rich} from "../../i18n/rich.tsx"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
+import RepairOffer from "../streak/RepairOffer.tsx"
 import "../shop/Shop.css"
 import {ShekelAmount} from "./ShekelAmount.tsx"
 import {ShekelPile} from "./ShekelArt.tsx"
-import {useWallet, type WalletStore} from "./walletStore.ts"
+import {canFundRepair, useWallet, type WalletStore} from "./walletStore.ts"
 import {euros, eurosAlone} from "./walletLabels.ts"
 import EuroPrice from "../components/EuroPrice.tsx"
 import WasEuros from "./WasEuros.tsx"
@@ -77,15 +78,34 @@ export function WalletPacks({catalog, disabled}: CatalogProps & {disabled: boole
 export function WalletReview() {
     const review = useWallet()
     const {catalog, dialog, quote, exact, selection, balance, linked, back, choose, busy, loading} = review
-    const {target, sku, label, art} = selection ?? {}
+    const {target, sku, label, art, repairDay} = selection ?? {}
     const waiting = useFlagSubmissions(state => target?.kind === "submission"
         && state.submissions.some(item => item.id === target.id && item.state === "waiting"))
     if (!catalog || balance === undefined || !linked) return <p role="status">{t("common.loading")}</p>
     const cost = sku ? catalog.prices[sku] : undefined
     const disabled = busy || loading
+    const repair = sku === "repair" ? review.repair : undefined
+    if (sku === "repair" && review.repairLoading) return <p role="status">{t("common.loading")}</p>
+    if (sku === "repair" && review.repairError) return <RepairOffer/>
+    if (sku === "repair" && (!repair || repair.lostOn !== repairDay || repair.expiresAt <= Date.now())) {
+        return <p role="alert">{t("streak.repair.expired")}</p>
+    }
+    if (repair && cost && balance < cost) {
+        const funding = review.activity.find(item => item.sku === "repair" && item.cents > 0 && item.state === "processing"
+            && new Date(item.at).toISOString().slice(0, 10) === repair.lostOn)
+        if (funding) return <>
+            <p role="status">{t("news.shop.pending")}</p>
+            <button type="button" className="button button-secondary" disabled={disabled} onClick={() => review.check(funding)}>
+                {t("collection.checkStatus")}
+            </button>
+        </>
+    }
 
     if (dialog === "topUp" && quote) {
         if (catalog.topUpsPaused) return <p role="status">{t("wallet.paused")}</p>
+        if (!canFundRepair(repairDay)) return <button type="button" className="button button-secondary" onClick={review.open}>
+            {t("wallet.packs")}
+        </button>
         const current = exact ? cost && samePack(quote, shortfall(catalog, cost, balance))
             : catalog.packs.some(pack => samePack(pack, quote))
         if (!current) return <p role="alert">{t("shop.refusal.priceChanged")}</p>
@@ -118,19 +138,20 @@ export function WalletReview() {
                 <span>{t("wallet.left", {item: label})}</span>
                 <ShekelAmount amount={after - cost}/>
             </p>}
-            <p>{t("wallet.separate")}</p>
-            <Confirm key={JSON.stringify([catalog.liveMode, balance, quote, sku, target, exact, cost, review.method])}
+            <p>{t(repair ? "streak.repair.funding" : "wallet.separate")}</p>
+            <Confirm key={JSON.stringify([catalog.liveMode, balance, quote, sku, target, repairDay, exact, cost, review.method])}
                      review={review} pack={quote} disabled={disabled}/>
         </>
     }
 
     if (!cost || !label) return <p role="alert">{t("collection.unavailable")}</p>
     const missing = cost - balance
-    const pack = shortfall(catalog, cost, balance)
+    const pack = canFundRepair(repairDay) && shortfall(catalog, cost, balance)
     return <>
         <div className="wallet-order">
             {art && <span className="wallet-product-art halftone" aria-hidden="true">{art}</span>}
-            <strong className="wallet-product"><bdi>{label}</bdi></strong>
+            <strong className="wallet-product"><bdi>{repair ?
+                t("streak.repair.action", {days: translator().number(repair.days)}) : label}</bdi></strong>
             <strong className="wallet-order-price"><ShekelAmount amount={cost}/></strong>
         </div>
         <Balance now={balance} after={missing <= 0 ? balance - cost : undefined}/>
@@ -148,8 +169,8 @@ export function WalletReview() {
                 </button>
             </>}
         </> : <>
-            <p>{t(waiting ? "shop.flag.review" : "collection.once")}</p>
-            <Confirm key={JSON.stringify([catalog.liveMode, balance, cost, sku, target, waiting])}
+            {!repair && <p>{t(waiting ? "shop.flag.review" : "collection.once")}</p>}
+            <Confirm key={JSON.stringify([catalog.liveMode, balance, cost, sku, target, repairDay, waiting])}
                      review={review} cost={cost} disabled={disabled}/>
         </>}
     </>

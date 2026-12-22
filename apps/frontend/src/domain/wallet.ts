@@ -20,12 +20,13 @@ export type WalletCatalog = {
 }
 export type WalletState = "pending" | "processing" | "paid" | "expired" | "failed" | "reversed" | "delivered" | "refunded" | "unknown"
 type Operation = {id: string, operationId: string, sku: string, state: WalletState}
+export type StreakRepair = {lostOn: string, days: number, expiresAt: number}
 type Reversal = {refundedCents?: number, revokedShekels?: number}
 export type WalletActivity = Operation & Reversal & {delta: number, cents: number, at: number, returnedShekels?: number}
 type Balance = {liveMode: boolean, balance: number}
 export type TopUpMethod = WalletPaymentMethod | "unknown"
-export type TopUp = Operation & Reversal & Pack & Balance & {url?: string, method?: TopUpMethod}
-export type WalletSpend = Operation & Balance & {cost: number, target?: CheckoutTarget}
+export type TopUp = Operation & Reversal & Pack & Balance & {url?: string, method?: TopUpMethod, repairDay?: string}
+export type WalletSpend = Operation & Balance & {cost: number, target?: CheckoutTarget, repairDay?: string}
 export type WalletBalance = Balance & {activity: WalletActivity[]}
 
 export const WALLET_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -33,11 +34,12 @@ export const WALLET_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a
 // These are the goods this game can present and fulfill. Only a current server offer sets a price.
 export const WALLET_GOODS = [
     "nameplate.solar", "nameplate.aurora", "nameplate.tidal", "frame.orbit", "pack.pl", "pack.pw", "emotes.rivals",
-    "flag.week", "flag.month", "flag.year", "freeze",
+    "flag.week", "flag.month", "flag.year", "freeze", "repair",
 ] as const
 
-export function validSelection(sku: string, target?: CheckoutTarget): boolean {
-    if (!WALLET_GOODS.some(good => good === sku)) return false
+export function validSelection(sku: string, target?: CheckoutTarget, repairDay?: string): boolean {
+    if (sku === "repair") return target === undefined && typeof repairDay === "string" && /^\d{4}-\d{2}-\d{2}$/.test(repairDay)
+    if (repairDay !== undefined || !WALLET_GOODS.some(good => good === sku)) return false
     if (!sku.startsWith("flag.")) return target === undefined
     const value = target?.kind === "submission" ? target.id : target?.kind === "flag" ? target.flag : undefined
     return typeof value === "string" && value.length > 0

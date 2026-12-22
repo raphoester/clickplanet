@@ -3,6 +3,7 @@ import Art from "../art/Art.tsx"
 import type {TopUp, WalletActivity, WalletState} from "../../domain/wallet.ts"
 import {t, translator} from "../../i18n/page.ts"
 import type {Key} from "../../i18n/translator.ts"
+import RepairOffer from "../streak/RepairOffer.tsx"
 import {ShekelAmount} from "./ShekelAmount.tsx"
 import {euros, productName} from "./walletLabels.ts"
 import {useWallet} from "./walletStore.ts"
@@ -89,7 +90,7 @@ export function WalletResult() {
             <h3 className="wallet-status" role="status">
                 {granted && <CheckIcon size={28}/>}
                 {unresolved(state) && <Art name="clock" size={28}/>}
-                {t(status[state])}
+                {t(spend?.sku === "repair" && state === "delivered" ? "streak.moment.frozen" : status[state])}
             </h3>}
         {receipt && <>
             <div className="wallet-order">
@@ -111,11 +112,13 @@ export function WalletResult() {
         {canRetry && <button type="button" className="button button-secondary" disabled={busy} onClick={retry}>
             {t("collection.checkStatus")}
         </button>}
-        {mode === "shekels" && !error && state === "paid" && topUp && topUp.liveMode === catalog?.liveMode
-            && selection && selection.sku === topUp.sku && !!cost &&
-            <button type="button" className="button button-shekels wallet-review-item" onClick={() => select(selection)}>
-                <bdi>{selection.label}</bdi> <ShekelAmount amount={cost}/>
-            </button>}
+        {mode === "shekels" && !error && state === "paid" && topUp && topUp.liveMode === catalog?.liveMode &&
+            (!topUp.sku || topUp.sku === "repair"
+                ? <RepairOffer receipt={topUp}/>
+                : selection && selection.sku === topUp.sku && !!cost &&
+                    <button type="button" className="button button-shekels wallet-review-item" onClick={() => select(selection)}>
+                        <bdi>{selection.label}</bdi> <ShekelAmount amount={cost}/>
+                    </button>)}
         <button type="button" className="button button-action" onClick={close}>{t("common.ok")}</button>
     </>
 }

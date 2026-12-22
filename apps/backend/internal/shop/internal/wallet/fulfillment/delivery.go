@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	progressionv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/progression/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/orders"
@@ -24,6 +25,10 @@ type Checkout interface {
 }
 
 type Progression interface {
+	GetStreakRepair(context.Context, *connect.Request[progressionv1.InternalGetStreakRepairRequest],
+	) (*connect.Response[progressionv1.InternalGetStreakRepairResponse], error)
+	RepairStreak(context.Context, *connect.Request[progressionv1.InternalRepairStreakRequest],
+	) (*connect.Response[progressionv1.InternalRepairStreakResponse], error)
 	GrantFreezes(context.Context, *connect.Request[progressionv1.InternalGrantFreezesRequest],
 	) (*connect.Response[progressionv1.InternalGrantFreezesResponse], error)
 }
@@ -38,6 +43,18 @@ var _ wallet.Fulfillment = Delivery{}
 
 func New(checkout Checkout, flags rpc_paid_time.Flags, progression Progression) Delivery {
 	return Delivery{checkout: checkout, paidTime: rpc_paid_time.New(flags), progression: progression}
+}
+
+func (f Delivery) BrokenStreak(ctx context.Context, buyer orders.AccountID) (wallet.BrokenStreak, error) {
+	ctx, cancel := context.WithTimeout(ctx, subscribers.Timeout)
+	defer cancel()
+	res, err := f.progression.GetStreakRepair(ctx, connect.NewRequest(&progressionv1.InternalGetStreakRepairRequest{
+		AccountId: buyer.String(),
+	}))
+	if err != nil {
+		return wallet.BrokenStreak{}, fmt.Errorf("ask progression for the last loss: %w", err)
+	}
+	return wallet.BrokenStreak{LostOn: res.Msg.GetLostOn(), Days: res.Msg.GetDays()}, nil
 }
 
 func period(sku string) plans.Plan {
@@ -55,7 +72,7 @@ func period(sku string) plans.Plan {
 // Preflight runs only before a new debit. A successful grant can itself make its target
 // unpayable, so recovery always asks for the original grant again without this check.
 func (f Delivery) Preflight(ctx context.Context, d wallet.Delivery) ([]orders.Target, func(), error) {
-	if d.SKU == "freeze" && d.Target == (orders.Target{}) {
+	if (d.SKU == "freeze" || d.SKU == wallet.RepairSKU) && d.Target == (orders.Target{}) {
 		return nil, func() {}, nil
 	}
 	if period(d.SKU) == "" || d.Target == (orders.Target{}) {
@@ -86,6 +103,19 @@ func (f Delivery) Deliver(ctx context.Context, d wallet.Delivery) (bool, error) 
 	defer cancel()
 	if d.SKU == "freeze" && d.Target == (orders.Target{}) {
 		return f.freeze(ctx, d)
+	}
+	if d.SKU == wallet.RepairSKU && d.Target == (orders.Target{}) {
+		res, err := f.progression.RepairStreak(ctx, connect.NewRequest(&progressionv1.InternalRepairStreakRequest{
+			GrantId: grant(d.ID), AccountId: d.Buyer.String(), LostOn: d.RepairDay,
+			AgreedAt: timestamppb.New(d.AgreedAt), ExpiresAt: timestamppb.New(d.RepairExpiresAt),
+		}))
+		if connect.CodeOf(err) == connect.CodeInvalidArgument || connect.CodeOf(err) == connect.CodeFailedPrecondition {
+			return true, nil
+		}
+		if err != nil {
+			return false, fmt.Errorf("repair the streak: %w", err)
+		}
+		return !res.Msg.GetRepaired(), nil
 	}
 	plan := period(d.SKU)
 	if plan == "" || d.Target == (orders.Target{}) {

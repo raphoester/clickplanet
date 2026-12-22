@@ -5,8 +5,41 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/accounts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats"
 )
+
+// DecideRepair commits the answer and the repaired run under the same account
+// lock as a take. Only the transaction that inserted the grant can change stats.
+func (s *Store) DecideRepair(ctx context.Context, account accounts.AccountID, id stats.RepairGrantID, repair func(stats.Stats) (stats.Stats, bool)) (stats.RepairDecision, error) {
+	var decision stats.RepairDecision
+	err := s.record(ctx, account, func(ctx context.Context, current stats.Stats) (stats.Stats, bool, error) {
+		next, repaired := repair(current)
+		tx := s.db.On(ctx)
+		result, err := tx.ExecContext(ctx, `
+			INSERT INTO paid_streak_repairs (grant_id, repaired) VALUES ($1, $2)
+			ON CONFLICT (grant_id) DO NOTHING`, string(id), repaired)
+		if err != nil {
+			return current, false, fmt.Errorf("save streak repair decision: %w", err)
+		}
+		n, err := result.RowsAffected()
+		if err != nil {
+			return current, false, fmt.Errorf("read streak repair insertion: %w", err)
+		}
+		if n == 0 {
+			if err := tx.QueryRowContext(ctx, "SELECT repaired FROM paid_streak_repairs WHERE grant_id = $1", string(id)).Scan(&decision.Repaired); err != nil {
+				return current, false, fmt.Errorf("read streak repair decision: %w", err)
+			}
+			return current, false, nil
+		}
+		decision = stats.RepairDecision{Repaired: repaired, Changed: repaired}
+		return next, repaired, nil
+	})
+	if err != nil {
+		return stats.RepairDecision{}, fmt.Errorf("decide paid streak repair: %w", err)
+	}
+	return decision, nil
+}
 
 // DecideFreeze serializes a paid grant and its retries, even for an account with no stats row.
 // Record joins this transaction. A transient failure rolls both the grant and the decision back.

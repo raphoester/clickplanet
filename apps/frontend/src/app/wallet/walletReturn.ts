@@ -40,7 +40,7 @@ function read<T>(key: string, lifetime: number): T | undefined {
 
 function validChoice(choice: WalletSelection): boolean {
     return typeof choice?.label === "string" && choice.label.length > 0 && choice.label.length <= 512
-        && choice.onDelivered === undefined && validSelection(choice.sku, choice.target)
+        && choice.onDelivered === undefined && validSelection(choice.sku, choice.target, choice.repairDay)
 }
 
 function validMethod(method: unknown): method is WalletPaymentMethod {

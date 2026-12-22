@@ -168,7 +168,7 @@ func (s *Service) Offers() []Offer {
 	if s.catalog.LiveMode != s.live {
 		return nil
 	}
-	offers := append([]Offer{{SKU: "freeze", Cost: 5}}, flagOffers()...)
+	offers := append([]Offer{{SKU: "freeze", Cost: 5}, {SKU: RepairSKU, Cost: 15}}, flagOffers()...)
 	for _, o := range s.catalog.Offers(s.clock.Now()) {
 		var cost uint32
 		switch o.ProductID {

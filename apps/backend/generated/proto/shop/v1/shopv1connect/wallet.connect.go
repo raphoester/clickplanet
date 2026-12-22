@@ -39,6 +39,9 @@ const (
 	// WalletServiceGetMyWalletProcedure is the fully-qualified name of the WalletService's GetMyWallet
 	// RPC.
 	WalletServiceGetMyWalletProcedure = "/shop.v1.WalletService/GetMyWallet"
+	// WalletServiceGetMyStreakRepairProcedure is the fully-qualified name of the WalletService's
+	// GetMyStreakRepair RPC.
+	WalletServiceGetMyStreakRepairProcedure = "/shop.v1.WalletService/GetMyStreakRepair"
 	// WalletServiceCreateTopUpProcedure is the fully-qualified name of the WalletService's CreateTopUp
 	// RPC.
 	WalletServiceCreateTopUpProcedure = "/shop.v1.WalletService/CreateTopUp"
@@ -59,6 +62,8 @@ type WalletServiceClient interface {
 	GetWalletCatalog(context.Context, *connect.Request[v1.GetWalletCatalogRequest]) (*connect.Response[v1.GetWalletCatalogResponse], error)
 	// The remaining calls require a linked account.
 	GetMyWallet(context.Context, *connect.Request[v1.GetMyWalletRequest]) (*connect.Response[v1.GetMyWalletResponse], error)
+	// Private. Empty when the buyer has no current repair offer.
+	GetMyStreakRepair(context.Context, *connect.Request[v1.GetMyStreakRepairRequest]) (*connect.Response[v1.GetMyStreakRepairResponse], error)
 	// Return the same order for the same buyer, operation UUID and terms.
 	CreateTopUp(context.Context, *connect.Request[v1.CreateTopUpRequest]) (*connect.Response[v1.WalletTopUp], error)
 	// Verify a pending payment with the provider. The redirect alone grants nothing.
@@ -93,6 +98,12 @@ func NewWalletServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(walletServiceMethods.ByName("GetMyWallet")),
 			connect.WithClientOptions(opts...),
 		),
+		getMyStreakRepair: connect.NewClient[v1.GetMyStreakRepairRequest, v1.GetMyStreakRepairResponse](
+			httpClient,
+			baseURL+WalletServiceGetMyStreakRepairProcedure,
+			connect.WithSchema(walletServiceMethods.ByName("GetMyStreakRepair")),
+			connect.WithClientOptions(opts...),
+		),
 		createTopUp: connect.NewClient[v1.CreateTopUpRequest, v1.WalletTopUp](
 			httpClient,
 			baseURL+WalletServiceCreateTopUpProcedure,
@@ -122,12 +133,13 @@ func NewWalletServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 
 // walletServiceClient implements WalletServiceClient.
 type walletServiceClient struct {
-	getWalletCatalog *connect.Client[v1.GetWalletCatalogRequest, v1.GetWalletCatalogResponse]
-	getMyWallet      *connect.Client[v1.GetMyWalletRequest, v1.GetMyWalletResponse]
-	createTopUp      *connect.Client[v1.CreateTopUpRequest, v1.WalletTopUp]
-	getMyTopUp       *connect.Client[v1.GetMyTopUpRequest, v1.WalletTopUp]
-	spendShekels     *connect.Client[v1.SpendShekelsRequest, v1.WalletSpend]
-	getMySpend       *connect.Client[v1.GetMySpendRequest, v1.WalletSpend]
+	getWalletCatalog  *connect.Client[v1.GetWalletCatalogRequest, v1.GetWalletCatalogResponse]
+	getMyWallet       *connect.Client[v1.GetMyWalletRequest, v1.GetMyWalletResponse]
+	getMyStreakRepair *connect.Client[v1.GetMyStreakRepairRequest, v1.GetMyStreakRepairResponse]
+	createTopUp       *connect.Client[v1.CreateTopUpRequest, v1.WalletTopUp]
+	getMyTopUp        *connect.Client[v1.GetMyTopUpRequest, v1.WalletTopUp]
+	spendShekels      *connect.Client[v1.SpendShekelsRequest, v1.WalletSpend]
+	getMySpend        *connect.Client[v1.GetMySpendRequest, v1.WalletSpend]
 }
 
 // GetWalletCatalog calls shop.v1.WalletService.GetWalletCatalog.
@@ -138,6 +150,11 @@ func (c *walletServiceClient) GetWalletCatalog(ctx context.Context, req *connect
 // GetMyWallet calls shop.v1.WalletService.GetMyWallet.
 func (c *walletServiceClient) GetMyWallet(ctx context.Context, req *connect.Request[v1.GetMyWalletRequest]) (*connect.Response[v1.GetMyWalletResponse], error) {
 	return c.getMyWallet.CallUnary(ctx, req)
+}
+
+// GetMyStreakRepair calls shop.v1.WalletService.GetMyStreakRepair.
+func (c *walletServiceClient) GetMyStreakRepair(ctx context.Context, req *connect.Request[v1.GetMyStreakRepairRequest]) (*connect.Response[v1.GetMyStreakRepairResponse], error) {
+	return c.getMyStreakRepair.CallUnary(ctx, req)
 }
 
 // CreateTopUp calls shop.v1.WalletService.CreateTopUp.
@@ -166,6 +183,8 @@ type WalletServiceHandler interface {
 	GetWalletCatalog(context.Context, *connect.Request[v1.GetWalletCatalogRequest]) (*connect.Response[v1.GetWalletCatalogResponse], error)
 	// The remaining calls require a linked account.
 	GetMyWallet(context.Context, *connect.Request[v1.GetMyWalletRequest]) (*connect.Response[v1.GetMyWalletResponse], error)
+	// Private. Empty when the buyer has no current repair offer.
+	GetMyStreakRepair(context.Context, *connect.Request[v1.GetMyStreakRepairRequest]) (*connect.Response[v1.GetMyStreakRepairResponse], error)
 	// Return the same order for the same buyer, operation UUID and terms.
 	CreateTopUp(context.Context, *connect.Request[v1.CreateTopUpRequest]) (*connect.Response[v1.WalletTopUp], error)
 	// Verify a pending payment with the provider. The redirect alone grants nothing.
@@ -194,6 +213,12 @@ func NewWalletServiceHandler(svc WalletServiceHandler, opts ...connect.HandlerOp
 		WalletServiceGetMyWalletProcedure,
 		svc.GetMyWallet,
 		connect.WithSchema(walletServiceMethods.ByName("GetMyWallet")),
+		connect.WithHandlerOptions(opts...),
+	)
+	walletServiceGetMyStreakRepairHandler := connect.NewUnaryHandler(
+		WalletServiceGetMyStreakRepairProcedure,
+		svc.GetMyStreakRepair,
+		connect.WithSchema(walletServiceMethods.ByName("GetMyStreakRepair")),
 		connect.WithHandlerOptions(opts...),
 	)
 	walletServiceCreateTopUpHandler := connect.NewUnaryHandler(
@@ -226,6 +251,8 @@ func NewWalletServiceHandler(svc WalletServiceHandler, opts ...connect.HandlerOp
 			walletServiceGetWalletCatalogHandler.ServeHTTP(w, r)
 		case WalletServiceGetMyWalletProcedure:
 			walletServiceGetMyWalletHandler.ServeHTTP(w, r)
+		case WalletServiceGetMyStreakRepairProcedure:
+			walletServiceGetMyStreakRepairHandler.ServeHTTP(w, r)
 		case WalletServiceCreateTopUpProcedure:
 			walletServiceCreateTopUpHandler.ServeHTTP(w, r)
 		case WalletServiceGetMyTopUpProcedure:
@@ -249,6 +276,10 @@ func (UnimplementedWalletServiceHandler) GetWalletCatalog(context.Context, *conn
 
 func (UnimplementedWalletServiceHandler) GetMyWallet(context.Context, *connect.Request[v1.GetMyWalletRequest]) (*connect.Response[v1.GetMyWalletResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("shop.v1.WalletService.GetMyWallet is not implemented"))
+}
+
+func (UnimplementedWalletServiceHandler) GetMyStreakRepair(context.Context, *connect.Request[v1.GetMyStreakRepairRequest]) (*connect.Response[v1.GetMyStreakRepairResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("shop.v1.WalletService.GetMyStreakRepair is not implemented"))
 }
 
 func (UnimplementedWalletServiceHandler) CreateTopUp(context.Context, *connect.Request[v1.CreateTopUpRequest]) (*connect.Response[v1.WalletTopUp], error) {

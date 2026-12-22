@@ -44,6 +44,7 @@ function setup(id: string | undefined = "ana", xsollaDemo?: "de" | "tr") {
     const backend: Wallet = {
         catalog: vi.fn(() => server.catalog()),
         mine: vi.fn(() => server.mine()),
+        repair: vi.fn(() => server.repair()),
         create: vi.fn(terms => server.create(terms)),
         topUp: vi.fn(order => server.topUp(order)),
         spend: vi.fn(terms => server.spend(terms)),
@@ -324,6 +325,112 @@ describe("wallet mode, identity and guest intent", () => {
         expect(onDelivered).not.toHaveBeenCalled()
         expect(savedRecovery("bee")).toEqual({})
         expect(savedRecovery("ana").spend?.operationId).toBe(request.operationId)
+    })
+})
+
+describe("streak repair", () => {
+    const lostOn = "2026-12-22"
+    const repair = {lostOn, days: 9, expiresAt: Date.parse("2026-12-23T00:00:00Z")}
+    const selection = {sku: "repair", label: "Streak repair", repairDay: lostOn}
+    beforeEach(() => vi.setSystemTime(new Date("2026-12-22T23:59:55Z")))
+
+    it("resumes a checkout after midnight without tab storage and waits for explicit confirmation", async () => {
+        const {backend, start, navigate} = setup()
+        const id = crypto.randomUUID()
+        const order: TopUp = {id, operationId: crypto.randomUUID(), sku: "repair", repairDay: lostOn, quantity: 15,
+            cents: 60, state: "pending", liveMode: false, balance: 0, url: "https://checkout.stripe.com/x"}
+        const read = vi.fn(async () => repair)
+        backend.repair = read
+        vi.mocked(backend.create).mockImplementationOnce(async ({operationId}) => ({...order, operationId}))
+        await start()
+        wallet().open()
+        await tick()
+        wallet().select(selection)
+        await tick()
+        wallet().choose({quantity: 15, cents: 60}, true)
+        confirm()
+        await tick()
+        expect(navigate).toHaveBeenCalledWith(order.url)
+        expect(savedRecovery("ana").payment?.selection).toEqual(selection)
+        sessionStorage.clear()
+        await vi.advanceTimersByTimeAsync(6_000)
+        const extended = {...repair, expiresAt: Date.now() + 30 * 60_000}
+        read.mockResolvedValue(extended)
+        vi.mocked(backend.topUp).mockResolvedValueOnce({...order, url: undefined, state: "paid", balance: 15})
+        vi.mocked(backend.mine).mockResolvedValue({balance: 15, liveMode: false, activity: []})
+        await start({id})
+        expect(wallet()).toMatchObject({dialog: "result", selection: undefined, repair: extended, topUp: {state: "paid"}})
+        expect(backend.spend).not.toHaveBeenCalled()
+        wallet().select(selection)
+        await tick()
+        vi.mocked(backend.spend).mockImplementationOnce(async terms => ({...terms, id: crypto.randomUUID(), state: "processing", balance: 0}))
+        confirm()
+        confirm()
+        await tick()
+        const receipt = wallet().spend!
+        expect(backend.spend).toHaveBeenCalledOnce()
+        expect(receipt).toMatchObject({sku: "repair", repairDay: lostOn, cost: 15})
+        expect(wallet().deliveredRepair).toBe(0)
+        wallet().close()
+        vi.mocked(backend.receipt).mockResolvedValueOnce({...receipt, state: "delivered"})
+        await vi.advanceTimersByTimeAsync(3_000)
+        expect(wallet()).toMatchObject({deliveredRepair: 1, dialog: undefined, repair: undefined})
+    })
+
+    it("retires an expired review, a mismatched day and a previous account's delayed read", async () => {
+        const {backend, start, fund, signIn} = setup()
+        await fund()
+        const read = vi.fn(async () => repair)
+        backend.repair = read
+        await start()
+        wallet().open()
+        await tick()
+        wallet().select({...selection, repairDay: "2026-12-21"})
+        expect(wallet().dialog).toBe("wallet")
+        wallet().select(selection)
+        await tick()
+        const old = wallet()
+        await vi.advanceTimersByTimeAsync(5_000)
+        expect(wallet().repair).toBeUndefined()
+        old.confirm(old)
+        confirm()
+        expect(backend.spend).not.toHaveBeenCalled()
+        let answer!: (result: typeof repair) => void
+        read.mockImplementationOnce(() => new Promise(resolve => { answer = resolve }))
+        wallet().refreshRepair()
+        signIn("bee")
+        answer({...repair, expiresAt: Date.now() + 60_000})
+        await tick()
+        expect(wallet()).toMatchObject({buyerId: "bee", repair: undefined, dialog: undefined})
+    })
+
+    it("rejects a checkout or delivery for a different loss", async () => {
+        const {backend, start, navigate} = setup()
+        backend.repair = async () => repair
+        const wrongDay = "2026-12-21"
+        vi.mocked(backend.create).mockImplementationOnce(async ({operationId}) => ({
+            operationId, sku: "repair", repairDay: wrongDay, quantity: 15, cents: 60,
+            id: crypto.randomUUID(), state: "pending", liveMode: false, balance: 0, url: "https://checkout.stripe.com/x",
+        }))
+        await start()
+        wallet().open()
+        await tick()
+        wallet().select(selection)
+        await tick()
+        wallet().choose({quantity: 15, cents: 60}, true)
+        confirm()
+        await tick()
+        expect(navigate).not.toHaveBeenCalled()
+        expect(wallet().error).toBe("unconfirmed")
+        vi.mocked(backend.mine).mockResolvedValue({balance: 15, liveMode: false, activity: []})
+        wallet().select(selection)
+        await tick()
+        vi.mocked(backend.spend).mockImplementationOnce(async terms => ({
+            ...terms, id: crypto.randomUUID(), repairDay: wrongDay, state: "delivered", balance: 0,
+        }))
+        confirm()
+        await tick()
+        expect(wallet()).toMatchObject({error: "unconfirmed", deliveredRepair: 0, pendingSku: "repair"})
     })
 })
 

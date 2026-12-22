@@ -11,6 +11,7 @@ import {LockIcon} from "@clickplanet/ui/icons.tsx"
 import {useLevel} from "../level/levelStore.ts"
 import FreezeIcon from "../streak/FreezeIcon.tsx"
 import FreezeOffer from "../streak/FreezeOffer.tsx"
+import RepairOffer from "../streak/RepairOffer.tsx"
 import {buyFreeze, fits, sellsFreeze, useFreezeControls, useShopFreezes} from "../streak/freezeStore.ts"
 import {useWallet} from "../wallet/walletStore.ts"
 import {nameFit} from "./nameFit.ts"
@@ -85,6 +86,7 @@ export default function OfferShelf({backend}: {backend: CoinsBackend}) {
     const single = walletFreeze ? freezes.find(offer => offer.item.quantity === 1) : undefined
 
     return <>
+        <RepairOffer inShop/>
         {offers === undefined && (failed ? <div className="shop-panel-loading" role="alert">
             {t("shop.world.failure")}
             <button type="button" className="button button-mini button-secondary" onClick={() => retry(attempt + 1)}>

@@ -4,7 +4,187 @@
 // @ts-nocheck
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
-import { Message, proto3, protoInt64 } from "@bufbuild/protobuf";
+import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
+
+/**
+ * @generated from message progression.v1.InternalGetStreakRepairRequest
+ */
+export class InternalGetStreakRepairRequest extends Message<InternalGetStreakRepairRequest> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  constructor(data?: PartialMessage<InternalGetStreakRepairRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.InternalGetStreakRepairRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): InternalGetStreakRepairRequest {
+    return new InternalGetStreakRepairRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): InternalGetStreakRepairRequest {
+    return new InternalGetStreakRepairRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): InternalGetStreakRepairRequest {
+    return new InternalGetStreakRepairRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: InternalGetStreakRepairRequest | PlainMessage<InternalGetStreakRepairRequest> | undefined, b: InternalGetStreakRepairRequest | PlainMessage<InternalGetStreakRepairRequest> | undefined): boolean {
+    return proto3.util.equals(InternalGetStreakRepairRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message progression.v1.InternalGetStreakRepairResponse
+ */
+export class InternalGetStreakRepairResponse extends Message<InternalGetStreakRepairResponse> {
+  /**
+   * The first UTC date on which the streak read zero, YYYY-MM-DD. Empty when none.
+   *
+   * @generated from field: string lost_on = 1;
+   */
+  lostOn = "";
+
+  /**
+   * @generated from field: uint32 days = 2;
+   */
+  days = 0;
+
+  constructor(data?: PartialMessage<InternalGetStreakRepairResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.InternalGetStreakRepairResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "lost_on", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "days", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): InternalGetStreakRepairResponse {
+    return new InternalGetStreakRepairResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): InternalGetStreakRepairResponse {
+    return new InternalGetStreakRepairResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): InternalGetStreakRepairResponse {
+    return new InternalGetStreakRepairResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: InternalGetStreakRepairResponse | PlainMessage<InternalGetStreakRepairResponse> | undefined, b: InternalGetStreakRepairResponse | PlainMessage<InternalGetStreakRepairResponse> | undefined): boolean {
+    return proto3.util.equals(InternalGetStreakRepairResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message progression.v1.InternalRepairStreakRequest
+ */
+export class InternalRepairStreakRequest extends Message<InternalRepairStreakRequest> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: string grant_id = 2;
+   */
+  grantId = "";
+
+  /**
+   * @generated from field: string lost_on = 3;
+   */
+  lostOn = "";
+
+  /**
+   * @generated from field: google.protobuf.Timestamp agreed_at = 4;
+   */
+  agreedAt?: Timestamp;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp expires_at = 5;
+   */
+  expiresAt?: Timestamp;
+
+  constructor(data?: PartialMessage<InternalRepairStreakRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.InternalRepairStreakRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "grant_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "lost_on", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "agreed_at", kind: "message", T: Timestamp },
+    { no: 5, name: "expires_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): InternalRepairStreakRequest {
+    return new InternalRepairStreakRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): InternalRepairStreakRequest {
+    return new InternalRepairStreakRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): InternalRepairStreakRequest {
+    return new InternalRepairStreakRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: InternalRepairStreakRequest | PlainMessage<InternalRepairStreakRequest> | undefined, b: InternalRepairStreakRequest | PlainMessage<InternalRepairStreakRequest> | undefined): boolean {
+    return proto3.util.equals(InternalRepairStreakRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message progression.v1.InternalRepairStreakResponse
+ */
+export class InternalRepairStreakResponse extends Message<InternalRepairStreakResponse> {
+  /**
+   * @generated from field: bool repaired = 1;
+   */
+  repaired = false;
+
+  constructor(data?: PartialMessage<InternalRepairStreakResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "progression.v1.InternalRepairStreakResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "repaired", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): InternalRepairStreakResponse {
+    return new InternalRepairStreakResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): InternalRepairStreakResponse {
+    return new InternalRepairStreakResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): InternalRepairStreakResponse {
+    return new InternalRepairStreakResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: InternalRepairStreakResponse | PlainMessage<InternalRepairStreakResponse> | undefined, b: InternalRepairStreakResponse | PlainMessage<InternalRepairStreakResponse> | undefined): boolean {
+    return proto3.util.equals(InternalRepairStreakResponse, a, b);
+  }
+}
 
 /**
  * @generated from message progression.v1.InternalGrantFreezesRequest
