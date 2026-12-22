@@ -33,6 +33,12 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// InternalServiceGetStreakRepairProcedure is the fully-qualified name of the InternalService's
+	// GetStreakRepair RPC.
+	InternalServiceGetStreakRepairProcedure = "/progression.v1.InternalService/GetStreakRepair"
+	// InternalServiceRepairStreakProcedure is the fully-qualified name of the InternalService's
+	// RepairStreak RPC.
+	InternalServiceRepairStreakProcedure = "/progression.v1.InternalService/RepairStreak"
 	// InternalServiceGrantFreezesProcedure is the fully-qualified name of the InternalService's
 	// GrantFreezes RPC.
 	InternalServiceGrantFreezesProcedure = "/progression.v1.InternalService/GrantFreezes"
@@ -46,6 +52,10 @@ const (
 
 // InternalServiceClient is a client for the progression.v1.InternalService service.
 type InternalServiceClient interface {
+	// The most recent broken streak. Shop checks its deadline against verified funding.
+	GetStreakRepair(context.Context, *connect.Request[v1.InternalGetStreakRepairRequest]) (*connect.Response[v1.InternalGetStreakRepairResponse], error)
+	// Decide once per committed spend, including a refusal.
+	RepairStreak(context.Context, *connect.Request[v1.InternalRepairStreakRequest]) (*connect.Response[v1.InternalRepairStreakResponse], error)
 	// Gives an account streak freezes, once per grant_id, and answers how many it kept: all of them, or none when the
 	// account would hold more than the rules let it. Asked again for a grant it gave, it answers the freezes given.
 	// InvalidArgument for a bad id or no freeze.
@@ -67,6 +77,20 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 	baseURL = strings.TrimRight(baseURL, "/")
 	internalServiceMethods := v1.File_progression_v1_internal_proto.Services().ByName("InternalService").Methods()
 	return &internalServiceClient{
+		getStreakRepair: connect.NewClient[v1.InternalGetStreakRepairRequest, v1.InternalGetStreakRepairResponse](
+			httpClient,
+			baseURL+InternalServiceGetStreakRepairProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("GetStreakRepair")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		repairStreak: connect.NewClient[v1.InternalRepairStreakRequest, v1.InternalRepairStreakResponse](
+			httpClient,
+			baseURL+InternalServiceRepairStreakProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("RepairStreak")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
 		grantFreezes: connect.NewClient[v1.InternalGrantFreezesRequest, v1.InternalGrantFreezesResponse](
 			httpClient,
 			baseURL+InternalServiceGrantFreezesProcedure,
@@ -93,9 +117,21 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 
 // internalServiceClient implements InternalServiceClient.
 type internalServiceClient struct {
-	grantFreezes  *connect.Client[v1.InternalGrantFreezesRequest, v1.InternalGrantFreezesResponse]
-	getDaysPlayed *connect.Client[v1.InternalGetDaysPlayedRequest, v1.InternalGetDaysPlayedResponse]
-	getLevel      *connect.Client[v1.InternalGetLevelRequest, v1.InternalGetLevelResponse]
+	getStreakRepair *connect.Client[v1.InternalGetStreakRepairRequest, v1.InternalGetStreakRepairResponse]
+	repairStreak    *connect.Client[v1.InternalRepairStreakRequest, v1.InternalRepairStreakResponse]
+	grantFreezes    *connect.Client[v1.InternalGrantFreezesRequest, v1.InternalGrantFreezesResponse]
+	getDaysPlayed   *connect.Client[v1.InternalGetDaysPlayedRequest, v1.InternalGetDaysPlayedResponse]
+	getLevel        *connect.Client[v1.InternalGetLevelRequest, v1.InternalGetLevelResponse]
+}
+
+// GetStreakRepair calls progression.v1.InternalService.GetStreakRepair.
+func (c *internalServiceClient) GetStreakRepair(ctx context.Context, req *connect.Request[v1.InternalGetStreakRepairRequest]) (*connect.Response[v1.InternalGetStreakRepairResponse], error) {
+	return c.getStreakRepair.CallUnary(ctx, req)
+}
+
+// RepairStreak calls progression.v1.InternalService.RepairStreak.
+func (c *internalServiceClient) RepairStreak(ctx context.Context, req *connect.Request[v1.InternalRepairStreakRequest]) (*connect.Response[v1.InternalRepairStreakResponse], error) {
+	return c.repairStreak.CallUnary(ctx, req)
 }
 
 // GrantFreezes calls progression.v1.InternalService.GrantFreezes.
@@ -115,6 +151,10 @@ func (c *internalServiceClient) GetLevel(ctx context.Context, req *connect.Reque
 
 // InternalServiceHandler is an implementation of the progression.v1.InternalService service.
 type InternalServiceHandler interface {
+	// The most recent broken streak. Shop checks its deadline against verified funding.
+	GetStreakRepair(context.Context, *connect.Request[v1.InternalGetStreakRepairRequest]) (*connect.Response[v1.InternalGetStreakRepairResponse], error)
+	// Decide once per committed spend, including a refusal.
+	RepairStreak(context.Context, *connect.Request[v1.InternalRepairStreakRequest]) (*connect.Response[v1.InternalRepairStreakResponse], error)
 	// Gives an account streak freezes, once per grant_id, and answers how many it kept: all of them, or none when the
 	// account would hold more than the rules let it. Asked again for a grant it gave, it answers the freezes given.
 	// InvalidArgument for a bad id or no freeze.
@@ -132,6 +172,20 @@ type InternalServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	internalServiceMethods := v1.File_progression_v1_internal_proto.Services().ByName("InternalService").Methods()
+	internalServiceGetStreakRepairHandler := connect.NewUnaryHandler(
+		InternalServiceGetStreakRepairProcedure,
+		svc.GetStreakRepair,
+		connect.WithSchema(internalServiceMethods.ByName("GetStreakRepair")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	internalServiceRepairStreakHandler := connect.NewUnaryHandler(
+		InternalServiceRepairStreakProcedure,
+		svc.RepairStreak,
+		connect.WithSchema(internalServiceMethods.ByName("RepairStreak")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
 	internalServiceGrantFreezesHandler := connect.NewUnaryHandler(
 		InternalServiceGrantFreezesProcedure,
 		svc.GrantFreezes,
@@ -155,6 +209,10 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 	)
 	return "/progression.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case InternalServiceGetStreakRepairProcedure:
+			internalServiceGetStreakRepairHandler.ServeHTTP(w, r)
+		case InternalServiceRepairStreakProcedure:
+			internalServiceRepairStreakHandler.ServeHTTP(w, r)
 		case InternalServiceGrantFreezesProcedure:
 			internalServiceGrantFreezesHandler.ServeHTTP(w, r)
 		case InternalServiceGetDaysPlayedProcedure:
@@ -169,6 +227,14 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 
 // UnimplementedInternalServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedInternalServiceHandler struct{}
+
+func (UnimplementedInternalServiceHandler) GetStreakRepair(context.Context, *connect.Request[v1.InternalGetStreakRepairRequest]) (*connect.Response[v1.InternalGetStreakRepairResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("progression.v1.InternalService.GetStreakRepair is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) RepairStreak(context.Context, *connect.Request[v1.InternalRepairStreakRequest]) (*connect.Response[v1.InternalRepairStreakResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("progression.v1.InternalService.RepairStreak is not implemented"))
+}
 
 func (UnimplementedInternalServiceHandler) GrantFreezes(context.Context, *connect.Request[v1.InternalGrantFreezesRequest]) (*connect.Response[v1.InternalGrantFreezesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("progression.v1.InternalService.GrantFreezes is not implemented"))

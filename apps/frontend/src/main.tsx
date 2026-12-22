@@ -679,7 +679,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         if (spend.sku === "freeze") return fakePresence.grantFreezes(1) === 1
         if (spend.target) return fakeShop.grantTime(spend.sku.slice(5) as Plan, spend.target, () => linkedAccount() === buyer, onRejected)
         return fakeCosmetics.grant(buyer, spend.sku)
-    }, useWallet.getState().refresh, xsollaDemo)
+    }, useWallet.getState().refresh, xsollaDemo, fakePresence)
     if (shekelsDemo) Object.assign(window, {fakeWallet, wallet: useWallet.getState})
     Object.assign(window, {fakeCosmetics, cosmetics: useCosmetics.getState})
     Object.assign(window, battleCommands(fakeTurn))

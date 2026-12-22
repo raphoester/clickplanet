@@ -258,8 +258,10 @@ func (c Config) needsWallet(ctx context.Context, store walletHistory) (bool, err
 
 func mountWallet(props cpbootstrap.Props, clock cptime.Clock, config WalletConfig, service *wallet.Service) error {
 	var handlers shopv1controller.WalletService
-	interceptors := []connect.Interceptor{cpconnect.NewSessionInterceptor(props.Sessions, clock, shopv1controller.ErrNoSession, nil,
+	interceptors := []connect.Interceptor{cpconnect.NewSessionInterceptor(
+		props.Sessions, clock, shopv1controller.ErrNoSession, nil,
 		cpconnect.Identified(shopv1connect.WalletServiceGetMyWalletProcedure),
+		cpconnect.Identified(shopv1connect.WalletServiceGetMyStreakRepairProcedure),
 		cpconnect.Identified(shopv1connect.WalletServiceCreateTopUpProcedure),
 		cpconnect.Identified(shopv1connect.WalletServiceGetMyTopUpProcedure),
 		cpconnect.Identified(shopv1connect.WalletServiceSpendShekelsProcedure),
@@ -273,6 +275,7 @@ func mountWallet(props cpbootstrap.Props, clock cptime.Clock, config WalletConfi
 		handlers.GetMyTopUpHandler.Query = service
 		handlers.GetMySpendHandler.Query = service
 		if config.Enabled {
+			handlers.GetMyStreakRepairHandler.Query = service
 			if !config.PauseTopUps {
 				handlers.Checkout = service
 			}

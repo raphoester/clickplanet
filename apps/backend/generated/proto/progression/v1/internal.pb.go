@@ -9,6 +9,7 @@ package progressionv1
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -20,6 +21,223 @@ const (
 	// Verify that runtime/protoimpl is sufficiently up-to-date.
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
+
+type InternalGetStreakRepairRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InternalGetStreakRepairRequest) Reset() {
+	*x = InternalGetStreakRepairRequest{}
+	mi := &file_progression_v1_internal_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InternalGetStreakRepairRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InternalGetStreakRepairRequest) ProtoMessage() {}
+
+func (x *InternalGetStreakRepairRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_progression_v1_internal_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InternalGetStreakRepairRequest.ProtoReflect.Descriptor instead.
+func (*InternalGetStreakRepairRequest) Descriptor() ([]byte, []int) {
+	return file_progression_v1_internal_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *InternalGetStreakRepairRequest) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+type InternalGetStreakRepairResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The first UTC date on which the streak read zero, YYYY-MM-DD. Empty when none.
+	LostOn        string `protobuf:"bytes,1,opt,name=lost_on,json=lostOn,proto3" json:"lost_on,omitempty"`
+	Days          uint32 `protobuf:"varint,2,opt,name=days,proto3" json:"days,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InternalGetStreakRepairResponse) Reset() {
+	*x = InternalGetStreakRepairResponse{}
+	mi := &file_progression_v1_internal_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InternalGetStreakRepairResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InternalGetStreakRepairResponse) ProtoMessage() {}
+
+func (x *InternalGetStreakRepairResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_progression_v1_internal_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InternalGetStreakRepairResponse.ProtoReflect.Descriptor instead.
+func (*InternalGetStreakRepairResponse) Descriptor() ([]byte, []int) {
+	return file_progression_v1_internal_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *InternalGetStreakRepairResponse) GetLostOn() string {
+	if x != nil {
+		return x.LostOn
+	}
+	return ""
+}
+
+func (x *InternalGetStreakRepairResponse) GetDays() uint32 {
+	if x != nil {
+		return x.Days
+	}
+	return 0
+}
+
+type InternalRepairStreakRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	GrantId       string                 `protobuf:"bytes,2,opt,name=grant_id,json=grantId,proto3" json:"grant_id,omitempty"`
+	LostOn        string                 `protobuf:"bytes,3,opt,name=lost_on,json=lostOn,proto3" json:"lost_on,omitempty"`
+	AgreedAt      *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=agreed_at,json=agreedAt,proto3" json:"agreed_at,omitempty"`
+	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InternalRepairStreakRequest) Reset() {
+	*x = InternalRepairStreakRequest{}
+	mi := &file_progression_v1_internal_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InternalRepairStreakRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InternalRepairStreakRequest) ProtoMessage() {}
+
+func (x *InternalRepairStreakRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_progression_v1_internal_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InternalRepairStreakRequest.ProtoReflect.Descriptor instead.
+func (*InternalRepairStreakRequest) Descriptor() ([]byte, []int) {
+	return file_progression_v1_internal_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *InternalRepairStreakRequest) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *InternalRepairStreakRequest) GetGrantId() string {
+	if x != nil {
+		return x.GrantId
+	}
+	return ""
+}
+
+func (x *InternalRepairStreakRequest) GetLostOn() string {
+	if x != nil {
+		return x.LostOn
+	}
+	return ""
+}
+
+func (x *InternalRepairStreakRequest) GetAgreedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.AgreedAt
+	}
+	return nil
+}
+
+func (x *InternalRepairStreakRequest) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
+}
+
+type InternalRepairStreakResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Repaired      bool                   `protobuf:"varint,1,opt,name=repaired,proto3" json:"repaired,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InternalRepairStreakResponse) Reset() {
+	*x = InternalRepairStreakResponse{}
+	mi := &file_progression_v1_internal_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InternalRepairStreakResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InternalRepairStreakResponse) ProtoMessage() {}
+
+func (x *InternalRepairStreakResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_progression_v1_internal_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InternalRepairStreakResponse.ProtoReflect.Descriptor instead.
+func (*InternalRepairStreakResponse) Descriptor() ([]byte, []int) {
+	return file_progression_v1_internal_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *InternalRepairStreakResponse) GetRepaired() bool {
+	if x != nil {
+		return x.Repaired
+	}
+	return false
+}
 
 type InternalGrantFreezesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -33,7 +251,7 @@ type InternalGrantFreezesRequest struct {
 
 func (x *InternalGrantFreezesRequest) Reset() {
 	*x = InternalGrantFreezesRequest{}
-	mi := &file_progression_v1_internal_proto_msgTypes[0]
+	mi := &file_progression_v1_internal_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -45,7 +263,7 @@ func (x *InternalGrantFreezesRequest) String() string {
 func (*InternalGrantFreezesRequest) ProtoMessage() {}
 
 func (x *InternalGrantFreezesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_internal_proto_msgTypes[0]
+	mi := &file_progression_v1_internal_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -58,7 +276,7 @@ func (x *InternalGrantFreezesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InternalGrantFreezesRequest.ProtoReflect.Descriptor instead.
 func (*InternalGrantFreezesRequest) Descriptor() ([]byte, []int) {
-	return file_progression_v1_internal_proto_rawDescGZIP(), []int{0}
+	return file_progression_v1_internal_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *InternalGrantFreezesRequest) GetGrantId() string {
@@ -91,7 +309,7 @@ type InternalGrantFreezesResponse struct {
 
 func (x *InternalGrantFreezesResponse) Reset() {
 	*x = InternalGrantFreezesResponse{}
-	mi := &file_progression_v1_internal_proto_msgTypes[1]
+	mi := &file_progression_v1_internal_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -103,7 +321,7 @@ func (x *InternalGrantFreezesResponse) String() string {
 func (*InternalGrantFreezesResponse) ProtoMessage() {}
 
 func (x *InternalGrantFreezesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_internal_proto_msgTypes[1]
+	mi := &file_progression_v1_internal_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -116,7 +334,7 @@ func (x *InternalGrantFreezesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InternalGrantFreezesResponse.ProtoReflect.Descriptor instead.
 func (*InternalGrantFreezesResponse) Descriptor() ([]byte, []int) {
-	return file_progression_v1_internal_proto_rawDescGZIP(), []int{1}
+	return file_progression_v1_internal_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *InternalGrantFreezesResponse) GetKept() uint32 {
@@ -135,7 +353,7 @@ type InternalGetDaysPlayedRequest struct {
 
 func (x *InternalGetDaysPlayedRequest) Reset() {
 	*x = InternalGetDaysPlayedRequest{}
-	mi := &file_progression_v1_internal_proto_msgTypes[2]
+	mi := &file_progression_v1_internal_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -147,7 +365,7 @@ func (x *InternalGetDaysPlayedRequest) String() string {
 func (*InternalGetDaysPlayedRequest) ProtoMessage() {}
 
 func (x *InternalGetDaysPlayedRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_internal_proto_msgTypes[2]
+	mi := &file_progression_v1_internal_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -160,7 +378,7 @@ func (x *InternalGetDaysPlayedRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InternalGetDaysPlayedRequest.ProtoReflect.Descriptor instead.
 func (*InternalGetDaysPlayedRequest) Descriptor() ([]byte, []int) {
-	return file_progression_v1_internal_proto_rawDescGZIP(), []int{2}
+	return file_progression_v1_internal_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *InternalGetDaysPlayedRequest) GetAccountId() string {
@@ -179,7 +397,7 @@ type InternalGetDaysPlayedResponse struct {
 
 func (x *InternalGetDaysPlayedResponse) Reset() {
 	*x = InternalGetDaysPlayedResponse{}
-	mi := &file_progression_v1_internal_proto_msgTypes[3]
+	mi := &file_progression_v1_internal_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -191,7 +409,7 @@ func (x *InternalGetDaysPlayedResponse) String() string {
 func (*InternalGetDaysPlayedResponse) ProtoMessage() {}
 
 func (x *InternalGetDaysPlayedResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_internal_proto_msgTypes[3]
+	mi := &file_progression_v1_internal_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -204,7 +422,7 @@ func (x *InternalGetDaysPlayedResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InternalGetDaysPlayedResponse.ProtoReflect.Descriptor instead.
 func (*InternalGetDaysPlayedResponse) Descriptor() ([]byte, []int) {
-	return file_progression_v1_internal_proto_rawDescGZIP(), []int{3}
+	return file_progression_v1_internal_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *InternalGetDaysPlayedResponse) GetDaysPlayed() uint64 {
@@ -223,7 +441,7 @@ type InternalGetLevelRequest struct {
 
 func (x *InternalGetLevelRequest) Reset() {
 	*x = InternalGetLevelRequest{}
-	mi := &file_progression_v1_internal_proto_msgTypes[4]
+	mi := &file_progression_v1_internal_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -235,7 +453,7 @@ func (x *InternalGetLevelRequest) String() string {
 func (*InternalGetLevelRequest) ProtoMessage() {}
 
 func (x *InternalGetLevelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_internal_proto_msgTypes[4]
+	mi := &file_progression_v1_internal_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -248,7 +466,7 @@ func (x *InternalGetLevelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InternalGetLevelRequest.ProtoReflect.Descriptor instead.
 func (*InternalGetLevelRequest) Descriptor() ([]byte, []int) {
-	return file_progression_v1_internal_proto_rawDescGZIP(), []int{4}
+	return file_progression_v1_internal_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *InternalGetLevelRequest) GetAccountId() string {
@@ -267,7 +485,7 @@ type InternalGetLevelResponse struct {
 
 func (x *InternalGetLevelResponse) Reset() {
 	*x = InternalGetLevelResponse{}
-	mi := &file_progression_v1_internal_proto_msgTypes[5]
+	mi := &file_progression_v1_internal_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -279,7 +497,7 @@ func (x *InternalGetLevelResponse) String() string {
 func (*InternalGetLevelResponse) ProtoMessage() {}
 
 func (x *InternalGetLevelResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_progression_v1_internal_proto_msgTypes[5]
+	mi := &file_progression_v1_internal_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -292,7 +510,7 @@ func (x *InternalGetLevelResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InternalGetLevelResponse.ProtoReflect.Descriptor instead.
 func (*InternalGetLevelResponse) Descriptor() ([]byte, []int) {
-	return file_progression_v1_internal_proto_rawDescGZIP(), []int{5}
+	return file_progression_v1_internal_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *InternalGetLevelResponse) GetLevel() uint32 {
@@ -306,7 +524,23 @@ var File_progression_v1_internal_proto protoreflect.FileDescriptor
 
 const file_progression_v1_internal_proto_rawDesc = "" +
 	"\n" +
-	"\x1dprogression/v1/internal.proto\x12\x0eprogression.v1\"q\n" +
+	"\x1dprogression/v1/internal.proto\x12\x0eprogression.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"?\n" +
+	"\x1eInternalGetStreakRepairRequest\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\"N\n" +
+	"\x1fInternalGetStreakRepairResponse\x12\x17\n" +
+	"\alost_on\x18\x01 \x01(\tR\x06lostOn\x12\x12\n" +
+	"\x04days\x18\x02 \x01(\rR\x04days\"\xe4\x01\n" +
+	"\x1bInternalRepairStreakRequest\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\x12\x19\n" +
+	"\bgrant_id\x18\x02 \x01(\tR\agrantId\x12\x17\n" +
+	"\alost_on\x18\x03 \x01(\tR\x06lostOn\x127\n" +
+	"\tagreed_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\bagreedAt\x129\n" +
+	"\n" +
+	"expires_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\":\n" +
+	"\x1cInternalRepairStreakResponse\x12\x1a\n" +
+	"\brepaired\x18\x01 \x01(\bR\brepaired\"q\n" +
 	"\x1bInternalGrantFreezesRequest\x12\x19\n" +
 	"\bgrant_id\x18\x01 \x01(\tR\agrantId\x12\x1d\n" +
 	"\n" +
@@ -324,8 +558,10 @@ const file_progression_v1_internal_proto_rawDesc = "" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\"0\n" +
 	"\x18InternalGetLevelResponse\x12\x14\n" +
-	"\x05level\x18\x01 \x01(\rR\x05level2\xd8\x02\n" +
-	"\x0fInternalService\x12n\n" +
+	"\x05level\x18\x01 \x01(\rR\x05level2\xc1\x04\n" +
+	"\x0fInternalService\x12w\n" +
+	"\x0fGetStreakRepair\x12..progression.v1.InternalGetStreakRepairRequest\x1a/.progression.v1.InternalGetStreakRepairResponse\"\x03\x90\x02\x01\x12n\n" +
+	"\fRepairStreak\x12+.progression.v1.InternalRepairStreakRequest\x1a,.progression.v1.InternalRepairStreakResponse\"\x03\x90\x02\x02\x12n\n" +
 	"\fGrantFreezes\x12+.progression.v1.InternalGrantFreezesRequest\x1a,.progression.v1.InternalGrantFreezesResponse\"\x03\x90\x02\x02\x12q\n" +
 	"\rGetDaysPlayed\x12,.progression.v1.InternalGetDaysPlayedRequest\x1a-.progression.v1.InternalGetDaysPlayedResponse\"\x03\x90\x02\x01\x12b\n" +
 	"\bGetLevel\x12'.progression.v1.InternalGetLevelRequest\x1a(.progression.v1.InternalGetLevelResponse\"\x03\x90\x02\x01B\xd8\x01\n" +
@@ -343,27 +579,38 @@ func file_progression_v1_internal_proto_rawDescGZIP() []byte {
 	return file_progression_v1_internal_proto_rawDescData
 }
 
-var file_progression_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_progression_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_progression_v1_internal_proto_goTypes = []any{
-	(*InternalGrantFreezesRequest)(nil),   // 0: progression.v1.InternalGrantFreezesRequest
-	(*InternalGrantFreezesResponse)(nil),  // 1: progression.v1.InternalGrantFreezesResponse
-	(*InternalGetDaysPlayedRequest)(nil),  // 2: progression.v1.InternalGetDaysPlayedRequest
-	(*InternalGetDaysPlayedResponse)(nil), // 3: progression.v1.InternalGetDaysPlayedResponse
-	(*InternalGetLevelRequest)(nil),       // 4: progression.v1.InternalGetLevelRequest
-	(*InternalGetLevelResponse)(nil),      // 5: progression.v1.InternalGetLevelResponse
+	(*InternalGetStreakRepairRequest)(nil),  // 0: progression.v1.InternalGetStreakRepairRequest
+	(*InternalGetStreakRepairResponse)(nil), // 1: progression.v1.InternalGetStreakRepairResponse
+	(*InternalRepairStreakRequest)(nil),     // 2: progression.v1.InternalRepairStreakRequest
+	(*InternalRepairStreakResponse)(nil),    // 3: progression.v1.InternalRepairStreakResponse
+	(*InternalGrantFreezesRequest)(nil),     // 4: progression.v1.InternalGrantFreezesRequest
+	(*InternalGrantFreezesResponse)(nil),    // 5: progression.v1.InternalGrantFreezesResponse
+	(*InternalGetDaysPlayedRequest)(nil),    // 6: progression.v1.InternalGetDaysPlayedRequest
+	(*InternalGetDaysPlayedResponse)(nil),   // 7: progression.v1.InternalGetDaysPlayedResponse
+	(*InternalGetLevelRequest)(nil),         // 8: progression.v1.InternalGetLevelRequest
+	(*InternalGetLevelResponse)(nil),        // 9: progression.v1.InternalGetLevelResponse
+	(*timestamppb.Timestamp)(nil),           // 10: google.protobuf.Timestamp
 }
 var file_progression_v1_internal_proto_depIdxs = []int32{
-	0, // 0: progression.v1.InternalService.GrantFreezes:input_type -> progression.v1.InternalGrantFreezesRequest
-	2, // 1: progression.v1.InternalService.GetDaysPlayed:input_type -> progression.v1.InternalGetDaysPlayedRequest
-	4, // 2: progression.v1.InternalService.GetLevel:input_type -> progression.v1.InternalGetLevelRequest
-	1, // 3: progression.v1.InternalService.GrantFreezes:output_type -> progression.v1.InternalGrantFreezesResponse
-	3, // 4: progression.v1.InternalService.GetDaysPlayed:output_type -> progression.v1.InternalGetDaysPlayedResponse
-	5, // 5: progression.v1.InternalService.GetLevel:output_type -> progression.v1.InternalGetLevelResponse
-	3, // [3:6] is the sub-list for method output_type
-	0, // [0:3] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	10, // 0: progression.v1.InternalRepairStreakRequest.agreed_at:type_name -> google.protobuf.Timestamp
+	10, // 1: progression.v1.InternalRepairStreakRequest.expires_at:type_name -> google.protobuf.Timestamp
+	0,  // 2: progression.v1.InternalService.GetStreakRepair:input_type -> progression.v1.InternalGetStreakRepairRequest
+	2,  // 3: progression.v1.InternalService.RepairStreak:input_type -> progression.v1.InternalRepairStreakRequest
+	4,  // 4: progression.v1.InternalService.GrantFreezes:input_type -> progression.v1.InternalGrantFreezesRequest
+	6,  // 5: progression.v1.InternalService.GetDaysPlayed:input_type -> progression.v1.InternalGetDaysPlayedRequest
+	8,  // 6: progression.v1.InternalService.GetLevel:input_type -> progression.v1.InternalGetLevelRequest
+	1,  // 7: progression.v1.InternalService.GetStreakRepair:output_type -> progression.v1.InternalGetStreakRepairResponse
+	3,  // 8: progression.v1.InternalService.RepairStreak:output_type -> progression.v1.InternalRepairStreakResponse
+	5,  // 9: progression.v1.InternalService.GrantFreezes:output_type -> progression.v1.InternalGrantFreezesResponse
+	7,  // 10: progression.v1.InternalService.GetDaysPlayed:output_type -> progression.v1.InternalGetDaysPlayedResponse
+	9,  // 11: progression.v1.InternalService.GetLevel:output_type -> progression.v1.InternalGetLevelResponse
+	7,  // [7:12] is the sub-list for method output_type
+	2,  // [2:7] is the sub-list for method input_type
+	2,  // [2:2] is the sub-list for extension type_name
+	2,  // [2:2] is the sub-list for extension extendee
+	0,  // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_progression_v1_internal_proto_init() }
@@ -377,7 +624,7 @@ func file_progression_v1_internal_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_progression_v1_internal_proto_rawDesc), len(file_progression_v1_internal_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

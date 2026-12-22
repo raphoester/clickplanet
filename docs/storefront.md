@@ -73,6 +73,7 @@ The engineering and the runbook are in the backend's [wallet doc](../apps/backen
 | Purchase | Shekels |
 |---|---:|
 | One streak freeze | 5 |
+| Restore a broken streak | 15 |
 | Rivals emotes | 50 |
 | Any standalone frame | 75 |
 | Poland or Palau set | 125 |
@@ -82,9 +83,9 @@ The engineering and the runbook are in the backend's [wallet doc](../apps/backen
 
 Each flag duration matches a pack so buyers can start from zero without having to buy extra units.
 The €60 pack costs two cents per Shekel. The comparison uses the four-cent rate of the 50 pack.
-Show the pack price, the unit price and the basis of comparison. Avoid time pressure or urgency. The one
-exception is a [real sale on the packs](../apps/backend/docs/wallet.md#a-sale-on-the-packs): one percent off every
-pack's euro price until a real end, which the page shows as it is. No fake countdown, no sale that restarts, no item
+Show the pack price, the unit price and the basis of comparison. Only show a pack deadline for a
+[real sale on the packs](../apps/backend/docs/wallet.md#a-sale-on-the-packs). One percentage applies to every
+pack's euro price until the displayed end. No fake countdown, no sale that restarts, no item
 price cut. A sale never sells a charge at a loss after VAT and Stripe's fee, and the struck price is the list price
 only when no sale ran in the 30 days before.
 If a buyer is short, offer a single top-up for the
@@ -93,12 +94,17 @@ the total up once to a whole cent. Show the actual euro charge and resulting bal
 Show the item cost and balance after spending before committing a purchase. Funding can complete without
 the buyer ever confirming that item.
 
+The [streak repair](../apps/backend/docs/wallet.md#streak-repair) prompt appears once per loss. It shows the
+streak length and the price without a countdown. Closing the prompt leaves the repair available in Bonuses
+and the Shekel wallet until the server deadline. A top-up started on the day of the loss can extend that deadline.
+Show the updated local deadline and the option to confirm the repair on the verified payment receipt.
+
 Shop owns the balance and permanent grants. Flags still owns time and approval. A rejected flag returns
 the Shekels once. If an approval is withdrawn after opening, Shop returns the initial purchase and added
 time once each. Wallet spends get their original Shekels back. Eligible direct payments get the matching
 duration's catalog price in Shekels. Flags replaces spent flag credits. Only support can decide to refund
 real money for a withdrawn approval. A removal also stops renewals and closes outstanding checkout pages.
-Progression still decides whether it can accept a freeze. Refusal restores the debit.
+Progression decides whether it can accept a freeze or restore a streak. Refusal restores the debit.
 Bonuses remain available for earned Coins only. No new subscription or direct item checkout can start in
 wallet mode. Existing flag rights, credits, receipts, pending grants and cancellation remain valid.
 
@@ -202,7 +208,7 @@ The [territory policy](../apps/backend/docs/move-offer.md) replaces the old bloc
 path. Keeping its allowance in Planet, beside the tiles, means no second service reconciles a spend. Gamemaster owns the
 calendar. A purchase can only prompt. Shop coordinates cash, credit and Shekel purchases. Flags owns redemption and flag
 time. On the [generated map](../apps/backend/docs/context-map-arrows.md), Shop calls Progression to grant
-freezes through its existing interface. Cosmetics and the Shekel ledger remain entirely in Shop.
+freezes, check losses and restore streaks. Cosmetics and the Shekel ledger remain entirely in Shop.
 
 1. **Local candidate.** Test the [store](../apps/frontend/docs/storefront.md) and [collection](../apps/frontend/docs/cosmetics.md)
    using simulated orders. Check the [operator report](../apps/backoffice/docs/commerce.md) against known fixtures.

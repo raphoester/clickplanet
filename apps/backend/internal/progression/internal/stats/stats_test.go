@@ -286,6 +286,7 @@ func TestAForgivenGapJoinsTheRunBeforeItToTheStreak(t *testing.T) {
 	assert.Equal(t, days(t, "2026-11-15"), forgiven.ForgivenDays())
 	want := counted.TakeSnapshot()
 	want.Streak, want.StreakBest, want.ForgivenDays = forgiven.Streak(), 40, days(t, "2026-11-15")
+	want.Lost = stats.StreakLoss{} // The operator already restored this run.
 	assert.Equal(t, want, forgiven.TakeSnapshot(), "no day played, no tile, nothing else")
 	assert.Equal(t, uint64(40), forgiven.DaysPlayed())
 }

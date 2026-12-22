@@ -36,7 +36,7 @@ func (h SpendShekelsHandler) SpendShekels(
 	}
 	receipt, err := h.Purchases.Spend(ctx, wallet.Purchase{
 		Buyer: buyer, RequestID: req.Msg.GetOperationId(), SKU: req.Msg.GetSku(), Cost: req.Msg.GetExpectedShekels(),
-		Target: target, StartsNow: req.Msg.GetStartsNow(),
+		Target: target, StartsNow: req.Msg.GetStartsNow(), RepairDay: req.Msg.GetRepairDay(),
 	})
 	if err != nil {
 		return nil, walletmessage.Refusal(err) //nolint:wrapcheck // maps the refusal.

@@ -78,6 +78,21 @@ func (s Store) Balance(ctx context.Context, buyer orders.AccountID) (int64, erro
 	return balance, nil
 }
 
+// A delayed webhook can make funds available well after the provider's paid_at.
+func (s Store) LastCredit(ctx context.Context, buyer orders.AccountID, start, end time.Time) (time.Time, error) {
+	var at *time.Time
+	err := s.db.On(ctx).QueryRowContext(ctx, `SELECT max(credited_at) FROM wallet_orders
+	WHERE account_id=$1 AND livemode=$2 AND kind='topup' AND state='paid' AND agreed_at >= $3 AND agreed_at < $4`,
+		buyer.String(), s.live, start, end).Scan(&at)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("read latest verified top-up: %w", err)
+	}
+	if at == nil {
+		return time.Time{}, nil
+	}
+	return *at, nil
+}
+
 func (s Store) Activity(ctx context.Context, buyer orders.AccountID) ([]wallet.Activity, error) {
 	rows, err := s.db.On(ctx).QueryContext(ctx, `(SELECT id,request_id,sku,COALESCE(net,0),cents-refunded_cents,
 	refunded_cents,COALESCE(revoked,0),COALESCE(returned,0),state,agreed_at FROM wallet_orders o

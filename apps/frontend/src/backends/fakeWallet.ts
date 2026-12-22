@@ -1,6 +1,7 @@
 import {sameTarget} from "../domain/shopReturn.ts"
-import {samePack, shortfall, validSelection, WALLET_ID, type ShekelSale, type ShekelSaleName, type TopUp, type WalletBalance,
+import {samePack, shortfall, validSelection, WALLET_ID, type ShekelSale, type ShekelSaleName, type StreakRepair, type TopUp, type WalletBalance,
     type WalletCatalog, type WalletSpend} from "../domain/wallet.ts"
+import type {FakePresenceBackend} from "./fakePresenceBackend.ts"
 import {type BuyGood, type BuyPack, type Wallet, WalletRefused} from "./wallet.ts"
 
 const CATALOG: WalletCatalog = {
@@ -12,12 +13,14 @@ const CATALOG: WalletCatalog = {
     ],
     prices: {
         "nameplate.solar": 75, "nameplate.aurora": 75, "nameplate.tidal": 75, "frame.orbit": 75,
-        "emotes.rivals": 50, "pack.pl": 125, "pack.pw": 125, "flag.week": 125, "flag.month": 350, "flag.year": 3000, freeze: 5,
+        "emotes.rivals": 50, "pack.pl": 125, "pack.pw": 125, "flag.week": 125, "flag.month": 350, "flag.year": 3000, freeze: 5, repair: 15,
     },
 }
 
 // The server's floor under the worst case: Stripe's €0.50 minimum.
 const FLOOR_CENTS = 50
+const DAY_MS = 86_400_000
+const AFTER_CREDIT_MS = 30 * 60_000
 
 // The server's prices, repeated for the fake: a sale cuts each pack and rounds up once, and the smallest
 // shortfall buys more Shekels until its price reaches the floor.
@@ -38,7 +41,7 @@ function catalogAt(sale: ShekelSale | undefined): WalletCatalog {
 
 type Payment = "pending" | "processing" | "failed" | "expired" | "paid"
 type Delivery = "processing" | "delivered" | "refunded"
-type Entry = {at: number, receipt: TopUp | WalletSpend, delivering?: boolean}
+type Entry = {at: number, receipt: TopUp | WalletSpend, delivering?: boolean, creditedAt?: number}
 type Ledger = {balance: number, entries: Map<string, Entry>}
 type Grant = (buyer: string, spend: WalletSpend, onRejected: () => void) => boolean | Promise<boolean>
 
@@ -56,6 +59,7 @@ export class FakeWallet implements Wallet {
         private readonly grant: Grant,
         private readonly changed?: () => void,
         private readonly xsollaDemo?: "de" | "tr",
+        private readonly progression?: Pick<FakePresenceBackend, "lostStreak" | "repairStreak">,
     ) {}
 
     public respondTopUp(state: Payment) { this.payment = state }
@@ -113,17 +117,43 @@ export class FakeWallet implements Wallet {
         return {liveMode: false, balance: ledger.balance, activity}
     }
 
+    public async repair(): Promise<StreakRepair | undefined> {
+        const {buyer, ledger} = this.current()
+        return this.repairFor(buyer, ledger)
+    }
+
+    private repairFor(buyer: string, ledger: Ledger): StreakRepair | undefined {
+        const lost = this.progression?.lostStreak(buyer)
+        if (!lost) return
+        const start = Date.parse(lost.lostOn)
+        const end = start + DAY_MS
+        let expiresAt = end
+        for (const {at, creditedAt, receipt} of ledger.entries.values()) {
+            if ("cost" in receipt && receipt.repairDay === lost.lostOn && receipt.state !== "refunded") return
+            if (at >= start && at < end && creditedAt !== undefined && receipt.state === "paid") {
+                expiresAt = Math.max(expiresAt, Math.min(creditedAt + AFTER_CREDIT_MS, end + DAY_MS))
+            }
+        }
+        const now = Date.now()
+        if (now >= start && now < expiresAt) return {...lost, expiresAt}
+    }
+
     public async create(request: BuyPack): Promise<TopUp> {
-        const {operationId, quantity, cents, sku = "", startsNow, method = "card"} = request
-        const {ledger} = this.current()
+        const {operationId, quantity, cents, sku = "", startsNow, method = "card", repairDay} = request
+        const {buyer, ledger} = this.current()
         if (request.liveMode !== false || !startsNow || !WALLET_ID.test(operationId)) throw new WalletRefused()
         if (method !== "card" && !(await this.catalog())?.packs.find(pack => pack.quantity === quantity)?.methods?.includes(method)
             || method !== "card" && sku) throw new WalletRefused()
         const kept = ledger.entries.get(operationId)?.receipt
         if (kept) {
-            if (!("quantity" in kept) || !samePack(request, kept) || sku !== kept.sku || (kept.method ?? "card") !== method) throw new WalletRefused()
+            if (!("quantity" in kept) || !samePack(request, kept) || sku !== kept.sku || kept.repairDay !== repairDay ||
+                (kept.method ?? "card") !== method) throw new WalletRefused()
             return {...kept, balance: ledger.balance}
         }
+        if (sku === "repair") {
+            const today = new Date(Date.now()).toISOString().slice(0, 10)
+            if (repairDay !== today || repairDay !== this.repairFor(buyer, ledger)?.lostOn) throw new WalletRefused()
+        } else if (repairDay !== undefined) throw new WalletRefused()
         const catalog = this.currentCatalog()
         const valid = sku ? samePack(request, shortfall(catalog, catalog.prices[sku], ledger.balance))
             : catalog.packs.some(pack => samePack(pack, request))
@@ -131,8 +161,9 @@ export class FakeWallet implements Wallet {
         const state = this.payment
         this.payment = "paid"
         if (state === "paid") ledger.balance += quantity
-        const receipt = {id: crypto.randomUUID(), operationId, quantity, cents, sku, method, state, liveMode: false, balance: ledger.balance}
-        ledger.entries.set(operationId, {at: Date.now(), receipt})
+        const receipt = {id: crypto.randomUUID(), operationId, quantity, cents, sku, method, state, liveMode: false, balance: ledger.balance, repairDay}
+        const at = Date.now()
+        ledger.entries.set(operationId, {at, receipt, creditedAt: state === "paid" ? at : undefined})
         return {...receipt}
     }
 
@@ -145,8 +176,9 @@ export class FakeWallet implements Wallet {
 
     public settleTopUp(state: "paid" | "failed" | "expired" | "reversed", id?: string, cumulativeCents?: number): void {
         const {ledger} = this.current()
-        const order = [...ledger.entries.values()].reverse().find(e => "quantity" in e.receipt && (!id || e.receipt.id === id))?.receipt
-        if (!order || !("quantity" in order)) throw new WalletRefused("not-found")
+        const entry = [...ledger.entries.values()].reverse().find(e => "quantity" in e.receipt && (!id || e.receipt.id === id))
+        if (!entry || !("quantity" in entry.receipt)) throw new WalletRefused("not-found")
+        const order = entry.receipt
         if (state === "reversed" ? order.state !== "paid" : !["pending", "processing"].includes(order.state)) return
         if (state === "reversed") {
             const refunded = cumulativeCents ?? order.cents
@@ -159,28 +191,32 @@ export class FakeWallet implements Wallet {
             if (refunded === order.cents) order.state = "reversed"
         } else {
             order.state = state
-            if (state === "paid") ledger.balance += order.quantity
+            if (state === "paid") {
+                ledger.balance += order.quantity
+                entry.creditedAt = Date.now()
+            }
         }
         this.changed?.()
     }
 
-    public async spend({sku, cost, target, startsNow, operationId, liveMode}: BuyGood): Promise<WalletSpend> {
-        const {ledger} = this.current()
-        if (liveMode !== false || !startsNow || !WALLET_ID.test(operationId) || !validSelection(sku, target)) throw new WalletRefused()
+    public async spend({sku, cost, target, startsNow, operationId, liveMode, repairDay}: BuyGood): Promise<WalletSpend> {
+        const {buyer, ledger} = this.current()
+        if (liveMode !== false || !startsNow || !WALLET_ID.test(operationId) || !validSelection(sku, target, repairDay)) throw new WalletRefused()
         const kept = ledger.entries.get(operationId)?.receipt
         if (kept) {
-            if (!("cost" in kept) || kept.sku !== sku || kept.cost !== cost ||
+            if (!("cost" in kept) || kept.sku !== sku || kept.cost !== cost || kept.repairDay !== repairDay ||
                 (target && (!kept.target || !sameTarget(target, kept.target)))) throw new WalletRefused()
             return structuredClone({...kept, balance: ledger.balance})
         }
         if (CATALOG.prices[sku] !== cost || ledger.balance < cost) throw new WalletRefused()
+        if (sku === "repair" && repairDay !== this.repairFor(buyer, ledger)?.lostOn) throw new WalletRefused()
         for (const {receipt} of ledger.entries.values()) {
             if (!("cost" in receipt) || receipt.state !== "processing") continue
             if (target ? receipt.target && sameTarget(target, receipt.target) : receipt.sku === sku) throw new WalletRefused()
         }
         ledger.balance -= cost
         const receipt: WalletSpend = {
-            id: crypto.randomUUID(), operationId, sku, cost, target: structuredClone(target), state: "processing", liveMode, balance: ledger.balance,
+            id: crypto.randomUUID(), operationId, sku, cost, target: structuredClone(target), state: "processing", liveMode, balance: ledger.balance, repairDay,
         }
         ledger.entries.set(operationId, {at: Date.now(), receipt})
         const state = this.delivery
@@ -203,7 +239,9 @@ export class FakeWallet implements Wallet {
                 ledger.balance += receipt.cost
                 if (buyer === this.account()) this.changed?.()
             }
-            const granted = state === "delivered" && await this.grant(buyer, structuredClone(receipt), onRejected)
+            const granted = state === "delivered" && (receipt.repairDay
+                ? this.progression?.repairStreak(buyer, receipt.repairDay, entry.at)
+                : await this.grant(buyer, structuredClone(receipt), onRejected))
             receipt.state = granted ? "delivered" : "refunded"
             if (!granted) ledger.balance += receipt.cost
         } finally {

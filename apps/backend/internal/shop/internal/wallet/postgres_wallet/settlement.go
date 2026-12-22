@@ -85,13 +85,14 @@ func (s Store) Apply(ctx context.Context, o wallet.TopUp, result wallet.Result) 
 		if current.State != wallet.Pending && current.State != wallet.Processing && !current.PayableLate(result.State) {
 			return nil
 		}
-		var paid sql.NullTime
+		var paid, verified sql.NullTime
 		if result.State == wallet.Paid {
 			paid = sql.NullTime{Time: result.PaidAt, Valid: true}
+			verified = sql.NullTime{Time: result.VerifiedAt, Valid: !result.VerifiedAt.IsZero()}
 		}
 		if _, err := db.ExecContext(ctx, `UPDATE wallet_orders SET state=$2,intent=NULLIF($3,''),paid_at=$4,
-			check_at=COALESCE($4::timestamptz+interval '24 hours',check_at) WHERE id=$1`,
-			current.ID, result.State, result.Intent, paid); err != nil {
+			credited_at=$5,check_at=COALESCE($4::timestamptz+interval '24 hours',check_at) WHERE id=$1`,
+			current.ID, result.State, result.Intent, paid, verified); err != nil {
 			return fmt.Errorf("record checkout state: %w", err)
 		}
 		if !paid.Valid {

@@ -55,6 +55,8 @@ type Activity struct {
 }
 
 type Store interface {
+	RepairPurchased(context.Context, orders.AccountID, string) (bool, error)
+	LastCredit(context.Context, orders.AccountID, time.Time, time.Time) (time.Time, error)
 	Balance(context.Context, orders.AccountID) (int64, error)
 	Activity(context.Context, orders.AccountID) ([]Activity, error)
 	Reserve(context.Context, TopUp, Offer, Tariff) (TopUp, error)

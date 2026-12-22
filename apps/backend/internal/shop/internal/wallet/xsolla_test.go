@@ -259,7 +259,7 @@ func TestAPaidNoticeSettlesTheOrderItNames(t *testing.T) {
 	require.NoError(t, err)
 	live := false
 	assert.Equal(t, []wallet.Result{{
-		State: wallet.Paid, Intent: "xs_payment_77", PaidAt: paidAt, LiveMode: &live, Settlement: settlement,
+		State: wallet.Paid, Intent: "xs_payment_77", PaidAt: paidAt, VerifiedAt: now, LiveMode: &live, Settlement: settlement,
 	}}, kept.applied)
 }
 
@@ -506,7 +506,7 @@ func TestAReturningBuyerHealsAMissedPaidNotice(t *testing.T) {
 	_, err := s.Order(t.Context(), kept.order.Buyer, kept.order.ID)
 
 	require.NoError(t, err)
-	assert.Equal(t, []wallet.Result{{State: wallet.Paid, Intent: "xs_payment_77", PaidAt: now}}, kept.applied)
+	assert.Equal(t, []wallet.Result{{State: wallet.Paid, Intent: "xs_payment_77", PaidAt: now, VerifiedAt: now}}, kept.applied)
 }
 
 func TestAnUnpaidVoucherOrderClosesAfterADay(t *testing.T) {

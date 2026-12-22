@@ -65,7 +65,10 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/internal_get_days_played_handler/days_played_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/internal_get_level_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/internal_get_level_handler/level_kept_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/internal_get_streak_repair_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/internal_get_streak_repair_handler/streak_repair_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/internal_grant_freezes_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/internal_repair_streak_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/listen_for_events_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/reconcile_levels_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/progressionv1controller/reconcile_titles_handler"
@@ -82,6 +85,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/usecases/grant_freezes_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/usecases/grant_freezes_usecase/audit_grant_freezes"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/usecases/record_stats_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/stats/usecases/repair_streak_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/bomb_landed_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/box_claimed_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/progression/internal/subscribers/fortified_subscriber"
@@ -309,8 +313,10 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	}
 
 	internalService := progressionv1controller.InternalService{
-		GetDaysPlayedHandler: internal_get_days_played_handler.New(days_played_query.NewPostgresQuery(db)),
-		GetLevelHandler:      internal_get_level_handler.New(level_kept_query.NewPostgresQuery(db)),
+		GetDaysPlayedHandler:   internal_get_days_played_handler.New(days_played_query.NewPostgresQuery(db)),
+		GetLevelHandler:        internal_get_level_handler.New(level_kept_query.NewPostgresQuery(db)),
+		GetStreakRepairHandler: internal_get_streak_repair_handler.New(streak_repair_query.NewPostgresQuery(db, clock)),
+		RepairStreakHandler:    internal_repair_streak_handler.New(repair_streak_usecase.New(statsStore, streams, clock)),
 		GrantFreezesHandler: internal_grant_freezes_handler.New(
 			grant_freezes_usecase.New(statsStore, recordStats, freezeRules).WithPaidGrants(statsStore)),
 	}

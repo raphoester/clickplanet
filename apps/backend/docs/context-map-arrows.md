@@ -114,7 +114,7 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `scoring → player` | event (Redis Streams) | `PlayerCreated`, `PlayerForgotten`, `PlayerLeaving`, `PlayerReturned` |
 | `shop → flags` | call (sync Connect) | `InternalService/GetPayable`, `InternalService/GrantTime`, `InternalService/TakeBackTime`, `InternalService/UseCredit` |
 | `shop → flags` | event (Redis Streams) | `FlagApprovalWithdrawn`, `FlagRemoved`, `SubmissionRejected` |
-| `shop → progression` | call (sync Connect) | `InternalService/GrantFreezes` |
+| `shop → progression` | call (sync Connect) | `InternalService/GetStreakRepair`, `InternalService/GrantFreezes`, `InternalService/RepairStreak` |
 | `support → player` | call (sync Connect) | `InternalService/GetEmail`, `InternalService/GetPlayers` |
 | `support → player` | event (Redis Streams) | `PlayerForgotten` |
 | `vandalsquad → planet` | call (sync Connect) | `InternalService/GetLedger`, `InternalService/GetTiles` |

@@ -125,7 +125,7 @@ func (s *Service) actOn(ctx context.Context, n XsollaNotice) error {
 		}
 		live := s.live
 		return s.store.Apply(ctx, order, Result{ //nolint:wrapcheck // the handler maps the store's refusal.
-			State: Paid, Intent: XsollaPayment(order.Session), PaidAt: n.PaidAt, LiveMode: &live, Settlement: n.Settlement,
+			State: Paid, Intent: XsollaPayment(order.Session), PaidAt: n.PaidAt, VerifiedAt: s.clock.Now(), LiveMode: &live, Settlement: n.Settlement,
 		})
 	case XsollaCanceled:
 		order, err := s.xsollaOrder(ctx, n)

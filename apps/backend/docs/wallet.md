@@ -28,11 +28,11 @@ including an address that incurs tax. The Checkout Session total must equal the 
   Disabling the wallet stops spending and restores configured direct sales. Earlier orders still
   protect their flag targets.
 
-After migration, any rollback image must include Shop migrations through `20261214173047_wallet_pack_sale`
-and Progression migration `20261212232408_paid_freeze_decisions`. The server checks each recorded version
+After migration, any rollback image must include Shop migrations through `20261222164430_streak_repair`
+and Progression migrations through `20261222164253_streak_repair`. The server checks each recorded version
 at startup, even when the wallet is off. The quantity limit applies to both funding and spending.
-Restoring the old limit fails if any order exceeds 1,875 Shekels. Retain the freeze decisions so a
-retried delivery cannot grant a second freeze. The Shop down migration refuses to discard wallet orders
+Restoring the old limit fails if any order exceeds 1,875 Shekels. Retain the freeze and repair decisions so
+a retried delivery keeps its original outcome. The Shop down migration refuses to discard wallet orders
 or reversal evidence. A direct-only server checks for wallet history once at startup and skips the
 additional workers when there is none.
 
@@ -300,6 +300,24 @@ transaction, including already delivered time. An earlier preflight cannot slip 
 An appeal can accept a later purchase. Shop retries `TakeBackTime` until acknowledged before restoring
 funds. Flags remembers cancellation even before the grant arrives. Late grant replies cannot overwrite
 revocation, and recovery continues after the event subscriber stops retrying.
+
+## Streak repair
+
+The public catalog sets the repair price at 15 Shekels. The private `GetMyStreakRepair` read asks
+[Progression](progression.md#repairing-a-broken-streak) for the buyer's most recent broken streak of at least
+two days. The offer lasts until the end of the first UTC day the streak reads zero. Dismissing the loss,
+playing again or leaving for checkout preserves the offer. The loss date identifies the target on both
+the shortfall order and the separate, buyer-confirmed spend.
+
+A top-up reserved during that UTC day can extend the deadline to 30 minutes after Shop first verifies and
+credits it, capped at the end of the following UTC day. This includes a regular pack. Neither an unverified
+redirect nor another notification for the same payment changes the deadline. The extra time is for spending.
+A checkout started during the extension cannot extend it again. A late payment still credits the wallet.
+
+Shop checks the target before returning a checkout URL. Under the buyer lock, a processing or delivered
+repair blocks another targeted top-up or debit for that loss. The spend records its deadline and consent
+time for retries. Progression rechecks the loss under the same lock as a take. A refusal restores the
+Shekels once. A missing reply leaves the spend processing until the recorded decision is known.
 
 ## Withdrawn flag approvals
 

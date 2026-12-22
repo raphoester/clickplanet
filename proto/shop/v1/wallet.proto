@@ -12,6 +12,8 @@ service WalletService {
   }
   // The remaining calls require a linked account.
   rpc GetMyWallet(GetMyWalletRequest) returns (GetMyWalletResponse);
+  // Private. Empty when the buyer has no current repair offer.
+  rpc GetMyStreakRepair(GetMyStreakRepairRequest) returns (GetMyStreakRepairResponse);
   // Return the same order for the same buyer, operation UUID and terms.
   rpc CreateTopUp(CreateTopUpRequest) returns (WalletTopUp);
   // Verify a pending payment with the provider. The redirect alone grants nothing.
@@ -84,6 +86,15 @@ message ShekelOffer {
 
 message GetMyWalletRequest {}
 
+message GetMyStreakRepairRequest {}
+
+message GetMyStreakRepairResponse {
+  // The UTC date of this loss, YYYY-MM-DD. Use it for both checkout and spend.
+  string lost_on = 1;
+  uint32 days = 2;
+  google.protobuf.Timestamp expires_at = 3;
+}
+
 message GetMyWalletResponse {
   // A reversal can leave the account in debt.
   int64 balance = 1;
@@ -131,6 +142,7 @@ message CreateTopUpRequest {
   // Echo the mode presented to the buyer. A test screen cannot start a real payment.
   bool live_mode = 7;
   WalletPaymentMethod method = 8;
+  string repair_day = 9;
 }
 
 message GetMyTopUpRequest {
@@ -152,6 +164,7 @@ message WalletTopUp {
   uint32 revoked_shekels = 10;
   bool live_mode = 11;
   WalletPaymentMethod method = 12;
+  string repair_day = 13;
 }
 
 message SpendShekelsRequest {
@@ -166,6 +179,8 @@ message SpendShekelsRequest {
   }
   // A test confirmation cannot spend a paid balance.
   bool live_mode = 7;
+  // Required only for a streak repair.
+  string repair_day = 8;
 }
 
 message GetMySpendRequest {
@@ -184,4 +199,5 @@ message WalletSpend {
     string flag = 8;
   }
   bool live_mode = 9;
+  string repair_day = 10;
 }

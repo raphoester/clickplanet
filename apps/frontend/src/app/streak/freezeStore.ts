@@ -78,6 +78,7 @@ export async function buyFreeze(source: Source, backend: CoinsBackend, offer: Of
 export function useFreezeRevision() {
     const enabled = useWallet(sellsFreeze)
     const delivered = useWallet(state => state.deliveredFreeze)
+    const repaired = useWallet(state => state.deliveredRepair)
     const coins = useFreezes(state => state.revision)
     const [updates, refresh] = useReducer((n: number) => n + 1, 0)
     useEffect(() => {
@@ -94,7 +95,7 @@ export function useFreezeRevision() {
             document.removeEventListener("visibilitychange", visible)
         }
     }, [enabled])
-    return enabled ? `:${delivered}:${coins}:${updates}` : ""
+    return enabled ? `:${delivered}:${repaired}:${coins}:${updates}` : ""
 }
 
 export function useShopFreezes() {

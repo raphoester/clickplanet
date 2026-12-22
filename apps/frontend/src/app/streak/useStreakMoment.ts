@@ -9,8 +9,10 @@ import {
     StreakShown,
     streakShownOf,
 } from "../../domain/streakMoment.ts"
-import {useBadge} from "../badges/badgesStore.ts"
+import {useAnnouncements} from "../announcements/announcementsStore.ts"
+import {useBadge, useBadges} from "../badges/badgesStore.ts"
 import {useGuides} from "../guides/guidesStore.ts"
+import {useWallet} from "../wallet/walletStore.ts"
 import {useFreezeSource} from "./freezeStore.ts"
 
 // A signed-in account, and where its streak is read: its own progress, the freezes with it.
@@ -30,8 +32,18 @@ export function useStreakMoment(account: StreakAccount | undefined): {moment?: S
     const progress = account?.progress
     useFreezeSource(accountId, progress)
     const badgeStreak = useBadge(accountId ?? "")?.streak
+    const repaired = useWallet(s => s.buyerId === accountId ? s.deliveredRepair : 0)
     const known = useGuides((guides) => guides.known)
     const [moment, setMoment] = useState<StreakMoment>()
+
+    // Delivery can arrive on a fresh page with the loss still queued behind the receipt.
+    useEffect(() => {
+        if (!repaired || !accountId) return
+        useBadges.getState().expire(accountId)
+        useAnnouncements.setState(({queue}) => ({
+            queue: queue.filter(item => item.kind !== "streak" || item.moment.kind !== "broken" || item.moment.accountId !== accountId),
+        }))
+    }, [accountId, repaired])
 
     useEffect(() => {
         if (accountId === undefined || progress === undefined || badgeStreak === undefined || !known) {
@@ -39,9 +51,10 @@ export function useStreakMoment(account: StreakAccount | undefined): {moment?: S
             return
         }
         let stale = false
-        progress.progress(accountId).then(
+        progress.progress(accountId, repaired > 0).then(
             (read) => {
                 if (stale || read === undefined) return
+                if (repaired && read.streakCurrent !== badgeStreak) useBadges.getState().setStreak(accountId, read.streakCurrent)
                 const streak = {streak: read.streakCurrent, best: read.streakBest, freezesHeld: read.freezesHeld, frozenDays: read.frozenDays}
                 const shown = streakShownOf(useGuides.getState().marks, accountId)
                 const kept = streakKept(shown, accountId, streak)
@@ -55,7 +68,7 @@ export function useStreakMoment(account: StreakAccount | undefined): {moment?: S
         return () => {
             stale = true
         }
-    }, [accountId, progress, badgeStreak, known])
+    }, [accountId, progress, badgeStreak, known, repaired])
 
     const dismiss = useCallback((closed: StreakMoment) => {
         keepShown(streakClosed(streakShownOf(useGuides.getState().marks, closed.accountId), closed))

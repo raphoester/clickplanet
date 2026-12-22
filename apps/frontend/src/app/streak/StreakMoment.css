@@ -187,7 +187,7 @@
     animation: moment-appear 400ms ease-out both;
 }
 
-.streak-moment--broken .streak-moment-count {
+.streak-moment--broken:not(.streak-moment--repairable) .streak-moment-count {
     color: var(--text-muted);
 }
 

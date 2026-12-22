@@ -50,6 +50,7 @@ type Stats struct {
 	account        accounts.AccountID
 	tilesTaken     uint64
 	streak         Streak
+	lost           StreakLoss
 	streakBest     uint32
 	daysPlayed     uint64
 	messagesSent   uint64
@@ -91,6 +92,7 @@ type StatsSnapshot struct {
 	Account        accounts.AccountID
 	TilesTaken     uint64
 	Streak         Streak
+	Lost           StreakLoss
 	StreakBest     uint32
 	DaysPlayed     uint64
 	MessagesSent   uint64
@@ -113,6 +115,7 @@ func (s StatsSnapshot) Restore() Stats {
 		account:        s.Account,
 		tilesTaken:     s.TilesTaken,
 		streak:         s.Streak,
+		lost:           s.Lost,
 		streakBest:     s.StreakBest,
 		daysPlayed:     s.DaysPlayed,
 		messagesSent:   s.MessagesSent,
@@ -136,6 +139,7 @@ func (s Stats) TakeSnapshot() StatsSnapshot {
 		Account:        s.account,
 		TilesTaken:     s.tilesTaken,
 		Streak:         s.streak,
+		Lost:           s.lost,
 		StreakBest:     s.streakBest,
 		DaysPlayed:     s.daysPlayed,
 		MessagesSent:   s.messagesSent,
@@ -205,7 +209,7 @@ func talliesOf(tallies map[MissionKind]MissionTally) map[MissionKind]MissionTall
 	return maps.Clone(tallies)
 }
 
-// ForgivenDays is the days the operator forgave the account, in order: none of them is a day played.
+// ForgivenDays includes both operator corrections and paid repairs. None counts as a day played.
 func (s Stats) ForgivenDays() []Day { return daysOf(s.forgivenDays) }
 
 func grantsOf(grants []FreezeGrantID) []FreezeGrantID {
@@ -310,6 +314,12 @@ func (s Stats) WithTake(position uint64, index uint32, at time.Time) Stats {
 	case s.streak.lastDay.Empty():
 		s.streak.days = 1
 	case !s.streak.lastDay.Before(day):
+		// A repair just after midnight can beat yesterday's last ledger
+		// batch. Its first real take replaces the forgiven day exactly once.
+		if i, ok := slices.BinarySearchFunc(s.forgivenDays, day, Day.Compare); ok {
+			s.forgivenDays = slices.Delete(slices.Clone(s.forgivenDays), i, i+1)
+			s.daysPlayed++
+		}
 		return s
 	default:
 		s = s.withStreakTo(day)
@@ -326,6 +336,7 @@ func (s Stats) WithTake(position uint64, index uint32, at time.Time) Stats {
 func (s Stats) withStreakTo(day Day) Stats {
 	missed, kept := s.missedBefore(day)
 	if !kept {
+		s.lost = s.Repairable(day)
 		s.streak.days = 1
 		return s
 	}
@@ -471,6 +482,9 @@ func (s Stats) WithForgivenDay(day Day, played []Day, today Day) (Stats, error) 
 	}
 
 	s.streak = Streak{days: max(s.streak.days, run), lastDay: end}
+	if !s.lost.On.Empty() && s.streak.Covers(s.lost.Streak.lastDay.Following()) {
+		s.lost = StreakLoss{}
+	}
 	s.streakBest = max(s.streakBest, run)
 	s.forgivenDays = daysOf(append(slices.Clone(s.forgivenDays), day))
 	return s, nil

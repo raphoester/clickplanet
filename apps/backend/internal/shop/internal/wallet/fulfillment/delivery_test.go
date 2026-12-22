@@ -49,6 +49,50 @@ type keeper struct {
 	err   error
 }
 
+func (k *keeper) GetStreakRepair(_ context.Context, req *connect.Request[progressionv1.InternalGetStreakRepairRequest]) (*connect.Response[progressionv1.InternalGetStreakRepairResponse], error) {
+	k.asked = append(k.asked, req.Msg)
+	return connect.NewResponse(&progressionv1.InternalGetStreakRepairResponse{LostOn: "2026-12-12", Days: 37}), k.err
+}
+
+func (k *keeper) RepairStreak(_ context.Context, req *connect.Request[progressionv1.InternalRepairStreakRequest]) (*connect.Response[progressionv1.InternalRepairStreakResponse], error) {
+	k.asked = append(k.asked, req.Msg)
+	return connect.NewResponse(&progressionv1.InternalRepairStreakResponse{Repaired: k.kept == 1}), k.err
+}
+
+func TestRepairRetriesTheOriginalLossAndDeadline(t *testing.T) {
+	rpc := &keeper{}
+	f := fulfillment.New(nil, nil, rpc)
+	loss, err := f.BrokenStreak(t.Context(), buyer)
+	require.NoError(t, err)
+	require.Equal(t, wallet.BrokenStreak{LostOn: "2026-12-12", Days: 37}, loss)
+	require.Equal(t, buyer.String(), rpc.asked[0].(*progressionv1.InternalGetStreakRepairRequest).GetAccountId())
+	item := wallet.Delivery{
+		ID: spend, Buyer: buyer, SKU: wallet.RepairSKU, AgreedAt: when,
+		RepairDay: loss.LostOn, RepairExpiresAt: when.Add(time.Hour),
+	}
+	_, release, err := f.Preflight(t.Context(), item)
+	require.NoError(t, err)
+	release()
+	rpc.err = context.DeadlineExceeded
+	refused, err := f.Deliver(t.Context(), item)
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	require.False(t, refused)
+	rpc.err, rpc.kept = nil, 1
+	refused, err = f.Deliver(t.Context(), item)
+	require.NoError(t, err)
+	require.False(t, refused)
+	for _, asked := range rpc.asked[1:] {
+		require.True(t, proto.Equal(asked, &progressionv1.InternalRepairStreakRequest{
+			AccountId: buyer.String(), GrantId: "shekels:" + spend, LostOn: loss.LostOn,
+			AgreedAt: timestamppb.New(when), ExpiresAt: timestamppb.New(item.RepairExpiresAt),
+		}))
+	}
+	rpc.kept = 0
+	refused, err = f.Deliver(t.Context(), item)
+	require.NoError(t, err)
+	require.True(t, refused)
+}
+
 func (k *keeper) GrantTime(_ context.Context, req *connect.Request[flagsv1.GrantTimeRequest]) (*connect.Response[flagsv1.GrantTimeResponse], error) {
 	k.asked = append(k.asked, req.Msg)
 	return connect.NewResponse(&flagsv1.GrantTimeResponse{}), k.err

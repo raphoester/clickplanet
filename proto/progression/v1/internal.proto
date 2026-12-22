@@ -2,8 +2,18 @@ syntax = "proto3";
 
 package progression.v1;
 
+import "google/protobuf/timestamp.proto";
+
 // What another backend module asks of progression. Never the public router.
 service InternalService {
+  // The most recent broken streak. Shop checks its deadline against verified funding.
+  rpc GetStreakRepair(InternalGetStreakRepairRequest) returns (InternalGetStreakRepairResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Decide once per committed spend, including a refusal.
+  rpc RepairStreak(InternalRepairStreakRequest) returns (InternalRepairStreakResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
   // Gives an account streak freezes, once per grant_id, and answers how many it kept: all of them, or none when the
   // account would hold more than the rules let it. Asked again for a grant it gave, it answers the freezes given.
   // InvalidArgument for a bad id or no freeze.
@@ -20,6 +30,28 @@ service InternalService {
   rpc GetLevel(InternalGetLevelRequest) returns (InternalGetLevelResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+}
+
+message InternalGetStreakRepairRequest {
+  string account_id = 1;
+}
+
+message InternalGetStreakRepairResponse {
+  // The first UTC date on which the streak read zero, YYYY-MM-DD. Empty when none.
+  string lost_on = 1;
+  uint32 days = 2;
+}
+
+message InternalRepairStreakRequest {
+  string account_id = 1;
+  string grant_id = 2;
+  string lost_on = 3;
+  google.protobuf.Timestamp agreed_at = 4;
+  google.protobuf.Timestamp expires_at = 5;
+}
+
+message InternalRepairStreakResponse {
+  bool repaired = 1;
 }
 
 message InternalGrantFreezesRequest {

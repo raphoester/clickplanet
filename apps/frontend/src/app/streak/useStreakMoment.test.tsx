@@ -4,8 +4,10 @@ import {act, cleanup, renderHook, waitFor} from "@testing-library/react"
 import {NO_PROGRESS, Progress, ProgressReader} from "../../backends/progression.ts"
 import {streakMarksOf, streakShownOf} from "../../domain/streakMoment.ts"
 import {NO_MARKS, withMarks} from "../../domain/guides.ts"
+import {useAnnouncements} from "../announcements/announcementsStore.ts"
 import {useBadges} from "../badges/badgesStore.ts"
 import {useGuides} from "../guides/guidesStore.ts"
+import {useWallet} from "../wallet/walletStore.ts"
 import {StreakAccount, useStreakMoment} from "./useStreakMoment.ts"
 
 const ana = "0d6a2f4e-1111-4c3b-9a55-6b0f1c2d3e4f"
@@ -41,6 +43,8 @@ afterEach(() => {
     vi.restoreAllMocks()
     useGuides.setState({known: false, marks: NO_MARKS, unsent: []})
     useBadges.getState().serve(undefined)
+    useWallet.setState(useWallet.getInitialState(), true)
+    useAnnouncements.setState(useAnnouncements.getInitialState(), true)
 })
 
 describe("useStreakMoment", () => {
@@ -105,16 +109,41 @@ describe("useStreakMoment", () => {
         expect(again.result.current.moment).toBeUndefined()
     })
 
-    it("plays a broken streak with the best one", async () => {
+    it("does not repeat a dismissed loss on reload while the repair remains available", async () => {
         keep({accountId: ana, streak: 9})
         const server = progression({streakCurrent: 0, streakBest: 23, freezesHeld: 1})
-        const {result} = renderHook(() => useStreakMoment(server.account))
+        const repair = {days: 9, lostOn: new Date().toISOString().slice(0, 10), expiresAt: Date.now() + 60_000}
+        useWallet.setState({buyerId: ana, repair})
+        const {result, unmount} = renderHook(() => useStreakMoment(server.account))
         server.read({})
 
         await waitFor(() => expect(result.current.moment)
             .toEqual({kind: "broken", accountId: ana, from: 9, to: 0, best: 23, freezesHeld: 1}))
         act(() => result.current.dismiss(result.current.moment!))
         expect(shown()).toEqual({accountId: ana, streak: 0})
+        unmount()
+        useBadges.getState().serve(undefined)
+
+        const again = renderHook(() => useStreakMoment(server.account))
+        server.read({})
+        await waitFor(() => expect(server.reader.progress).toHaveBeenCalledTimes(2))
+        expect(again.result.current.moment).toBeUndefined()
+        expect(useWallet.getState().repair).toEqual(repair)
+    })
+
+    it("retires a queued loss and refreshes the badge from fresh progress on verified repair", async () => {
+        keep({accountId: ana, streak: 9})
+        const server = progression({streakCurrent: 0})
+        const {result} = renderHook(() => useStreakMoment(server.account))
+        server.read({})
+        await waitFor(() => expect(result.current.moment?.kind).toBe("broken"))
+        useAnnouncements.getState().announce({kind: "streak", moment: result.current.moment!})
+        vi.mocked(server.reader.progress).mockResolvedValue({...NO_PROGRESS, streakCurrent: 10})
+        act(() => useWallet.setState({buyerId: ana, deliveredRepair: 1}))
+        await waitFor(() => expect(useBadges.getState().badges[ana].streak).toBe(10))
+        expect(server.reader.progress).toHaveBeenCalledWith(ana, true)
+        expect(useAnnouncements.getState().queue).toHaveLength(0)
+        expect(result.current.moment?.kind).toBe("extended")
     })
 
     it("plays nothing for a guest", async () => {

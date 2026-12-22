@@ -67,6 +67,7 @@ export default function Moments(props: MomentsProps) {
     const announce = useAnnouncements((announcements) => announcements.announce)
     const dismiss = useAnnouncements((announcements) => announcements.dismiss)
     const busy = useAnnouncements((announcements) => announcements.holds.size > 0)
+    const walletOpen = useWallet(state => !!state.dialog)
     useMomentsAcrossTabs()
 
     const countryCode = useCountry((store) => store.country.code)
@@ -121,7 +122,8 @@ export default function Moments(props: MomentsProps) {
         if (videoMoment) onMoment?.()
     }, [videoMoment, onMoment])
 
-    if (!props.shown || !current || busy) return null
+    // A streak reveal must not take focus or play its celebration behind a payment receipt.
+    if (!props.shown || !current || busy || (current.kind === "streak" && walletOpen)) return null
 
     const key = announcementKeyOf(current)
     switch (current.kind) {

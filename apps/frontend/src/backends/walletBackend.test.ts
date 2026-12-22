@@ -36,6 +36,31 @@ afterEach(() => {
 })
 
 describe("ConnectWallet", () => {
+    it("reads a buyer's loss without a saved selection and binds each confirmation to its UTC date", async () => {
+        const repairDay = "2026-12-22"
+        const expiresAt = new Date("2026-12-23T00:19:00Z")
+        const getMyStreakRepair = vi.fn().mockResolvedValueOnce({}).mockResolvedValueOnce({
+            lostOn: repairDay, days: 37, expiresAt: Timestamp.fromDate(expiresAt),
+        })
+        const paid = new WalletTopUp({...order, sku: "repair", repairDay, state: WalletState.PAID, url: "", balance: 50n})
+        const delivered = new WalletSpend({id, operationId, sku: "repair", repairDay, cost: 15, state: WalletState.DELIVERED})
+        const createTopUp = vi.fn(async () => paid)
+        const spendShekels = vi.fn(async () => delivered)
+        const backend = adapter({getMyStreakRepair, createTopUp, spendShekels, getMyTopUp: async () => paid}, linked())
+        expect(await backend.repair()).toBeUndefined()
+        expect(await backend.topUp(id)).toMatchObject({repairDay, sku: "repair", state: "paid"})
+        expect(await backend.repair()).toEqual({lostOn: repairDay, days: 37, expiresAt: expiresAt.getTime()})
+        expect(getMyStreakRepair.mock.calls[1][1].headers.get(SESSION_HEADER)).toEqual("linked")
+        expect(spendShekels).not.toHaveBeenCalled()
+        await backend.create({...terms, sku: "repair", repairDay})
+        expect(createTopUp).toHaveBeenCalledWith(expect.objectContaining({repairDay}), expect.anything())
+        const purchase = {sku: "repair", repairDay, cost: 15, startsNow: true, liveMode: false, operationId}
+        expect(await backend.spend(purchase)).toMatchObject({repairDay, state: "delivered"})
+        expect(spendShekels).toHaveBeenCalledWith(expect.objectContaining({repairDay}), expect.anything())
+        await expect(backend.spend({...purchase, repairDay: "2026-12-23"})).rejects.toThrow("different spend")
+        await expect(backend.create({...terms, sku: "repair", repairDay: "2026-12-23"})).rejects.toThrow("different top-up")
+    })
+
     it("exposes a public catalog, sends identity only on private POSTs and converts signed amounts at the edge", async () => {
         const calls: RequestInit[] = []
         const replies = [

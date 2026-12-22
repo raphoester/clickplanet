@@ -46,7 +46,7 @@ tables.**
   the gap. The rule is `Stats.AsOf` in Go and `progressionread.StreakNow`, the same `CASE` in each query's SQL.
   `progressionread_test.go` pins the two together across UTC midnight: change both or neither.
 - **Each account's takes of a batch are one write**, so an enclose of a continent is one write, not 51,000.
-- **Only a take touches the streak.** A message, a bomb, a fortify, a box, a right answer and a mission each only
+- **Only a take advances the streak through play.** A message, a bomb, a fortify, a box, a right answer and a mission each only
   move a counter for its track.
 - **A fact counts once.** The stats row keeps a mark per kind of fact (the ledger position and index past the last
   take, the position after the last bomb and fortify, the time of the last message, box and right answer), and a fact
@@ -86,8 +86,7 @@ one; nothing calls it alone.
 
 - **Only a day that joins the streak**: a day missing inside its run, or the day after its last day (missed yesterday,
   not played today). Refused: today or later, a day played, a day forgiven or frozen already, a day that joins nothing.
-- **A forgiven day is no take**: the days played, the tiles and the XP stay. The stats keep the forgiven days only so
-  the backfill never counts one.
+- **A forgiven day gives no day played, tiles or XP.** The backfill excludes these days too.
 - **It goes through `record_stats_usecase`**, so the titles, the level and the badges follow. It has no table: the
   Warn log line is the record.
 
@@ -116,6 +115,29 @@ The count is a column of the stats row, so a take reads and uses it under the st
 - **The public `GetProgress` card reports both `freeze_limit` and `freeze_slots`, including zero.** A grant checks the
   stored count, so a missed day can lower the displayed `freezes_held` before the next take frees a slot. An account
   without a stats row has zero slots. The card reserves nothing, so the grant checks capacity again under the lock.
+
+## Repairing a broken streak
+
+The first UTC date on which a streak reads zero identifies the loss. For a run ending on D with F freezes,
+that date is D + F + 2. A run of at least two days can be repaired. The internal `GetStreakRepair` reads
+the old run directly until the next take. That take stores its length, last day and loss date before restarting
+at one. A later freeze purchase cannot move the stored date. A new loss supersedes the earlier one.
+The best streak alone cannot reconstruct a run already overwritten before this feature was installed.
+
+[Shop](wallet.md) checks the deadline and any extension for verified funding. A top-up leaves the choice
+to spend with the buyer. `RepairStreak` checks the loss again under the account lock and uses the committed
+spend time so a delayed retry keeps its terms. The deadline can extend at most through the following UTC day.
+The grant ID and outcome commit together with the stats, including a durable refusal if the run has changed.
+Only the first successful delivery triggers `StatsChanged` for the titles.
+
+The repair forgives the gap through the day before delivery or up to the start of the resumed run.
+This keeps a spend confirmed just before midnight useful when delivery crosses midnight. The gap can
+include the day of loss at most. A later delivery requires a still-active run that resumed by the following
+UTC day. Otherwise progression declines the repair so Shop can return the Shekels.
+
+The repair preserves any new takes and every freeze left by the uncovered gap. If a repair just after
+midnight reaches progression ahead of yesterday’s final ledger batch, the real take replaces the forgiven
+day and earns its day played once.
 
 ## Titles
 

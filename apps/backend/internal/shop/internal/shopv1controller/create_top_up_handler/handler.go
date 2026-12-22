@@ -36,7 +36,8 @@ func (h CreateTopUpHandler) CreateTopUp(
 		return nil, connect.NewError(connect.CodeInvalidArgument, wallet.ErrInvalid)
 	}
 	page, err := h.Checkout.Create(ctx, wallet.Checkout{
-		Buyer: buyer, RequestID: req.Msg.GetOperationId(), SKU: req.Msg.GetSku(), Source: source,
+		RepairDay: req.Msg.GetRepairDay(),
+		Buyer:     buyer, RequestID: req.Msg.GetOperationId(), SKU: req.Msg.GetSku(), Source: source,
 		StartsNow: req.Msg.GetStartsNow(), Method: method, Country: walletmessage.Country(req.Header()),
 		Quote: wallet.Quote{Quantity: req.Msg.GetQuantity(), Cents: req.Msg.GetExpectedCents()},
 	})

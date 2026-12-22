@@ -13,6 +13,7 @@ import (
 )
 
 type Purchase struct {
+	RepairDay string
 	Buyer     orders.AccountID
 	RequestID string
 	SKU       string
@@ -22,38 +23,47 @@ type Purchase struct {
 }
 
 type Receipt struct {
-	ID        ID
-	LiveMode  bool
-	Buyer     orders.AccountID
-	RequestID string
-	SKU       string
-	Cost      uint32
-	State     State
-	Revoking  bool
-	Target    orders.Target
-	AgreedAt  time.Time
+	RepairDay       string
+	RepairExpiresAt time.Time
+	ID              ID
+	LiveMode        bool
+	Buyer           orders.AccountID
+	RequestID       string
+	SKU             string
+	Cost            uint32
+	State           State
+	Revoking        bool
+	Target          orders.Target
+	AgreedAt        time.Time
 }
 
 func (r Receipt) Matches(in Purchase) bool {
-	return r.Buyer == in.Buyer && r.RequestID == in.RequestID && r.SKU == in.SKU && r.Cost == in.Cost && r.Target == in.Target
+	return r.Buyer == in.Buyer && r.RequestID == in.RequestID && r.SKU == in.SKU && r.Cost == in.Cost &&
+		r.Target == in.Target && r.RepairDay == in.RepairDay
 }
 
 type Delivery struct {
-	ID       ID
-	Buyer    orders.AccountID
-	SKU      string
-	Target   orders.Target
-	AgreedAt time.Time
+	RepairDay       string
+	RepairExpiresAt time.Time
+	ID              ID
+	Buyer           orders.AccountID
+	SKU             string
+	Target          orders.Target
+	AgreedAt        time.Time
 }
 
 func (r Receipt) Delivery() Delivery {
-	return Delivery{ID: r.ID, Buyer: r.Buyer, SKU: r.SKU, Target: r.Target, AgreedAt: r.AgreedAt}
+	return Delivery{
+		ID: r.ID, Buyer: r.Buyer, SKU: r.SKU, Target: r.Target, AgreedAt: r.AgreedAt,
+		RepairDay: r.RepairDay, RepairExpiresAt: r.RepairExpiresAt,
+	}
 }
 
 // Preflight holds the choice between credit, legacy cash and Shekels until
 // the first attempt finishes. Deliver and TakeBack must be idempotent by ID.
 // Only a definitive refusal can release a debit after an ambiguous reply.
 type Fulfillment interface {
+	BrokenStreak(context.Context, orders.AccountID) (BrokenStreak, error)
 	Preflight(ctx context.Context, d Delivery) (same []orders.Target, release func(), err error)
 	Deliver(ctx context.Context, d Delivery) (refused bool, err error)
 	TakeBack(ctx context.Context, d Delivery) error
@@ -100,12 +110,22 @@ func (s *Service) purchase(ctx context.Context, in Purchase) (Receipt, error) {
 	if offer.Cost == 0 || offer.Cost != in.Cost {
 		return Receipt{}, ErrUnavailable
 	}
-	if strings.HasPrefix(in.SKU, "flag.") != (in.Target != (orders.Target{})) {
+	if strings.HasPrefix(in.SKU, "flag.") != (in.Target != (orders.Target{})) || (in.SKU == RepairSKU) != (in.RepairDay != "") {
 		return Receipt{}, ErrInvalid
 	}
 	r := Receipt{
 		ID: ID(uuid.NewString()), Buyer: in.Buyer, RequestID: in.RequestID, SKU: offer.SKU, Cost: offer.Cost,
 		LiveMode: s.live, Target: in.Target, AgreedAt: s.clock.Now().UTC().Truncate(time.Microsecond), State: Delivered,
+	}
+	if in.SKU == RepairSKU {
+		repair, err := s.repairAt(ctx, in.Buyer, r.AgreedAt)
+		if err != nil {
+			return Receipt{}, err
+		}
+		if repair.LostOn != in.RepairDay {
+			return Receipt{}, ErrUnavailable
+		}
+		r.RepairDay, r.RepairExpiresAt = repair.LostOn, repair.ExpiresAt
 	}
 	var same []orders.Target
 	if len(offer.Items) == 0 {

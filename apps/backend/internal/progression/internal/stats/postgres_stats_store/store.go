@@ -27,7 +27,8 @@ type Store struct {
 const statsColumns = `account_id, tiles_taken, streak_current, streak_best, streak_last_day, messages_sent,
 	bombs_dropped, tiles_fortified, bonuses_claimed, right_answers, missions_done, counted_takes_below, counted_bombs_below,
 	counted_fortifies_below, counted_messages_until, counted_bonuses_until, counted_answers_until, counted_takes_below_index,
-	days_played, missions_by_kind, forgiven_days, fish_fried, freezes_held, frozen_days, freeze_grants`
+	days_played, missions_by_kind, forgiven_days, fish_fried, freezes_held, frozen_days, freeze_grants,
+	streak_lost_on, streak_lost_last_day, streak_lost_days`
 
 func (s *Store) Stats(ctx context.Context, account accounts.AccountID) (stats.Stats, error) {
 	return statsOf(s.db.On(ctx).QueryRowContext(ctx, `SELECT `+statsColumns+` FROM stats WHERE account_id = $1`, uuid.UUID(account)))
@@ -36,6 +37,13 @@ func (s *Store) Stats(ctx context.Context, account accounts.AccountID) (stats.St
 const statsLock = 0x706c6179
 
 func (s *Store) Record(ctx context.Context, account accounts.AccountID, change func(stats.Stats) stats.Stats) error {
+	return s.record(ctx, account, func(_ context.Context, current stats.Stats) (stats.Stats, bool, error) {
+		return change(current), true, nil
+	})
+}
+
+// A paid decision may commit without writing stats, even for an account with no row.
+func (s *Store) record(ctx context.Context, account accounts.AccountID, change func(context.Context, stats.Stats) (stats.Stats, bool, error)) error {
 	return s.db.InTx(ctx, func(ctx context.Context) error {
 		tx := s.db.On(ctx)
 		if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock($1, hashtext($2))`, statsLock, account.String()); err != nil {
@@ -51,14 +59,18 @@ func (s *Store) Record(ctx context.Context, account accounts.AccountID, change f
 			return err
 		}
 
-		next := change(current).TakeSnapshot()
+		changed, write, err := change(ctx, current)
+		if err != nil || !write {
+			return err
+		}
+		next := changed.TakeSnapshot()
 		missions, err := json.Marshal(missionsOf(next.MissionsByKind))
 		if err != nil {
 			return fmt.Errorf("failed to write the missions by kind: %w", err)
 		}
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO stats (`+statsColumns+`)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28)
 			ON CONFLICT (account_id) DO UPDATE SET
 				tiles_taken = excluded.tiles_taken,
 				streak_current = excluded.streak_current,
@@ -83,7 +95,10 @@ func (s *Store) Record(ctx context.Context, account accounts.AccountID, change f
 				fish_fried = excluded.fish_fried,
 				freezes_held = excluded.freezes_held,
 				frozen_days = excluded.frozen_days,
-				freeze_grants = excluded.freeze_grants
+				freeze_grants = excluded.freeze_grants,
+				streak_lost_on = excluded.streak_lost_on,
+				streak_lost_last_day = excluded.streak_lost_last_day,
+				streak_lost_days = excluded.streak_lost_days
 		`, uuid.UUID(account), int64(next.TilesTaken), //nolint:gosec // counted an act at a time: never past int64.
 			int64(next.Streak.Days()), int64(next.StreakBest), nullableDay(next.Streak.LastDay()),
 			int64(next.MessagesSent), int64(next.BombsDropped), int64(next.TilesFortified), //nolint:gosec // as above.
@@ -93,7 +108,8 @@ func (s *Store) Record(ctx context.Context, account accounts.AccountID, change f
 			nullableTime(next.Counted.AnswersUntil), int64(next.Counted.TakesBelow.Index),
 			int64(next.DaysPlayed), missions, pq.Array(dayStrings(next.ForgivenDays)), //nolint:gosec // one a day: never past int64.
 			int64(next.FishFried), //nolint:gosec // 190 billion a bomb at most: never past int64.
-			int64(next.FreezesHeld), pq.Array(dayStrings(next.FrozenDays)), pq.Array(grantStrings(next.FreezeGrants))); err != nil {
+			int64(next.FreezesHeld), pq.Array(dayStrings(next.FrozenDays)), pq.Array(grantStrings(next.FreezeGrants)),
+			nullableDay(next.Lost.On), nullableDay(next.Lost.Streak.LastDay()), int64(next.Lost.Streak.Days())); err != nil {
 			return fmt.Errorf("failed to save the stats: %w", err)
 		}
 		return nil
@@ -138,10 +154,12 @@ func statsOf(row scanner) (stats.Stats, error) {
 		byKind                                                                             []byte
 		forgiven, frozen, grants                                                           pq.StringArray
 		freezes                                                                            int64
+		lostOn, lostLast                                                                   sql.NullTime
+		lostDays                                                                           uint32
 	)
 	err := row.Scan(&account, &tiles, &current, &best, &lastDay, &messages, &bombs, &fortified, &claimed, &right, &missions,
 		&takesPosition, &bombsBelow, &fortifiesBelow, &messagesUntil, &bonusesUntil, &answersUntil, &takesIndex, &played,
-		&byKind, &forgiven, &fish, &freezes, &frozen, &grants)
+		&byKind, &forgiven, &fish, &freezes, &frozen, &grants, &lostOn, &lostLast, &lostDays)
 	if errors.Is(err, sql.ErrNoRows) {
 		return stats.Stats{}, stats.ErrNoStats
 	}
@@ -170,15 +188,16 @@ func statsOf(row scanner) (stats.Stats, error) {
 		Account:        accounts.AccountID(account),
 		TilesTaken:     uint64(tiles),                        //nolint:gosec // every counter has a CHECK (>= 0).
 		Streak:         stats.StreakOf(uint32(current), day), //nolint:gosec // as above, and one a day.
-		StreakBest:     uint32(best),                         //nolint:gosec // as above.
-		DaysPlayed:     uint64(played),                       //nolint:gosec // as above.
-		MessagesSent:   uint64(messages),                     //nolint:gosec // as above.
-		BombsDropped:   uint64(bombs),                        //nolint:gosec // as above.
-		FishFried:      uint64(fish),                         //nolint:gosec // as above.
-		TilesFortified: uint64(fortified),                    //nolint:gosec // as above.
-		BonusesClaimed: uint64(claimed),                      //nolint:gosec // as above.
-		RightAnswers:   uint64(right),                        //nolint:gosec // as above.
-		MissionsDone:   uint64(missions),                     //nolint:gosec // as above.
+		Lost:           stats.StreakLoss{On: stats.DayOf(lostOn.Time), Streak: stats.StreakOf(lostDays, stats.DayOf(lostLast.Time))},
+		StreakBest:     uint32(best),      //nolint:gosec // as above.
+		DaysPlayed:     uint64(played),    //nolint:gosec // as above.
+		MessagesSent:   uint64(messages),  //nolint:gosec // as above.
+		BombsDropped:   uint64(bombs),     //nolint:gosec // as above.
+		FishFried:      uint64(fish),      //nolint:gosec // as above.
+		TilesFortified: uint64(fortified), //nolint:gosec // as above.
+		BonusesClaimed: uint64(claimed),   //nolint:gosec // as above.
+		RightAnswers:   uint64(right),     //nolint:gosec // as above.
+		MissionsDone:   uint64(missions),  //nolint:gosec // as above.
 		MissionsByKind: talliesOf(tallies),
 		ForgivenDays:   forgivenDays,
 		FreezesHeld:    uint32(freezes), //nolint:gosec // as above, and capped by the rules.

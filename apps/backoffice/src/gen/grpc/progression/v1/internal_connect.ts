@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { InternalGetDaysPlayedRequest, InternalGetDaysPlayedResponse, InternalGetLevelRequest, InternalGetLevelResponse, InternalGrantFreezesRequest, InternalGrantFreezesResponse } from "./internal_pb.js";
+import { InternalGetDaysPlayedRequest, InternalGetDaysPlayedResponse, InternalGetLevelRequest, InternalGetLevelResponse, InternalGetStreakRepairRequest, InternalGetStreakRepairResponse, InternalGrantFreezesRequest, InternalGrantFreezesResponse, InternalRepairStreakRequest, InternalRepairStreakResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -14,6 +14,30 @@ import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 export const InternalService = {
   typeName: "progression.v1.InternalService",
   methods: {
+    /**
+     * The most recent broken streak. Shop checks its deadline against verified funding.
+     *
+     * @generated from rpc progression.v1.InternalService.GetStreakRepair
+     */
+    getStreakRepair: {
+      name: "GetStreakRepair",
+      I: InternalGetStreakRepairRequest,
+      O: InternalGetStreakRepairResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Decide once per committed spend, including a refusal.
+     *
+     * @generated from rpc progression.v1.InternalService.RepairStreak
+     */
+    repairStreak: {
+      name: "RepairStreak",
+      I: InternalRepairStreakRequest,
+      O: InternalRepairStreakResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.Idempotent,
+    },
     /**
      * Gives an account streak freezes, once per grant_id, and answers how many it kept: all of them, or none when the
      * account would hold more than the rules let it. Asked again for a grant it gave, it answers the freezes given.

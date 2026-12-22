@@ -566,6 +566,103 @@ func (*GetMyWalletRequest) Descriptor() ([]byte, []int) {
 	return file_shop_v1_wallet_proto_rawDescGZIP(), []int{5}
 }
 
+type GetMyStreakRepairRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMyStreakRepairRequest) Reset() {
+	*x = GetMyStreakRepairRequest{}
+	mi := &file_shop_v1_wallet_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMyStreakRepairRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMyStreakRepairRequest) ProtoMessage() {}
+
+func (x *GetMyStreakRepairRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_shop_v1_wallet_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMyStreakRepairRequest.ProtoReflect.Descriptor instead.
+func (*GetMyStreakRepairRequest) Descriptor() ([]byte, []int) {
+	return file_shop_v1_wallet_proto_rawDescGZIP(), []int{6}
+}
+
+type GetMyStreakRepairResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The UTC date of this loss, YYYY-MM-DD. Use it for both checkout and spend.
+	LostOn        string                 `protobuf:"bytes,1,opt,name=lost_on,json=lostOn,proto3" json:"lost_on,omitempty"`
+	Days          uint32                 `protobuf:"varint,2,opt,name=days,proto3" json:"days,omitempty"`
+	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMyStreakRepairResponse) Reset() {
+	*x = GetMyStreakRepairResponse{}
+	mi := &file_shop_v1_wallet_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMyStreakRepairResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMyStreakRepairResponse) ProtoMessage() {}
+
+func (x *GetMyStreakRepairResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shop_v1_wallet_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMyStreakRepairResponse.ProtoReflect.Descriptor instead.
+func (*GetMyStreakRepairResponse) Descriptor() ([]byte, []int) {
+	return file_shop_v1_wallet_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *GetMyStreakRepairResponse) GetLostOn() string {
+	if x != nil {
+		return x.LostOn
+	}
+	return ""
+}
+
+func (x *GetMyStreakRepairResponse) GetDays() uint32 {
+	if x != nil {
+		return x.Days
+	}
+	return 0
+}
+
+func (x *GetMyStreakRepairResponse) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
+}
+
 type GetMyWalletResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A reversal can leave the account in debt.
@@ -578,7 +675,7 @@ type GetMyWalletResponse struct {
 
 func (x *GetMyWalletResponse) Reset() {
 	*x = GetMyWalletResponse{}
-	mi := &file_shop_v1_wallet_proto_msgTypes[6]
+	mi := &file_shop_v1_wallet_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -590,7 +687,7 @@ func (x *GetMyWalletResponse) String() string {
 func (*GetMyWalletResponse) ProtoMessage() {}
 
 func (x *GetMyWalletResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_wallet_proto_msgTypes[6]
+	mi := &file_shop_v1_wallet_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -603,7 +700,7 @@ func (x *GetMyWalletResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyWalletResponse.ProtoReflect.Descriptor instead.
 func (*GetMyWalletResponse) Descriptor() ([]byte, []int) {
-	return file_shop_v1_wallet_proto_rawDescGZIP(), []int{6}
+	return file_shop_v1_wallet_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetMyWalletResponse) GetBalance() int64 {
@@ -647,7 +744,7 @@ type WalletActivity struct {
 
 func (x *WalletActivity) Reset() {
 	*x = WalletActivity{}
-	mi := &file_shop_v1_wallet_proto_msgTypes[7]
+	mi := &file_shop_v1_wallet_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -659,7 +756,7 @@ func (x *WalletActivity) String() string {
 func (*WalletActivity) ProtoMessage() {}
 
 func (x *WalletActivity) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_wallet_proto_msgTypes[7]
+	mi := &file_shop_v1_wallet_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -672,7 +769,7 @@ func (x *WalletActivity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WalletActivity.ProtoReflect.Descriptor instead.
 func (*WalletActivity) Descriptor() ([]byte, []int) {
-	return file_shop_v1_wallet_proto_rawDescGZIP(), []int{7}
+	return file_shop_v1_wallet_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *WalletActivity) GetId() string {
@@ -759,13 +856,14 @@ type CreateTopUpRequest struct {
 	// Echo the mode presented to the buyer. A test screen cannot start a real payment.
 	LiveMode      bool                `protobuf:"varint,7,opt,name=live_mode,json=liveMode,proto3" json:"live_mode,omitempty"`
 	Method        WalletPaymentMethod `protobuf:"varint,8,opt,name=method,proto3,enum=shop.v1.WalletPaymentMethod" json:"method,omitempty"`
+	RepairDay     string              `protobuf:"bytes,9,opt,name=repair_day,json=repairDay,proto3" json:"repair_day,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateTopUpRequest) Reset() {
 	*x = CreateTopUpRequest{}
-	mi := &file_shop_v1_wallet_proto_msgTypes[8]
+	mi := &file_shop_v1_wallet_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -777,7 +875,7 @@ func (x *CreateTopUpRequest) String() string {
 func (*CreateTopUpRequest) ProtoMessage() {}
 
 func (x *CreateTopUpRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_wallet_proto_msgTypes[8]
+	mi := &file_shop_v1_wallet_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -790,7 +888,7 @@ func (x *CreateTopUpRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTopUpRequest.ProtoReflect.Descriptor instead.
 func (*CreateTopUpRequest) Descriptor() ([]byte, []int) {
-	return file_shop_v1_wallet_proto_rawDescGZIP(), []int{8}
+	return file_shop_v1_wallet_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *CreateTopUpRequest) GetQuantity() uint32 {
@@ -849,6 +947,13 @@ func (x *CreateTopUpRequest) GetMethod() WalletPaymentMethod {
 	return WalletPaymentMethod_WALLET_PAYMENT_METHOD_UNSPECIFIED
 }
 
+func (x *CreateTopUpRequest) GetRepairDay() string {
+	if x != nil {
+		return x.RepairDay
+	}
+	return ""
+}
+
 type GetMyTopUpRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -858,7 +963,7 @@ type GetMyTopUpRequest struct {
 
 func (x *GetMyTopUpRequest) Reset() {
 	*x = GetMyTopUpRequest{}
-	mi := &file_shop_v1_wallet_proto_msgTypes[9]
+	mi := &file_shop_v1_wallet_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -870,7 +975,7 @@ func (x *GetMyTopUpRequest) String() string {
 func (*GetMyTopUpRequest) ProtoMessage() {}
 
 func (x *GetMyTopUpRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_wallet_proto_msgTypes[9]
+	mi := &file_shop_v1_wallet_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -883,7 +988,7 @@ func (x *GetMyTopUpRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyTopUpRequest.ProtoReflect.Descriptor instead.
 func (*GetMyTopUpRequest) Descriptor() ([]byte, []int) {
-	return file_shop_v1_wallet_proto_rawDescGZIP(), []int{9}
+	return file_shop_v1_wallet_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetMyTopUpRequest) GetId() string {
@@ -909,13 +1014,14 @@ type WalletTopUp struct {
 	RevokedShekels uint32              `protobuf:"varint,10,opt,name=revoked_shekels,json=revokedShekels,proto3" json:"revoked_shekels,omitempty"`
 	LiveMode       bool                `protobuf:"varint,11,opt,name=live_mode,json=liveMode,proto3" json:"live_mode,omitempty"`
 	Method         WalletPaymentMethod `protobuf:"varint,12,opt,name=method,proto3,enum=shop.v1.WalletPaymentMethod" json:"method,omitempty"`
+	RepairDay      string              `protobuf:"bytes,13,opt,name=repair_day,json=repairDay,proto3" json:"repair_day,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
 
 func (x *WalletTopUp) Reset() {
 	*x = WalletTopUp{}
-	mi := &file_shop_v1_wallet_proto_msgTypes[10]
+	mi := &file_shop_v1_wallet_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -927,7 +1033,7 @@ func (x *WalletTopUp) String() string {
 func (*WalletTopUp) ProtoMessage() {}
 
 func (x *WalletTopUp) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_wallet_proto_msgTypes[10]
+	mi := &file_shop_v1_wallet_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -940,7 +1046,7 @@ func (x *WalletTopUp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WalletTopUp.ProtoReflect.Descriptor instead.
 func (*WalletTopUp) Descriptor() ([]byte, []int) {
-	return file_shop_v1_wallet_proto_rawDescGZIP(), []int{10}
+	return file_shop_v1_wallet_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *WalletTopUp) GetId() string {
@@ -1027,6 +1133,13 @@ func (x *WalletTopUp) GetMethod() WalletPaymentMethod {
 	return WalletPaymentMethod_WALLET_PAYMENT_METHOD_UNSPECIFIED
 }
 
+func (x *WalletTopUp) GetRepairDay() string {
+	if x != nil {
+		return x.RepairDay
+	}
+	return ""
+}
+
 type SpendShekelsRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Sku             string                 `protobuf:"bytes,1,opt,name=sku,proto3" json:"sku,omitempty"`
@@ -1041,14 +1154,16 @@ type SpendShekelsRequest struct {
 	//	*SpendShekelsRequest_Flag
 	Target isSpendShekelsRequest_Target `protobuf_oneof:"target"`
 	// A test confirmation cannot spend a paid balance.
-	LiveMode      bool `protobuf:"varint,7,opt,name=live_mode,json=liveMode,proto3" json:"live_mode,omitempty"`
+	LiveMode bool `protobuf:"varint,7,opt,name=live_mode,json=liveMode,proto3" json:"live_mode,omitempty"`
+	// Required only for a streak repair.
+	RepairDay     string `protobuf:"bytes,8,opt,name=repair_day,json=repairDay,proto3" json:"repair_day,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SpendShekelsRequest) Reset() {
 	*x = SpendShekelsRequest{}
-	mi := &file_shop_v1_wallet_proto_msgTypes[11]
+	mi := &file_shop_v1_wallet_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1060,7 +1175,7 @@ func (x *SpendShekelsRequest) String() string {
 func (*SpendShekelsRequest) ProtoMessage() {}
 
 func (x *SpendShekelsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_wallet_proto_msgTypes[11]
+	mi := &file_shop_v1_wallet_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1073,7 +1188,7 @@ func (x *SpendShekelsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SpendShekelsRequest.ProtoReflect.Descriptor instead.
 func (*SpendShekelsRequest) Descriptor() ([]byte, []int) {
-	return file_shop_v1_wallet_proto_rawDescGZIP(), []int{11}
+	return file_shop_v1_wallet_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *SpendShekelsRequest) GetSku() string {
@@ -1136,6 +1251,13 @@ func (x *SpendShekelsRequest) GetLiveMode() bool {
 	return false
 }
 
+func (x *SpendShekelsRequest) GetRepairDay() string {
+	if x != nil {
+		return x.RepairDay
+	}
+	return ""
+}
+
 type isSpendShekelsRequest_Target interface {
 	isSpendShekelsRequest_Target()
 }
@@ -1161,7 +1283,7 @@ type GetMySpendRequest struct {
 
 func (x *GetMySpendRequest) Reset() {
 	*x = GetMySpendRequest{}
-	mi := &file_shop_v1_wallet_proto_msgTypes[12]
+	mi := &file_shop_v1_wallet_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1173,7 +1295,7 @@ func (x *GetMySpendRequest) String() string {
 func (*GetMySpendRequest) ProtoMessage() {}
 
 func (x *GetMySpendRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_wallet_proto_msgTypes[12]
+	mi := &file_shop_v1_wallet_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1186,7 +1308,7 @@ func (x *GetMySpendRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMySpendRequest.ProtoReflect.Descriptor instead.
 func (*GetMySpendRequest) Descriptor() ([]byte, []int) {
-	return file_shop_v1_wallet_proto_rawDescGZIP(), []int{12}
+	return file_shop_v1_wallet_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *GetMySpendRequest) GetOperationId() string {
@@ -1210,13 +1332,14 @@ type WalletSpend struct {
 	//	*WalletSpend_Flag
 	Target        isWalletSpend_Target `protobuf_oneof:"target"`
 	LiveMode      bool                 `protobuf:"varint,9,opt,name=live_mode,json=liveMode,proto3" json:"live_mode,omitempty"`
+	RepairDay     string               `protobuf:"bytes,10,opt,name=repair_day,json=repairDay,proto3" json:"repair_day,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *WalletSpend) Reset() {
 	*x = WalletSpend{}
-	mi := &file_shop_v1_wallet_proto_msgTypes[13]
+	mi := &file_shop_v1_wallet_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1228,7 +1351,7 @@ func (x *WalletSpend) String() string {
 func (*WalletSpend) ProtoMessage() {}
 
 func (x *WalletSpend) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_wallet_proto_msgTypes[13]
+	mi := &file_shop_v1_wallet_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1241,7 +1364,7 @@ func (x *WalletSpend) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WalletSpend.ProtoReflect.Descriptor instead.
 func (*WalletSpend) Descriptor() ([]byte, []int) {
-	return file_shop_v1_wallet_proto_rawDescGZIP(), []int{13}
+	return file_shop_v1_wallet_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *WalletSpend) GetId() string {
@@ -1318,6 +1441,13 @@ func (x *WalletSpend) GetLiveMode() bool {
 	return false
 }
 
+func (x *WalletSpend) GetRepairDay() string {
+	if x != nil {
+		return x.RepairDay
+	}
+	return ""
+}
+
 type isWalletSpend_Target interface {
 	isWalletSpend_Target()
 }
@@ -1367,7 +1497,13 @@ const file_shop_v1_wallet_proto_rawDesc = "" +
 	"\vShekelOffer\x12\x10\n" +
 	"\x03sku\x18\x01 \x01(\tR\x03sku\x12\x12\n" +
 	"\x04cost\x18\x02 \x01(\rR\x04cost\"\x14\n" +
-	"\x12GetMyWalletRequest\"\x81\x01\n" +
+	"\x12GetMyWalletRequest\"\x1a\n" +
+	"\x18GetMyStreakRepairRequest\"\x83\x01\n" +
+	"\x19GetMyStreakRepairResponse\x12\x17\n" +
+	"\alost_on\x18\x01 \x01(\tR\x06lostOn\x12\x12\n" +
+	"\x04days\x18\x02 \x01(\rR\x04days\x129\n" +
+	"\n" +
+	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\x81\x01\n" +
 	"\x13GetMyWalletResponse\x12\x18\n" +
 	"\abalance\x18\x01 \x01(\x03R\abalance\x123\n" +
 	"\bactivity\x18\x02 \x03(\v2\x17.shop.v1.WalletActivityR\bactivity\x12\x1b\n" +
@@ -1383,7 +1519,7 @@ const file_shop_v1_wallet_proto_rawDesc = "" +
 	"\x0erefunded_cents\x18\b \x01(\rR\rrefundedCents\x12'\n" +
 	"\x0frevoked_shekels\x18\t \x01(\rR\x0erevokedShekels\x12)\n" +
 	"\x10returned_shekels\x18\n" +
-	" \x01(\rR\x0freturnedShekels\"\x96\x02\n" +
+	" \x01(\rR\x0freturnedShekels\"\xb5\x02\n" +
 	"\x12CreateTopUpRequest\x12\x1a\n" +
 	"\bquantity\x18\x01 \x01(\rR\bquantity\x12%\n" +
 	"\x0eexpected_cents\x18\x02 \x01(\rR\rexpectedCents\x12!\n" +
@@ -1393,9 +1529,11 @@ const file_shop_v1_wallet_proto_rawDesc = "" +
 	"\x03sku\x18\x05 \x01(\tR\x03sku\x12\x16\n" +
 	"\x06source\x18\x06 \x01(\tR\x06source\x12\x1b\n" +
 	"\tlive_mode\x18\a \x01(\bR\bliveMode\x124\n" +
-	"\x06method\x18\b \x01(\x0e2\x1c.shop.v1.WalletPaymentMethodR\x06method\"#\n" +
+	"\x06method\x18\b \x01(\x0e2\x1c.shop.v1.WalletPaymentMethodR\x06method\x12\x1d\n" +
+	"\n" +
+	"repair_day\x18\t \x01(\tR\trepairDay\"#\n" +
 	"\x11GetMyTopUpRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\xff\x02\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x9e\x03\n" +
 	"\vWalletTopUp\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\foperation_id\x18\x02 \x01(\tR\voperationId\x12\x1a\n" +
@@ -1409,7 +1547,9 @@ const file_shop_v1_wallet_proto_rawDesc = "" +
 	"\x0frevoked_shekels\x18\n" +
 	" \x01(\rR\x0erevokedShekels\x12\x1b\n" +
 	"\tlive_mode\x18\v \x01(\bR\bliveMode\x124\n" +
-	"\x06method\x18\f \x01(\x0e2\x1c.shop.v1.WalletPaymentMethodR\x06method\"\xf8\x01\n" +
+	"\x06method\x18\f \x01(\x0e2\x1c.shop.v1.WalletPaymentMethodR\x06method\x12\x1d\n" +
+	"\n" +
+	"repair_day\x18\r \x01(\tR\trepairDay\"\x97\x02\n" +
 	"\x13SpendShekelsRequest\x12\x10\n" +
 	"\x03sku\x18\x01 \x01(\tR\x03sku\x12)\n" +
 	"\x10expected_shekels\x18\x02 \x01(\rR\x0fexpectedShekels\x12!\n" +
@@ -1418,10 +1558,12 @@ const file_shop_v1_wallet_proto_rawDesc = "" +
 	"starts_now\x18\x04 \x01(\bR\tstartsNow\x12%\n" +
 	"\rsubmission_id\x18\x05 \x01(\tH\x00R\fsubmissionId\x12\x14\n" +
 	"\x04flag\x18\x06 \x01(\tH\x00R\x04flag\x12\x1b\n" +
-	"\tlive_mode\x18\a \x01(\bR\bliveModeB\b\n" +
+	"\tlive_mode\x18\a \x01(\bR\bliveMode\x12\x1d\n" +
+	"\n" +
+	"repair_day\x18\b \x01(\tR\trepairDayB\b\n" +
 	"\x06target\"6\n" +
 	"\x11GetMySpendRequest\x12!\n" +
-	"\foperation_id\x18\x01 \x01(\tR\voperationId\"\x90\x02\n" +
+	"\foperation_id\x18\x01 \x01(\tR\voperationId\"\xaf\x02\n" +
 	"\vWalletSpend\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\foperation_id\x18\x02 \x01(\tR\voperationId\x12\x10\n" +
@@ -1431,7 +1573,10 @@ const file_shop_v1_wallet_proto_rawDesc = "" +
 	"\abalance\x18\x06 \x01(\x03R\abalance\x12%\n" +
 	"\rsubmission_id\x18\a \x01(\tH\x00R\fsubmissionId\x12\x14\n" +
 	"\x04flag\x18\b \x01(\tH\x00R\x04flag\x12\x1b\n" +
-	"\tlive_mode\x18\t \x01(\bR\bliveModeB\b\n" +
+	"\tlive_mode\x18\t \x01(\bR\bliveMode\x12\x1d\n" +
+	"\n" +
+	"repair_day\x18\n" +
+	" \x01(\tR\trepairDayB\b\n" +
 	"\x06target*\xd2\x01\n" +
 	"\x0eShekelSaleName\x12 \n" +
 	"\x1cSHEKEL_SALE_NAME_UNSPECIFIED\x10\x00\x12\x19\n" +
@@ -1455,10 +1600,11 @@ const file_shop_v1_wallet_proto_rawDesc = "" +
 	"\x13WALLET_STATE_FAILED\x10\x05\x12\x19\n" +
 	"\x15WALLET_STATE_REVERSED\x10\x06\x12\x1a\n" +
 	"\x16WALLET_STATE_DELIVERED\x10\a\x12\x19\n" +
-	"\x15WALLET_STATE_REFUNDED\x10\b2\xbd\x03\n" +
+	"\x15WALLET_STATE_REFUNDED\x10\b2\x99\x04\n" +
 	"\rWalletService\x12\\\n" +
 	"\x10GetWalletCatalog\x12 .shop.v1.GetWalletCatalogRequest\x1a!.shop.v1.GetWalletCatalogResponse\"\x03\x90\x02\x01\x12H\n" +
-	"\vGetMyWallet\x12\x1b.shop.v1.GetMyWalletRequest\x1a\x1c.shop.v1.GetMyWalletResponse\x12@\n" +
+	"\vGetMyWallet\x12\x1b.shop.v1.GetMyWalletRequest\x1a\x1c.shop.v1.GetMyWalletResponse\x12Z\n" +
+	"\x11GetMyStreakRepair\x12!.shop.v1.GetMyStreakRepairRequest\x1a\".shop.v1.GetMyStreakRepairResponse\x12@\n" +
 	"\vCreateTopUp\x12\x1b.shop.v1.CreateTopUpRequest\x1a\x14.shop.v1.WalletTopUp\x12>\n" +
 	"\n" +
 	"GetMyTopUp\x12\x1a.shop.v1.GetMyTopUpRequest\x1a\x14.shop.v1.WalletTopUp\x12B\n" +
@@ -1480,26 +1626,28 @@ func file_shop_v1_wallet_proto_rawDescGZIP() []byte {
 }
 
 var file_shop_v1_wallet_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_shop_v1_wallet_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_shop_v1_wallet_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_shop_v1_wallet_proto_goTypes = []any{
-	(ShekelSaleName)(0),              // 0: shop.v1.ShekelSaleName
-	(WalletPaymentMethod)(0),         // 1: shop.v1.WalletPaymentMethod
-	(WalletState)(0),                 // 2: shop.v1.WalletState
-	(*GetWalletCatalogRequest)(nil),  // 3: shop.v1.GetWalletCatalogRequest
-	(*GetWalletCatalogResponse)(nil), // 4: shop.v1.GetWalletCatalogResponse
-	(*ShekelPack)(nil),               // 5: shop.v1.ShekelPack
-	(*ShekelSale)(nil),               // 6: shop.v1.ShekelSale
-	(*ShekelOffer)(nil),              // 7: shop.v1.ShekelOffer
-	(*GetMyWalletRequest)(nil),       // 8: shop.v1.GetMyWalletRequest
-	(*GetMyWalletResponse)(nil),      // 9: shop.v1.GetMyWalletResponse
-	(*WalletActivity)(nil),           // 10: shop.v1.WalletActivity
-	(*CreateTopUpRequest)(nil),       // 11: shop.v1.CreateTopUpRequest
-	(*GetMyTopUpRequest)(nil),        // 12: shop.v1.GetMyTopUpRequest
-	(*WalletTopUp)(nil),              // 13: shop.v1.WalletTopUp
-	(*SpendShekelsRequest)(nil),      // 14: shop.v1.SpendShekelsRequest
-	(*GetMySpendRequest)(nil),        // 15: shop.v1.GetMySpendRequest
-	(*WalletSpend)(nil),              // 16: shop.v1.WalletSpend
-	(*timestamppb.Timestamp)(nil),    // 17: google.protobuf.Timestamp
+	(ShekelSaleName)(0),               // 0: shop.v1.ShekelSaleName
+	(WalletPaymentMethod)(0),          // 1: shop.v1.WalletPaymentMethod
+	(WalletState)(0),                  // 2: shop.v1.WalletState
+	(*GetWalletCatalogRequest)(nil),   // 3: shop.v1.GetWalletCatalogRequest
+	(*GetWalletCatalogResponse)(nil),  // 4: shop.v1.GetWalletCatalogResponse
+	(*ShekelPack)(nil),                // 5: shop.v1.ShekelPack
+	(*ShekelSale)(nil),                // 6: shop.v1.ShekelSale
+	(*ShekelOffer)(nil),               // 7: shop.v1.ShekelOffer
+	(*GetMyWalletRequest)(nil),        // 8: shop.v1.GetMyWalletRequest
+	(*GetMyStreakRepairRequest)(nil),  // 9: shop.v1.GetMyStreakRepairRequest
+	(*GetMyStreakRepairResponse)(nil), // 10: shop.v1.GetMyStreakRepairResponse
+	(*GetMyWalletResponse)(nil),       // 11: shop.v1.GetMyWalletResponse
+	(*WalletActivity)(nil),            // 12: shop.v1.WalletActivity
+	(*CreateTopUpRequest)(nil),        // 13: shop.v1.CreateTopUpRequest
+	(*GetMyTopUpRequest)(nil),         // 14: shop.v1.GetMyTopUpRequest
+	(*WalletTopUp)(nil),               // 15: shop.v1.WalletTopUp
+	(*SpendShekelsRequest)(nil),       // 16: shop.v1.SpendShekelsRequest
+	(*GetMySpendRequest)(nil),         // 17: shop.v1.GetMySpendRequest
+	(*WalletSpend)(nil),               // 18: shop.v1.WalletSpend
+	(*timestamppb.Timestamp)(nil),     // 19: google.protobuf.Timestamp
 }
 var file_shop_v1_wallet_proto_depIdxs = []int32{
 	5,  // 0: shop.v1.GetWalletCatalogResponse.packs:type_name -> shop.v1.ShekelPack
@@ -1507,31 +1655,34 @@ var file_shop_v1_wallet_proto_depIdxs = []int32{
 	6,  // 2: shop.v1.GetWalletCatalogResponse.sale:type_name -> shop.v1.ShekelSale
 	1,  // 3: shop.v1.ShekelPack.methods:type_name -> shop.v1.WalletPaymentMethod
 	0,  // 4: shop.v1.ShekelSale.name:type_name -> shop.v1.ShekelSaleName
-	17, // 5: shop.v1.ShekelSale.ends_at:type_name -> google.protobuf.Timestamp
-	10, // 6: shop.v1.GetMyWalletResponse.activity:type_name -> shop.v1.WalletActivity
-	2,  // 7: shop.v1.WalletActivity.state:type_name -> shop.v1.WalletState
-	17, // 8: shop.v1.WalletActivity.at:type_name -> google.protobuf.Timestamp
-	1,  // 9: shop.v1.CreateTopUpRequest.method:type_name -> shop.v1.WalletPaymentMethod
-	2,  // 10: shop.v1.WalletTopUp.state:type_name -> shop.v1.WalletState
-	1,  // 11: shop.v1.WalletTopUp.method:type_name -> shop.v1.WalletPaymentMethod
-	2,  // 12: shop.v1.WalletSpend.state:type_name -> shop.v1.WalletState
-	3,  // 13: shop.v1.WalletService.GetWalletCatalog:input_type -> shop.v1.GetWalletCatalogRequest
-	8,  // 14: shop.v1.WalletService.GetMyWallet:input_type -> shop.v1.GetMyWalletRequest
-	11, // 15: shop.v1.WalletService.CreateTopUp:input_type -> shop.v1.CreateTopUpRequest
-	12, // 16: shop.v1.WalletService.GetMyTopUp:input_type -> shop.v1.GetMyTopUpRequest
-	14, // 17: shop.v1.WalletService.SpendShekels:input_type -> shop.v1.SpendShekelsRequest
-	15, // 18: shop.v1.WalletService.GetMySpend:input_type -> shop.v1.GetMySpendRequest
-	4,  // 19: shop.v1.WalletService.GetWalletCatalog:output_type -> shop.v1.GetWalletCatalogResponse
-	9,  // 20: shop.v1.WalletService.GetMyWallet:output_type -> shop.v1.GetMyWalletResponse
-	13, // 21: shop.v1.WalletService.CreateTopUp:output_type -> shop.v1.WalletTopUp
-	13, // 22: shop.v1.WalletService.GetMyTopUp:output_type -> shop.v1.WalletTopUp
-	16, // 23: shop.v1.WalletService.SpendShekels:output_type -> shop.v1.WalletSpend
-	16, // 24: shop.v1.WalletService.GetMySpend:output_type -> shop.v1.WalletSpend
-	19, // [19:25] is the sub-list for method output_type
-	13, // [13:19] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	19, // 5: shop.v1.ShekelSale.ends_at:type_name -> google.protobuf.Timestamp
+	19, // 6: shop.v1.GetMyStreakRepairResponse.expires_at:type_name -> google.protobuf.Timestamp
+	12, // 7: shop.v1.GetMyWalletResponse.activity:type_name -> shop.v1.WalletActivity
+	2,  // 8: shop.v1.WalletActivity.state:type_name -> shop.v1.WalletState
+	19, // 9: shop.v1.WalletActivity.at:type_name -> google.protobuf.Timestamp
+	1,  // 10: shop.v1.CreateTopUpRequest.method:type_name -> shop.v1.WalletPaymentMethod
+	2,  // 11: shop.v1.WalletTopUp.state:type_name -> shop.v1.WalletState
+	1,  // 12: shop.v1.WalletTopUp.method:type_name -> shop.v1.WalletPaymentMethod
+	2,  // 13: shop.v1.WalletSpend.state:type_name -> shop.v1.WalletState
+	3,  // 14: shop.v1.WalletService.GetWalletCatalog:input_type -> shop.v1.GetWalletCatalogRequest
+	8,  // 15: shop.v1.WalletService.GetMyWallet:input_type -> shop.v1.GetMyWalletRequest
+	9,  // 16: shop.v1.WalletService.GetMyStreakRepair:input_type -> shop.v1.GetMyStreakRepairRequest
+	13, // 17: shop.v1.WalletService.CreateTopUp:input_type -> shop.v1.CreateTopUpRequest
+	14, // 18: shop.v1.WalletService.GetMyTopUp:input_type -> shop.v1.GetMyTopUpRequest
+	16, // 19: shop.v1.WalletService.SpendShekels:input_type -> shop.v1.SpendShekelsRequest
+	17, // 20: shop.v1.WalletService.GetMySpend:input_type -> shop.v1.GetMySpendRequest
+	4,  // 21: shop.v1.WalletService.GetWalletCatalog:output_type -> shop.v1.GetWalletCatalogResponse
+	11, // 22: shop.v1.WalletService.GetMyWallet:output_type -> shop.v1.GetMyWalletResponse
+	10, // 23: shop.v1.WalletService.GetMyStreakRepair:output_type -> shop.v1.GetMyStreakRepairResponse
+	15, // 24: shop.v1.WalletService.CreateTopUp:output_type -> shop.v1.WalletTopUp
+	15, // 25: shop.v1.WalletService.GetMyTopUp:output_type -> shop.v1.WalletTopUp
+	18, // 26: shop.v1.WalletService.SpendShekels:output_type -> shop.v1.WalletSpend
+	18, // 27: shop.v1.WalletService.GetMySpend:output_type -> shop.v1.WalletSpend
+	21, // [21:28] is the sub-list for method output_type
+	14, // [14:21] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_shop_v1_wallet_proto_init() }
@@ -1541,11 +1692,11 @@ func file_shop_v1_wallet_proto_init() {
 	}
 	file_shop_v1_wallet_proto_msgTypes[1].OneofWrappers = []any{}
 	file_shop_v1_wallet_proto_msgTypes[2].OneofWrappers = []any{}
-	file_shop_v1_wallet_proto_msgTypes[11].OneofWrappers = []any{
+	file_shop_v1_wallet_proto_msgTypes[13].OneofWrappers = []any{
 		(*SpendShekelsRequest_SubmissionId)(nil),
 		(*SpendShekelsRequest_Flag)(nil),
 	}
-	file_shop_v1_wallet_proto_msgTypes[13].OneofWrappers = []any{
+	file_shop_v1_wallet_proto_msgTypes[15].OneofWrappers = []any{
 		(*WalletSpend_SubmissionId)(nil),
 		(*WalletSpend_Flag)(nil),
 	}
@@ -1555,7 +1706,7 @@ func file_shop_v1_wallet_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shop_v1_wallet_proto_rawDesc), len(file_shop_v1_wallet_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   14,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
