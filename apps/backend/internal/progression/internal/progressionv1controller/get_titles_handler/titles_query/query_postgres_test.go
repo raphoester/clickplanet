@@ -91,7 +91,7 @@ func (s *testSuite) TestTheChatterTrackCountsTheMessagesSent() {
 
 func (s *testSuite) TestVoidStrikesShowFiveRanksWithoutCountingAsConquests() {
 	ctx := s.T().Context()
-	s.Require().NoError(s.stats.Record(ctx, ada, stats.VoidStrikes(10_000)))
+	s.Require().NoError(s.stats.Record(ctx, ada, stats.VoidStrikes(50_000)))
 	s.Require().NoError(s.titles.Grant(ctx, titles.Holdings{ada: {"void_scout", "void_striker", "void_hunter"}}, monday))
 	s.Require().NoError(s.worn.Wear(ctx, ada, "void_scout", monday))
 
@@ -104,7 +104,7 @@ func (s *testSuite) TestVoidStrikesShowFiveRanksWithoutCountingAsConquests() {
 	s.Require().NotEqual(-1, index)
 	void := tracks[index]
 	s.Equal("The Void", void.GetName())
-	s.Equal(uint64(10_000), void.GetProgress())
+	s.Equal(uint64(50_000), void.GetProgress())
 	s.Require().Len(void.GetSteps(), 5)
 	for i, id := range []string{"void_scout", "void_striker", "void_hunter", "void_slayer", "void_reaper"} {
 		step := void.GetSteps()[i]

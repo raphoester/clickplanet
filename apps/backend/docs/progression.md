@@ -156,7 +156,10 @@ day and earns its day played once.
   initial for an id it has no art for, so a new title shows before its art.
 - **Only the highest rank of each track is shown; a lower rank stays held**, so a stricter rule or a reconciliation
   never has to give one back.
-- **A keepsake (Halloween 2026, each season's titles) is never revoked**: it marks a moment that has passed.
+- **Reconciliation preserves keepsakes** including Halloween 2026, season titles and all five Void ranks.
+  A fighter keeps each Void rank earned under an earlier threshold. The next rank uses the current threshold
+  and the actual lifetime count. The profile describes the unlock requirement because some fighters earned
+  the title with fewer direct hits.
 - **What is worn is `wearing.WornOf(shown, chosen)`**: the choice when shown, else the rank shown on its track, else a
   fallback. So a player that wears `Settler` wears `Raider` the moment it earns it, and nothing is rewritten when a
   rank is added or a title revoked.

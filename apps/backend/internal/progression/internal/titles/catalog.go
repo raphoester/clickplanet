@@ -598,7 +598,7 @@ func (VoidScout) ID() ID { return "void_scout" }
 
 func (VoidScout) Name() string { return "Void Scout" }
 
-func (VoidScout) Threshold() uint64 { return 100 }
+func (VoidScout) Threshold() uint64 { return 500 }
 
 func (v VoidScout) EarnedBy(career Career) bool { return career.stats.VoidStrikes() >= v.Threshold() }
 
@@ -608,7 +608,7 @@ func (VoidStriker) ID() ID { return "void_striker" }
 
 func (VoidStriker) Name() string { return "Void Striker" }
 
-func (VoidStriker) Threshold() uint64 { return 1_000 }
+func (VoidStriker) Threshold() uint64 { return 5_000 }
 
 func (v VoidStriker) EarnedBy(career Career) bool { return career.stats.VoidStrikes() >= v.Threshold() }
 
@@ -618,7 +618,7 @@ func (VoidHunter) ID() ID { return "void_hunter" }
 
 func (VoidHunter) Name() string { return "Void Hunter" }
 
-func (VoidHunter) Threshold() uint64 { return 10_000 }
+func (VoidHunter) Threshold() uint64 { return 50_000 }
 
 func (v VoidHunter) EarnedBy(career Career) bool { return career.stats.VoidStrikes() >= v.Threshold() }
 
@@ -628,7 +628,7 @@ func (VoidSlayer) ID() ID { return "void_slayer" }
 
 func (VoidSlayer) Name() string { return "Void Slayer" }
 
-func (VoidSlayer) Threshold() uint64 { return 50_000 }
+func (VoidSlayer) Threshold() uint64 { return 250_000 }
 
 func (v VoidSlayer) EarnedBy(career Career) bool { return career.stats.VoidStrikes() >= v.Threshold() }
 
@@ -638,6 +638,13 @@ func (VoidReaper) ID() ID { return "void_reaper" }
 
 func (VoidReaper) Name() string { return "Void Reaper" }
 
-func (VoidReaper) Threshold() uint64 { return 300_000 }
+func (VoidReaper) Threshold() uint64 { return 1_500_000 }
 
 func (v VoidReaper) EarnedBy(career Career) bool { return career.stats.VoidStrikes() >= v.Threshold() }
+
+// Raising the hit thresholds changes future unlocks. A fighter keeps every Void rank already awarded.
+func (VoidScout) Keepsake()   {}
+func (VoidStriker) Keepsake() {}
+func (VoidHunter) Keepsake()  {}
+func (VoidSlayer) Keepsake()  {}
+func (VoidReaper) Keepsake()  {}

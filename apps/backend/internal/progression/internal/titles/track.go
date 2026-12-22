@@ -155,7 +155,7 @@ func (Void) Ranks() []Rank {
 func (Void) Progress(career Career) uint64 { return career.Stats().VoidStrikes() }
 
 func (Void) Feat(threshold uint64) string {
-	return "Landed " + counted(threshold, "direct hit", "direct hits") + " on the Void"
+	return "Unlocks at " + counted(threshold, "direct hit", "direct hits") + " on the Void"
 }
 
 var english = message.NewPrinter(language.English)
