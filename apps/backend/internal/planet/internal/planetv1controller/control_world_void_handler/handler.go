@@ -20,7 +20,10 @@ func New(board Controller) ControlWorldVoidHandler { return ControlWorldVoidHand
 
 func (h ControlWorldVoidHandler) ControlWorldVoid(ctx context.Context, req *connect.Request[planetv1.ControlWorldVoidRequest]) (*connect.Response[planetv1.ControlWorldVoidResponse], error) {
 	m := req.Msg
-	o := world.Order{Revision: m.GetRevision(), Board: clicks.BoardName(m.GetBoard()), Action: m.GetAction(), Origin: m.GetOrigin(), Spore: m.GetSpore(), Fronts: m.GetFronts()}
+	o := world.Order{
+		Revision: m.GetRevision(), Board: clicks.BoardName(m.GetBoard()), Action: m.GetAction(),
+		Origin: m.GetOrigin(), Spore: m.GetSpore(), Fronts: m.GetFronts(), ExtraTiles: m.GetExtraTiles(),
+	}
 	if c := m.GetControls(); c != nil {
 		o.Controls = &organism.Settings{Strength: int(c.GetStrength()), Automatic: c.GetAutomatic(), Contain: c.GetContain()}
 	}

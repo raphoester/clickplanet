@@ -1,8 +1,11 @@
 package world
 
 import (
+	"slices"
+
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	organism "github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 )
 
 // Geographic neighbours exclude sea bridges. Country landmass IDs split
@@ -59,31 +62,56 @@ func (f *Front) across(from, to uint32) bool {
 	return dot < .8 && dot > -.8
 }
 
-// Deterministic bounded sampling. Compare whole footprints, including
-// unshielded claims away from the centre. Preserve the exact preview pair
-// when the operator confirms it, even if a different site has since opened.
-func (f *Front) chooseSite(from uint32) (uint32, int) {
+// Share a comparison budget across automatic sites. Only spend the
+// remaining full plans when a front has no viable candidate yet.
+const (
+	comparisonPlans   = 24
+	maxAutomaticPlans = 60
+)
+
+type siteSearch struct {
+	plans    int
+	occupied *cpcolls.Set[uint32]
+}
+
+func (s *siteSearch) choose(f *Front, from uint32, sites []uint32, index int) choice {
 	last := f.board.Ground.Tiles()
-	if last < organism.OpeningSize || from > last {
-		return 0, 0
+	if last < organism.ColonySize || from > last {
+		return choice{}
 	}
 	land := f.continents()
-	var choice uint32
-	fewest, examined := organism.ColonySize+1, 0
-	for i := uint32(0); i < 128 && examined < 12; i++ {
-		id := 1 + (i*2654435761+f.board.Epoch+from*2246822519)%last
-		if land[id] == 0 || from != 0 && !f.across(from, id) || !organism.CanRoot(f.board, id) {
+	geo := f.board.Ground.Geography()
+	var best choice
+	// Give each extra site a fresh sample, even if the epoch is unchanged.
+	seed := f.board.Epoch + from*2246822519 + uint32(max(0, index-1))*3266489917
+	stop := s.plans + comparisonPlans/max(2, len(sites))
+	for i := uint32(0); i < 512 && s.plans < maxAutomaticPlans && (best.tile == 0 || s.plans < stop); i++ {
+		id := 1 + (i*2654435761+seed)%last
+		if land[id] == 0 || from != 0 && !f.across(from, id) {
 			continue
 		}
-		examined++
-		held, err := organism.ColonyClaims(f.board, id)
-		if err != nil || held >= fewest {
+		// Prefer a spread of about 2,870 km between automatic choices.
+		// Manually chosen sites only need disjoint footprints after the first pair.
+		point, _ := geo.Position(id)
+		near := slices.ContainsFunc(sites, func(other uint32) bool {
+			if other == 0 {
+				return false
+			}
+			p, _ := geo.Position(other)
+			return point.X*p.X+point.Y*p.Y+point.Z*p.Z > .9
+		})
+		if near || !organism.CanRoot(f.board, id) {
 			continue
 		}
-		choice, fewest = id, held
-		if held == 0 {
+		s.plans++
+		plan, err := organism.PlanColony(f.board, id)
+		if err != nil || best.tile != 0 && plan.Held >= best.Held || slices.ContainsFunc(plan.Tiles, s.occupied.Contains) {
+			continue
+		}
+		best = choice{id, plan}
+		if plan.Held == 0 {
 			break
 		}
 	}
-	return choice, fewest
+	return best
 }

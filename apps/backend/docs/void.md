@@ -50,8 +50,9 @@ an unreachable condition for global defeat.
 ### Crossing and reconnection
 
 1. A calm heart pays three units of surplus for each bud. Each uses one of its three ordinary growth
-   purchases that beat. Coast growth favours nearby eligible anchors while the passage prepares. The
-   group launches when all lanes are accounted for or no other pair is within one eligible land step.
+   purchases that beat. While preparing the crossing, it widens the shore inland to give new anchors
+   a second attachment. An unsupported branch cannot launch buds. The group launches when all lanes
+   are accounted for or no remaining pair has a usable anchor or a way to widen the shore beside it.
    Payments for intercepted buds still count towards departure. No particular tile controls the group.
 2. The volley charges for four beats, then crosses for four beats (six seconds each). The issuing
    anchor is exposed throughout. A cut immediately removes its strand. The other end becomes an
@@ -98,15 +99,16 @@ remain unknown.
 
 ## Eruption and safeguards
 
-The `outbreak` scenario opens on **one tile**. The operator chooses one or two fronts. The default preview
-finds two separate land bodies with room for 400 connected tiles and six mature hearts apiece. A single
-front omits the spore and keeps the same energy and timing per colony. The preview checks geographic
-neighbours, excluding sea bridges. The operator confirms the displayed sites. Each wave rechecks
-protection and adjacency as it advances.
-A shield placed on the landing site before arrival blocks the spore. It has no alternative destination.
-The two colonies share one activity budget and have independent energy supplies.
+The world event opens on **one tile**. The operator chooses one to five fronts. The default preview
+finds two separate land bodies with room for 400 connected tiles and six mature hearts apiece.
+The preview resolves all explicit sites first. Additional sites may share a landmass if their planned
+territories do not overlap. The operator confirms the exact IDs. A failed recheck rejects the entire
+launch. Once the wave starts, each colony rechecks protection and adjacency as it spreads.
+All spores land on beat four (6 seconds). A new shield on a landing site blocks just that spore.
+The colonies share one activity budget and have independent energy supplies. With five unobstructed
+fronts, the wave finishes with 2,000 tiles and 30 hearts.
 
-The first ten beats are protected. With two fronts the spore arrives on beat four (6 seconds). The unblocked combined
+The first ten beats are protected. With two fronts, as in the `outbreak` rehearsal, the unblocked combined
 area follows `1 → 7 → 16 → 36 → 65 → 107 → 189 → 296 → 434 → 602 → 800`. The crossing is visual only.
 There is no supply line to sever. Strikes spend nothing and do no damage during the 15-second wave,
 regardless of activity, power or containment. Pause and stop apply immediately.
@@ -120,7 +122,7 @@ timing, as does the Channel exercise.
 | --- | --- |
 | Loss of at least 10% over 20 beats, or a lost heart in the first 30 seconds | Contract and suspend expansion. Multiply base income by 1.4, up to 200% power. The response starts on the qualifying strike and moves energy on the next beat. The defence cannot trigger below half the opening area. |
 | Gain of at least 6% over 20 beats | Multiply base income by 0.55, down to 50% power. Block new occupation, including reconnections. |
-| Any mode, including manual at 200% | The rolling 30-second allowance is the smaller of 60 tiles and 12% of actual opening area, rounded down, shared by both colonies. The allowance renews as earlier gains leave the window. |
+| Any mode, including manual at 200% | The rolling 30-second allowance is the smaller of 60 tiles and 12% of actual opening area, rounded down, shared by all colonies. The allowance renews as earlier gains leave the window. |
 
 Both automatic thresholds compare against the level 30 seconds ago, using the opening area until the first
 window fills. The denominator is the greater of that reference and the opening area. A response expires on the
@@ -188,18 +190,33 @@ on the same process. There is no failover, durable event log or job that can res
   A hit to the heart or its lobes pauses that heart's expansion, gestation and outer repairs for two beats
   in either control mode. A distant loss can still request support and delay growth while tissue heals.
   Only automatic defence lets a heart withdraw shields.
-  Growth buys up to three armoured tiles per heart per beat. It prefers vacant ground, then concave edges,
-  and avoids newly liberated ground for eight beats. Repair and reconnection can retake a cut directly.
+  Growth buys up to three armoured tiles per heart per beat. It favours compact edges and vacant land,
+  and avoids newly liberated ground for eight beats. A new land tile needs two supported neighbours.
+  A heart can replace its first lobe and a dead end with just one geographic neighbour can be filled.
+- Each active pulse checks which occupied tiles would lose their last path to a heart after one cut.
+  Even a wide patch at the end of a narrow neck cannot fund new land or sea expansion there. A heart
+  inside that patch makes it independent. When possible, the supplying heart spends its growth on a
+  second path around the neck. Links between hearts come first, followed by the largest dependent
+  branch. Each alternate route costs one or two fully armoured tiles.
 - A threatened heart can receive up to two units per living route on up to three routes per beat. The engine
   greedily finds shortest routes, excluding intermediate cells already used. Supply is settled on that beat.
-  The travelling pulse shows the route. Cutting it stops subsequent deliveries. Two surviving hearts on
-  opposite sides of a cut keep their own circulation.
+  The travelling pulse shows the route. Cutting it stops subsequent deliveries. Two surviving hearts
+  on opposite sides keep circulating locally and try to rejoin over a shortest land gap of up to
+  eight eligible tiles. They share three purchases per beat and each can fund at most one such rescue.
+  Both ends can advance. A heart defending its core leaves the expense to the other end. A one-tile
+  gap can be widened on the same beat. Supply resumes on a subsequent beat with a continuous route.
+  These repairs use surplus above the emergency reserve and leave a freshly cut tile open for one
+  full beat. Shields, traps, protected sites, containment and the rolling allowance still apply.
 - A heartless fragment can strand up to nine units from its former supplier's surplus. Both ends work on
   one shortest route across at most eight unoccupied, eligible tiles. They buy up to three armoured tiles
-  per fragment per beat and use spare capacity to widen contact. Repeated cuts do not redirect the route.
+  per fragment per beat and use spare capacity to widen contact. A severed cord can repair immediately.
+  Replacing a freshly cut neighbour of a heart must wait one full beat, even from the fragment side.
+  Repeated cuts do not redirect the route.
   Without a rescue the fragment dies after twelve beats.
 - A mature heart can start a brood at 182 locally supplied tiles, after eight full beats without losing a
-  tile or taking a core hit. The egg costs 30 units, funded from surplus over multiple beats. Under attack
+  tile or taking a core hit. It prefers three full layers of surrounding tissue, then two, then one if
+  necessary. The farthest eligible site wins within a tier. A coastline counts as an exposed edge.
+  Existing eggs stay where they were planted. The egg costs 30 units, funded from surplus over multiple beats. Under attack
   it keeps prior investment. After a distant loss, an egg within three units of birth can still receive
   energy unless its supplier is defending its core. An isolated egg can finish from stranded energy. A new heart starts with 15 energy. Destroying an egg loses its investment. Without a living heart
   or viable egg, the remaining tissue collapses on the next beat.
@@ -220,8 +237,16 @@ share = 0.40 for outbreak, 0.41 for the older campaign
 global income per beat = 1.5 × share × reference × (short average / reference)^0.90
 ```
 
-All living hearts divide that income, retaining fractional credit. Each share is capped at four units per beat
-when young and nine when mature, then multiplied by the effective power. Reproduction adds a store and another
+All living hearts divide that budget, retaining fractional credit. With all six neighbours attached, the cap
+is four units per beat when young and nine when mature. Each missing neighbour reduces the cap by one sixth
+of its full value. Apply the effective power to the capped share. Each connected tile assigned to the heart
+outside its core and embryos can collect at most one unit per beat, even at maximum power. Lost income is
+neither banked nor redistributed.
+
+A bare heart or one with only its own lobes gets no fresh energy, even at 200% strength. It can still pay to
+regrow lobes, but they cannot pay for themselves. One restored link to a large body carries at most a sixth
+of the full rate on the next beat. Existing energy from a reattached fragment, a living donor or reclaimed
+shields is still limited to what the connected tissue actually holds. Reproduction adds a store and another
 active front without multiplying income.
 The sublinear exponent makes the cost per click fall as more players engage. The target is a roughly stationary
 front at 40% of typical clicking power. It is a territorial target, separate from the chance to kill all hearts.

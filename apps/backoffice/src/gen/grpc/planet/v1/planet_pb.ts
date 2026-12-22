@@ -2196,6 +2196,13 @@ export class WorldVoid extends Message<WorldVoid> {
    */
   counterattackBeats = 0;
 
+  /**
+   * Other opening spores fly from the same origin on the same beat.
+   *
+   * @generated from field: repeated uint32 extra_spores = 16;
+   */
+  extraSpores: number[] = [];
+
   constructor(data?: PartialMessage<WorldVoid>) {
     super();
     proto3.util.initPartial(data, this);
@@ -2219,6 +2226,7 @@ export class WorldVoid extends Message<WorldVoid> {
     { no: 13, name: "spore", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 14, name: "spore_in_beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 15, name: "counterattack_beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 16, name: "extra_spores", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorldVoid {

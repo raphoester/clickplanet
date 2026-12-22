@@ -1,10 +1,15 @@
 import {degreesOf, type Place, pinProblems} from "../flags/pin.ts"
 
 export type Site = {mode: "auto"} | {mode: "tile", tile: string} | {mode: "gps", latitude: string, longitude: string}
-export type Front = "origin" | "spore"
 type Resolved = {tile: number, coordinates?: Place}
-export type Placement = {fronts: number, origin: Site, spore: Site}
-export const automatic: Placement = {fronts: 2, origin: {mode: "auto"}, spore: {mode: "auto"}}
+export const siteNames = ["Origin", "Spore landing", "Front 3", "Front 4", "Front 5"]
+export const automatic: Site[] = [{mode: "auto"}, {mode: "auto"}]
+export const colonySize = 400
+
+export function readSites(sites: Site[]): Resolved[] | undefined {
+    const resolved = sites.map(readSite)
+    if (resolved.every((s): s is Resolved => s !== undefined)) return resolved
+}
 
 export function located({latitude, longitude}: Place): Site {
     return {mode: "gps", latitude: String(latitude), longitude: String(longitude)}

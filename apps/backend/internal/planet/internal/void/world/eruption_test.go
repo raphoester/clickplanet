@@ -159,6 +159,7 @@ func TestPreviewOnShippedWorlds(t *testing.T) {
 				t.Fatal(preview, err)
 			}
 			checkPlacement(t, f, preview)
+			checkMultipleFronts(t, f)
 			blocked = true
 			if _, err := f.Preview(Placement{}); !errors.Is(err, organism.ErrFootprint) || f.Active() {
 				t.Fatal("no suitable ground", err)
@@ -221,7 +222,7 @@ func checkPlacement(t *testing.T, f *Front, preview Status) {
 		p   Placement
 		err error
 	}{
-		{Placement{Fronts: 3}, ErrOrder},
+		{Placement{Fronts: 6}, ErrOrder},
 		{Placement{Fronts: 1, Spore: second}, ErrOrder},
 		{Placement{Fronts: 1, SporePin: pair.SporePin}, ErrOrder},
 		{Placement{Origin: first, OriginPin: pair.OriginPin}, ErrCoordinates},

@@ -18,6 +18,10 @@ func (v *Invasion) defending() bool {
 	return v.event != nil && v.event.response == Defending
 }
 
+func (v *Invasion) defendingCore(h *Heart) bool {
+	return v.Beat-h.Wounded <= 2 && v.Beat-v.Cells[h.Tile].Hit <= 2
+}
+
 // During an automatic defence, mature hearts reclaim one energy per
 // shield from their own connected tissue. The flood is nearest-first,
 // so work backwards to leave the core and its supply routes intact.
@@ -52,7 +56,7 @@ func (v *Invasion) tend(g *basin) {
 	// Only a hit to the heart or its lobes warrants a local contraction.
 	// An outer loss can request support without hoarding rescue energy.
 	threatened := v.Beat-h.Wounded <= 2
-	defensive := v.defending() || (threatened && v.Beat-v.Cells[h.Tile].Hit <= 2)
+	defensive := v.defending() || v.defendingCore(h)
 	// The flood lists the heart and its immediate supply first. At equal
 	// distance the core and the unborn heart get care before the outer skin.
 	support := min(4, h.spendable())
@@ -73,7 +77,7 @@ func (v *Invasion) tend(g *basin) {
 	if v.Power == 0 {
 		return
 	}
-	if v.closeBreach(h) || defensive {
+	if v.closeBreach(h) || defensive || g.guarding {
 		return
 	}
 	// During the first 20 combat pulses, players can take land and kill
@@ -85,6 +89,12 @@ func (v *Invasion) tend(g *basin) {
 	if !h.Mature && len(g.cells) >= matureSize && !threatened && v.fullRing(h.Tile) {
 		h.Mature = true
 		v.markCore(h)
+	}
+	if r := g.bypass; r.first != 0 {
+		if v.fortify(h, r.first) && r.second != 0 {
+			v.fortify(h, r.second)
+		}
+		return
 	}
 	// Resume an existing investment before starting a new one.
 	if len(g.buds) > 0 {
@@ -115,7 +125,7 @@ func (v *Invasion) tend(g *basin) {
 		}
 		h.Reserve -= Armor
 		if v.enter(id, &Cell{HP: Armor, Hit: -2, Born: v.Beat, Source: h.Tile}, h) {
-			g.cells = append(g.cells, id)
+			g.edge = append(g.edge, id)
 		}
 	}
 }
@@ -206,13 +216,16 @@ func (v *Invasion) incubate(id uint32, units int) {
 	v.markCore(v.addHeart(id, Gestation/2))
 }
 
-// The flood ends farthest from the parent. A nursery must be surrounded by
-// this heart's own tissue and far enough away to grow its own core.
+// Prefer three complete layers of land tissue. Within each depth keep the
+// farthest eligible site, so siblings still spread out. On a narrow island
+// two layers are preferable to one, and one is enough to keep reproducing.
 func (v *Invasion) nursery(g *basin) uint32 {
+	var best uint32
+	depth := 0
 	for i := len(g.cells) - 1; i >= 0; i-- {
 		id := g.cells[i]
 		c := v.Cells[id]
-		if c.Core != 0 || c.HP < Armor || len(v.ground.Neighbours(id)) < 6 {
+		if c.Core != 0 || c.Investment > 0 || c.HP < Armor || len(v.ground.Neighbours(id)) < 6 {
 			continue
 		}
 		clear := true
@@ -224,18 +237,47 @@ func (v *Invasion) nursery(g *basin) uint32 {
 			}
 		}
 		if clear {
-			return id
+			cover := v.nurseryCover(id)
+			if cover == 3 {
+				return id
+			}
+			if cover > depth {
+				best, depth = id, cover
+			}
 		}
 	}
-	return 0
+	return best
+}
+
+// The first ring has already passed the parent's ownership check. An
+// exposed tile or a coastline in either of the next rings limits cover.
+func (v *Invasion) nurseryCover(id uint32) int {
+	depth := 3
+	for _, near := range v.ground.Neighbours(id) {
+		if v.edge(near) {
+			return 1
+		}
+		if depth == 3 {
+			for _, far := range v.ground.Neighbours(near) {
+				if v.edge(far) {
+					depth = 2
+					break
+				}
+			}
+		}
+	}
+	return depth
 }
 
 func (v *Invasion) growthSite(g *basin) uint32 {
 	var selected uint32
 	best := -1
-	// Prefer vacant ground, then fill recesses in the edge before growing
-	// long tips. A stable tie break avoids a bias to low tile ids on the globe.
-	for _, id := range g.cells {
+	// A site needs two attachments that don't depend on a single cut.
+	// A stable tie break avoids a bias to low tile ids on the globe.
+	for _, id := range g.edge {
+		if v.supply.unsupported.Contains(id) {
+			continue
+		}
 		for _, t := range v.ground.Neighbours(id) {
 			if v.Cells[t] != nil {
 				continue
@@ -243,26 +285,17 @@ func (v *Invasion) growthSite(g *basin) uint32 {
 			if _, fresh := v.Freed[t]; fresh {
 				continue
 			}
+			support := v.landSupport(t)
+			if support == 0 {
+				continue
+			}
 			site := v.site(t)
 			if site == Protected {
 				continue
 			}
-			score := 0
-			// Widen the beach while the batch is forming. Use ordinary
-			// land growth and keep vacant ground ahead of settled tiles.
-			for _, l := range v.sea.anchors[t] {
-				if l.tide.paid > 0 && l.From == 0 && v.site(l.other(t)) != Protected {
-					score += 700
-					break
-				}
-			}
+			score := support*100 + v.coastPriority(t)
 			if site == Vacant {
-				score += 2000
-			}
-			for _, n := range v.ground.Neighbours(t) {
-				if v.Cells[n] != nil {
-					score += 100
-				}
+				score += 150
 			}
 			score += int((t*2654435761 + uint32(v.Beat)*2246822519) >> 26)
 			if score > best {
@@ -271,6 +304,24 @@ func (v *Invasion) growthSite(g *basin) uint32 {
 		}
 	}
 	return selected
+}
+
+// A terminal cape cannot support a longer land branch. A bare heart
+// may always replace its first lobe. All other growth needs two anchors.
+func (v *Invasion) landSupport(id uint32) int {
+	near := v.ground.Neighbours(id)
+	n := 0
+	var last uint32
+	for _, t := range near {
+		if c := v.Cells[t]; c != nil && c.Isolated == 0 && !v.supply.unsupported.Contains(t) {
+			n++
+			last = t
+		}
+	}
+	if n == 1 && len(near) != 1 && v.Hearts[last] == nil {
+		return 0
+	}
+	return n
 }
 
 // Supply uses up to three disjoint living routes each beat. Each carries at

@@ -126,13 +126,15 @@ message GetWorldVoidRequest {
   bool preview = 1;
   // Tile to preview. Zero samples legal sites and prefers fewer occupied claims.
   uint32 origin = 2;
-  // Optional second tile for a two-front preview.
+  // Optional second tile for a multi-front preview.
   uint32 spore = 3;
-  // One or two. Omitted means two, including the airborne spore.
+  // One to five. Omitted means two, including the first airborne spore.
   uint32 fronts = 4;
   // For each front use a tile ID or a coordinate pair. Leave both blank for automatic placement.
   VoidCoordinates origin_coordinates = 5;
   VoidCoordinates spore_coordinates = 6;
+  // Fronts three through five, in order. An empty site requests automatic placement.
+  repeated VoidSite extra_sites = 7;
 }
 
 message GetWorldVoidResponse {
@@ -150,10 +152,12 @@ message ControlWorldVoidRequest {
   uint32 origin = 4;
   // Required for start and tune. Pausing and resuming preserve these settings.
   VoidControls controls = 5;
-  // Echo the spore destination from the preview on start. Zero selects a legal site automatically.
+  // Echo the second destination on start. Only legacy requests without a count may omit it.
   uint32 spore = 6;
-  // Echo the preview's front count on start. One disables the spore. Two requires both tile IDs.
+  // Echo the preview's front count on start. All selected tile IDs are required.
   uint32 fronts = 7;
+  // Resolved tiles for fronts three through five, in preview order.
+  repeated uint32 extra_tiles = 8;
 }
 
 message ControlWorldVoidResponse {
@@ -194,6 +198,7 @@ message WorldVoidStatus {
   VoidCoordinates origin_coordinates = 26;
   VoidCoordinates spore_coordinates = 27;
   uint32 fronts = 28;
+  repeated VoidSite extra_sites = 29;
 }
 
 message ArchiveLedgerRequest {
@@ -564,4 +569,9 @@ message VoidChange {
   string action = 2;
   uint32 area = 3;
   uint32 effective = 4;
+}
+
+message VoidSite {
+  uint32 tile = 1;
+  VoidCoordinates coordinates = 2;
 }

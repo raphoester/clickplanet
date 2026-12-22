@@ -31,6 +31,18 @@ describe("world invasion on a map assembled from separate batches", () => {
         expect(v.visit(positions)).toBeUndefined()
     })
 
+    it("visits five fronts in order, skipping defeated colonies and closed targets", () => {
+        const v = new WorldVoid(new MapClock(), 10)
+        const positions = new Float32Array([1,0,0, 0,1,0, -1,0,0, 0,-1,0, 0,0,1])
+        const sites = {origin: 1, spore: 2, extraSpores: [3, 4, 5]}
+        v.apply(patch(4, {...sites, remainingBeats: 9, sporeInBeats: 3, cells: [cell(1)]}))
+        for (const across of [2, 3, 4, 5]) expect(v.visit(positions)).toEqual({tile: 1, across})
+        v.apply(patch(5, {...sites, cells: [5, 3, 2, 4].map(id => cell(id))}))
+        for (const tile of [1, 2, 3, 4, 5]) expect(v.visit(positions)).toEqual({tile})
+        v.apply(patch(6, {...sites, cells: [{...cell(3), open: false}], freed: [1, 4]}))
+        for (const tile of [2, 5, 2]) expect(v.visit(positions)).toEqual({tile})
+    })
+
     it("frames both sides of the protected wave clear of the HUD in portrait and landscape", () => {
         for (const [width, height] of [[320, 568], [390, 844], [1152, 740]]) {
             for (const spacing of [0.002, 0.004]) {

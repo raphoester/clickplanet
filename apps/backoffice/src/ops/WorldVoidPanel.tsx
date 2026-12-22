@@ -10,7 +10,7 @@ import {useAction} from "../useAction.ts"
 import {useCall, useRefresh} from "../useCall.ts"
 import {TerritoryChart} from "./TerritoryChart.tsx"
 import {ResolvedSite, VoidPlacement} from "./VoidPlacement.tsx"
-import {automatic, readSite} from "./voidSites.ts"
+import {automatic, colonySize, readSites, siteNames} from "./voidSites.ts"
 import "./void.css"
 
 type Client = Pick<PlanetAdmin, "getWorldVoid" | "controlWorldVoid">
@@ -94,6 +94,14 @@ export function WorldVoidPanel({planet}: {planet: Client}) {
     </div>
 }
 
+function destinations(s: WorldVoidStatus) {
+    return [
+        {tile: s.origin, coordinates: s.originCoordinates},
+        ...(s.spore ? [{tile: s.spore, coordinates: s.sporeCoordinates}] : []),
+        ...s.extraSites,
+    ]
+}
+
 function Launch({planet, status, pending, send}: Controls & {planet: Client}) {
     const [sites, choose] = useState(automatic)
     const [strength, power] = useState(100)
@@ -102,17 +110,25 @@ function Launch({planet, status, pending, send}: Controls & {planet: Client}) {
         const error = ConnectError.from(err)
         return error.code === Code.FailedPrecondition ? error.rawMessage : refusal(err)
     })
-    const origin = readSite(sites.origin), spore = readSite(sites.spore)
+    const request = readSites(sites)
     const busy = pending || preview.step === "running"
     const projected = preview.step === "done" ? preview.value : undefined
-    const dryRun = () => origin && spore && inspect(async () => {
+    const resolved = projected ? destinations(projected) : []
+    const tiles = resolved.map(s => s.tile)
+    const landings = tiles.slice(1)
+    const flight = !landings.length ? "one front" : (landings.length === 1 ? "a spore to " : "spores to ") + landings.join(", ")
+    const dryRun = () => request && inspect(async () => {
+        const [origin, spore, ...extraSites] = request
         const {event} = await planet.getWorldVoid({
-            preview: true, fronts: sites.fronts, origin: origin.tile, spore: spore.tile,
-            originCoordinates: origin.coordinates, sporeCoordinates: spore.coordinates,
+            preview: true, fronts: sites.length, origin: origin.tile, spore: spore?.tile ?? 0,
+            originCoordinates: origin.coordinates, sporeCoordinates: spore?.coordinates,
+            ...(extraSites.length > 0 && {extraSites}),
         }, {timeoutMs: 5000})
-        if (!event || !event.origin || !event.projectedArea || event.revision !== status.revision || event.board !== status.board ||
-            event.fronts !== sites.fronts || Boolean(event.spore) !== (sites.fronts === 2) ||
-            (origin.tile && origin.tile !== event.origin) || (spore.tile && spore.tile !== event.spore)) {
+        const ids = event ? destinations(event).map(s => s.tile) : []
+        if (!event || event.revision !== status.revision || event.board !== status.board ||
+            event.fronts !== sites.length || event.projectedArea !== sites.length * colonySize ||
+            Boolean(event.spore) !== (sites.length >= 2) || ids.length !== sites.length || new Set(ids).size !== ids.length ||
+            ids.some((id, i) => !id || (request[i].tile && request[i].tile !== id))) {
             throw new ConnectError("Map changed", Code.Aborted)
         }
         return event
@@ -124,18 +140,17 @@ function Launch({planet, status, pending, send}: Controls & {planet: Client}) {
         </span>}
         <VoidPlacement board={status.board} value={sites} change={next => {choose(next); clear()}} disabled={busy}/>
         <div className="void-buttons">
-            <button type="button" className="button" disabled={busy || !origin || !spore} onClick={dryRun}>
+            <button type="button" className="button" disabled={busy || !request} onClick={dryRun}>
                 {preview.step === "running" ? "Checking…" : "Preview eruption"}
             </button>
         </div>
         {preview.step === "refused" && <span role="alert" className="action-refused">{preview.words}</span>}
         {projected && <>
             <dl className="void-metrics">
-                <div><dt>Origin</dt><dd>{projected.origin}</dd>
-                    <ResolvedSite pin={projected.originCoordinates} requested={origin?.coordinates}/></div>
-                {projected.spore > 0 && <div><dt>Spore landing</dt><dd>{projected.spore}</dd>
-                    <ResolvedSite pin={projected.sporeCoordinates} requested={spore?.coordinates}/></div>}
+                {resolved.map((site, i) => <div key={site.tile}><dt>{siteNames[i]}</dt><dd>{site.tile}</dd>
+                    <ResolvedSite pin={site.coordinates} requested={request?.[i].coordinates}/></div>)}
                 <div><dt>Projected area</dt><dd>{projected.projectedArea}</dd></div>
+                <div><dt>Projected hearts</dt><dd>{projected.fronts * 6}</dd></div>
                 <div><dt>Already held</dt><dd>{projected.projectedHeld}</dd></div>
             </dl>
             <p className="hint">Each front aims for 400 tiles and six hearts with 48 energy each. Newly protected ground can reduce the opening. Total area stays uncapped.</p>
@@ -145,12 +160,12 @@ function Launch({planet, status, pending, send}: Controls & {planet: Client}) {
                 </select></label>
                 <label><input type="checkbox" checked={contain} disabled={pending} onChange={e => block(e.target.checked)}/> Block growth after the wave</label>
             </div>
-            <ConfirmAction key={[projected.origin, projected.spore, strength, contain].join("-")} label="Start live event" tone="danger" disabled={busy}
-                question={"Launch on " + status.board + " at tile " + projected.origin +
-                    (projected.spore ? " with a spore to " + projected.spore : " with one front") + "? About " + projected.projectedArea +
+            <ConfirmAction key={[...tiles, strength, contain].join("-")} label="Start live event" tone="danger" disabled={busy}
+                question={"Launch on " + status.board + " at tile " + projected.origin + " with " + flight + "? About " + projected.projectedArea +
                     " tiles in the first 15 seconds, including " + projected.projectedHeld + " already held. " + strength +
                     "% base power with automatic responses. " + (contain ? "Block all new occupation after the wave." : "Expansion can resume after the 30s counterattack.")}
-                run={() => send({action: "start", fronts: projected.fronts, origin: projected.origin, spore: projected.spore, controls: {strength, automatic: true, contain}})}
+                run={() => send({action: "start", fronts: projected.fronts, origin: projected.origin, spore: projected.spore,
+                    ...(landings.length > 1 && {extraTiles: landings.slice(1)}), controls: {strength, automatic: true, contain}})}
                 said={() => null} refusal={refusal}/>
         </>}
     </section>
@@ -159,7 +174,7 @@ function Launch({planet, status, pending, send}: Controls & {planet: Client}) {
 function description(s: WorldVoidStatus) {
     if (s.paused) return "The clock, growth and strikes are paused. Occupied tiles still count as lost."
     if (s.phase === "eruption") return "Strikes open in " + seconds(s.remainingBeats) +
-        (s.sporeInBeats ? ". Spore landing in " + seconds(s.sporeInBeats) : "") +
+        (s.sporeInBeats ? (s.fronts > 2 ? ". Spores landing in " : ". Spore landing in ") + seconds(s.sporeInBeats) : "") +
         (s.controls?.contain ? ". Growth will then stop." : ". Pause halts this wave immediately.")
     if (s.controls?.contain) return "Growth is blocked. Players can keep fighting."
     if (s.response === "brake") return "Rapid expansion. Growth is blocked for " + seconds(s.responseBeats) + "."
@@ -182,10 +197,10 @@ function Live({status: s, pending, send, samples}: Controls & {samples: Sample[]
         <div className="void-row">
             <div>
                 <h2><i className={"void-light " + (s.paused ? "held" : "active")}/>
-                    {s.paused ? "Paused" : s.phase === "eruption" ? "Eruption" : "In combat"} · #{s.origin}{s.spore > 0 && " → #" + s.spore}</h2>
+                    {s.paused ? "Paused" : s.phase === "eruption" ? "Eruption" : "In combat"} · #{s.origin}
+                    {s.spore > 0 && " → #" + destinations(s).slice(1).map(site => site.tile).join(", #")}</h2>
                 <div className="void-buttons">
-                    <ResolvedSite pin={s.originCoordinates}/>
-                    <ResolvedSite pin={s.sporeCoordinates}/>
+                    {destinations(s).map(site => <ResolvedSite key={site.tile} pin={site.coordinates}/>)}
                 </div>
             </div>
             <div className="void-buttons">

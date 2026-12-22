@@ -126,14 +126,14 @@ export class GetWorldVoidRequest extends Message<GetWorldVoidRequest> {
   origin = 0;
 
   /**
-   * Optional second tile for a two-front preview.
+   * Optional second tile for a multi-front preview.
    *
    * @generated from field: uint32 spore = 3;
    */
   spore = 0;
 
   /**
-   * One or two. Omitted means two, including the airborne spore.
+   * One to five. Omitted means two, including the first airborne spore.
    *
    * @generated from field: uint32 fronts = 4;
    */
@@ -151,6 +151,13 @@ export class GetWorldVoidRequest extends Message<GetWorldVoidRequest> {
    */
   sporeCoordinates?: VoidCoordinates;
 
+  /**
+   * Fronts three through five, in order. An empty site requests automatic placement.
+   *
+   * @generated from field: repeated planet.v1.VoidSite extra_sites = 7;
+   */
+  extraSites: VoidSite[] = [];
+
   constructor(data?: PartialMessage<GetWorldVoidRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -165,6 +172,7 @@ export class GetWorldVoidRequest extends Message<GetWorldVoidRequest> {
     { no: 4, name: "fronts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 5, name: "origin_coordinates", kind: "message", T: VoidCoordinates },
     { no: 6, name: "spore_coordinates", kind: "message", T: VoidCoordinates },
+    { no: 7, name: "extra_sites", kind: "message", T: VoidSite, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetWorldVoidRequest {
@@ -261,18 +269,25 @@ export class ControlWorldVoidRequest extends Message<ControlWorldVoidRequest> {
   controls?: VoidControls;
 
   /**
-   * Echo the spore destination from the preview on start. Zero selects a legal site automatically.
+   * Echo the second destination on start. Only legacy requests without a count may omit it.
    *
    * @generated from field: uint32 spore = 6;
    */
   spore = 0;
 
   /**
-   * Echo the preview's front count on start. One disables the spore. Two requires both tile IDs.
+   * Echo the preview's front count on start. All selected tile IDs are required.
    *
    * @generated from field: uint32 fronts = 7;
    */
   fronts = 0;
+
+  /**
+   * Resolved tiles for fronts three through five, in preview order.
+   *
+   * @generated from field: repeated uint32 extra_tiles = 8;
+   */
+  extraTiles: number[] = [];
 
   constructor(data?: PartialMessage<ControlWorldVoidRequest>) {
     super();
@@ -289,6 +304,7 @@ export class ControlWorldVoidRequest extends Message<ControlWorldVoidRequest> {
     { no: 5, name: "controls", kind: "message", T: VoidControls },
     { no: 6, name: "spore", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 7, name: "fronts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 8, name: "extra_tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ControlWorldVoidRequest {
@@ -492,6 +508,11 @@ export class WorldVoidStatus extends Message<WorldVoidStatus> {
    */
   fronts = 0;
 
+  /**
+   * @generated from field: repeated planet.v1.VoidSite extra_sites = 29;
+   */
+  extraSites: VoidSite[] = [];
+
   constructor(data?: PartialMessage<WorldVoidStatus>) {
     super();
     proto3.util.initPartial(data, this);
@@ -527,6 +548,7 @@ export class WorldVoidStatus extends Message<WorldVoidStatus> {
     { no: 26, name: "origin_coordinates", kind: "message", T: VoidCoordinates },
     { no: 27, name: "spore_coordinates", kind: "message", T: VoidCoordinates },
     { no: 28, name: "fronts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 29, name: "extra_sites", kind: "message", T: VoidSite, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorldVoidStatus {
@@ -2730,6 +2752,49 @@ export class VoidChange extends Message<VoidChange> {
 
   static equals(a: VoidChange | PlainMessage<VoidChange> | undefined, b: VoidChange | PlainMessage<VoidChange> | undefined): boolean {
     return proto3.util.equals(VoidChange, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.VoidSite
+ */
+export class VoidSite extends Message<VoidSite> {
+  /**
+   * @generated from field: uint32 tile = 1;
+   */
+  tile = 0;
+
+  /**
+   * @generated from field: planet.v1.VoidCoordinates coordinates = 2;
+   */
+  coordinates?: VoidCoordinates;
+
+  constructor(data?: PartialMessage<VoidSite>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.VoidSite";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "tile", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "coordinates", kind: "message", T: VoidCoordinates },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): VoidSite {
+    return new VoidSite().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): VoidSite {
+    return new VoidSite().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): VoidSite {
+    return new VoidSite().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: VoidSite | PlainMessage<VoidSite> | undefined, b: VoidSite | PlainMessage<VoidSite> | undefined): boolean {
+    return proto3.util.equals(VoidSite, a, b);
   }
 }
 

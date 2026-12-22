@@ -30,9 +30,17 @@ type Checkpoint struct {
 	Consumed                            int
 	SecondRoots, SecondOrder            []uint32
 	SecondConsumed                      int
+	ExtraLandings                       []savedLanding
 	SeaClock                            int
 	Tides                               []savedTide
 	Lanes                               []savedLane
+}
+
+// Keep the original spore fields on the wire for older checkpoints.
+type savedLanding struct {
+	Tile         uint32
+	Roots, Order []uint32
+	Consumed     int
 }
 
 // A snapshot is traversed once. Store a flat copy while holding the map
@@ -64,7 +72,7 @@ func (v *Invasion) Checkpoint() *Checkpoint {
 	e := v.event
 	s := &Checkpoint{
 		Activity: v.Activity, Rules: v.Rules, Beat: v.Beat, Cells: make([]savedCell, 0, len(v.Cells)),
-		Freed: maps.Clone(v.Freed), Origin: e.origin, Spore: e.spore, Single: e.single, Settings: e.settings,
+		Freed: maps.Clone(v.Freed), Origin: e.origin, Single: e.single, Settings: e.settings,
 		Opening: e.opening, InitialHearts: e.initialHearts, WindowLimit: e.windowLimit,
 		History: e.history, Lows: e.lows, Reference: e.reference, Cursor: e.cursor, Response: e.response,
 		Hold: e.hold, Cooldown: e.cooldown, Defences: e.defences, Brakes: e.brakes, SeaClock: v.sea.clock,
@@ -79,8 +87,16 @@ func (v *Invasion) Checkpoint() *Checkpoint {
 	if w := e.wave; w != nil {
 		s.Roots, s.Order, s.Consumed = slices.Clone(w.roots), slices.Clone(w.order), w.consumed
 	}
-	if w := e.second; w != nil {
-		s.SecondRoots, s.SecondOrder, s.SecondConsumed = slices.Clone(w.roots), slices.Clone(w.order), w.consumed
+	for i, l := range e.landings {
+		x := savedLanding{Tile: l.tile}
+		if w := l.plan; w != nil {
+			x.Roots, x.Order, x.Consumed = slices.Clone(w.roots), slices.Clone(w.order), w.consumed
+		}
+		if i == 0 {
+			s.Spore, s.SecondRoots, s.SecondOrder, s.SecondConsumed = x.Tile, x.Roots, x.Order, x.Consumed
+		} else {
+			s.ExtraLandings = append(s.ExtraLandings, x)
+		}
 	}
 	for i, t := range v.sea.tides {
 		if t.paid != 0 || t.departure != 0 {
@@ -100,42 +116,60 @@ var ErrCheckpoint = errors.New("invalid world invasion checkpoint")
 // Never re-plan on restart. A site may now be protected, and resampling
 // would move the announced landing or replay a previously skipped branch.
 func (s *Checkpoint) restoreWaves(e *event, last uint32) bool {
-	if s.Spore > last || s.Spore == s.Origin || s.Single && s.Spore != 0 {
+	if len(s.ExtraLandings) > MaxFronts-2 || s.Single && s.Spore != 0 ||
+		s.Spore == 0 && (len(s.ExtraLandings)+len(s.SecondRoots)+len(s.SecondOrder) != 0 || s.SecondConsumed != 0) {
 		return false
 	}
-	if s.Beat >= OpeningBeats {
-		return s.Opening > 0 && len(s.Order)+len(s.Roots)+len(s.SecondOrder)+len(s.SecondRoots) == 0 &&
-			s.Consumed == 0 && s.SecondConsumed == 0
+	var seen *cpcolls.Set[uint32]
+	if s.Beat < OpeningBeats {
+		seen = cpcolls.NewSetWithCapacity[uint32](OpeningSize + len(s.ExtraLandings)*ColonySize)
 	}
-	seen := cpcolls.NewSetWithCapacity[uint32](OpeningSize)
-	valid := func(w *wave, centre uint32, size, offset int) bool {
+	restore := func(x savedLanding, size, offset int) (*wave, bool) {
+		if s.Beat >= OpeningBeats {
+			return nil, s.Opening > 0 && len(x.Order)+len(x.Roots) == 0 && x.Consumed == 0
+		}
+		w := &wave{roots: x.Roots, order: x.Order, consumed: x.Consumed}
+		centre := x.Tile
 		if len(w.order) != size || len(w.roots) != openingHearts || w.roots[0] != centre || w.order[0] != centre ||
 			w.consumed != w.target(max(0, s.Beat-offset), OpeningBeats-offset) {
-			return false
+			return nil, false
 		}
 		for _, id := range w.order {
 			if id == 0 || id > last || seen.Contains(id) {
-				return false
+				return nil, false
 			}
 			seen.Add(id)
 		}
 		for i, root := range w.roots {
 			if !slices.Contains(w.order, root) || slices.Contains(w.roots[:i], root) {
-				return false
+				return nil, false
 			}
 		}
-		return true
+		w.roots, w.order = slices.Clone(x.Roots), slices.Clone(x.Order)
+		return w, true
 	}
-	e.wave = &wave{roots: slices.Clone(s.Roots), order: slices.Clone(s.Order), consumed: s.Consumed}
-	if s.Spore == 0 {
-		size := localSize
-		if s.Single {
-			size = ColonySize
+	size := ColonySize
+	if !s.Single && s.Spore == 0 {
+		size = localSize
+	}
+	var ok bool
+	e.wave, ok = restore(savedLanding{s.Origin, s.Roots, s.Order, s.Consumed}, size, 0)
+	if !ok || s.Spore == 0 {
+		return ok
+	}
+	first := savedLanding{s.Spore, s.SecondRoots, s.SecondOrder, s.SecondConsumed}
+	for _, x := range append([]savedLanding{first}, s.ExtraLandings...) {
+		if x.Tile == 0 || x.Tile > last || x.Tile == s.Origin ||
+			slices.ContainsFunc(e.landings, func(l landing) bool { return l.tile == x.Tile }) {
+			return false
 		}
-		return len(s.SecondRoots)+len(s.SecondOrder) == 0 && s.SecondConsumed == 0 && valid(e.wave, s.Origin, size, 0)
+		w, valid := restore(x, ColonySize, SporeBeat)
+		if !valid {
+			return false
+		}
+		e.landings = append(e.landings, landing{x.Tile, w})
 	}
-	e.second = &wave{roots: slices.Clone(s.SecondRoots), order: slices.Clone(s.SecondOrder), consumed: s.SecondConsumed}
-	return valid(e.wave, s.Origin, ColonySize, 0) && valid(e.second, s.Spore, ColonySize, SporeBeat)
+	return true
 }
 
 // Restore resumes at the next beat. There is no catch-up during downtime.
@@ -148,7 +182,7 @@ func Restore(g Ground, last uint32, s *Checkpoint) (*Invasion, error) {
 		return nil, ErrCheckpoint
 	}
 	e := &event{
-		origin: s.Origin, spore: s.Spore, single: s.Single, settings: s.Settings, opening: s.Opening, initialHearts: s.InitialHearts,
+		origin: s.Origin, single: s.Single, settings: s.Settings, opening: s.Opening, initialHearts: s.InitialHearts,
 		windowLimit: s.WindowLimit, history: s.History, lows: s.Lows, reference: s.Reference, cursor: s.Cursor,
 		response: s.Response, hold: s.Hold, cooldown: s.Cooldown, defences: s.Defences, brakes: s.Brakes,
 	}

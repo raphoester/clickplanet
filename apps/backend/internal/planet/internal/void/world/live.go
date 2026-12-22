@@ -65,6 +65,7 @@ type Status struct {
 	Strikes, Liberated           uint64
 	ProjectedArea, ProjectedHeld int
 	OriginPin, SporePin          *clicks.Pin
+	ExtraPins                    []*clicks.Pin
 }
 
 type Order struct {
@@ -72,6 +73,7 @@ type Order struct {
 	Board                 clicks.BoardName
 	Action                string
 	Origin, Spore, Fronts uint32
+	ExtraTiles            []uint32
 	Controls              *organism.Settings
 }
 
@@ -85,7 +87,7 @@ func (f *Front) Status() Status {
 			s.Phase = "eruption"
 		}
 		s.Area, s.Hearts, s.Regulatory = len(v.Cells), len(v.Hearts), v.Regulation()
-		s.OriginPin, s.SporePin = f.pin(s.Regulatory.Origin), f.pin(s.Regulatory.Spore)
+		f.locate(&s)
 		for _, l := range v.Filaments() {
 			if l.Remaining == 0 {
 				s.Live++
@@ -109,10 +111,11 @@ func (f *Front) Control(at clicks.MapVersion, o Order) error {
 		if o.Origin == 0 || o.Controls == nil || o.Controls.Strength < 50 || o.Controls.Strength > 200 || o.Controls.Paused {
 			return ErrOrder
 		}
-		if o.Fronts > 2 || o.Fronts == 1 && o.Spore != 0 || o.Fronts == 2 && o.Spore == 0 {
+		if o.Fronts > organism.MaxFronts || o.Fronts == 1 && o.Spore != 0 || o.Fronts >= 2 && o.Spore == 0 ||
+			len(o.ExtraTiles) != max(0, int(o.Fronts)-2) || slices.Contains(o.ExtraTiles, 0) {
 			return ErrOrder
 		}
-		if err := f.erupt(at, o.Origin, o.Spore, o.Fronts == 1); err != nil {
+		if err := f.erupt(at, o.Origin, o.Spore, o.Fronts == 1, o.ExtraTiles...); err != nil {
 			return err
 		}
 		f.strikes, f.liberated = 0, 0
@@ -121,7 +124,7 @@ func (f *Front) Control(at clicks.MapVersion, o Order) error {
 		if !f.Active() {
 			return ErrInactive
 		}
-		if o.Origin != 0 || o.Spore != 0 || o.Fronts != 0 || (o.Action == "tune") != (o.Controls != nil) {
+		if o.Origin != 0 || o.Spore != 0 || o.Fronts != 0 || len(o.ExtraTiles) != 0 || (o.Action == "tune") != (o.Controls != nil) {
 			return ErrOrder
 		}
 		if o.Action == "stop" {
@@ -148,6 +151,7 @@ func (f *Front) Header() clicks.VoidChange {
 		r := f.invasion.Regulation()
 		d.Origin, d.Remaining, d.Paused = r.Origin, r.Remaining, r.Paused
 		d.Spore, d.SporeIn, d.Counter = r.Spore, r.SporeIn, r.Counter
+		d.ExtraSpores = r.ExtraSpores
 		d.Area, d.Hearts = len(f.invasion.Cells), len(f.invasion.Hearts)
 	}
 	return d

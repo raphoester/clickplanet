@@ -2715,8 +2715,10 @@ type WorldVoid struct {
 	Spore              uint32 `protobuf:"varint,13,opt,name=spore,proto3" json:"spore,omitempty"`
 	SporeInBeats       uint32 `protobuf:"varint,14,opt,name=spore_in_beats,json=sporeInBeats,proto3" json:"spore_in_beats,omitempty"`
 	CounterattackBeats uint32 `protobuf:"varint,15,opt,name=counterattack_beats,json=counterattackBeats,proto3" json:"counterattack_beats,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Other opening spores fly from the same origin on the same beat.
+	ExtraSpores   []uint32 `protobuf:"varint,16,rep,packed,name=extra_spores,json=extraSpores,proto3" json:"extra_spores,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *WorldVoid) Reset() {
@@ -2852,6 +2854,13 @@ func (x *WorldVoid) GetCounterattackBeats() uint32 {
 		return x.CounterattackBeats
 	}
 	return 0
+}
+
+func (x *WorldVoid) GetExtraSpores() []uint32 {
+	if x != nil {
+		return x.ExtraSpores
+	}
+	return nil
 }
 
 type TilesLocked struct {
@@ -8130,7 +8139,7 @@ const file_planet_v1_planet_proto_rawDesc = "" +
 	"\n" +
 	"world_void\x18\x1c \x01(\v2\x14.planet.v1.WorldVoidH\x00R\tworldVoidB\a\n" +
 	"\x05eventJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\b\x10\tJ\x04\b\t\x10\n" +
-	"R\rbonus_offeredR\vbonus_takenR\fquiz_offeredR\x12landmass_fortified\"\x9a\x04\n" +
+	"R\rbonus_offeredR\vbonus_takenR\fquiz_offeredR\x12landmass_fortified\"\xbd\x04\n" +
 	"\tWorldVoid\x12/\n" +
 	"\aversion\x18\x01 \x01(\v2\x15.planet.v1.MapVersionR\aversion\x12/\n" +
 	"\aopening\x18\x02 \x01(\v2\x15.planet.v1.MapVersionR\aopening\x12\x16\n" +
@@ -8147,7 +8156,8 @@ const file_planet_v1_planet_proto_rawDesc = "" +
 	"\bdisarmed\x18\f \x03(\rR\bdisarmed\x12\x14\n" +
 	"\x05spore\x18\r \x01(\rR\x05spore\x12$\n" +
 	"\x0espore_in_beats\x18\x0e \x01(\rR\fsporeInBeats\x12/\n" +
-	"\x13counterattack_beats\x18\x0f \x01(\rR\x12counterattackBeats\"r\n" +
+	"\x13counterattack_beats\x18\x0f \x01(\rR\x12counterattackBeats\x12!\n" +
+	"\fextra_spores\x18\x10 \x03(\rR\vextraSpores\"r\n" +
 	"\vTilesLocked\x12\x17\n" +
 	"\alock_id\x18\x01 \x01(\tR\x06lockId\x12\x19\n" +
 	"\btile_ids\x18\x02 \x03(\rR\atileIds\x12/\n" +

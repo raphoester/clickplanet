@@ -7,6 +7,7 @@ import (
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/voidmessage"
+	organism "github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void/world"
 )
 
@@ -31,12 +32,22 @@ func (h GetWorldVoidHandler) GetWorldVoid(_ context.Context, req *connect.Reques
 	m := req.Msg
 	var preview *world.Placement
 	if m.GetPreview() {
+		if len(m.GetExtraSites()) > organism.MaxFronts-2 {
+			return nil, connect.NewError(connect.CodeInvalidArgument, world.ErrOrder)
+		}
 		first, ok := pin(m.GetOriginCoordinates())
 		second, ok2 := pin(m.GetSporeCoordinates())
 		if !ok || !ok2 {
 			return nil, connect.NewError(connect.CodeInvalidArgument, world.ErrCoordinates)
 		}
 		preview = &world.Placement{Fronts: m.GetFronts(), Origin: m.GetOrigin(), Spore: m.GetSpore(), OriginPin: first, SporePin: second}
+		for _, x := range m.GetExtraSites() {
+			p, complete := pin(x.GetCoordinates())
+			if !complete {
+				return nil, connect.NewError(connect.CodeInvalidArgument, world.ErrCoordinates)
+			}
+			preview.ExtraSites = append(preview.ExtraSites, world.Site{Tile: x.GetTile(), Pin: p})
+		}
 	}
 	s, err := h.board.WorldVoid(preview)
 	if err != nil {

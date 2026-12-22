@@ -105,18 +105,19 @@ func (f *Front) Erupt(at clicks.MapVersion, centre uint32) error {
 	return f.erupt(at, centre, 0, false)
 }
 
-func (f *Front) erupt(at clicks.MapVersion, centre, spore uint32, single bool) error {
+func (f *Front) erupt(at clicks.MapVersion, centre, spore uint32, single bool, extra ...uint32) error {
 	return f.start(at, func(g organism.Ground, r organism.Rules, _ ...uint32) (*organism.Invasion, error) {
 		if single {
 			return organism.EruptSingle(g, r, centre)
 		}
 		if spore == 0 {
-			spore, _ = f.chooseSite(centre)
+			var auto siteSearch
+			spore = auto.choose(f, centre, nil, 1).tile
 		}
 		if !f.across(centre, spore) {
 			return nil, organism.ErrFootprint
 		}
-		return organism.Erupt(g, r, centre, spore)
+		return organism.Erupt(g, r, centre, spore, extra...)
 	}, nil)
 }
 
