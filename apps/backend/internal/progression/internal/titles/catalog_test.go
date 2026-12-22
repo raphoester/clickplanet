@@ -82,11 +82,11 @@ func TestEachTitleIsEarnedAtItsThresholdAndNotBefore(t *testing.T) {
 		{titles.FishKiller{}, fish(99_999_999_999), fish(100_000_000_000)},
 		{titles.FishTerminator{}, fish(999_999_999_999), fish(1_000_000_000_000)},
 		{titles.SushiBoss{}, fish(9_999_999_999_999), fish(10_000_000_000_000)},
-		{titles.VoidScout{}, voidStrikes(99), voidStrikes(100)},
-		{titles.VoidStriker{}, voidStrikes(999), voidStrikes(1_000)},
-		{titles.VoidHunter{}, voidStrikes(9_999), voidStrikes(10_000)},
-		{titles.VoidSlayer{}, voidStrikes(49_999), voidStrikes(50_000)},
-		{titles.VoidReaper{}, voidStrikes(299_999), voidStrikes(300_000)},
+		{titles.VoidScout{}, voidStrikes(499), voidStrikes(500)},
+		{titles.VoidStriker{}, voidStrikes(4_999), voidStrikes(5_000)},
+		{titles.VoidHunter{}, voidStrikes(49_999), voidStrikes(50_000)},
+		{titles.VoidSlayer{}, voidStrikes(249_999), voidStrikes(250_000)},
+		{titles.VoidReaper{}, voidStrikes(1_499_999), voidStrikes(1_500_000)},
 	} {
 		assert.False(t, c.title.EarnedBy(c.before), "%s at %+v", c.title.ID(), c.before)
 		assert.True(t, c.title.EarnedBy(c.after), "%s at %+v", c.title.ID(), c.after)
@@ -96,6 +96,27 @@ func TestEachTitleIsEarnedAtItsThresholdAndNotBefore(t *testing.T) {
 func TestAStreakTitleCountsTheBestStreakNotTheCurrentOne(t *testing.T) {
 	assert.False(t, titles.Devoted{}.EarnedBy(careerOf(stats.StatsSnapshot{Streak: stats.StreakOf(30, stats.Day{}), StreakBest: 1})))
 	assert.True(t, titles.Devoted{}.EarnedBy(careerOf(stats.StatsSnapshot{StreakBest: 30})))
+}
+
+func TestVoidRanksSurviveReconciliationAtTheirOriginalThresholds(t *testing.T) {
+	catalog := titles.CatalogOf(nil, titles.Void{})
+	original := []uint64{100, 1_000, 10_000, 50_000, 300_000}
+	ranks := titles.Void{}.Ranks()
+	held := make(titles.IDs, 0, len(original))
+	for i, hits := range original {
+		rank := ranks[i]
+		held = append(held, rank.ID())
+		career := voidStrikes(hits)
+		assert.NotContains(t, catalog.EarnedBy(career), rank.ID())
+		reconciliation := catalog.ReconciliationOf([]titles.Career{career}, titles.Holdings{career.Stats().Account(): held})
+		assert.Empty(t, reconciliation.Grants())
+		assert.Empty(t, reconciliation.Revocations())
+
+		track := catalog.Progress(career, held)[0]
+		assert.True(t, track.Steps()[i].Earned())
+		assert.Equal(t, hits, track.Progress())
+		assert.Equal(t, rank.ID(), catalog.Shown(held)[0].Title().ID())
+	}
 }
 
 func TestAnAccountMadeBeforeNovemberIsOG(t *testing.T) {
@@ -309,8 +330,8 @@ func TestEachTitleSaysHowItWasEarned(t *testing.T) {
 		"fish_killer":           "Fried 100 billion fish",
 		"fish_terminator":       "Fried 1 trillion fish",
 		"sushi_boss":            "Fried 10 trillion fish",
-		"void_scout":            "Landed 100 direct hits on the Void",
-		"void_reaper":           "Landed 300,000 direct hits on the Void",
+		"void_scout":            "Unlocks at 500 direct hits on the Void",
+		"void_reaper":           "Unlocks at 1,500,000 direct hits on the Void",
 	} {
 		standing, ok := catalog.StandingOf(id)
 		require.True(t, ok, id)

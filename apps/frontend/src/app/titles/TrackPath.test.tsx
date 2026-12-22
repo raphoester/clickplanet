@@ -111,20 +111,30 @@ describe("TrackPath", () => {
             .toEqual(["1 billion fish", "100 billion fish", "1 trillion fish", "10 trillion fish"])
     })
 
-    it("counts direct hits on the Void and shows how many are left to the next rank", () => {
-        render(<TrackPath track={{
-            id: "void", name: "The Void", progress: 999, steps: [
-                {title: {id: "void_scout", name: "Void Scout"}, threshold: 100, earned: true},
-                {title: {id: "void_striker", name: "Void Striker"}, threshold: 1_000, earned: false},
-                {title: {id: "void_hunter", name: "Void Hunter"}, threshold: 10_000, earned: false},
-                {title: {id: "void_slayer", name: "Void Slayer"}, threshold: 50_000, earned: false},
-                {title: {id: "void_reaper", name: "Void Reaper"}, threshold: 300_000, earned: false},
-            ],
-        }}/>)
+    const voidTrack: TitleTrack = {
+        id: "void", name: "The Void", progress: 4_999, steps: [
+            {title: {id: "void_scout", name: "Void Scout"}, threshold: 500, earned: true},
+            {title: {id: "void_striker", name: "Void Striker"}, threshold: 5_000, earned: false},
+            {title: {id: "void_hunter", name: "Void Hunter"}, threshold: 50_000, earned: false},
+            {title: {id: "void_slayer", name: "Void Slayer"}, threshold: 250_000, earned: false},
+            {title: {id: "void_reaper", name: "Void Reaper"}, threshold: 1_500_000, earned: false},
+        ],
+    }
 
-        expect(screen.getByText("100 direct hits")).toBeDefined()
+    it("counts direct hits on the Void and shows how many are left to the next rank", () => {
+        render(<TrackPath track={voidTrack}/>)
+
+        expect(screen.getByText("500 direct hits")).toBeDefined()
         expect(screen.getByText("1 direct hit to Void Striker")).toBeDefined()
-        expect(screen.getByText((300_000).toLocaleString() + " direct hits")).toBeDefined()
+        expect(screen.getByText((1_500_000).toLocaleString() + " direct hits")).toBeDefined()
+    })
+
+    it("keeps a Void Striker earned before the threshold rose and counts actual hits towards Hunter", () => {
+        const track = {...voidTrack, progress: 1_000, steps: voidTrack.steps.map((step, i) => ({...step, earned: i < 2}))}
+        render(<TrackPath track={track}/>)
+
+        expect(filledOf(track)).toBe(0.25)
+        expect(screen.getByText((49_000).toLocaleString() + " direct hits to Void Hunter")).toBeDefined()
     })
 
     it("says nothing is left once every rank is held", () => {
