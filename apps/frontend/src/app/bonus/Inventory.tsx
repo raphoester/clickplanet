@@ -25,7 +25,7 @@ import {useCompact, useNarrowPhone} from '../compact.ts'
 import Art from "../art/Art.tsx"
 import BonusIcon from '@clickplanet/ui/BonusIcon.tsx'
 import Bubble, {BUBBLE_MS} from '@clickplanet/ui/Bubble.tsx'
-import {LockIcon} from '@clickplanet/ui/icons.tsx'
+import {CheckIcon, LockIcon} from '@clickplanet/ui/icons.tsx'
 import {useEscape} from '@clickplanet/ui/useDialog.ts'
 import {DockTray} from '../components/dockTray.ts'
 import '../level/Level.css'
@@ -367,7 +367,7 @@ type BagProps = {
 function Bag({button, open, trayId, tucked, guide, said, onPress}: BagProps) {
     const busy = tucked.find((shown) => shown.on)
     const fresh = tucked.some((shown) => shown.onPress && !shown.endless && isNew(guide, shown.kind))
-    const state = busy?.state ?? (fresh ? t("inventory.state.new") : undefined)
+    const state = busy ? labelOf(busy.name, undefined, busy.state) : fresh ? t("inventory.state.new") : undefined
 
     const className = [
         "inventory-slot",
@@ -389,12 +389,20 @@ function Bag({button, open, trayId, tucked, guide, said, onPress}: BagProps) {
                    aria-controls={open ? trayId : undefined}
                    onClick={onPress}>
         <span className="inventory-box"><Art name="bag" className="bonus-icon"/></span>
+        {busy && <ActiveMark kind={busy.kind}/>}
         {fresh && !busy && <span className="inventory-new-dot" aria-hidden="true"/>}
         {tucked.length > 0 && <span className="inventory-count" aria-hidden="true">
             {t("inventory.more", {count: translator().number(tucked.length)})}
         </span>}
         {said && <Bubble anchor={button} gap={STATE_CLEARANCE_PX}>{said.text}</Bubble>}
     </button>
+}
+
+function ActiveMark({kind}: {kind?: ChargeKind}) {
+    return <span className="inventory-check" aria-hidden="true">
+        {kind && <BonusIcon kind={kind}/>}
+        <CheckIcon size={20}/>
+    </span>
 }
 
 function noticeSaid(notice: BonusNotice, rules: BonusRules | undefined): Omit<Said, "kind"> {
@@ -481,6 +489,7 @@ function Slot({kind, name, held, count, endless, on, state, hint, lockedAt, guid
                    onClick={press}>
         {endless && on && <svg className="inventory-loop" aria-hidden="true"><rect width="100%" height="100%"/></svg>}
         <span className="inventory-box"><BonusIcon kind={kind}/></span>
+        {on && <ActiveMark/>}
         {fresh && !state && <span className="inventory-new-dot" aria-hidden="true"/>}
         {lockedAt
             ? <span className={lockedAt === NEVER ? "level-chip inventory-unlock inventory-unlock--never" : "level-chip inventory-unlock"}

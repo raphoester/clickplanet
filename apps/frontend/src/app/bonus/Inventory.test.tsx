@@ -130,6 +130,7 @@ describe("Inventory", () => {
 
         expect(slot(/^Virus/).getAttribute("aria-label")).toBe("Virus, Aim")
         expect(slot(/^Virus/).getAttribute("aria-pressed")).toBe("true")
+        expect(slot(/^Virus/).querySelector(".inventory-check")).toBeTruthy()
     })
 
     it("says a virus takes no tile of its flag and no shielded tile, over its slot", () => {
@@ -272,25 +273,33 @@ describe("Inventory", () => {
 
         expect(slot(/^Spread, ∞, On/).getAttribute("aria-disabled")).toBeNull()
         expect(container.querySelector(".inventory-loop")).toBeTruthy()
+        expect(slot(/^Spread/).querySelector(".inventory-check")).toBeTruthy()
 
         fireEvent.click(slot(/^Spread/))
         expect(toggle.mock.calls).toEqual([["spread"]])
     })
 
-    it("switches spread and enclose, and says which are on", () => {
+    it("moves the check between active bonuses and removes it when switched off", () => {
         const toggle = vi.fn()
         const charges = {...NO_CHARGES, spreadClicksLeft: 5, enclosures: 2}
-        const {rerender} = render(inventory({charges, onToggle: toggle, guide: learned}))
+        const {container} = render(inventory({charges, onToggle: toggle, guide: learned}))
+        const checks = () => [...container.querySelectorAll(".inventory-check")].map((check) => check.closest("button"))
 
         expect(slot(/^Spread/).getAttribute("aria-pressed")).toBe("false")
+        expect(checks()).toEqual([])
         fireEvent.click(slot(/^Spread/))
+        act(() => useBonus.getState().setSwitches({...ALL_OFF, spread: true}))
+        expect(slot(/^Spread/).getAttribute("aria-pressed")).toBe("true")
+        expect(checks()).toEqual([slot(/^Spread, 5\/8, On/)])
+        expect(slot(/^Enclose/).getAttribute("aria-pressed")).toBe("false")
+
         fireEvent.click(slot(/^Enclose/))
         expect(toggle.mock.calls).toEqual([["spread"], ["enclose"]])
+        act(() => useBonus.getState().setSwitches({...ALL_OFF, enclose: true}))
+        expect(checks()).toEqual([slot(/^Enclose/)])
 
-        rerender(inventory({charges, onToggle: toggle, guide: learned, switches: {...ALL_OFF, spread: true}}))
-        expect(slot(/^Spread/).getAttribute("aria-pressed")).toBe("true")
-        expect(slot(/^Spread, 5\/8, On/)).toBeTruthy()
-        expect(slot(/^Enclose/).getAttribute("aria-pressed")).toBe("false")
+        act(() => useBonus.getState().setSwitches(ALL_OFF))
+        expect(checks()).toEqual([])
     })
 
     it("switches the shield, and says when it is on", () => {
@@ -574,17 +583,28 @@ describe("Inventory", () => {
         expect(onBar()).toEqual(["Refill", "Bomb", "All bonuses, 3 more held"])
     })
 
-    it("says on All that a kind it holds is on", () => {
+    it("identifies a hidden active bonus on All and marks its slot in the tray", () => {
         render(inventory({charges: EVERY, guide: learned, switches: {...ALL_OFF, shield: true}}))
 
-        expect(all().getAttribute("aria-label")).toBe("All bonuses, 1 more held, On")
+        expect(all().getAttribute("aria-label")).toBe("All bonuses, 1 more held, Shield, On")
         expect(all().className).toContain("inventory-slot--on")
+        const icon = all().querySelector(".inventory-check .bonus-icon")
+        expect(icon).toBeTruthy()
+        fireEvent.click(all())
+        const shield = inTray(/^Shield/)
+        expect(shield.querySelector(".inventory-check")).toBeTruthy()
+        expect(icon?.getAttribute("src")).toBe(shield.querySelector(".bonus-icon")?.getAttribute("src"))
+
+        act(() => useBonus.getState().setSwitches(ALL_OFF))
+        expect(all().querySelector(".inventory-check")).toBeNull()
+        expect(shield.querySelector(".inventory-check")).toBeNull()
     })
 
     it("calls All new while a kind it holds was never used", () => {
         render(inventory({charges: EVERY, guide: {won: [], uses: {...learned.uses, shields: 0}}}))
 
         expect(all().getAttribute("aria-label")).toBe("All bonuses, 1 more held, New")
+        expect(all().querySelector(".inventory-check")).toBeNull()
     })
 
     it("lists every kind in the tray, in the order they unlock, a locked one with its level", () => {
