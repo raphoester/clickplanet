@@ -44,6 +44,7 @@ func New(config Config, persistence Persistence, logger *slog.Logger) *Storage {
 		persistence: persistence,
 		logger:      logger,
 		forgotten:   make(map[ledger.Caller]ledger.Span),
+		savedMarks:  make(savedMarks),
 		dirtyMarks:  cpcolls.NewSet[ledger.Caller](),
 	}
 }
@@ -64,20 +65,22 @@ type Storage struct {
 	flushMu    sync.Mutex
 	saved      ledger.Position
 	savedHead  ledger.Position
+	savedMarks savedMarks
 	dirtyMarks *cpcolls.Set[ledger.Caller]
 }
 
 var _ ledger.Storage = (*Storage)(nil)
 
 type record struct {
-	at       uint32
-	tile     uint32
-	scope    uint32
-	account  uint32
-	country  uint16
-	previous uint16
-	kind     uint8
-	stage    uint8
+	at        uint32
+	tile      uint32
+	scope     uint32
+	account   uint32
+	country   uint16
+	previous  uint16
+	kind      uint8
+	stage     uint8
+	forgotten bool
 }
 
 type chunk struct {
@@ -89,6 +92,7 @@ type chunk struct {
 	stages    []clicks.Stage
 	payloads  []payload
 	transfers []transfer
+	precise   []savedTime
 
 	callerIDs  map[string]uint32
 	countryIDs map[string]uint16
@@ -206,14 +210,15 @@ func (s *Storage) appendLocked(entry ledger.Entry, net map[string]int64) {
 		open.transfers = append(open.transfers, transfer{Stored: Stored{Position: s.next, Entry: entry}, net: net})
 	}
 	open.records = append(open.records, record{
-		at:       seconds(entry.At),
-		tile:     entry.Tile,
-		scope:    open.internCaller(entry.Scope),
-		account:  open.internCaller(entry.Account),
-		country:  country,
-		previous: previous,
-		kind:     kind,
-		stage:    stage,
+		at:        seconds(entry.At),
+		tile:      entry.Tile,
+		scope:     open.internCaller(entry.Scope),
+		account:   open.internCaller(entry.Account),
+		country:   country,
+		previous:  previous,
+		kind:      kind,
+		stage:     stage,
+		forgotten: entry.Forgotten,
 	})
 	s.next++
 
@@ -280,6 +285,7 @@ func (s *Storage) dropLocked(n int) {
 
 func (s *Storage) forgetMarksLocked() {
 	head := s.headPositionLocked()
+	s.savedMarks.dropBefore(head)
 	for caller, read := range s.forgotten {
 		if read.Before <= head {
 			delete(s.forgotten, caller)
@@ -331,6 +337,7 @@ type view struct {
 	kinds     []string
 	stages    []clicks.Stage
 	payloads  []payload
+	precise   []savedTime
 }
 
 func (s *Storage) viewsLocked(from ledger.Position) []view {
@@ -361,6 +368,7 @@ func (s *Storage) viewsLocked(from ledger.Position) []view {
 			kinds:     c.kinds[:len(c.kinds):len(c.kinds)],
 			stages:    c.stages[:len(c.stages):len(c.stages)],
 			payloads:  payloads,
+			precise:   c.precise[:len(c.precise):len(c.precise)],
 		})
 	}
 

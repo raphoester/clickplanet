@@ -47,21 +47,29 @@ func (l *losses) record(entry ledger.Entry) error {
 		_, err := ledger.EventOf(entry)
 		return err //nolint:wrapcheck // it names the kind it does not know.
 	}
+	if taking, plain := l.erasure.PlainTake(entry); plain {
+		if !entry.At.Before(l.since) {
+			l.change(taking)
+		}
+		return nil
+	}
 	event, kept, err := l.erasure.Read(entry)
 	if err != nil || !kept || entry.At.Before(l.since) {
 		return err //nolint:wrapcheck // it names the kind it does not know.
 	}
-	event.Replay(func(taking ledger.Taking) {
-		if _, seen := l.was[taking.Tile]; !seen {
-			l.was[taking.Tile] = taking.Previous
-		}
-		if taking.Moved {
-			l.moved.Add(taking.Tile)
-		} else {
-			l.moved.Delete(taking.Tile)
-		}
-	})
+	event.Replay(l.change)
 	return nil
+}
+
+func (l *losses) change(taking ledger.Taking) {
+	if _, seen := l.was[taking.Tile]; !seen {
+		l.was[taking.Tile] = taking.Previous
+	}
+	if taking.Moved {
+		l.moved.Add(taking.Tile)
+	} else {
+		l.moved.Delete(taking.Tile)
+	}
 }
 
 func (l *losses) recap(flag string, now clicks.DenseBatch, ground Ground, scale cpboards.Scale) *planetv1.LossRecap {

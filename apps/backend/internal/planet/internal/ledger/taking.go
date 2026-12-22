@@ -50,9 +50,13 @@ func (t Taking) Entry() (Entry, error) {
 }
 
 func takingOf(entry Entry) (Event, error) {
+	return takingFrom(entry), nil
+}
+
+func takingFrom(entry Entry) Taking {
 	return Taking{
 		Tile: entry.Tile, Scope: entry.Scope, Account: entry.Account, Country: entry.Country, Previous: entry.Previous, At: entry.At,
-	}, nil
+	}
 }
 
 type Position uint64

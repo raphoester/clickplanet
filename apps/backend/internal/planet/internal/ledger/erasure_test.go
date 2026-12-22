@@ -60,6 +60,25 @@ func paint(tile uint32, previous, country string) ledger.Taking {
 	return takeBy(vandal, tile, previous, country, painted)
 }
 
+func TestAPlainTakeReplaysUnchangedEvenWhenARevertPaintedAnotherTile(t *testing.T) {
+	erasure := ledger.NewErasure()
+	hidden := forgottenEntry(t, paint(1, "fr", "it"))
+	_, plain := erasure.PlainTake(hidden)
+	require.False(t, plain)
+	readThrough(t, erasure, hidden)
+	_, plain = erasure.PlainTake(keptEntry(t, ledger.Shielding{Tile: 2, Country: "fr", At: painted}))
+	require.False(t, plain)
+
+	take := keptEntry(t, paint(2, "it", "fr"))
+	got, plain := erasure.PlainTake(take)
+	require.True(t, plain)
+	require.Equal(t, []ledger.Taking{got}, readThrough(t, erasure, take).takings)
+	covered := keptEntry(t, paint(1, "it", "de"))
+	_, plain = erasure.PlainTake(covered)
+	require.False(t, plain)
+	require.Equal(t, []ledger.Taking{paint(1, "fr", "de")}, readThrough(t, erasure, covered).takings)
+}
+
 func TestATakeOfAForgottenPaintTakesTheTileFromWhatItShowedBeforeAndATakeBackToItIsNone(t *testing.T) {
 	at := painted.Add(time.Minute)
 	seen := readThrough(t, ledger.NewErasure(),

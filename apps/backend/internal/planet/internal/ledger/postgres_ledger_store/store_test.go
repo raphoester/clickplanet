@@ -174,7 +174,9 @@ func (s *testSuite) TestABootLoadsOnlyTheTakesAndMarksFromTheHead() {
 	s.Require().NoError(s.store.Save(ctx, changes(3, 2, map[ledger.Caller]ledger.Span{})))
 
 	takes, marks := s.load()
-	s.Equal([]inmemory_ledger_storage.Stored{stored(2, 3, "new", "fr", "", start)}, takes)
+	kept := stored(2, 3, "new", "fr", "", start)
+	kept.Entry.Forgotten = true
+	s.Equal([]inmemory_ledger_storage.Stored{kept}, takes)
 	s.Equal(inmemory_ledger_storage.Marks{Head: 2, Forgotten: map[ledger.Caller]ledger.Span{{Scope: "new"}: {Before: 3}}}, marks)
 	s.Len(s.rows(), 3)
 }

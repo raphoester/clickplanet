@@ -34,6 +34,18 @@ func (e *Erasure) Empty() bool {
 	return len(e.painted) == 0
 }
 
+// PlainTake reads a single take that leaves the erasure unchanged, without allocating an Event.
+// On false pass the entry through Read as usual, including when a take covers forgotten paint.
+func (e *Erasure) PlainTake(entry Entry) (Taking, bool) {
+	if entry.Kind != kindTake || entry.Forgotten {
+		return Taking{}, false
+	}
+	if _, covered := e.painted[stagedTile{stage: entry.Stage, tile: entry.Tile}]; covered {
+		return Taking{}, false
+	}
+	return takingFrom(entry), true
+}
+
 // Read takes each entry in position order: false for one forgotten, which shows nothing.
 func (e *Erasure) Read(entry Entry) (Event, bool, error) {
 	event, err := EventOf(entry)
