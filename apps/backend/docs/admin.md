@@ -70,8 +70,13 @@ Every change of the world's map the live stream showed in a window, and who made
 - **It answers a page at a time: 20,000 events at most, ending on a whole event.** On 2026-10-25 the admin page read 24
   hours in one call every minute (about 270,000 changes, 7 to 8 s and 100 MB or more each on the 1 GB droplet) until the
   box swapped and clicks took 300 to 600 ms. Paged, a call holds about 35 MB whatever the window.
-- **One pass over the page by the primary key, each event unfolded beside it** (`LEFT JOIN LATERAL`), so postgres sorts
-  the changes of one event alone, in memory. `plan_test.go` pins the plan.
+- **The first page finds its starting position by binary search** (`postgres_ledger_positions.From`). The search allows
+  a minute of timestamp reordering because a write takes its time before it acquires the ledger lock. The page checks
+  the exact time window. Later pages start at the first unread position.
+- **Keep the position and the ledger head as separate lower bounds.** Combining them with `GREATEST` hid the page
+  position from the planner and made the vandal squad scan the full ledger twice a minute. The head stays in the
+  page query so the privacy cutoff and the events share a snapshot. Postgres can read by primary key and unfold
+  each event beside it (`LEFT JOIN LATERAL`), sorting only that event's changes. `plan_test.go` checks both pages.
 - **The page runs with `jit` off** (`SET LOCAL`): its plan's cost made postgres compile it, 220 ms to run a query of 80.
 - **A parity test runs every ledger kind through the store and the query**, so the SQL cannot drift from the stream. A
   new kind fails it until the SQL reads it.
