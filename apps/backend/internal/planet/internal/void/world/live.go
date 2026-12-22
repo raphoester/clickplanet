@@ -109,7 +109,7 @@ func (f *Front) Status() Status {
 func (f *Front) Control(at clicks.MapVersion, o Order) error {
 	switch o.Action {
 	case "start":
-		if o.Origin == 0 || o.Controls == nil || o.Controls.Strength < 50 || o.Controls.Strength > 200 || o.Controls.Paused {
+		if o.Origin == 0 || o.Controls == nil || !organism.ValidStrength(o.Controls.Strength) || o.Controls.Paused {
 			return ErrOrder
 		}
 		if o.Fronts > organism.MaxFronts || o.Fronts == 1 && o.Spore != 0 || o.Fronts >= 2 && o.Spore == 0 ||

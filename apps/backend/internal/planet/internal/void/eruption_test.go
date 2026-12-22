@@ -142,7 +142,7 @@ func TestEruptionOnlyUsesReachableUnprotectedSites(t *testing.T) {
 func TestOutbreakControlPauseAndImmediateContainment(t *testing.T) {
 	v := eruption(t, hexes())
 	s := DefaultSettings()
-	for _, invalid := range []int{-10, 0, 49, 201} {
+	for _, invalid := range []int{-10, 0, MinStrength - 1, MaxStrength + 1} {
 		if !errors.Is(v.Tune(Settings{Strength: invalid}), ErrSettings) || v.Regulation().Settings != s {
 			t.Fatal("invalid tuning applied", invalid)
 		}

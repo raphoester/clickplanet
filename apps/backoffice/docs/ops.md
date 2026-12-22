@@ -24,8 +24,13 @@ first. Check the board and the season calendar before launch. The controls are u
    throughout. Players then have 30 seconds to attack while the Void can repair and reconnect.
    Normal expansion resumes afterwards if growth is allowed.
 3. Watch occupation, net change, hearts, clicks per second, effective power and sea links. **Strengthen** and
-   **Weaken** adjust base power in steps of 25 percentage points between 50% and 200%. **Max power** sets 200%.
-   Power changes adjust incoming energy on the next beat. They cannot refill a heart on demand.
+   **Weaken** adjust base power by 25 points. Use **Target power (%)** and confirm **Set power** for any
+   whole percentage from 10 to 300. **Reset power** returns to 100%. The old 200% income is now 75%.
+   **Max power** sets 300%, four times that income. Changes apply on the next beat without refilling hearts.
+   Below 75%, the 30-second growth allowance scales down too. At 10% a multi-front event can gain at most
+   eight tiles per 30 seconds. At 75% and above, the allowance stays at most 60 tiles.
+   In automatic mode connected cores under attack receive priority for bonus income. Mature hearts
+   save up to 72 energy before expanding and can finish a nearly ready embryo while under attack.
    During automatic defence, hearts stop expanding and mature hearts reclaim energy by removing
    shields from their connected outer tiles. Cutting the connection stops that supply. Breach repairs
    and rescues still cost energy. **Use manual** cancels the automatic response. The
@@ -59,7 +64,7 @@ or an API with the practice handlers.
    The combat clock starts at zero when strikes open. The chart and recent
    commands use total event time. The page refreshes 500 ms after each completed read while running.
    The server keeps playing if the tab closes.
-3. **Max power** sets 200%. Hearts earn energy at the new rate on the next beat. Each heart dies at
+3. **Max power** sets 300%. Hearts earn energy at the new rate on the next beat. Each heart dies at
    zero energy. **Reset power** returns to 100%. **Use manual** cancels temporary corrections. The
    [growth rate limit](../../backend/docs/void.md#eruption-and-safeguards) still applies. The 30-second
    allowance renews over time. Total occupation can keep increasing.

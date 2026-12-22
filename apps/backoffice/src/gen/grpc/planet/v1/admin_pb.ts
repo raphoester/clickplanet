@@ -2283,7 +2283,7 @@ export class ControlVoidRehearsalResponse extends Message<ControlVoidRehearsalRe
  */
 export class VoidControls extends Message<VoidControls> {
   /**
-   * Base income and initial defence budget as a percentage, 50 to 200 inclusive.
+   * Base energy income, 10 to 300 inclusive. 75 corresponds to the original 200.
    *
    * @generated from field: uint32 strength = 1;
    */
@@ -2303,6 +2303,13 @@ export class VoidControls extends Message<VoidControls> {
    */
   contain = false;
 
+  /**
+   * Echo the advertised ceiling on start and tune. Old clients used a different income scale.
+   *
+   * @generated from field: uint32 max_strength = 4;
+   */
+  maxStrength = 0;
+
   constructor(data?: PartialMessage<VoidControls>) {
     super();
     proto3.util.initPartial(data, this);
@@ -2314,6 +2321,7 @@ export class VoidControls extends Message<VoidControls> {
     { no: 1, name: "strength", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 2, name: "automatic", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 3, name: "contain", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "max_strength", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): VoidControls {

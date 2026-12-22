@@ -26,7 +26,7 @@ func Status(s rehearsal.Status) *planetv1.VoidRehearsal {
 		Power: s.Power, Clicks: uint32(s.Counts.Clicks), Strikes: uint32(s.Counts.Strikes), Liberated: uint32(s.Counts.Saved), Killed: uint32(s.Counts.Kills),
 	}
 	if s.Phase != "idle" {
-		out.Controls = &planetv1.VoidControls{Strength: uint32(r.Strength), Automatic: r.Automatic, Contain: r.Contain}
+		out.Controls = controls(r)
 		out.Players = &planetv1.VoidPlayers{Count: uint32(p.Others), Effort: uint32(p.Effort), Tactics: string(p.Tactics), Pattern: string(p.Pattern), Seed: uint32(p.Seed), Scenario: string(p.Scenario)}
 	}
 	for _, pt := range s.Samples {

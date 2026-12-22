@@ -22,6 +22,46 @@ func (v *Invasion) defendingCore(h *Heart) bool {
 	return v.Beat-h.Wounded <= 2 && v.Beat-v.Cells[h.Tile].Hit <= 2
 }
 
+// Keep more energy on hand before buying land or launching a sea crossing.
+// Repairs, support and gestation can still draw on this buffer. A change of
+// power never refills a heart or changes the cost of a player's strike.
+func (v *Invasion) growthReserve(h *Heart) int {
+	e := v.event
+	if !h.Mature || e == nil || !e.outbreak() || !e.settings.Automatic {
+		return h.emergency()
+	}
+	reserve := int(matureReserve * incomeMultiplier(e.settings.Strength))
+	return min(2*matureReserve, max(matureReserve, reserve))
+}
+
+// A large, threatened basin can lose its only heart before its replacement
+// finishes. Pay for the most advanced connected bud from the parent's own
+// energy before the path is cut. Detached buds still rely on trapped sap.
+func (v *Invasion) finishBud(g *basin, threatened bool) bool {
+	h, e := g.heart, v.event
+	if !h.Mature || e == nil || !e.outbreak() || !e.settings.Automatic ||
+		len(g.buds) == 0 || g.body < matureSize || (!threatened && h.Reserve > h.emergency()+Armor) {
+		return false
+	}
+	id := g.buds[0]
+	for _, other := range g.buds[1:] {
+		if v.Cells[other].Investment > v.Cells[id].Investment {
+			id = other
+		}
+	}
+	paid := v.Cells[id].Investment
+	if paid < 2*Gestation/3 {
+		return false
+	}
+	spend := min(3, Gestation-paid, h.spendable())
+	if spend == 0 {
+		return false
+	}
+	h.Reserve -= spend
+	v.incubate(id, spend)
+	return true
+}
+
 // During an automatic defence, mature hearts reclaim one energy per
 // shield from their own connected tissue. The flood is nearest-first,
 // so work backwards to leave the core and its supply routes intact.
@@ -77,7 +117,8 @@ func (v *Invasion) tend(g *basin) {
 	if v.Power == 0 {
 		return
 	}
-	if v.closeBreach(h) || defensive || g.guarding {
+	committed := v.finishBud(g, threatened)
+	if v.closeBreach(h) || committed || defensive || g.guarding {
 		return
 	}
 	// During the first 20 combat pulses, players can take land and kill
@@ -118,7 +159,8 @@ func (v *Invasion) tend(g *basin) {
 	if threatened && len(g.injured) > 0 {
 		return
 	}
-	for n := v.arm(g); n < 3 && h.Reserve >= h.emergency()+Armor && v.canOccupy(); n++ {
+	reserve := v.growthReserve(h)
+	for n := v.arm(g); n < 3 && h.Reserve >= reserve+Armor && v.canOccupy(); n++ {
 		id := v.growthSite(g)
 		if id == 0 {
 			break

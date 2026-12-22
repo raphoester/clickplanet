@@ -24,7 +24,7 @@ function combat() {
     const a = new FakeAdmin()
     a.worldVoid = new WorldVoidStatus({board: "earth-2", revision: "a", phase: "combat", area: 241, reference: 507,
         hearts: 4, effective: 140, power: 10.1, strikes: 4870n, liberated: 361n, response: "defend", responseBeats: 5,
-        controls: {strength: 100, automatic: true}, liveFilaments: 2, pendingFilaments: 8})
+        controls: {maxStrength: 300, strength: 100, automatic: true}, liveFilaments: 2, pendingFilaments: 8})
     return a
 }
 
@@ -54,7 +54,7 @@ describe("Void on the live map", () => {
         await confirm("Start live event")
         expect(await screen.findByText(/Strikes open in 15s.*Growth will then stop/)).toBeTruthy()
         expect(orders(a)).toEqual([{action: "start", board: "earth-2", revision: "earth", fronts: 2, origin: 91, spore: 145542,
-            controls: {strength: 125, automatic: true, contain: true}}])
+            controls: {maxStrength: 300, strength: 125, automatic: true, contain: true}}])
         expect(a.askedFor("controlVoidRehearsal")).toHaveLength(0)
         expect(a.rehearsal.phase).toBe("idle")
     })
@@ -98,7 +98,7 @@ describe("Void on the live map", () => {
         fireEvent.click(await button("Yes, start live event"))
         await button("Pause")
         expect(orders(a)).toEqual([{action: "start", board: "earth-2", revision: "earth", fronts: 1, origin: 67501, spore: 0,
-            controls: {strength: 100, automatic: true, contain: false}}])
+            controls: {maxStrength: 300, strength: 100, automatic: true, contain: false}}])
         expect(screen.queryByText(/Spore landing in/)).toBeNull()
     })
 
@@ -156,7 +156,7 @@ describe("Void on the live map", () => {
         await confirm("Start live event")
         await screen.findByText(/#67501.*#202.*#304.*#180002.*#180003/)
         expect(orders(a)).toEqual([{action: "start", revision: "earth", board: "earth-2", fronts: 5,
-            origin: 67501, spore: 202, extraTiles: [304, 180002, 180003], controls: {strength: 100, automatic: true, contain: false}}])
+            origin: 67501, spore: 202, extraTiles: [304, 180002, 180003], controls: {maxStrength: 300, strength: 100, automatic: true, contain: false}}])
     })
 
     it("discards removed sites and rejects missing or duplicate preview destinations", async () => {
@@ -210,13 +210,13 @@ describe("Void on the live map", () => {
         await confirm("Block growth")
         await button("Allow growth")
         await confirm("Max power")
-        await screen.findByText("Base power · 200%")
+        await screen.findByText("Base power · 300%")
         await confirm("Use manual")
         await button("Use automatic")
         await confirm("Weaken")
-        await screen.findByText("Base power · 175%")
+        await screen.findByText("Base power · 275%")
         expect(orders(a).at(-1)).toEqual({action: "tune", revision: "a!!!", board: "earth-2",
-            controls: {strength: 175, automatic: false, contain: true}})
+            controls: {maxStrength: 300, strength: 275, automatic: false, contain: true}})
         await confirm("Pause")
         await button("Resume")
         await confirm("Resume")
@@ -225,6 +225,43 @@ describe("Void on the live map", () => {
         expect(await screen.findByText("Event stopped")).toBeTruthy()
         expect(screen.queryByText("Pause")).toBeNull()
         expect(orders(a).at(-1)).toEqual({action: "stop", revision: "a!!!!!!", board: "earth-2"})
+    })
+
+    it("applies an exact live power after confirmation and preserves the other switches", async () => {
+        const a = combat()
+        a.worldVoid.controls!.strength = 75
+        a.worldVoid.controls!.contain = true
+        render(<WorldVoidPanel planet={a}/>)
+        const label = "Target power (%)"
+        await screen.findByLabelText(label)
+        const set = await button("Set power")
+        for (const invalid of ["", "9", "110.5", "301", "75"]) {
+            change(label, invalid)
+            expect(set.hasAttribute("disabled")).toBe(true)
+        }
+        change(label, "242")
+        fireEvent.click(await button("Set power"))
+        await button("Yes, set power")
+        change(label, "10")
+        expect(screen.queryByText("Yes, set power")).toBeNull()
+        expect(orders(a)).toHaveLength(0)
+        await confirm("Set power")
+        await screen.findByText("Base power · 10%")
+        expect((await button("Weaken")).hasAttribute("disabled")).toBe(true)
+        expect(orders(a)).toEqual([{action: "tune", revision: "a", board: "earth-2",
+            controls: {maxStrength: 300, strength: 10, automatic: true, contain: true}}])
+        await confirm("Reset power")
+        await screen.findByText("Base power · 100%")
+    })
+
+    it("uses the previous limits against an older game server during rollout", async () => {
+        const a = combat()
+        a.worldVoid.controls!.maxStrength = 0
+        render(<WorldVoidPanel planet={a}/>)
+        await confirm("Max power")
+        await screen.findByText("Base power · 200%")
+        expect(orders(a)).toEqual([{action: "tune", revision: "a", board: "earth-2",
+            controls: {strength: 200, automatic: true, contain: false}}])
     })
 
     it("does not resend an ambiguous order and refreshes the map", async () => {

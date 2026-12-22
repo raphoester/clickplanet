@@ -26,7 +26,7 @@ func (s *stub) Control(o rehearsal.Order) (rehearsal.Status, error) {
 func TestRequestAndRejections(t *testing.T) {
 	room := &stub{}
 	h := control_void_rehearsal_handler.New(room)
-	req := connect.NewRequest(&planetv1.ControlVoidRehearsalRequest{Action: "start", Revision: "a1", Controls: &planetv1.VoidControls{Strength: 150, Automatic: true}, Players: &planetv1.VoidPlayers{Count: 25, Effort: 40, Tactics: "focused", Pattern: "rally", Seed: 401}})
+	req := connect.NewRequest(&planetv1.ControlVoidRehearsalRequest{Action: "start", Revision: "a1", Controls: &planetv1.VoidControls{Strength: 150, Automatic: true, MaxStrength: 300}, Players: &planetv1.VoidPlayers{Count: 25, Effort: 40, Tactics: "focused", Pattern: "rally", Seed: 401}})
 	res, err := h.ControlVoidRehearsal(t.Context(), req)
 	if err != nil || res.Msg.GetEvent().GetEruptionLeftMs() != 13250 || res.Msg.GetEvent().GetRevision() != "a2" {
 		t.Fatal(err, res)

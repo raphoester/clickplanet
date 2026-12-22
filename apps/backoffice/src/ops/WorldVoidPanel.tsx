@@ -10,6 +10,7 @@ import {useAction} from "../useAction.ts"
 import {useCall, useRefresh} from "../useCall.ts"
 import {TerritoryChart} from "./TerritoryChart.tsx"
 import {ResolvedSite, VoidPlacement} from "./VoidPlacement.tsx"
+import {powerLimits, powerSettings} from "./voidPower.ts"
 import {automatic, colonySize, readSites, siteNames} from "./voidSites.ts"
 import "./void.css"
 
@@ -105,6 +106,7 @@ function destinations(s: WorldVoidStatus) {
 function Launch({planet, status, pending, send}: Controls & {planet: Client}) {
     const [sites, choose] = useState(automatic)
     const [strength, power] = useState(100)
+    const {min, max} = powerLimits(status.controls)
     const [contain, block] = useState(false)
     const [preview, inspect, clear] = useAction<WorldVoidStatus>(err => {
         const error = ConnectError.from(err)
@@ -158,7 +160,8 @@ function Launch({planet, status, pending, send}: Controls & {planet: Client}) {
                 Each heart starts with 48 energy. Total area stays uncapped.</p>
             <div className="void-buttons">
                 <label>Base power <select value={strength} disabled={pending} onChange={e => power(Number(e.target.value))}>
-                    {[50, 75, 100, 125, 150, 175, 200].map(n => <option value={n} key={n}>{n}%</option>)}
+                    {[10, 25, 50, 75, 100, 125, 150, 175, 200, 225, 250, 275, 300].filter(n => n >= min && n <= max)
+                        .map(n => <option value={n} key={n}>{n}%</option>)}
                 </select></label>
                 <label><input type="checkbox" checked={contain} disabled={pending} onChange={e => block(e.target.checked)}/> Block growth after the wave</label>
             </div>
@@ -168,7 +171,7 @@ function Launch({planet, status, pending, send}: Controls & {planet: Client}) {
                     (projected.projectedShielded ? projected.projectedShielded + " shielded tiles will be covered temporarily. " : "") + strength +
                     "% base power with automatic responses. " + (contain ? "Block all new occupation after the wave." : "Expansion can resume after the 30s counterattack.")}
                 run={() => send({action: "start", fronts: projected.fronts, origin: projected.origin, spore: projected.spore,
-                    ...(landings.length > 1 && {extraTiles: landings.slice(1)}), controls: {strength, automatic: true, contain}})}
+                    ...(landings.length > 1 && {extraTiles: landings.slice(1)}), controls: powerSettings(status.controls, {strength, automatic: true, contain})})}
                 said={() => null} refusal={refusal}/>
         </>}
     </section>
@@ -189,11 +192,15 @@ function description(s: WorldVoidStatus) {
 
 function Live({status: s, pending, send, samples}: Controls & {samples: Sample[]}) {
     const c = s.controls
+    const {min, max, step} = powerLimits(c)
+    const [target, setTarget] = useState(String(c?.strength ?? 100))
+    const value = Number(target)
+    const valid = Number.isInteger(value) && value >= min && value <= max
     const action = (label: string, question: string, order: Order, disabled = false) =>
-        <ConfirmAction key={label} label={label} question={question} tone={order.action === "stop" ? "danger" : undefined}
+        <ConfirmAction key={label + question} label={label} question={question} tone={order.action === "stop" ? "danger" : undefined}
             disabled={pending || disabled} run={() => send(order)} said={() => null} refusal={refusal}/>
     const tune = (current: VoidControls, patch: PartialMessage<VoidControls>): Order =>
-        ({action: "tune", controls: {strength: current.strength, automatic: current.automatic, contain: current.contain, ...patch}})
+        ({action: "tune", controls: powerSettings(current, patch)})
     const delta = s.area - s.reference
     const series = samples.map(p => ({...p, elapsedMs: p.elapsedMs - samples[0].elapsedMs}))
     return <section className="panel" aria-label="Live occupation">
@@ -207,7 +214,7 @@ function Live({status: s, pending, send, samples}: Controls & {samples: Sample[]
                 </div>
             </div>
             <div className="void-buttons">
-                {c && action("Max power", "Set base power to 200% now?", tune(c, {strength: 200}), c.strength === 200)}
+                {c && action("Max power", "Set base power to " + max + "% now?", tune(c, {strength: max}), c.strength === max)}
                 {c && action(c.contain ? "Allow growth" : "Block growth",
                     c.contain ? "Allow new occupation again?" : s.phase === "eruption" ? "Block growth once the wave ends? Pause halts it immediately."
                         : "Stop new occupation and keep attacks open?", tune(c, {contain: !c.contain}))}
@@ -236,13 +243,22 @@ function Live({status: s, pending, send, samples}: Controls & {samples: Sample[]
             <h2>Base power · {c.strength}%</h2>
             <div className="void-buttons">
                 {[-25, 0, 25].map(by => {
-                    const strength = by ? Math.min(200, Math.max(50, c.strength + by)) : 100
+                    const strength = step(by)
                     return action(by ? (by > 0 ? "Strengthen" : "Weaken") : "Reset power",
                         "Set base power to " + strength + "%?", tune(c, {strength}), c.strength === strength)
                 })}
                 {action(c.automatic ? "Use manual" : "Use automatic", c.automatic ? "Disable temporary corrections?" :
                     "Enable emergency defence and braking?", tune(c, {automatic: !c.automatic}))}
             </div>
+        </div>}
+        {c && <div>
+            <div className="void-buttons">
+                <label>Target power (%) <input type="number" inputMode="numeric" min={min} max={max} step={1}
+                    value={target} onChange={e => setTarget(e.target.value)} disabled={pending}/></label>
+                {action("Set power", "Set base power to " + value + "%?", tune(c, {strength: value}), !valid || value === c.strength)}
+            </div>
+            <p className="hint">{min}–{max}% · {c.maxStrength === 300 && "75% matches the previous maximum. "}
+                Income changes on the next beat. All fronts share the same 30-second growth allowance.</p>
         </div>}
         <TerritoryChart points={series} label="Observed time"/>
     </section>

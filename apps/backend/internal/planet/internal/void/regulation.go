@@ -3,6 +3,8 @@ package void
 import "errors"
 
 const (
+	MinStrength   = 10
+	MaxStrength   = 300
 	WindowBeats   = 20 // 30 seconds, including the first partial window
 	liftAt        = 10
 	brakeAt       = 6
@@ -22,7 +24,18 @@ type Settings struct {
 
 func DefaultSettings() Settings { return Settings{Strength: 100, Automatic: true} }
 
-var ErrSettings = errors.New("strength must be 50 to 200 percent on an active outbreak")
+var ErrSettings = errors.New("strength must be 10 to 300 percent on an active outbreak")
+
+func ValidStrength(percent int) bool {
+	return percent >= MinStrength && percent <= MaxStrength
+}
+
+// 75 on the operator's scale buys the old maximum (double ordinary income).
+// Apply this once, after automatic adjustments. The opening, idle cutoff,
+// amount of energy already stored and rolling growth bound do not scale.
+func incomeMultiplier(percent int) float64 {
+	return float64(percent) * 2 / 75
+}
 
 type Response string
 
@@ -79,7 +92,7 @@ func (e *event) startCombat(size, hearts int) {
 
 func (v *Invasion) Tune(s Settings) error {
 	e := v.event
-	if e == nil || len(v.Cells) == 0 || s.Strength < 50 || s.Strength > 200 {
+	if e == nil || len(v.Cells) == 0 || !ValidStrength(s.Strength) {
 		return ErrSettings
 	}
 	if !s.Automatic {
@@ -135,18 +148,24 @@ func (v *Invasion) canOccupy() bool {
 func (e *event) strength() int {
 	switch e.response {
 	case Defending:
-		return min(200, e.settings.Strength*140/100)
+		return min(MaxStrength, e.settings.Strength*140/100)
 	case Braking:
-		return max(50, e.settings.Strength*55/100)
+		return max(MinStrength, e.settings.Strength*55/100)
 	default:
 		return e.settings.Strength
 	}
 }
 
-// The two colonies share one rolling budget. Keep the previous maximum
-// gain of 60 per window without putting a ceiling on total occupation.
+// All colonies share one rolling budget. Below the former maximum, slow
+// expansion too. Otherwise a well-fed colony can spend its reserves at
+// full speed for minutes after the operator cuts power. A boost never
+// exceeds the original 60-tile window or caps total occupation.
 func (e *event) allowance() int {
-	return min(e.opening*maxRise/100, 60)
+	limit := min(e.opening*maxRise/100, 60)
+	if e.outbreak() && e.settings.Strength < 75 {
+		return limit * e.settings.Strength / 75
+	}
+	return limit
 }
 
 func (e *event) bound(size int) {

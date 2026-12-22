@@ -24,7 +24,7 @@ func TestTrialInputs(t *testing.T) {
 	if _, err := trial.Parse([]string{"-help"}); !errors.Is(err, flag.ErrHelp) {
 		t.Fatal(err)
 	}
-	for _, invalid := range []string{"6", "0=120", "-1=120", "5=49", "6=201", "15=200", "5=NaN"} {
+	for _, invalid := range []string{"6", "0=120", "-1=120", "5=9", "6=301", "15=200", "5=NaN"} {
 		if _, err := trial.Parse([]string{"-scenario", "outbreak", "-seconds", "30", "-retune", invalid}); err == nil {
 			t.Fatalf("accepted retune %q", invalid)
 		}

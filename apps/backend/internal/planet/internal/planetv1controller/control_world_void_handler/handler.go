@@ -7,7 +7,6 @@ import (
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/voidmessage"
-	organism "github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void/world"
 )
 
@@ -25,7 +24,11 @@ func (h ControlWorldVoidHandler) ControlWorldVoid(ctx context.Context, req *conn
 		Origin: m.GetOrigin(), Spore: m.GetSpore(), Fronts: m.GetFronts(), ExtraTiles: m.GetExtraTiles(),
 	}
 	if c := m.GetControls(); c != nil {
-		o.Controls = &organism.Settings{Strength: int(c.GetStrength()), Automatic: c.GetAutomatic(), Contain: c.GetContain()}
+		settings, err := voidmessage.Settings(c)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // Return the classified Connect error directly.
+		}
+		o.Controls = settings
 	}
 	s, err := h.board.ControlWorldVoid(ctx, o)
 	if err != nil {

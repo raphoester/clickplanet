@@ -79,6 +79,10 @@ func TestChannelIntercept(t *testing.T) {
 func TestChannelNeedsCoordinationAndFightsToReconnect(t *testing.T) {
 	for _, intercept := range []bool{false, true} {
 		m := crossing(t, 12)
+		// Keep the original coordinated-cut drill near its old 100% income.
+		if err := m.Void.Tune(organism.Settings{Strength: 38, Automatic: true}); err != nil {
+			t.Fatal(err)
+		}
 		for range organism.TravelBeats {
 			beat(m)
 		}

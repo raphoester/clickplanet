@@ -12,15 +12,17 @@ import (
 // The host may encode it after releasing the map lock. Topology belongs to the
 // board, so only paid routes and their recent scars need to travel with it.
 type Checkpoint struct {
-	Activity                            Activity
-	Rules                               Rules
-	Beat                                int
-	Cells                               []savedCell
-	Hearts                              []savedHeart
-	Freed                               map[uint32]int
-	Origin, Spore                       uint32
-	Single                              bool
-	Settings                            Settings
+	Activity      Activity
+	Rules         Rules
+	Beat          int
+	Cells         []savedCell
+	Hearts        []savedHeart
+	Freed         map[uint32]int
+	Origin, Spore uint32
+	Single        bool
+	Settings      Settings
+	// Absent in original checkpoints, whose 200% corresponds to 75% today.
+	MaxStrength                         int
 	Opening, InitialHearts, WindowLimit int
 	History, Lows                       [WindowBeats]int
 	Reference, Cursor                   int
@@ -73,7 +75,7 @@ func (v *Invasion) Checkpoint() *Checkpoint {
 	e := v.event
 	s := &Checkpoint{
 		Activity: v.Activity, Rules: v.Rules, Beat: v.Beat, Cells: make([]savedCell, 0, len(v.Cells)),
-		Freed: maps.Clone(v.Freed), Origin: e.origin, Single: e.single, Settings: e.settings,
+		Freed: maps.Clone(v.Freed), Origin: e.origin, Single: e.single, Settings: e.settings, MaxStrength: MaxStrength,
 		Opening: e.opening, InitialHearts: e.initialHearts, WindowLimit: e.windowLimit,
 		History: e.history, Lows: e.lows, Reference: e.reference, Cursor: e.cursor, Response: e.response,
 		Hold: e.hold, Cooldown: e.cooldown, Defences: e.defences, Brakes: e.brakes, SeaClock: v.sea.clock,
@@ -188,13 +190,29 @@ func (s *Checkpoint) restoreWaves(e *event, last uint32) bool {
 // A missing heart can be legitimate until the next partition pass.
 func Restore(g Ground, last uint32, s *Checkpoint) (*Invasion, error) {
 	if g == nil || s == nil || s.Origin == 0 || s.Origin > last || s.Beat < 0 || len(s.Cells) == 0 ||
-		s.Settings.Strength < 50 || s.Settings.Strength > 200 || s.Cursor < 0 || s.Cursor >= WindowBeats ||
+		s.Cursor < 0 || s.Cursor >= WindowBeats ||
 		s.Rules.Typical <= 0 || s.Rules.Share <= 0 || s.Rules.Share > 1 || s.Activity.Average <= 0 ||
 		s.SeaClock < 0 || s.SeaClock > s.Beat {
 		return nil, ErrCheckpoint
 	}
+	settings := s.Settings
+	switch s.MaxStrength {
+	case 0:
+		if settings.Strength < 50 || settings.Strength > 200 {
+			return nil, ErrCheckpoint
+		}
+		// Round to the nearest whole percentage once, without mutating the
+		// saved checkpoint. Old maximum power migrates exactly to 75%.
+		settings.Strength = (settings.Strength*3 + 4) / 8
+	case MaxStrength:
+		if !ValidStrength(settings.Strength) {
+			return nil, ErrCheckpoint
+		}
+	default:
+		return nil, ErrCheckpoint
+	}
 	e := &event{
-		origin: s.Origin, single: s.Single, settings: s.Settings, opening: s.Opening, initialHearts: s.InitialHearts,
+		origin: s.Origin, single: s.Single, settings: settings, opening: s.Opening, initialHearts: s.InitialHearts,
 		windowLimit: s.WindowLimit, history: s.History, lows: s.Lows, reference: s.Reference, cursor: s.Cursor,
 		response: s.Response, hold: s.Hold, cooldown: s.Cooldown, defences: s.Defences, brakes: s.Brakes,
 	}

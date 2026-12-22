@@ -489,12 +489,14 @@ message ControlVoidRehearsalResponse {
 }
 
 message VoidControls {
-  // Base income and initial defence budget as a percentage, 50 to 200 inclusive.
+  // Base energy income, 10 to 300 inclusive. 75 corresponds to the original 200.
   uint32 strength = 1;
   // Enables bounded responses to rapid gains or losses. The hard limits always apply.
   bool automatic = 2;
   // Prevents every new occupation during combat. Players may still fight.
   bool contain = 3;
+  // Echo the advertised ceiling on start and tune. Old clients used a different income scale.
+  uint32 max_strength = 4;
 }
 
 message VoidPlayers {

@@ -2717,12 +2717,14 @@ func (x *ControlVoidRehearsalResponse) GetEvent() *VoidRehearsal {
 
 type VoidControls struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Base income and initial defence budget as a percentage, 50 to 200 inclusive.
+	// Base energy income, 10 to 300 inclusive. 75 corresponds to the original 200.
 	Strength uint32 `protobuf:"varint,1,opt,name=strength,proto3" json:"strength,omitempty"`
 	// Enables bounded responses to rapid gains or losses. The hard limits always apply.
 	Automatic bool `protobuf:"varint,2,opt,name=automatic,proto3" json:"automatic,omitempty"`
 	// Prevents every new occupation during combat. Players may still fight.
-	Contain       bool `protobuf:"varint,3,opt,name=contain,proto3" json:"contain,omitempty"`
+	Contain bool `protobuf:"varint,3,opt,name=contain,proto3" json:"contain,omitempty"`
+	// Echo the advertised ceiling on start and tune. Old clients used a different income scale.
+	MaxStrength   uint32 `protobuf:"varint,4,opt,name=max_strength,json=maxStrength,proto3" json:"max_strength,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2776,6 +2778,13 @@ func (x *VoidControls) GetContain() bool {
 		return x.Contain
 	}
 	return false
+}
+
+func (x *VoidControls) GetMaxStrength() uint32 {
+	if x != nil {
+		return x.MaxStrength
+	}
+	return 0
 }
 
 type VoidPlayers struct {
@@ -3587,11 +3596,12 @@ const file_planet_v1_admin_proto_rawDesc = "" +
 	"\bcontrols\x18\x03 \x01(\v2\x17.planet.v1.VoidControlsR\bcontrols\x120\n" +
 	"\aplayers\x18\x04 \x01(\v2\x16.planet.v1.VoidPlayersR\aplayers\"N\n" +
 	"\x1cControlVoidRehearsalResponse\x12.\n" +
-	"\x05event\x18\x01 \x01(\v2\x18.planet.v1.VoidRehearsalR\x05event\"b\n" +
+	"\x05event\x18\x01 \x01(\v2\x18.planet.v1.VoidRehearsalR\x05event\"\x85\x01\n" +
 	"\fVoidControls\x12\x1a\n" +
 	"\bstrength\x18\x01 \x01(\rR\bstrength\x12\x1c\n" +
 	"\tautomatic\x18\x02 \x01(\bR\tautomatic\x12\x18\n" +
-	"\acontain\x18\x03 \x01(\bR\acontain\"\x9f\x01\n" +
+	"\acontain\x18\x03 \x01(\bR\acontain\x12!\n" +
+	"\fmax_strength\x18\x04 \x01(\rR\vmaxStrength\"\x9f\x01\n" +
 	"\vVoidPlayers\x12\x14\n" +
 	"\x05count\x18\x01 \x01(\rR\x05count\x12\x16\n" +
 	"\x06effort\x18\x02 \x01(\rR\x06effort\x12\x18\n" +

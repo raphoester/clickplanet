@@ -82,6 +82,12 @@ func TestFiveFrontWorldControls(t *testing.T) {
 		Fronts: 5, Origin: chosen.Origin, Spore: chosen.Spore, ExtraTiles: []uint32{x[0].Tile, x[1].Tile},
 	}
 	control := control_world_void_handler.New(s)
+	// A tab opened before recalibration can fetch a fresh revision while
+	// still displaying the old units. Reject its order before any mutation.
+	require.EqualValues(t, 300, chosen.Controls.MaxStrength)
+	_, err = control.ControlWorldVoid(ctx, connect.NewRequest(order))
+	require.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
+	order.Controls.MaxStrength = chosen.Controls.MaxStrength
 	_, err = control.ControlWorldVoid(ctx, connect.NewRequest(order))
 	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 	require.Equal(t, "idle", read(&planetv1.GetWorldVoidRequest{}).Phase)
@@ -109,7 +115,27 @@ func TestFiveFrontWorldControls(t *testing.T) {
 	msg := planetmessage.WorldVoid(batch.Void, batch.Version)
 	require.Equal(t, order.ExtraTiles, msg.ExtraSpores)
 	require.Len(t, msg.Cells, 2000)
-	stop := &planetv1.ControlWorldVoidRequest{Action: "stop", Revision: combat.Revision, Board: combat.Board}
+	tune := &planetv1.ControlWorldVoidRequest{
+		Action: "tune", Revision: combat.Revision, Board: combat.Board,
+		Controls: &planetv1.VoidControls{Strength: 200, Automatic: true},
+	}
+	control = control_world_void_handler.New(s)
+	_, err = control.ControlWorldVoid(ctx, connect.NewRequest(tune))
+	require.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
+	tune.Controls.MaxStrength = combat.Controls.MaxStrength
+	tune.Controls.Strength = 301
+	_, err = control.ControlWorldVoid(ctx, connect.NewRequest(tune))
+	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+	tune.Controls.Strength = 300
+	top, err := control.ControlWorldVoid(ctx, connect.NewRequest(tune))
+	require.NoError(t, err)
+	require.EqualValues(t, 300, top.Msg.Event.Effective)
+	s = boot()
+	restarted := read(&planetv1.GetWorldVoidRequest{})
+	require.EqualValues(t, 300, restarted.Controls.Strength)
+	require.Equal(t, combat.Area, restarted.Area)
+	require.Equal(t, combat.Hearts, restarted.Hearts)
+	stop := &planetv1.ControlWorldVoidRequest{Action: "stop", Revision: restarted.Revision, Board: restarted.Board}
 	end, err := control_world_void_handler.New(s).ControlWorldVoid(ctx, connect.NewRequest(stop))
 	require.NoError(t, err)
 	require.Empty(t, end.Msg.Event.ExtraSites)

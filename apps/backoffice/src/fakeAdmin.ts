@@ -937,7 +937,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
     }
 
     // The test double records commands. Its clock only moves when the test supplies a new frame.
-    worldVoid = new WorldVoidStatus({board: "earth-2", revision: "earth", phase: "idle", controls: {strength: 100, automatic: true}})
+    worldVoid = new WorldVoidStatus({board: "earth-2", revision: "earth", phase: "idle", controls: {maxStrength: 300, strength: 100, automatic: true}})
 
     getWorldVoid(request: PartialMessage<GetWorldVoidRequest>): Promise<GetWorldVoidResponse> {
         const event = this.worldVoid.clone()
@@ -987,7 +987,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
         const event = request.action === "start" || request.action === "prepare"
             ? new VoidRehearsal({phase: "eruption", area: 1, hearts: 1, peak: 1, eruptionLeftMs: 15000,
                 paused: request.action === "prepare", invitation: request.action === "prepare" ? "DEMO" : "",
-                controls: {strength: 100, automatic: true}, effective: 100})
+                controls: {maxStrength: 300, strength: 100, automatic: true}, effective: 100})
             : this.rehearsal.clone()
         if ((request.action === "start" || request.action === "prepare") && request.players?.scenario === "channel") {
             event.phase = "combat"
