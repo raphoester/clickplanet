@@ -1,0 +1,1 @@
+DROP INDEX takes_by_country_takes_account_time;

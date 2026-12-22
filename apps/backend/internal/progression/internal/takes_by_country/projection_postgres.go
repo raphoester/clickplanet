@@ -3,7 +3,6 @@ package takes_by_country
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"time"
 
@@ -33,20 +32,14 @@ func (p *PostgresProjection) Count(ctx context.Context, account accounts.Account
 		if err != nil {
 			return err
 		}
-		var newest sql.NullTime
-		if err := tx.QueryRowContext(ctx, `
-			SELECT max(taken_at) FROM takes_by_country_takes WHERE account_id = $1
-		`, uuid.UUID(account)).Scan(&newest); err != nil {
-			return fmt.Errorf("failed to read the account's newest take: %w", err)
-		}
 
-		var (
-			positions, indexes []int64
-			times              []time.Time
-		)
-		told := map[[2]int64]Take{}
+		positions := make([]int64, 0, len(takes))
+		indexes := make([]int64, 0, len(takes))
+		times := make([]time.Time, 0, len(takes))
+		told := make(map[[2]int64]Take, len(takes))
+		cutoff := bound.newest.Time.Add(-window)
 		for _, take := range takes {
-			if bound.filled && take.Position < bound.ledgerBelow || newest.Valid && take.At.Before(newest.Time.Add(-window)) {
+			if bound.filled && take.Position < bound.ledgerBelow || bound.newest.Valid && take.At.Before(cutoff) {
 				continue
 			}
 			part := [2]int64{int64(take.Position), int64(take.FirstIndex)} //nolint:gosec // a ledger position fits a bigint.
@@ -75,7 +68,7 @@ func (p *PostgresProjection) Count(ctx context.Context, account accounts.Account
 		}
 
 		added := counts{}
-		lowest, latest := told[fresh[0]].Position, newest.Time
+		lowest, latest := told[fresh[0]].Position, bound.newest.Time
 		for _, part := range fresh {
 			take := told[part]
 			added.add(take.Takes, 1)
@@ -87,11 +80,14 @@ func (p *PostgresProjection) Count(ctx context.Context, account accounts.Account
 		if err := addCounts(ctx, tx, account, added); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO takes_by_country_bounds (account_id, heard_from) VALUES ($1, $2)
-			ON CONFLICT (account_id) DO UPDATE SET heard_from = LEAST(takes_by_country_bounds.heard_from, EXCLUDED.heard_from)
-		`, uuid.UUID(account), int64(lowest)); err != nil { //nolint:gosec // as above.
-			return fmt.Errorf("failed to keep the first take heard: %w", err)
+		// In-order batches cannot move the first position. Avoid rewriting the same row on every batch.
+		if !bound.heard || lowest < bound.heardFrom {
+			if _, err := tx.ExecContext(ctx, `
+				INSERT INTO takes_by_country_bounds (account_id, heard_from) VALUES ($1, $2)
+				ON CONFLICT (account_id) DO UPDATE SET heard_from = LEAST(takes_by_country_bounds.heard_from, EXCLUDED.heard_from)
+			`, uuid.UUID(account), int64(lowest)); err != nil { //nolint:gosec // as above.
+				return fmt.Errorf("failed to keep the first take heard: %w", err)
+			}
 		}
 		if _, err := tx.ExecContext(ctx, `
 			DELETE FROM takes_by_country_takes WHERE account_id = $1 AND taken_at < $2
@@ -179,9 +175,9 @@ func (p *PostgresProjection) UnfilledBounds(ctx context.Context, asked []account
 }
 
 func (p *PostgresProjection) Forget(ctx context.Context, account accounts.AccountID) error {
-	return p.db.InTx(ctx, func(ctx context.Context) error {
+	return p.locked(ctx, account, func(tx cppg.Querier) error {
 		for _, table := range []string{"takes_by_country", "takes_by_country_bounds", "takes_by_country_takes", "takes_by_country_forgotten"} {
-			if _, err := p.db.On(ctx).ExecContext(ctx, `DELETE FROM `+table+` WHERE account_id = $1`, uuid.UUID(account)); err != nil {
+			if _, err := tx.ExecContext(ctx, `DELETE FROM `+table+` WHERE account_id = $1`, uuid.UUID(account)); err != nil {
 				return fmt.Errorf("failed to forget the account's %s: %w", table, err)
 			}
 		}
@@ -200,6 +196,7 @@ func (p *PostgresProjection) locked(ctx context.Context, account accounts.Accoun
 }
 
 type bound struct {
+	newest      sql.NullTime
 	filled      bool
 	ledgerBelow Position
 	heard       bool
@@ -208,16 +205,18 @@ type bound struct {
 
 func boundOf(ctx context.Context, tx cppg.Querier, account accounts.AccountID) (bound, error) {
 	var below, heard sql.NullInt64
+	var newest sql.NullTime
+	// The aggregate returns one row even before the first take or backfill.
 	err := tx.QueryRowContext(ctx, `
-		SELECT ledger_below, heard_from FROM takes_by_country_bounds WHERE account_id = $1
-	`, uuid.UUID(account)).Scan(&below, &heard)
-	switch {
-	case errors.Is(err, sql.ErrNoRows):
-		return bound{}, nil
-	case err != nil:
+		SELECT newest, ledger_below, heard_from
+		FROM (SELECT max(taken_at) AS newest FROM takes_by_country_takes WHERE account_id = $1) AS recent
+		LEFT JOIN takes_by_country_bounds ON account_id = $1
+	`, uuid.UUID(account)).Scan(&newest, &below, &heard)
+	if err != nil {
 		return bound{}, fmt.Errorf("failed to read the account's bound: %w", err)
 	}
 	return bound{
+		newest: newest,
 		filled: below.Valid, ledgerBelow: Position(below.Int64), //nolint:gosec // CHECK (ledger_below >= 0).
 		heard: heard.Valid, heardFrom: Position(heard.Int64), //nolint:gosec // CHECK (heard_from >= 0).
 	}, nil

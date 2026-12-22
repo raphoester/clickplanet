@@ -2,7 +2,6 @@ package world_replay_test
 
 import (
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
@@ -185,27 +184,24 @@ func (s *erasuresSuite) TestAResetOrASwitchOfBoardEmptiesTheErasure() {
 	}
 }
 
-func (s *erasuresSuite) TestTheEventsBeforeTheHeadAreReadByThePrimaryKey() {
-	s.exec(`INSERT INTO ledger_events (position, map, board, kind, tile, scope, country, previous, taken_at)
-		SELECT n, 'world', 1, 'take'::ledger_event_kind, n % 260503 + 1, '203.0.113.7', 'fr', 'de', now() - (200000 - n) * interval '1 second'
-		FROM generate_series(0, 199999) n`)
-	s.exec(`VACUUM ANALYZE ledger_events`)
-
-	rows, err := s.db.On(s.T().Context()).QueryContext(s.T().Context(), "EXPLAIN "+world_replay.ErasedEvents, 150000, 151000, time.Time{})
+func (s *erasuresSuite) TestAHeadBeforeTheLastResetOnlyStartsErasingAtThatReset() {
+	reset := painted.Add(time.Hour)
+	s.exec(`INSERT INTO map_resets (id, at) VALUES ('season-2', $1)`, reset)
+	s.record(
+		take(vandal, 1, "ie", "cn", painted),
+		take(vandal, 2, "ie", "cn", reset.Add(-time.Millisecond)),
+		take(vandal, 3, "ie", "cn", reset),
+	)
+	erasures := s.erasures()
+	before, err := erasures.Before(s.T().Context(), 1)
 	s.Require().NoError(err)
-	defer func() { s.Require().NoError(rows.Close()) }()
-	var lines []string
-	for rows.Next() {
-		var line string
-		s.Require().NoError(rows.Scan(&line))
-		lines = append(lines, line)
-	}
-	s.Require().NoError(rows.Err())
-	plan := strings.Join(lines, "\n")
+	s.True(before.Empty())
 
-	s.Contains(plan, "ledger_events_pkey", plan)
-	s.NotContains(plan, "Seq Scan on ledger_events", plan)
-	s.NotContains(plan, "Sort", plan)
+	after, err := erasures.Before(s.T().Context(), 4)
+	s.Require().NoError(err)
+	s.Equal("cn", s.previousSeen(after, 1))
+	s.Equal("cn", s.previousSeen(after, 2))
+	s.Equal("ie", s.previousSeen(after, 3))
 }
 
 const ada = "0b6d4f7e-5d7c-4a36-9a51-3f1f8f0c2a11"

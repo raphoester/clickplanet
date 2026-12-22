@@ -53,10 +53,15 @@
   (the gamemaster's season parts and the clips) and reverts wait in one line. Four concurrent reads of a season
   once stopped the clicks in production. A read has 10 minutes from its turn, so
   the reads ahead of it spend none of its time; a caller that leaves the line reads nothing.
-- **A read starts at its season's first position, found on the primary key.** Positions follow time to a few
-  milliseconds, so a few dozen lookups of the key find the first event a minute before the blank map, and the read
-  filters the time from there. **The ledger has no index on time**: building one on millions of rows at boot could take
-  longer than the boot's minute. `plan_test.go` pins the plan.
+- **History reads a range of positions on the primary key.** Positions follow time to a few milliseconds. The
+  lookups allow one minute before the blank map and one after the requested end. Go checks the exact reset time
+  and stops at the end of the window. Closing rows early still drains the result, so the upper bound matters even
+  when the reader stops early. A revert reads to the live end.
+- **Keep the time check out of the replay SQL.** With both time and position predicates, Postgres underestimated
+  how many events matched and chose a parallel scan and sort of the ledger. `world_replay/plan_test.go` checks
+  the plan and the number of rows a one-hour history actually reads. Only a revert needs the caller's account and
+  network scope. History and erasure reads leave both out. Ordinary captures reuse the same
+  `Erasure.PlainTake` check as the loss recap. Forgotten paint and bonuses still go through the full replay.
 - **Every reader skips the events a revert forgot**, as memory replays none of them. So the holder card of a tile a
   revert gave back names the take it went back to. See [A revert erases the takes it forgot](revert-erasure.md).
 - **A take with no account still holds its tile**: a deleted account's takes keep their flag and time, and the client

@@ -181,7 +181,9 @@ leave the ledger.
   ledger position and first tile's index; a forgotten event comes off once by its position. A forget heard before its
   takes goes below zero, and the reads show only what is above zero.
 - **A take's id is kept for 48 hours of the account's play**, twice the longest the bus tries a fact. A take more than
-  48 hours behind the account's newest is not counted.
+  48 hours behind the account's newest is not counted. The index on `(account_id, taken_at)` finds the newest take
+  and the expired ones without reading the whole window twice per batch. Only a first or earlier position writes
+  `heard_from`. Counting, filling and forgetting hold the same account lock.
 - **The totals run since the ledger names accounts, never per season** (decided in season 0). Neither list adds up to
   `tiles_taken`, which never takes a reverted take back.
 
