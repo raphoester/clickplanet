@@ -102,6 +102,31 @@ func (v *Invasion) sever(id uint32) {
 	}
 }
 
+// Grow the shore two tiles deep while assembling a volley. A missing
+// anchor at the end of the beach may need a second inland neighbour first.
+func (v *Invasion) coastPriority(id uint32) int {
+	if len(v.sea.anchors) == 0 {
+		return 0
+	}
+	waiting := func(t uint32) bool {
+		for _, l := range v.sea.anchors[t] {
+			if l.tide.paid > 0 && l.From == 0 && v.site(l.other(t)) != Protected {
+				return true
+			}
+		}
+		return false
+	}
+	if waiting(id) {
+		return 700
+	}
+	for _, near := range v.ground.Neighbours(id) {
+		if v.Cells[near] == nil && waiting(near) && v.site(near) != Protected {
+			return 500
+		}
+	}
+	return 0
+}
+
 // Spend part of this heart's three ordinary purchases on a common
 // departure. The three units already paid travel with each tip. An
 // intercepted tip never takes the rest of the wave's investment with it.
@@ -116,6 +141,9 @@ func (v *Invasion) arm(g *basin) int {
 	}
 	spent := 0
 	for _, from := range g.cells {
+		if v.supply.unsupported.Contains(from) {
+			continue
+		}
 		for _, l := range v.sea.anchors[from] {
 			if l.From != 0 {
 				continue
@@ -179,8 +207,8 @@ func (v *Invasion) dispatch() {
 	}
 }
 
-// A cape, an exclusion or a gap can shorten the accessible coast. Only
-// wait for another bud when it can be funded here or one land step away.
+// Only wait for a bud that can actually be funded. An unsupported spur
+// cannot launch one, but an open shore may still be widened from inland.
 func (v *Invasion) moreBuds(t *tide) bool {
 	for _, l := range t.lanes {
 		_, leftCut := v.Freed[l.ends[0]]
@@ -189,11 +217,17 @@ func (v *Invasion) moreBuds(t *tide) bool {
 			continue
 		}
 		for _, id := range l.ends {
-			if c := v.Cells[id]; c != nil && c.Isolated == 0 {
+			if c := v.Cells[id]; c != nil {
+				if c.Isolated == 0 && !v.supply.unsupported.Contains(id) {
+					return true
+				}
+				continue
+			}
+			if v.landSupport(id) > 0 {
 				return true
 			}
 			for _, n := range v.ground.Neighbours(id) {
-				if c := v.Cells[n]; c != nil && c.Isolated == 0 {
+				if _, cut := v.Freed[n]; !cut && v.Cells[n] == nil && v.landSupport(n) > 0 && v.site(n) != Protected {
 					return true
 				}
 			}

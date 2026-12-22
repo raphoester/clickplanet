@@ -7,8 +7,13 @@ import "slices"
 type basin struct {
 	heart   *Heart
 	cells   []uint32
+	edge    []uint32
 	injured []uint32
 	buds    []uint32
+	body    int // connected tissue outside the core and its embryos
+
+	guarding bool
+	bypass   bypass
 }
 
 type fragment struct {
@@ -45,12 +50,20 @@ func (v *Invasion) partition() ([]*basin, []fragment) {
 		}
 		if c.Investment > 0 {
 			g.buds = append(g.buds, id)
+		} else if c.Core == 0 {
+			g.body++
 		}
+		edge := false
 		for _, n := range v.connected(id) {
-			if v.Cells[n] != nil && owner[n] == nil {
+			if v.Cells[n] == nil {
+				edge = true
+			} else if owner[n] == nil {
 				owner[n] = g
 				queue = append(queue, n)
 			}
+		}
+		if edge {
+			g.edge = append(g.edge, id)
 		}
 	}
 	if len(queue) == len(v.Cells) {
@@ -95,12 +108,12 @@ func (v *Invasion) partition() ([]*basin, []fragment) {
 
 // Search the actual gap, from every living tip of the severed piece. A hit
 // never makes a detour cheaper than the direct path. The path includes both ends.
-func (v *Invasion) bridge(f fragment) []uint32 {
+func (v *Invasion) bridge(cells []uint32) []uint32 {
 	if len(v.Hearts) == 0 {
 		return nil
 	}
-	parents := make(map[uint32]uint32)
-	queue := slices.Clone(f.cells)
+	parents := make(map[uint32]uint32, len(cells))
+	queue := slices.Clone(cells)
 	for _, id := range queue {
 		parents[id] = 0
 	}
@@ -146,6 +159,24 @@ func (v *Invasion) spend(f *fragment, amount int) {
 	}
 }
 
+func (v *Invasion) justCut(id uint32) bool {
+	at, cut := v.Freed[id]
+	return cut && v.Beat-at <= 1
+}
+
+// A severed fragment can rebuild its cord immediately, but it cannot
+// cover a heart through the same lobe that was just cut.
+func (v *Invasion) freshLobeCut(id uint32) bool {
+	if v.justCut(id) {
+		for _, near := range v.ground.Neighbours(id) {
+			if v.Hearts[near] != nil {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func (v *Invasion) survive(f fragment) {
 	if f.bud != 0 {
 		c := v.Cells[f.bud]
@@ -164,7 +195,7 @@ func (v *Invasion) survive(f fragment) {
 		}
 		return
 	}
-	path := v.bridge(f)
+	path := v.bridge(f.cells)
 	if len(path) < 3 {
 		v.rescueBySea(&f)
 		return
@@ -177,18 +208,25 @@ func (v *Invasion) survive(f fragment) {
 	added := 0
 	for added < 3 && left <= right && v.canOccupy() && (f.sap >= Armor || h.spendable() >= Armor) {
 		fromFragment := f.sap >= Armor && (added%2 == 1 || h.spendable() < Armor)
+		target := path[left]
+		if fromFragment {
+			target = path[right]
+		}
+		if v.freshLobeCut(target) {
+			return
+		}
+		cell := &Cell{HP: Armor, Born: v.Beat, Hit: -2}
 		if fromFragment {
 			v.spend(&f, Armor)
-			if !v.enter(path[right], &Cell{HP: Armor, Born: v.Beat, Hit: -2, Isolated: f.oldest}, h) {
-				return
-			}
+			cell.Isolated = f.oldest
 			right--
 		} else {
 			h.Reserve -= Armor
-			if !v.enter(path[left], &Cell{HP: Armor, Born: v.Beat, Hit: -2, Source: h.Tile}, h) {
-				return
-			}
+			cell.Source = h.Tile
 			left++
+		}
+		if !v.enter(target, cell, h) {
+			return
 		}
 		added++
 	}
@@ -202,7 +240,7 @@ func (v *Invasion) survive(f fragment) {
 			if added >= 3 || h.Reserve == 0 || !v.canOccupy() {
 				return
 			}
-			if v.Cells[n] != nil || v.site(n) == Protected {
+			if v.Cells[n] != nil || v.freshLobeCut(n) || v.site(n) == Protected {
 				continue
 			}
 			humanSide, tipSide := false, false

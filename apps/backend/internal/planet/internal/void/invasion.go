@@ -123,6 +123,7 @@ type Invasion struct {
 	blocked   *cpcolls.Set[uint32] // a shield, mine or trap resisted this beat
 	sea       sea
 	event     *event
+	supply    supplyGraph
 }
 
 var (
@@ -283,6 +284,7 @@ func (v *Invasion) End() {
 	clear(v.Hearts)
 	clear(v.Freed)
 	v.sea = sea{}
+	v.supply = supplyGraph{}
 	v.Transfers = nil
 	if e := v.event; e != nil {
 		e.wave, e.second = nil, nil
@@ -334,7 +336,7 @@ func (v *Invasion) Step(clicks int) {
 		// heart. Reassign tissue before feeding, transfers or necrosis.
 		groups, fragments = v.partition()
 	}
-	v.feed()
+	v.feed(groups)
 	v.contract(groups)
 	v.support(groups)
 	// With no surviving heart or viable embryo, nothing can reattach.
@@ -353,6 +355,11 @@ func (v *Invasion) Step(clicks int) {
 	}
 	for _, f := range fragments {
 		v.survive(f)
+	}
+	if v.Power > 0 && v.canOccupy() {
+		v.secure(groups)
+	} else {
+		v.supply.unsupported = nil
 	}
 	for _, g := range groups {
 		if g.heart.Reserve > 0 {
@@ -373,23 +380,37 @@ func (v *Invasion) Step(clicks int) {
 	}
 }
 
-func (v *Invasion) feed() {
-	if len(v.Hearts) == 0 {
+func (v *Invasion) feed(groups []*basin) {
+	if len(groups) == 0 || v.Power == 0 {
 		return
 	}
-	share := v.Rules.Income(v.Power) / float64(len(v.Hearts))
+	share := v.Rules.Income(v.Power) / float64(len(groups))
 	factor := 1.0
 	if v.event != nil {
 		factor = float64(v.event.strength()) / 100
 	}
-	for _, h := range v.Hearts {
-		// Storage and income are independent. Extra room for reclaimed
-		// energy must not double the income of the last heart standing.
+	for _, g := range groups {
+		// A heart and its lobes live off stored energy. Only the body
+		// can collect fresh income. Never redistribute a severed share.
+		if g.body == 0 {
+			continue
+		}
+		h := g.heart
 		limit := 4.0
 		if h.Mature {
 			limit = 9
 		}
-		h.Credit += factor * min(share, limit)
+		// Limit what can reach the heart, not its share of a quiet
+		// world's income. Each attached neighbour carries one sixth of
+		// the maximum rate. Each outer tile collects at most one unit.
+		links := 0
+		for _, id := range v.ground.Neighbours(h.Tile) {
+			if c := v.Cells[id]; c != nil && c.Source == h.Tile {
+				links++
+			}
+		}
+		throughput := limit * (float64(links) / 6)
+		h.Credit += min(float64(g.body), factor*min(share, throughput))
 		grant := int(h.Credit)
 		h.Credit -= float64(grant)
 		h.Reserve = min(h.Capacity(), h.Reserve+grant)
