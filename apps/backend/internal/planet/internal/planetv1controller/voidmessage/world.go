@@ -11,9 +11,24 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void/world"
 )
 
+func coordinates(p *clicks.Pin) *planetv1.VoidCoordinates {
+	if p == nil {
+		return nil
+	}
+	return &planetv1.VoidCoordinates{Latitude: &p.Latitude, Longitude: &p.Longitude}
+}
+
 func WorldStatus(s world.Status) *planetv1.WorldVoidStatus {
 	r := s.Regulatory
+	var fronts uint32
+	if r.Origin != 0 {
+		fronts = 1
+		if r.Spore != 0 {
+			fronts++
+		}
+	}
 	return &planetv1.WorldVoidStatus{
+		Fronts: fronts, OriginCoordinates: coordinates(s.OriginPin), SporeCoordinates: coordinates(s.SporePin),
 		Revision: s.Revision, Board: string(s.Board), Phase: s.Phase, Paused: r.Paused, Origin: r.Origin,
 		Spore: r.Spore, SporeInBeats: uint32(r.SporeIn), CounterattackBeats: uint32(r.Counter),
 		Area: uint32(s.Area), Hearts: uint32(s.Hearts), RemainingBeats: uint32(r.Remaining), GrowthLeft: uint32(r.GrowthLeft),
@@ -28,6 +43,14 @@ func WorldError(err error) error {
 	switch {
 	case errors.Is(err, world.ErrStale):
 		return connect.NewError(connect.CodeAborted, world.ErrStale)
+	case errors.Is(err, world.ErrCoordinates):
+		return connect.NewError(connect.CodeInvalidArgument, world.ErrCoordinates)
+	case errors.Is(err, world.ErrOrigin):
+		return connect.NewError(connect.CodeFailedPrecondition, world.ErrOrigin)
+	case errors.Is(err, world.ErrLanding):
+		return connect.NewError(connect.CodeFailedPrecondition, world.ErrLanding)
+	case errors.Is(err, world.ErrCrossing):
+		return connect.NewError(connect.CodeFailedPrecondition, world.ErrCrossing)
 	case errors.Is(err, world.ErrOrder), errors.Is(err, organism.ErrSettings):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, world.ErrBoard), errors.Is(err, world.ErrInactive), errors.Is(err, world.ErrRunning), errors.Is(err, clicks.ErrFrozen):

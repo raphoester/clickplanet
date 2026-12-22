@@ -76,7 +76,7 @@ func (b *battlefield) target(t *testing.T, id uint32) world.Target {
 
 func (b *battlefield) order(t *testing.T, action string, controls *organism.Settings) {
 	t.Helper()
-	state, err := b.WorldVoid(false, 0)
+	state, err := b.WorldVoid(nil)
 	require.NoError(t, err)
 	_, err = b.ControlWorldVoid(t.Context(), world.Order{Board: state.Board, Revision: state.Revision, Action: action, Controls: controls})
 	require.NoError(t, err)
@@ -381,12 +381,12 @@ func testDefences(t *testing.T, b *battlefield) {
 	default:
 		t.Fatal("no fuse")
 	}
-	before, err := b.WorldVoid(false, 0)
+	before, err := b.WorldVoid(nil)
 	require.NoError(t, err)
 	explosions, err := minefield.Detonate(ctx, 1)
 	require.NoError(t, err)
 	require.NotEmpty(t, explosions)
-	after, err := b.WorldVoid(false, 0)
+	after, err := b.WorldVoid(nil)
 	require.NoError(t, err)
 	require.Greater(t, after.Strikes, before.Strikes)
 	for _, e := range explosions {
@@ -473,13 +473,13 @@ func testFullRing(t *testing.T, b *battlefield) {
 		require.Equal(t, 2, hands.Kept(holder).Enclosures)
 	}
 	resistance := b.resistance(t, outbreak)
-	before, err := b.WorldVoid(false, 0)
+	before, err := b.WorldVoid(nil)
 	require.NoError(t, err)
 	click(&target)
 	require.Equal(t, resistance-1, b.resistance(t, outbreak))
 	require.True(t, terrain.Holds(closing, "fr"))
 	require.Equal(t, 1, hands.Kept(holder).Enclosures)
-	after, err := b.WorldVoid(false, 0)
+	after, err := b.WorldVoid(nil)
 	require.NoError(t, err)
 	require.EqualValues(t, 1+len(inside), after.Strikes-before.Strikes)
 	for _, id := range inside[1:] {

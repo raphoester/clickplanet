@@ -72,7 +72,7 @@ func (f *Front) chooseSite(from uint32) (uint32, int) {
 	fewest, examined := organism.ColonySize+1, 0
 	for i := uint32(0); i < 128 && examined < 12; i++ {
 		id := 1 + (i*2654435761+f.board.Epoch+from*2246822519)%last
-		if land[id] == 0 || from != 0 && !f.across(from, id) || f.board.Site(id) == organism.Protected {
+		if land[id] == 0 || from != 0 && !f.across(from, id) || !organism.CanRoot(f.board, id) {
 			continue
 		}
 		examined++

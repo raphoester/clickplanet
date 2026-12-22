@@ -4,6 +4,8 @@ import (
 	"errors"
 	"maps"
 	"slices"
+
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 )
 
 // Checkpoint is the private state of a world eruption at a flush boundary.
@@ -17,6 +19,7 @@ type Checkpoint struct {
 	Hearts                              []savedHeart
 	Freed                               map[uint32]int
 	Origin, Spore                       uint32
+	Single                              bool
 	Settings                            Settings
 	Opening, InitialHearts, WindowLimit int
 	History, Lows                       [WindowBeats]int
@@ -61,7 +64,7 @@ func (v *Invasion) Checkpoint() *Checkpoint {
 	e := v.event
 	s := &Checkpoint{
 		Activity: v.Activity, Rules: v.Rules, Beat: v.Beat, Cells: make([]savedCell, 0, len(v.Cells)),
-		Freed: maps.Clone(v.Freed), Origin: e.origin, Spore: e.spore, Settings: e.settings,
+		Freed: maps.Clone(v.Freed), Origin: e.origin, Spore: e.spore, Single: e.single, Settings: e.settings,
 		Opening: e.opening, InitialHearts: e.initialHearts, WindowLimit: e.windowLimit,
 		History: e.history, Lows: e.lows, Reference: e.reference, Cursor: e.cursor, Response: e.response,
 		Hold: e.hold, Cooldown: e.cooldown, Defences: e.defences, Brakes: e.brakes, SeaClock: v.sea.clock,
@@ -97,24 +100,24 @@ var ErrCheckpoint = errors.New("invalid world invasion checkpoint")
 // Never re-plan on restart. A site may now be protected, and resampling
 // would move the announced landing or replay a previously skipped branch.
 func (s *Checkpoint) restoreWaves(e *event, last uint32) bool {
-	if s.Spore > last || s.Spore == s.Origin {
+	if s.Spore > last || s.Spore == s.Origin || s.Single && s.Spore != 0 {
 		return false
 	}
 	if s.Beat >= OpeningBeats {
 		return s.Opening > 0 && len(s.Order)+len(s.Roots)+len(s.SecondOrder)+len(s.SecondRoots) == 0 &&
 			s.Consumed == 0 && s.SecondConsumed == 0
 	}
-	seen := make(map[uint32]bool, OpeningSize)
+	seen := cpcolls.NewSetWithCapacity[uint32](OpeningSize)
 	valid := func(w *wave, centre uint32, size, offset int) bool {
 		if len(w.order) != size || len(w.roots) != openingHearts || w.roots[0] != centre || w.order[0] != centre ||
 			w.consumed != w.target(max(0, s.Beat-offset), OpeningBeats-offset) {
 			return false
 		}
 		for _, id := range w.order {
-			if id == 0 || id > last || seen[id] {
+			if id == 0 || id > last || seen.Contains(id) {
 				return false
 			}
-			seen[id] = true
+			seen.Add(id)
 		}
 		for i, root := range w.roots {
 			if !slices.Contains(w.order, root) || slices.Contains(w.roots[:i], root) {
@@ -125,7 +128,11 @@ func (s *Checkpoint) restoreWaves(e *event, last uint32) bool {
 	}
 	e.wave = &wave{roots: slices.Clone(s.Roots), order: slices.Clone(s.Order), consumed: s.Consumed}
 	if s.Spore == 0 {
-		return len(s.SecondRoots)+len(s.SecondOrder) == 0 && s.SecondConsumed == 0 && valid(e.wave, s.Origin, localSize, 0)
+		size := localSize
+		if s.Single {
+			size = ColonySize
+		}
+		return len(s.SecondRoots)+len(s.SecondOrder) == 0 && s.SecondConsumed == 0 && valid(e.wave, s.Origin, size, 0)
 	}
 	e.second = &wave{roots: slices.Clone(s.SecondRoots), order: slices.Clone(s.SecondOrder), consumed: s.SecondConsumed}
 	return valid(e.wave, s.Origin, ColonySize, 0) && valid(e.second, s.Spore, ColonySize, SporeBeat)
@@ -141,7 +148,7 @@ func Restore(g Ground, last uint32, s *Checkpoint) (*Invasion, error) {
 		return nil, ErrCheckpoint
 	}
 	e := &event{
-		origin: s.Origin, spore: s.Spore, settings: s.Settings, opening: s.Opening, initialHearts: s.InitialHearts,
+		origin: s.Origin, spore: s.Spore, single: s.Single, settings: s.Settings, opening: s.Opening, initialHearts: s.InitialHearts,
 		windowLimit: s.WindowLimit, history: s.History, lows: s.Lows, reference: s.Reference, cursor: s.Cursor,
 		response: s.Response, hold: s.Hold, cooldown: s.Cooldown, defences: s.Defences, brakes: s.Brakes,
 	}

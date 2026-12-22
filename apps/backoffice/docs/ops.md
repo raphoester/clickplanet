@@ -8,12 +8,16 @@ Ops contains the Timeline, each module's rule sets, the rule schedule, the seaso
 temporarily lose occupied land from their flag totals. Try the [local world](../../frontend/docs/void-art.md#play-on-a-local-world)
 first. Check the board and the season calendar before launch. The controls are unavailable on an arena.
 
-1. Leave **Origin tile** empty to look for open ground, or give a tile ID. Select **Preview eruption**. Check
-   **Already held** against **Projected area**. A preview reserves nothing. Player actions can change the
-   opening. Change the origin and preview again if too many holdings are at risk.
+1. Choose one or two **Starting fronts**. For each, use **Pick on map**, enter decimal **Coordinates**,
+   select an exact **Tile ID**, or leave it on **Automatic** to prefer open ground. Pinning only the second
+   front works too. A spore needs a separate large landmass about 4,100–15,900 km from the origin.
+   Select **Preview eruption**. The server looks for a viable centre within 75 km of each pin. It refuses
+   an unusable tile ID. Check the actual coordinates on the globe using the links, then compare **Already
+   held** with **Projected area**. Changing the count or a site cancels confirmation. A preview reserves
+   nothing and never starts the event.
 2. Choose **Base power** and whether to **Block growth after the wave**. Confirm **Start live event**.
-   The spore reaches the second site at 6 seconds. A protected landing blocks it. An unobstructed
-   eruption reaches 800 tiles and 12 hearts at 15 seconds. **Pause** and **Stop live event** work
+   With two fronts, the spore reaches the second site at 6 seconds. A protected landing blocks it.
+   Each unobstructed front reaches 400 tiles and six hearts at 15 seconds. **Pause** and **Stop live event** work
    throughout. Players then have 30 seconds to attack while the Void can repair and reconnect.
    Normal expansion resumes afterwards if growth is allowed.
 3. Watch occupation, net change, hearts, clicks per second, effective power and sea links. **Strengthen** and

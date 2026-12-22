@@ -48,6 +48,7 @@ type Regulation struct {
 
 type event struct {
 	origin, spore          uint32
+	single                 bool // one world colony, distinct from the original Channel drill
 	wave, second           *wave
 	settings               Settings
 	opening, initialHearts int
@@ -61,6 +62,8 @@ type event struct {
 	hold, cooldown   int
 	defences, brakes int
 }
+
+func (e *event) outbreak() bool { return e.single || e.spore != 0 }
 
 func (e *event) startCombat(size, hearts int) {
 	e.opening, e.initialHearts = size, hearts
@@ -103,7 +106,7 @@ func (v *Invasion) Regulation() Regulation {
 			r.SporeIn = max(0, SporeBeat-v.Beat)
 		}
 	} else {
-		if e.spore != 0 && len(v.Cells) > 0 {
+		if e.outbreak() && len(v.Cells) > 0 {
 			r.Counter = max(0, OpeningBeats+CounterBeats-v.Beat)
 		}
 		r.Reference = e.reference

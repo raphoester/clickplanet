@@ -9,6 +9,8 @@ import {wordsOf} from "../refusal.ts"
 import {useAction} from "../useAction.ts"
 import {useCall, useRefresh} from "../useCall.ts"
 import {TerritoryChart} from "./TerritoryChart.tsx"
+import {ResolvedSite, VoidPlacement} from "./VoidPlacement.tsx"
+import {automatic, readSite} from "./voidSites.ts"
 import "./void.css"
 
 type Client = Pick<PlanetAdmin, "getWorldVoid" | "controlWorldVoid">
@@ -93,17 +95,24 @@ export function WorldVoidPanel({planet}: {planet: Client}) {
 }
 
 function Launch({planet, status, pending, send}: Controls & {planet: Client}) {
-    const [tile, choose] = useState("")
+    const [sites, choose] = useState(automatic)
     const [strength, power] = useState(100)
     const [contain, block] = useState(false)
-    const [preview, inspect, clear] = useAction<WorldVoidStatus>(refusal)
-    const origin = Number(tile)
-    const valid = !tile || (/^[1-9][0-9]*$/.test(tile) && origin <= 0xffffffff)
+    const [preview, inspect, clear] = useAction<WorldVoidStatus>(err => {
+        const error = ConnectError.from(err)
+        return error.code === Code.FailedPrecondition ? error.rawMessage : refusal(err)
+    })
+    const origin = readSite(sites.origin), spore = readSite(sites.spore)
     const busy = pending || preview.step === "running"
     const projected = preview.step === "done" ? preview.value : undefined
-    const dryRun = () => inspect(async () => {
-        const {event} = await planet.getWorldVoid({preview: true, origin}, {timeoutMs: 5000})
-        if (!event || !event.origin || !event.spore || !event.projectedArea || event.revision !== status.revision || event.board !== status.board) {
+    const dryRun = () => origin && spore && inspect(async () => {
+        const {event} = await planet.getWorldVoid({
+            preview: true, fronts: sites.fronts, origin: origin.tile, spore: spore.tile,
+            originCoordinates: origin.coordinates, sporeCoordinates: spore.coordinates,
+        }, {timeoutMs: 5000})
+        if (!event || !event.origin || !event.projectedArea || event.revision !== status.revision || event.board !== status.board ||
+            event.fronts !== sites.fronts || Boolean(event.spore) !== (sites.fronts === 2) ||
+            (origin.tile && origin.tile !== event.origin) || (spore.tile && spore.tile !== event.spore)) {
             throw new ConnectError("Map changed", Code.Aborted)
         }
         return event
@@ -113,20 +122,19 @@ function Launch({planet, status, pending, send}: Controls & {planet: Client}) {
         {(status.strikes > 0n || status.liberated > 0n) && <span className="hint">
             Last event · {recordOf(status)}
         </span>}
-        <p className="hint">A spore lands on another continent after 6s. Both fronts open to attack at 15s, then defend for 30s. Leave the origin blank to prefer open ground.</p>
+        <VoidPlacement board={status.board} value={sites} change={next => {choose(next); clear()}} disabled={busy}/>
         <div className="void-buttons">
-            <label>Origin tile <input type="text" inputMode="numeric" placeholder="Auto" value={tile} disabled={busy}
-                onChange={e => {choose(e.target.value.trim()); clear()}}/></label>
-            <button type="button" className="button" disabled={busy || !valid} onClick={dryRun}>
+            <button type="button" className="button" disabled={busy || !origin || !spore} onClick={dryRun}>
                 {preview.step === "running" ? "Checking…" : "Preview eruption"}
             </button>
         </div>
-        {!valid && <span role="alert" className="action-refused">Use a positive whole tile number or leave it blank.</span>}
         {preview.step === "refused" && <span role="alert" className="action-refused">{preview.words}</span>}
         {projected && <>
             <dl className="void-metrics">
-                <div><dt>Origin</dt><dd>{projected.origin}</dd></div>
-                <div><dt>Spore landing</dt><dd>{projected.spore}</dd></div>
+                <div><dt>Origin</dt><dd>{projected.origin}</dd>
+                    <ResolvedSite pin={projected.originCoordinates} requested={origin?.coordinates}/></div>
+                {projected.spore > 0 && <div><dt>Spore landing</dt><dd>{projected.spore}</dd>
+                    <ResolvedSite pin={projected.sporeCoordinates} requested={spore?.coordinates}/></div>}
                 <div><dt>Projected area</dt><dd>{projected.projectedArea}</dd></div>
                 <div><dt>Already held</dt><dd>{projected.projectedHeld}</dd></div>
             </dl>
@@ -138,10 +146,11 @@ function Launch({planet, status, pending, send}: Controls & {planet: Client}) {
                 <label><input type="checkbox" checked={contain} disabled={pending} onChange={e => block(e.target.checked)}/> Block growth after the wave</label>
             </div>
             <ConfirmAction key={[projected.origin, projected.spore, strength, contain].join("-")} label="Start live event" tone="danger" disabled={busy}
-                question={"Launch on " + status.board + " at tile " + projected.origin + " with a spore to " + projected.spore + "? About " + projected.projectedArea +
+                question={"Launch on " + status.board + " at tile " + projected.origin +
+                    (projected.spore ? " with a spore to " + projected.spore : " with one front") + "? About " + projected.projectedArea +
                     " tiles in the first 15 seconds, including " + projected.projectedHeld + " already held. " + strength +
                     "% base power with automatic responses. " + (contain ? "Block all new occupation after the wave." : "Expansion can resume after the 30s counterattack.")}
-                run={() => send({action: "start", origin: projected.origin, spore: projected.spore, controls: {strength, automatic: true, contain}})}
+                run={() => send({action: "start", fronts: projected.fronts, origin: projected.origin, spore: projected.spore, controls: {strength, automatic: true, contain}})}
                 said={() => null} refusal={refusal}/>
         </>}
     </section>
@@ -171,8 +180,14 @@ function Live({status: s, pending, send, samples}: Controls & {samples: Sample[]
     const series = samples.map(p => ({...p, elapsedMs: p.elapsedMs - samples[0].elapsedMs}))
     return <section className="panel" aria-label="Live occupation">
         <div className="void-row">
-            <h2><i className={"void-light " + (s.paused ? "held" : "active")}/>
-                {s.paused ? "Paused" : s.phase === "eruption" ? "Eruption" : "In combat"} · #{s.origin}{s.spore > 0 && " → #" + s.spore}</h2>
+            <div>
+                <h2><i className={"void-light " + (s.paused ? "held" : "active")}/>
+                    {s.paused ? "Paused" : s.phase === "eruption" ? "Eruption" : "In combat"} · #{s.origin}{s.spore > 0 && " → #" + s.spore}</h2>
+                <div className="void-buttons">
+                    <ResolvedSite pin={s.originCoordinates}/>
+                    <ResolvedSite pin={s.sporeCoordinates}/>
+                </div>
+            </div>
             <div className="void-buttons">
                 {c && action("Max power", "Set base power to 200% now?", tune(c, {strength: 200}), c.strength === 200)}
                 {c && action(c.contain ? "Allow growth" : "Block growth",

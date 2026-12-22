@@ -147,7 +147,7 @@ type AdminServiceClient interface {
 	// Read the real world's Void and optionally preview an eruption. Does not spend clicks or change the map.
 	GetWorldVoid(context.Context, *connect.Request[v1.GetWorldVoidRequest]) (*connect.Response[v1.GetWorldVoidResponse], error)
 	// Start, tune, pause, resume or stop the Void on the real world. Occupation affects scores.
-	// Preview before starting and use its board, revision and origin. Stop restores all covered flags.
+	// Preview before starting and use its board, revision, front count and tile IDs. Stop restores all covered flags.
 	// Refresh after a conflict or timeout. Never automatically repeat an order.
 	ControlWorldVoid(context.Context, *connect.Request[v1.ControlWorldVoidRequest]) (*connect.Response[v1.ControlWorldVoidResponse], error)
 }
@@ -459,7 +459,7 @@ type AdminServiceHandler interface {
 	// Read the real world's Void and optionally preview an eruption. Does not spend clicks or change the map.
 	GetWorldVoid(context.Context, *connect.Request[v1.GetWorldVoidRequest]) (*connect.Response[v1.GetWorldVoidResponse], error)
 	// Start, tune, pause, resume or stop the Void on the real world. Occupation affects scores.
-	// Preview before starting and use its board, revision and origin. Stop restores all covered flags.
+	// Preview before starting and use its board, revision, front count and tile IDs. Stop restores all covered flags.
 	// Refresh after a conflict or timeout. Never automatically repeat an order.
 	ControlWorldVoid(context.Context, *connect.Request[v1.ControlWorldVoidRequest]) (*connect.Response[v1.ControlWorldVoidResponse], error)
 }

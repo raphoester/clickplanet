@@ -158,18 +158,18 @@ func (s *Storage) StrikeVoid(want world.Target, debit func() bool) bool {
 	return true
 }
 
-func (s *Storage) WorldVoid(preview bool, origin uint32) (world.Status, error) {
+func (s *Storage) WorldVoid(preview *world.Placement) (world.Status, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	a := &s.invasion
 	if a.front == nil {
-		if preview {
+		if preview != nil {
 			return world.Status{}, world.ErrBoard
 		}
 		return world.Status{Phase: "arena", Revision: a.revision}, nil
 	}
-	if preview {
-		status, err := a.front.Preview(origin)
+	if preview != nil {
+		status, err := a.front.Preview(*preview)
 		if err != nil {
 			return world.Status{}, fmt.Errorf("preview eruption: %w", err)
 		}

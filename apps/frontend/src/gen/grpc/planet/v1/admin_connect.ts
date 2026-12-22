@@ -240,7 +240,7 @@ export const AdminService = {
     },
     /**
      * Start, tune, pause, resume or stop the Void on the real world. Occupation affects scores.
-     * Preview before starting and use its board, revision and origin. Stop restores all covered flags.
+     * Preview before starting and use its board, revision, front count and tile IDs. Stop restores all covered flags.
      * Refresh after a conflict or timeout. Never automatically repeat an order.
      *
      * @generated from rpc planet.v1.AdminService.ControlWorldVoid

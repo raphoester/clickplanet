@@ -1,6 +1,10 @@
 package void
 
-import "errors"
+import (
+	"errors"
+
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
+)
 
 const (
 	ColonySize    = 400
@@ -39,16 +43,24 @@ func Erupt(ground Ground, r Rules, centre, spore uint32) (*Invasion, error) {
 	if err != nil {
 		return nil, err
 	}
-	occupied := make(map[uint32]bool, ColonySize)
-	for _, id := range v.event.wave.order {
-		occupied[id] = true
-	}
+	occupied := cpcolls.NewSet(v.event.wave.order...)
 	for _, id := range second.order {
-		if occupied[id] {
+		if occupied.Contains(id) {
 			return nil, ErrFootprint
 		}
 	}
 	v.event.spore, v.event.second = spore, second
+	return v, nil
+}
+
+// EruptSingle opens just the first colony with the same energy and
+// counterattack window as the two-front world event.
+func EruptSingle(ground Ground, r Rules, centre uint32) (*Invasion, error) {
+	v, err := erupt(ground, r, centre, ColonySize)
+	if err != nil {
+		return nil, err
+	}
+	v.event.single = true
 	return v, nil
 }
 
@@ -116,11 +128,21 @@ func routes(g Ground, from []uint32, radius int) ([]uint32, map[uint32]route) {
 	return queue, reached
 }
 
+// CanRoot cheaply rejects coastlines and holes in a founding heart's
+// three rings before a geographic search spends a full colony plan.
+func CanRoot(g Ground, centre uint32) bool {
+	if centre == 0 || g.Site(centre) == Protected || len(g.Neighbours(centre)) != 6 {
+		return false
+	}
+	ring, _ := routes(g, []uint32{centre}, 3)
+	return len(ring) >= matureSize
+}
+
 // Secondary chambers grow along five veins, not as independent spawns.
 // Spread their tips around the eighth ring, away from each other and from
 // holes in the board. The order follows the veins before filling in lobes.
 func planWave(g Ground, centre uint32, size int) (*wave, error) {
-	if centre == 0 || g.Site(centre) == Protected || len(g.Neighbours(centre)) != 6 {
+	if !CanRoot(g, centre) {
 		return nil, ErrFootprint
 	}
 	area, tree := routes(g, []uint32{centre}, openingRadius)
@@ -129,17 +151,7 @@ func planWave(g Ground, centre uint32, size int) (*wave, error) {
 	}
 	tips := make([]uint32, 0)
 	for _, id := range area {
-		if tree[id].depth != 8 && id != centre {
-			continue
-		}
-		ring, _ := routes(g, []uint32{id}, 3)
-		if len(ring) < matureSize {
-			if id == centre {
-				return nil, ErrFootprint
-			}
-			continue
-		}
-		if id != centre {
+		if tree[id].depth == 8 && CanRoot(g, id) {
 			tips = append(tips, id)
 		}
 	}
@@ -307,7 +319,7 @@ func (v *Invasion) advanceWave() {
 		if !h.Mature && len(g.cells) >= matureSize && v.fullRing(h.Tile) {
 			h.Mature = true
 			h.Reserve = h.emergency()
-			if e.spore != 0 {
+			if e.outbreak() {
 				h.Reserve = OpeningEnergy
 			}
 		}

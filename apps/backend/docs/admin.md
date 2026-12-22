@@ -36,9 +36,11 @@ console listener. The shop refuses calls without the operator account and calls 
 ## Void on the live map
 
 Planet's `GetWorldVoid` reports the running event or the idle board. With `preview` it estimates the opening
-at a supplied tile, or searches for a suitable origin if the tile is zero. A preview never reserves a tile.
+for one or two `fronts` (default two). Each site can be automatic, an exact tile (`origin` or `spore`) or
+a latitude and longitude in degrees (`originCoordinates` or `sporeCoordinates`). A preview never reserves
+a tile. Check the actual tile centres, projected area and existing claims before confirming.
 `ControlWorldVoid` takes the board name, latest revision and one of `start`, `tune`, `pause`, `resume` or
-`stop`. Only `start` takes an origin. Only `start` and `tune` take a complete set of controls.
+`stop`. For `start`, copy `fronts`, `origin` and `spore` from the preview. Only `start` and `tune` take a complete set of controls.
 
 Every accepted order invalidates that revision. Ordinary pulses and strikes keep it until extinction.
 A different board, server restart or competing order requires a fresh read. A timeout can follow a successful

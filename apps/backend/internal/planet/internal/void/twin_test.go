@@ -87,6 +87,43 @@ func TestTwoColoniesAndCounterattack(t *testing.T) {
 	}
 }
 
+func TestSingleWorldColonySurvivesRestartWithoutSpawningASpore(t *testing.T) {
+	g := hexes()
+	v, err := EruptSingle(g, OutbreakRules(), at(0, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	broken := v.Checkpoint()
+	broken.Single = false
+	if _, err := Restore(g, 8000, broken); !errors.Is(err, ErrCheckpoint) {
+		t.Fatal("single world wave was accepted as the old drill", err)
+	}
+	for beat := 0; beat <= OpeningBeats+CounterBeats; beat++ {
+		v, err = Restore(g, 8000, v.Checkpoint())
+		if err != nil {
+			t.Fatal("restore", beat, err)
+		}
+		r := v.Regulation()
+		if r.Spore != 0 || r.SporeIn != 0 || r.Remaining != max(0, OpeningBeats-beat) {
+			t.Fatal("unexpected landing or timer", beat, r)
+		}
+		if beat >= OpeningBeats && (r.Counter != OpeningBeats+CounterBeats-beat || len(v.Cells) != ColonySize || len(v.Hearts) != openingHearts) {
+			t.Fatal("single front during counterattack", beat, r, len(v.Cells), len(v.Hearts))
+		}
+		if beat == OpeningBeats {
+			for _, h := range v.Hearts {
+				if !h.Mature || h.Reserve != OpeningEnergy {
+					t.Fatal("unexpected energy", h)
+				}
+			}
+		}
+		v.Step(1000)
+	}
+	if len(v.Cells) <= ColonySize || len(v.Cells) > ColonySize+48 {
+		t.Fatal("unexpected growth after single counterattack", len(v.Cells))
+	}
+}
+
 func TestLateProtectionStopsTheOnlySpore(t *testing.T) {
 	g, v := twoShores(t)
 	s := v.Checkpoint()

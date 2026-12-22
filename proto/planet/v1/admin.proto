@@ -110,9 +110,15 @@ service AdminService {
   }
 
   // Start, tune, pause, resume or stop the Void on the real world. Occupation affects scores.
-  // Preview before starting and use its board, revision and origin. Stop restores all covered flags.
+  // Preview before starting and use its board, revision, front count and tile IDs. Stop restores all covered flags.
   // Refresh after a conflict or timeout. Never automatically repeat an order.
   rpc ControlWorldVoid(ControlWorldVoidRequest) returns (ControlWorldVoidResponse);
+}
+
+message VoidCoordinates {
+  // Both required, in decimal degrees. Zero is a valid coordinate.
+  optional double latitude = 1;
+  optional double longitude = 2;
 }
 
 message GetWorldVoidRequest {
@@ -120,6 +126,13 @@ message GetWorldVoidRequest {
   bool preview = 1;
   // Tile to preview. Zero samples legal sites and prefers fewer occupied claims.
   uint32 origin = 2;
+  // Optional second tile for a two-front preview.
+  uint32 spore = 3;
+  // One or two. Omitted means two, including the airborne spore.
+  uint32 fronts = 4;
+  // For each front use a tile ID or a coordinate pair. Leave both blank for automatic placement.
+  VoidCoordinates origin_coordinates = 5;
+  VoidCoordinates spore_coordinates = 6;
 }
 
 message GetWorldVoidResponse {
@@ -139,6 +152,8 @@ message ControlWorldVoidRequest {
   VoidControls controls = 5;
   // Echo the spore destination from the preview on start. Zero selects a legal site automatically.
   uint32 spore = 6;
+  // Echo the preview's front count on start. One disables the spore. Two requires both tile IDs.
+  uint32 fronts = 7;
 }
 
 message ControlWorldVoidResponse {
@@ -175,6 +190,10 @@ message WorldVoidStatus {
   uint32 spore_in_beats = 24;
   // Players can strike throughout this defensive opening.
   uint32 counterattack_beats = 25;
+  // Resolved tile centres, in decimal degrees. Start always uses the resolved tile IDs.
+  VoidCoordinates origin_coordinates = 26;
+  VoidCoordinates spore_coordinates = 27;
+  uint32 fronts = 28;
 }
 
 message ArchiveLedgerRequest {

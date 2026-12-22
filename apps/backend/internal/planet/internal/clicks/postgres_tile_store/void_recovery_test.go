@@ -38,7 +38,7 @@ func (s *testSuite) TestWorldVoidAndOwnersCommitTogether() {
 	const origin = uint32(79722)
 	tiles := boot()
 	s.Require().NoError(tiles.Set(ctx, origin, "fr"))
-	preview, err := tiles.WorldVoid(true, origin)
+	preview, err := tiles.WorldVoid(&world.Placement{Origin: origin})
 	s.Require().NoError(err)
 	settings := organism.DefaultSettings()
 	// Refuse the checkpoint after the owner row has been sent to Postgres.
@@ -59,13 +59,13 @@ func (s *testSuite) TestWorldVoidAndOwnersCommitTogether() {
 	for range 4 {
 		tiles.PulseVoid()
 	}
-	live, err := tiles.WorldVoid(false, 0)
+	live, err := tiles.WorldVoid(nil)
 	s.Require().NoError(err)
 	paused, err := tiles.ControlWorldVoid(ctx, world.Order{Action: "pause", Revision: live.Revision, Board: live.Board})
 	s.Require().NoError(err)
 	tiles = boot()
 	tiles.PulseVoid()
-	after, err := tiles.WorldVoid(false, 0)
+	after, err := tiles.WorldVoid(nil)
 	s.Require().NoError(err)
 	s.True(after.Regulatory.Paused)
 	s.Equal(paused.Area, after.Area)

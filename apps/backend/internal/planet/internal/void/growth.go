@@ -79,7 +79,7 @@ func (v *Invasion) tend(g *basin) {
 	// During the first 20 combat pulses, players can take land and kill
 	// hearts. Repairs and rescue still run, but no egg, bud or outward push
 	// can consume the starting reserve. This is independent of Auto.
-	if v.event != nil && v.event.spore != 0 && v.Beat <= OpeningBeats+CounterBeats {
+	if v.event != nil && v.event.outbreak() && v.Beat <= OpeningBeats+CounterBeats {
 		return
 	}
 	if !h.Mature && len(g.cells) >= matureSize && !threatened && v.fullRing(h.Tile) {

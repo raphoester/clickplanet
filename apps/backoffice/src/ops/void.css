@@ -117,6 +117,36 @@
     background: var(--bg);
     font-size: 14px;
 }
+.void-sites, .void-site, .void-pick, .void-degrees, .void-location {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+}
+.void-sites {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+    gap: 12px;
+    align-items: start;
+}
+.void-site {
+    margin: 0;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+.void-site legend {
+    font-weight: 600;
+    font-size: 14px;
+}
+.void-pick {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+.void-degrees {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.void-location {
+    gap: 2px;
+    overflow-wrap: anywhere;
+}
 @media (max-width: 560px) {
     .void-desk .panel {
         padding: 12px;

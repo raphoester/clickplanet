@@ -98,20 +98,22 @@ remain unknown.
 
 ## Eruption and safeguards
 
-The `outbreak` scenario opens on **one tile**. The preview finds two separate land bodies with room for
-400 connected tiles and six mature hearts apiece. It checks geographic neighbours, excluding sea bridges.
-The operator confirms the displayed pair. Each wave rechecks protection and adjacency as it advances.
+The `outbreak` scenario opens on **one tile**. The operator chooses one or two fronts. The default preview
+finds two separate land bodies with room for 400 connected tiles and six mature hearts apiece. A single
+front omits the spore and keeps the same energy and timing per colony. The preview checks geographic
+neighbours, excluding sea bridges. The operator confirms the displayed sites. Each wave rechecks
+protection and adjacency as it advances.
 A shield placed on the landing site before arrival blocks the spore. It has no alternative destination.
 The two colonies share one activity budget and have independent energy supplies.
 
-The first ten beats are protected. A single spore arrives on beat four (6 seconds). The unblocked combined
+The first ten beats are protected. With two fronts the spore arrives on beat four (6 seconds). The unblocked combined
 area follows `1 → 7 → 16 → 36 → 65 → 107 → 189 → 296 → 434 → 602 → 800`. The crossing is visual only.
 There is no supply line to sever. Strikes spend nothing and do no damage during the 15-second wave,
 regardless of activity, power or containment. Pause and stop apply immediately.
 
 At 15 seconds players can strike. For the next 20 beats (30 seconds), hearts can repair breaches and
 reconnect tissue while outward growth, new sea expeditions and reproduction wait. Further growth uses
-the actual opening area and the settings then in force. Saved single-site events keep their original
+the actual opening area and the settings then in force. Legacy 507-tile events keep their original
 timing, as does the Channel exercise.
 
 | Condition in combat | Effect |
@@ -335,8 +337,10 @@ done
 world and its stored organism together. A wipe or carry to another board clears the old event. The separate
 rehearsal has no way to modify this state.
 
-- **Opening.** `GetWorldVoid` with `preview` simulates the ten beats under a read lock. A blank origin samples
-  eligible sites, preferring fewer claims. The preview reserves nothing. Actual expansion checks the ground
+- **Opening.** `GetWorldVoid` with `preview` plans the ten beats under a read lock. Each automatic front samples
+  eligible sites, preferring fewer claims. A pin searches in distance order out to 75 km, testing up to
+  12 candidate plans per front. An exact tile ID never moves. Confirmation uses the previewed tile IDs
+  and rechecks them. The preview reserves nothing. Actual expansion checks the ground
   again on every beat. Capitals, locks, shields, active viruses, mines and traps are excluded. Claims carry no
   acquisition time, so recent ordinary claims do not have a guaranteed grace period.
 - **Clicks.** The [click decorator](../internal/planet/internal/clicks/usecases/click_usecase/void_click/usecase.go)

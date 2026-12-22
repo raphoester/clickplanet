@@ -64,14 +64,15 @@ type Status struct {
 	Power                        float64
 	Strikes, Liberated           uint64
 	ProjectedArea, ProjectedHeld int
+	OriginPin, SporePin          *clicks.Pin
 }
 
 type Order struct {
-	Revision      string
-	Board         clicks.BoardName
-	Action        string
-	Origin, Spore uint32
-	Controls      *organism.Settings
+	Revision              string
+	Board                 clicks.BoardName
+	Action                string
+	Origin, Spore, Fronts uint32
+	Controls              *organism.Settings
 }
 
 func (f *Front) Status() Status {
@@ -84,6 +85,7 @@ func (f *Front) Status() Status {
 			s.Phase = "eruption"
 		}
 		s.Area, s.Hearts, s.Regulatory = len(v.Cells), len(v.Hearts), v.Regulation()
+		s.OriginPin, s.SporePin = f.pin(s.Regulatory.Origin), f.pin(s.Regulatory.Spore)
 		for _, l := range v.Filaments() {
 			if l.Remaining == 0 {
 				s.Live++
@@ -101,45 +103,16 @@ func (f *Front) Status() Status {
 	return s
 }
 
-// Preview uses the same two route plans as launch. No tile is reserved.
-func (f *Front) Preview(origin uint32) (Status, error) {
-	if f.Active() {
-		return Status{}, ErrRunning
-	}
-	last := f.board.Ground.Tiles()
-	if last < organism.OpeningSize {
-		return Status{}, organism.ErrFootprint
-	}
-	var held int
-	if origin == 0 {
-		origin, held = f.chooseSite(0)
-	} else {
-		var err error
-		held, err = organism.ColonyClaims(f.board, origin)
-		if err != nil {
-			return Status{}, fmt.Errorf("preview: %w", err)
-		}
-	}
-	if origin == 0 {
-		return Status{}, organism.ErrFootprint
-	}
-	spore, other := f.chooseSite(origin)
-	if spore == 0 {
-		return Status{}, organism.ErrFootprint
-	}
-	s := f.Status()
-	s.Regulatory.Origin, s.Regulatory.Spore = origin, spore
-	s.ProjectedArea, s.ProjectedHeld = organism.OpeningSize, held+other
-	return s, nil
-}
-
 func (f *Front) Control(at clicks.MapVersion, o Order) error {
 	switch o.Action {
 	case "start":
 		if o.Origin == 0 || o.Controls == nil || o.Controls.Strength < 50 || o.Controls.Strength > 200 || o.Controls.Paused {
 			return ErrOrder
 		}
-		if err := f.erupt(at, o.Origin, o.Spore); err != nil {
+		if o.Fronts > 2 || o.Fronts == 1 && o.Spore != 0 || o.Fronts == 2 && o.Spore == 0 {
+			return ErrOrder
+		}
+		if err := f.erupt(at, o.Origin, o.Spore, o.Fronts == 1); err != nil {
 			return err
 		}
 		f.strikes, f.liberated = 0, 0
@@ -148,7 +121,7 @@ func (f *Front) Control(at clicks.MapVersion, o Order) error {
 		if !f.Active() {
 			return ErrInactive
 		}
-		if o.Origin != 0 || o.Spore != 0 || (o.Action == "tune") != (o.Controls != nil) {
+		if o.Origin != 0 || o.Spore != 0 || o.Fronts != 0 || (o.Action == "tune") != (o.Controls != nil) {
 			return ErrOrder
 		}
 		if o.Action == "stop" {

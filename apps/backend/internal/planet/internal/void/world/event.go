@@ -102,11 +102,14 @@ func (f *Front) StartMature(at clicks.MapVersion, seeds ...uint32) error {
 
 // Erupt selects a second continent from the current board.
 func (f *Front) Erupt(at clicks.MapVersion, centre uint32) error {
-	return f.erupt(at, centre, 0)
+	return f.erupt(at, centre, 0, false)
 }
 
-func (f *Front) erupt(at clicks.MapVersion, centre, spore uint32) error {
+func (f *Front) erupt(at clicks.MapVersion, centre, spore uint32, single bool) error {
 	return f.start(at, func(g organism.Ground, r organism.Rules, _ ...uint32) (*organism.Invasion, error) {
+		if single {
+			return organism.EruptSingle(g, r, centre)
+		}
 		if spore == 0 {
 			spore, _ = f.chooseSite(centre)
 		}

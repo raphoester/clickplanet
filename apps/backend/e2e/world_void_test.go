@@ -69,10 +69,33 @@ func (s *testSuite) TestWorldVoid() {
 	require.Positive(t, state.GetProjectedHeld())
 	require.EqualValues(t, 800, state.GetProjectedArea())
 	require.NotZero(t, state.GetSpore())
+	require.EqualValues(t, 2, state.GetFronts())
+	require.NotNil(t, state.GetOriginCoordinates())
+	require.NotNil(t, state.GetSporeCoordinates())
+	previewAt := func(fronts uint32, first, second *planetv1.VoidCoordinates) (*planetv1.WorldVoidStatus, error) {
+		req := connect.NewRequest(&planetv1.GetWorldVoidRequest{Preview: true, Fronts: fronts, OriginCoordinates: first, SporeCoordinates: second})
+		header(req.Header())
+		res, e := desk.GetWorldVoid(ctx, req)
+		if e != nil {
+			return nil, fmt.Errorf("preview sites: %w", e)
+		}
+		return res.Msg.GetEvent(), nil
+	}
+	_, err = previewAt(1, &planetv1.VoidCoordinates{Latitude: state.GetOriginCoordinates().Latitude}, nil)
+	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+	_, err = previewAt(2, state.GetOriginCoordinates(), state.GetOriginCoordinates())
+	require.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
+	pair, err := previewAt(2, state.GetOriginCoordinates(), state.GetSporeCoordinates())
+	require.NoError(t, err)
+	require.Equal(t, state.GetRevision(), pair.GetRevision())
+	require.Equal(t, state.GetOrigin(), pair.GetOrigin())
+	require.Equal(t, state.GetSpore(), pair.GetSpore())
+	require.EqualValues(t, 2, held())
 	command := func(action string, from *planetv1.WorldVoidStatus) (*planetv1.WorldVoidStatus, error) {
 		m := &planetv1.ControlWorldVoidRequest{Revision: from.GetRevision(), Board: from.GetBoard(), Action: action}
 		if action == "start" {
-			m.Origin = origin
+			m.Fronts = from.GetFronts()
+			m.Origin = from.GetOrigin()
 			m.Spore = from.GetSpore()
 			m.Controls = from.GetControls()
 		}
@@ -91,7 +114,7 @@ func (s *testSuite) TestWorldVoid() {
 	require.NoError(t, err)
 	defer func() { _ = events.Close() }()
 	require.True(t, events.Receive())
-	first, err := command("start", state)
+	first, err := command("start", pair)
 	require.NoError(t, err)
 	require.Equal(t, "eruption", first.GetPhase())
 	_, err = command("stop", state)
@@ -188,6 +211,23 @@ func (s *testSuite) TestWorldVoid() {
 	holder, err := api.GetTileHolder(ctx, connect.NewRequest(&planetv1.GetTileHolderRequest{TileId: origin}))
 	require.NoError(t, err)
 	require.Equal(t, player.account(), holder.Msg.GetHolder().GetAccountId())
+	single, err := previewAt(1, state.GetOriginCoordinates(), nil)
+	require.NoError(t, err)
+	require.EqualValues(t, 400, single.GetProjectedArea())
+	require.EqualValues(t, 1, single.GetFronts())
+	require.Nil(t, single.GetSporeCoordinates())
+	require.Zero(t, single.GetSpore())
+	require.Nil(t, snapshot().GetWorldVoid())
+	one, err := command("start", single)
+	require.NoError(t, err)
+	require.Equal(t, single.GetOrigin(), one.GetOrigin())
+	require.EqualValues(t, 1, one.GetFronts())
+	require.Zero(t, one.GetSpore())
+	require.Zero(t, snapshot().GetWorldVoid().GetSporeInBeats())
+	_, err = command("stop", one)
+	require.NoError(t, err)
+	require.Nil(t, snapshot().GetWorldVoid())
+	require.EqualValues(t, 2, held())
 }
 
 func (s *testSuite) exerciseVoidBonuses(ctx context.Context, helper *gamer, origin uint32, head *planetv1.WorldVoid, resume func()) {

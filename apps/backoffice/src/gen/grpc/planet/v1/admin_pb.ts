@@ -63,6 +63,51 @@ proto3.util.setEnumType(RevertState, "planet.v1.RevertState", [
 ]);
 
 /**
+ * @generated from message planet.v1.VoidCoordinates
+ */
+export class VoidCoordinates extends Message<VoidCoordinates> {
+  /**
+   * Both required, in decimal degrees. Zero is a valid coordinate.
+   *
+   * @generated from field: optional double latitude = 1;
+   */
+  latitude?: number;
+
+  /**
+   * @generated from field: optional double longitude = 2;
+   */
+  longitude?: number;
+
+  constructor(data?: PartialMessage<VoidCoordinates>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.VoidCoordinates";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "latitude", kind: "scalar", T: 1 /* ScalarType.DOUBLE */, opt: true },
+    { no: 2, name: "longitude", kind: "scalar", T: 1 /* ScalarType.DOUBLE */, opt: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): VoidCoordinates {
+    return new VoidCoordinates().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): VoidCoordinates {
+    return new VoidCoordinates().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): VoidCoordinates {
+    return new VoidCoordinates().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: VoidCoordinates | PlainMessage<VoidCoordinates> | undefined, b: VoidCoordinates | PlainMessage<VoidCoordinates> | undefined): boolean {
+    return proto3.util.equals(VoidCoordinates, a, b);
+  }
+}
+
+/**
  * @generated from message planet.v1.GetWorldVoidRequest
  */
 export class GetWorldVoidRequest extends Message<GetWorldVoidRequest> {
@@ -80,6 +125,32 @@ export class GetWorldVoidRequest extends Message<GetWorldVoidRequest> {
    */
   origin = 0;
 
+  /**
+   * Optional second tile for a two-front preview.
+   *
+   * @generated from field: uint32 spore = 3;
+   */
+  spore = 0;
+
+  /**
+   * One or two. Omitted means two, including the airborne spore.
+   *
+   * @generated from field: uint32 fronts = 4;
+   */
+  fronts = 0;
+
+  /**
+   * For each front use a tile ID or a coordinate pair. Leave both blank for automatic placement.
+   *
+   * @generated from field: planet.v1.VoidCoordinates origin_coordinates = 5;
+   */
+  originCoordinates?: VoidCoordinates;
+
+  /**
+   * @generated from field: planet.v1.VoidCoordinates spore_coordinates = 6;
+   */
+  sporeCoordinates?: VoidCoordinates;
+
   constructor(data?: PartialMessage<GetWorldVoidRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -90,6 +161,10 @@ export class GetWorldVoidRequest extends Message<GetWorldVoidRequest> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "preview", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 2, name: "origin", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "spore", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "fronts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "origin_coordinates", kind: "message", T: VoidCoordinates },
+    { no: 6, name: "spore_coordinates", kind: "message", T: VoidCoordinates },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetWorldVoidRequest {
@@ -192,6 +267,13 @@ export class ControlWorldVoidRequest extends Message<ControlWorldVoidRequest> {
    */
   spore = 0;
 
+  /**
+   * Echo the preview's front count on start. One disables the spore. Two requires both tile IDs.
+   *
+   * @generated from field: uint32 fronts = 7;
+   */
+  fronts = 0;
+
   constructor(data?: PartialMessage<ControlWorldVoidRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -206,6 +288,7 @@ export class ControlWorldVoidRequest extends Message<ControlWorldVoidRequest> {
     { no: 4, name: "origin", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 5, name: "controls", kind: "message", T: VoidControls },
     { no: 6, name: "spore", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "fronts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ControlWorldVoidRequest {
@@ -392,6 +475,23 @@ export class WorldVoidStatus extends Message<WorldVoidStatus> {
    */
   counterattackBeats = 0;
 
+  /**
+   * Resolved tile centres, in decimal degrees. Start always uses the resolved tile IDs.
+   *
+   * @generated from field: planet.v1.VoidCoordinates origin_coordinates = 26;
+   */
+  originCoordinates?: VoidCoordinates;
+
+  /**
+   * @generated from field: planet.v1.VoidCoordinates spore_coordinates = 27;
+   */
+  sporeCoordinates?: VoidCoordinates;
+
+  /**
+   * @generated from field: uint32 fronts = 28;
+   */
+  fronts = 0;
+
   constructor(data?: PartialMessage<WorldVoidStatus>) {
     super();
     proto3.util.initPartial(data, this);
@@ -424,6 +524,9 @@ export class WorldVoidStatus extends Message<WorldVoidStatus> {
     { no: 23, name: "spore", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 24, name: "spore_in_beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 25, name: "counterattack_beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 26, name: "origin_coordinates", kind: "message", T: VoidCoordinates },
+    { no: 27, name: "spore_coordinates", kind: "message", T: VoidCoordinates },
+    { no: 28, name: "fronts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorldVoidStatus {
