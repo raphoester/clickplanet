@@ -56,6 +56,9 @@ aimed and drawn.
   level.
 - **A slot is a square with no word in it.** Its name and state are in its `aria-label`. A name under the icon widened
   its slot ("Encerclement"), and two state words side by side ran over each other in other languages.
+- **A switched-on or aimed bonus has a gold plate and a check.** The check stays visible on hover and with motion
+  reduced, so a player can distinguish an active bonus from a new one. When the slot is outside the bar, All shows
+  the bonus icon beside the check and includes its name in the accessible label.
 - **A stack shows a count only once a hand may hold more than one** (`stackCountOf`): while a hand holds one bomb at
   most, its slot shows none.
 - **A slot speaks in a bubble, never a `title`.** Most players who came from TikTok play on a phone, where a `title`
