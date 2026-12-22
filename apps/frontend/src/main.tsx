@@ -5,6 +5,7 @@ import './tokens.css'
 import './index.css'
 
 import type {Config} from "@clickplanet/net/transport.ts"
+import {Code, ConnectError, type Interceptor} from "@connectrpc/connect"
 import {gameClients} from "./backends/clients.ts"
 import {PlanetBackend} from "./backends/planetBackend.ts"
 import {QuizzesBackend} from "./backends/quizzesBackend.ts"
@@ -206,10 +207,25 @@ function nameLandmasses(board: Promise<BoardAsset>) {
     }).catch((e) => console.error("could not read the names of the board's provinces: they read as their landmasses", e))
 }
 
+const localWorld = import.meta.env.DEV && import.meta.env.VITE_LOCAL_WORLD === "1" &&
+    API_BASE_URL.startsWith("http://127.0.0.1:")
+
+// The disposable API speaks HTTP/1.1. Put long-lived streams on separate
+// loopback origins so they cannot occupy all six slots needed for reads.
+// The local server has no Discord or push credentials.
+const localTransport: Interceptor = next => req => {
+    if (req.service.typeName === "alerts.v1.AlertsService") throw new ConnectError("Local session", Code.Unimplemented)
+    if (!req.stream) return next(req)
+    const endpoint = new URL(req.url)
+    endpoint.hostname = req.service.typeName.split(".")[0] + ".localhost"
+    return next({...req, url: endpoint.href})
+}
+
 const clientConfig: Config = {
     baseUrl: API_BASE_URL,
     timeoutMs: 10_000,
     interceptors: [
+        ...(localWorld ? [localTransport] : []),
         connectionInterceptor(connection),
         restartInterceptor(new Restarts(() => window.location.reload())),
         languageInterceptor(speaking.then((translator) => translator.language)),
@@ -232,7 +248,7 @@ const sitekey = import.meta.env.VITE_TURNSTILE_SITEKEY
 const klipyKey: string | undefined = import.meta.env.VITE_KLIPY_KEY
 const authClient = clients.auth
 const attest = sitekey ? turnstileAttester(sitekey, "session") : async () => ""
-const session: SessionProvider = sitekey
+const session: SessionProvider = sitekey || localWorld
     ? new SessionClient(authClient, attest, {store: localTokenStore(), landing})
     : new NoSession()
 

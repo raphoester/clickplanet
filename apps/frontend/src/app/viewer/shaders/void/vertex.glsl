@@ -1,0 +1,82 @@
+// The sign of tissue.x carries exposure. Negative y is a heart's energy
+// fraction, positive y is a bud's progress. Negative z marks a contraction.
+attribute vec4 tissue;
+#ifndef STRAND
+attribute vec4 growth;
+attribute float wound;
+#endif
+uniform float pointSize;
+uniform float pixelRatio;
+uniform float time;
+uniform float motion;
+uniform float ratio;
+uniform float scale;
+uniform float retractionSeconds;
+varying vec4 vCell;
+varying float vSize;
+varying float vBeat;
+varying float vDamage;
+varying float vGrowth;
+varying vec2 vFacing;
+varying vec2 vPull;
+
+void main() {
+    vec3 n = normalize(position);
+    float facing = (normalMatrix * n).z;
+    float progress = 1.0;
+    float formed = 1.0;
+    vDamage = 0.0;
+    vPull = vec2(0.0);
+    #ifndef STRAND
+        float age = motion > 0.0 ? time - growth.w : 10.0;
+        if (tissue.x == 0.0) {
+            // The freed tile is pulled into its supplying neighbour. A
+            // disconnected organ has no anchor and implodes in place.
+            vec2 pull = (normalMatrix * (growth.xyz - position)).xy;
+            vPull = pull / max(length(pull), 0.00001);
+            // Detached pieces crumple at different rates on a mass kill.
+            float speed = length(vPull) < 0.5 ? 1.04 + 0.17 * sin(tissue.w * 7.0) : 1.0;
+            float t = clamp(age * speed / retractionSeconds, 0.0, 1.0);
+            progress = 1.0 - smoothstep(0.035, 0.83, t);
+            formed = smoothstep(0.24, 0.92, growth.w - wound);
+            float reach = formed * (1.0 - 0.83 * smoothstep(0.12, 0.85, t));
+            n = normalize(mix(growth.xyz, n, reach));
+            vDamage = 0.82 * sin(3.14159 * pow(t, 0.65));
+        } else {
+            progress = smoothstep(0.24, 0.92, age);
+            vDamage = motion * (1.0 - smoothstep(0.0, 0.27, time - wound));
+            if (progress < 1.0) n = normalize(mix(growth.xyz, n, progress));
+        }
+    #endif
+    #ifdef MARK
+        if (tissue.x <= 0.0 || tissue.y < 0.0 || pointSize < 8.0 * pixelRatio) facing = -1.0;
+    #endif
+    if (facing < 0.0 || progress * formed < 0.001) {
+        gl_Position = vec4(3.0, 3.0, 3.0, 1.0);
+        gl_PointSize = 1.0;
+        return;
+    }
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(n, 1.0);
+    vFacing = (normalMatrix * n).xy;
+    vGrowth = progress;
+    progress *= formed;
+    vCell = tissue;
+    float t = motion * time * 4.18879;
+    vBeat = pow(max(0.0, sin(t - tissue.w)), 4.0);
+    vSize = max(pointSize, 1.2 * pixelRatio);
+    #ifdef ORGAN
+        // A tired heart contracts less. Keep the tempo and the size of
+        // exposed targets constant so players can time the next strike.
+        float energy = clamp(-tissue.y, 0.0, 1.0);
+        vBeat *= mix(0.45, 1.1, energy);
+        float stroke = tissue.z < 0.0 ? -0.22 : 0.14;
+        float size = tissue.x >= 0.0 ? 1.24 : 2.45 * (0.85 + 0.20 * energy + stroke * vBeat);
+        gl_PointSize = progress * max(13.0 * pixelRatio, pointSize * size);
+    #elif defined(STRAND)
+        gl_PointSize = max(1.7 * pixelRatio * ratio, scale * (0.35 + 0.08 * vBeat));
+    #elif defined(MARK)
+        gl_PointSize = clamp(pointSize * 0.41, 7.0 * pixelRatio, 22.0 * pixelRatio) * (1.0 + 0.20 * vDamage);
+    #else
+        gl_PointSize = max(1.8 * pixelRatio * ratio, scale * 1.42) * (0.41 + 0.59 * progress);
+    #endif
+}

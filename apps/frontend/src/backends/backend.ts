@@ -7,6 +7,8 @@ import {Rally} from "../domain/rallies.ts"
 export interface TileClicker {
     // cost is what the page counts the click takes from the bank until the server answers: less inside a rally's ring.
     clickTile(tileId: number, countryId: string, switches?: Switches, cost?: number): Promise<void>
+    // A vanished PvE target must never turn into a conquest.
+    strikeWorldVoid?(tileId: number, countryId: string, target: VoidTarget, switches?: Switches, cost?: number): Promise<void>
 }
 
 // Every write of the map counts one in seq; epoch is the second the server started, when seq started from 0.
@@ -21,7 +23,22 @@ export type TileRange = {
     end: number
 }
 
+export type VoidTarget = {opening: MapVersion, born: number}
+export type VoidCell = {
+    // A heart's hp is its current energy. Ordinary tiles have no energy capacity.
+    tileId: number, born: number, hp: number, energyCapacity: number, core: number,
+    source: number, gestation: number, dying: number, open: boolean, contracting: boolean,
+}
+export type VoidLink = {fromTile: number, toTile: number, remaining: number}
+export type VoidPatch = {
+    version: MapVersion, opening: MapVersion, area: number, hearts: number, origin: number,
+    spore?: number, sporeInBeats?: number, counterattackBeats?: number,
+    remainingBeats: number, paused: boolean, cells: readonly VoidCell[], freed: readonly number[],
+    routes?: readonly VoidLink[], disarmed?: readonly number[],
+}
+
 export type Ownerships = {
+    worldVoid?: VoidPatch
     range: TileRange
     version: MapVersion
     bindings: Map<number, string>
@@ -108,6 +125,8 @@ export type Update = {
 }
 
 export interface UpdatesListener {
+    listenForVoid?(callback: (change: VoidPatch) => void): () => void
+
     listenForUpdates(callback: (update: Update) => void): () => void
 
     listenForUpdatesBatch(
@@ -304,7 +323,7 @@ export type VirusSpread = {
 }
 
 export interface Infector {
-    useVirus(tileId: number, countryId: string): Promise<void>
+    useVirus(tileId: number, countryId: string, target?: VoidTarget): Promise<void>
 }
 
 export type Minefield = {

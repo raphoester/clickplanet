@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 )
 
 // The live viruses of the map in play and the tile each infects, kept with the map's tiles and saved by the same flush.
@@ -80,10 +81,10 @@ func (b *virusBook) all() []clicks.Virus {
 	return viruses
 }
 
-func (b *virusBook) infectedIn(start, end uint32) []clicks.InfectedTile {
+func (b *virusBook) infectedIn(start, end uint32, covered func(uint32) bool) []clicks.InfectedTile {
 	var tiles []clicks.InfectedTile
 	for tile, id := range b.infected {
-		if tile >= start && tile <= end {
+		if tile >= start && tile <= end && !covered(tile) {
 			tiles = append(tiles, clicks.InfectedTile{Tile: tile, Virus: id})
 		}
 	}
@@ -122,6 +123,22 @@ func (s *Storage) Viruses() []clicks.Virus {
 	return s.viruses.all()
 }
 
+// VirusAim is the preflight before spending a dose. Contagion checks
+// the target and the seed again under the write lock after the debit.
+func (s *Storage) VirusAim(id uint32, want *clicks.VoidTarget) bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if want == nil {
+		return !s.board.covered(id)
+	}
+	_, seeded := s.viruses.infected[id]
+	if seeded || !s.board.occupied[id].Open {
+		return false
+	}
+	current, ok := s.invasion.front.Target(id)
+	return ok && current == *want
+}
+
 // Infect holds the lock through every write of `write`: one change at one version with what it took and struck and the
 // virus after it, then the fortifies it earned, then the knock-outs, then the cut-offs.
 func (s *Storage) Infect(_ context.Context, write func(tiles clicks.Infecting) error) error {
@@ -130,6 +147,7 @@ func (s *Storage) Infect(_ context.Context, write func(tiles clicks.Infecting) e
 
 	inside := &insideInfection{storage: s}
 	err := write(inside)
+	s.bonusHitsLocked(inside.hits)
 	if inside.kept != nil {
 		s.publishLocked(clicks.Change{Infection: &clicks.Infection{
 			Virus: inside.kept.TakeSnapshot(), Taken: inside.taken, Struck: inside.struck, Used: inside.used,
@@ -149,6 +167,8 @@ func (s *Storage) Infect(_ context.Context, write func(tiles clicks.Infecting) e
 }
 
 type insideInfection struct {
+	bitten     *cpcolls.Set[uint32]
+	hits       []uint32
 	storage    *Storage
 	kept       *clicks.Virus
 	used       bool
@@ -160,6 +180,31 @@ type insideInfection struct {
 }
 
 var _ clicks.Infecting = (*insideInfection)(nil)
+
+func (i *insideInfection) VoidTarget(id uint32) (clicks.VoidTarget, bool) {
+	if !i.storage.board.occupied[id].Open || i.bitten.Contains(id) {
+		return clicks.VoidTarget{}, false
+	}
+	return i.storage.invasion.front.Target(id)
+}
+
+func (i *insideInfection) Seeded(id uint32) bool {
+	_, ok := i.storage.viruses.infected[id]
+	return ok
+}
+
+func (i *insideInfection) VoidPaused() bool {
+	f := i.storage.invasion.front
+	return f != nil && f.Header().Paused
+}
+
+func (i *insideInfection) HitVoid(id uint32) {
+	if i.bitten == nil {
+		i.bitten = cpcolls.NewSet[uint32]()
+	}
+	i.bitten.Add(id)
+	i.hits = append(i.hits, id)
+}
 
 func (i *insideInfection) Tile(id uint32) (clicks.Tile, error) {
 	return i.storage.tileLocked(id)

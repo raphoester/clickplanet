@@ -50,6 +50,7 @@ type Event struct {
 	Locking       *clicks.Locking
 	Unlocking     *clicks.Unlocking
 	Transferred   *clicks.Transferred
+	Void          *clicks.VoidChange
 	Heartbeat     bool
 	RulesChanged  bool
 
@@ -183,6 +184,7 @@ func (u *UseCase) Execute(ctx context.Context, sink Sink) error {
 				Fortification: change.Fortification, KnockOut: change.KnockOut, CutOff: change.CutOff,
 				Infection: change.Infection, Explosion: change.Explosion, Tally: change.Tally,
 				Locking: change.Locking, Unlocking: change.Unlocking, Transferred: change.Transferred,
+				Void: change.Void,
 			}); err != nil {
 				return err
 			}

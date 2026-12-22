@@ -23,8 +23,8 @@ func (s *Storage) HeldFor(account cpsession.AccountID) (int, string, bool) {
 	}
 	held := 0
 	var all uint16
-	for _, state := range s.board.tiles {
-		if state.holder != id || state.owner == unownedCode {
+	for i, state := range s.board.tiles {
+		if state.holder != id || state.owner == unownedCode || s.board.covered(uint32(i)) {
 			continue
 		}
 		if held == 0 {
@@ -104,7 +104,7 @@ func (s *Storage) selectedLocked(account cpsession.AccountID, flag string) []cli
 	var moved []clicks.Recolored
 	for tile := uint32(1); tile <= s.board.last(); tile++ {
 		state := s.board.tiles[tile]
-		if state.holder == id && state.owner != unownedCode && state.owner != to && state.lock == noLock {
+		if state.holder == id && state.owner != unownedCode && state.owner != to && !s.board.locked(tile) {
 			moved = append(moved, clicks.Recolored{Tile: tile, Previous: s.board.nameOf(state.owner), Shields: int(state.shields)})
 		}
 	}

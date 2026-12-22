@@ -62,6 +62,9 @@ export class MapTiles {
     private seatsEpoch: number | undefined
     // The mines' and the traps' seqs are of this epoch's map.
     private marksEpoch: number | undefined
+    // A defence may spring before the player's mine/trap lists arrive,
+    // with no owner update to date the tile. Keep that clock separate.
+    private readonly disarmed = new Map<number, number>()
 
     constructor(size: number, private readonly batchSize: number, private readonly clock: MapClock) {
         this.ownership = new TileOwnership(size)
@@ -253,14 +256,14 @@ export class MapTiles {
             if (!read.has(tile)) this.mines.takeOff(tile, version.seq + 1, changes.mines)
         }
         for (const tile of tiles) {
-            if (this.seen[tile] <= version.seq) this.mines.lay(tile, version.seq, changes.mines)
+            if (this.canArm(tile, version.seq)) this.mines.lay(tile, version.seq, changes.mines)
         }
     }
 
     public applyMineLaid({tile, version}: MineLaid, changes: TileChanges): void {
         if (!this.clock.counts(version)) return
         this.marksIn(version, changes)
-        if (tile >= 1 && tile < this.seen.length && this.seen[tile] <= version.seq) this.mines.lay(tile, version.seq, changes.mines)
+        if (this.canArm(tile, version.seq)) this.mines.lay(tile, version.seq, changes.mines)
     }
 
     // Every blast in order: a tile two blasts reached is as the last one left it. Each mine is gone.
@@ -293,14 +296,29 @@ export class MapTiles {
             if (!read.has(tile)) this.traps.takeOff(tile, version.seq + 1, changes.traps)
         }
         for (const tile of tiles) {
-            if (this.seen[tile] <= version.seq) this.traps.lay(tile, version.seq, changes.traps)
+            if (this.canArm(tile, version.seq)) this.traps.lay(tile, version.seq, changes.traps)
         }
     }
 
     public applyTrapLaid({tile, version}: TrapLaid, changes: TileChanges): void {
         if (!this.clock.counts(version)) return
         this.marksIn(version, changes)
-        if (tile >= 1 && tile < this.seen.length && this.seen[tile] <= version.seq) this.traps.lay(tile, version.seq, changes.traps)
+        if (this.canArm(tile, version.seq)) this.traps.lay(tile, version.seq, changes.traps)
+    }
+
+    // The Void can trigger a defence without ever taking the tile.
+    public disarm(tiles: readonly number[], version: MapVersion, changes: TileChanges) {
+        if (!this.clock.counts(version)) return
+        this.marksIn(version, changes)
+        for (const tile of tiles) {
+            if (!this.canArm(tile, version.seq)) continue
+            this.disarmed.set(tile, version.seq)
+            this.takeOffMarks(tile, version.seq, changes)
+        }
+    }
+
+    private canArm(tile: number, seq: number): boolean {
+        return tile >= 1 && tile < this.seen.length && this.seen[tile] <= seq && (this.disarmed.get(tile) ?? UNKNOWN) < seq
     }
 
     // A mine or a trap on a tile that changed at seq is gone: a change of owner takes either off, as on the server.
@@ -319,6 +337,7 @@ export class MapTiles {
     private marksIn({epoch}: MapVersion, changes: TileChanges) {
         if (this.marksEpoch === epoch) return
         this.marksEpoch = epoch
+        this.disarmed.clear()
         this.forgetMarks(changes)
     }
 
@@ -363,6 +382,7 @@ export class MapTiles {
     private take(tile: number, seq: number): boolean {
         if (!(tile >= 1 && tile < this.seen.length) || this.seen[tile] >= seq) return false
         this.seen[tile] = seq
+        if ((this.disarmed.get(tile) ?? Infinity) < seq) this.disarmed.delete(tile)
         return true
     }
 

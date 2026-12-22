@@ -35,6 +35,7 @@ func (s *Store) Boards(ctx context.Context, played clicks.MapID) ([]clicks.Board
 		UNION SELECT board FROM traps WHERE map = $1
 		UNION SELECT board FROM viruses WHERE map = $1
 		UNION SELECT board FROM seats WHERE map = $1
+		UNION SELECT board FROM world_void WHERE map = $1
 		ORDER BY board
 	`, string(played))
 	if err != nil {
@@ -328,6 +329,9 @@ func (s *Store) Wipe(ctx context.Context, played clicks.MapID, keep func(ctx con
 		if _, err := tx.ExecContext(ctx, `DELETE FROM seats WHERE map = $1`, string(played)); err != nil {
 			return fmt.Errorf("failed to delete the seats: %w", err)
 		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM world_void WHERE map = $1`, string(played)); err != nil {
+			return fmt.Errorf("failed to wipe the world Void: %w", err)
+		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM viruses WHERE map = $1`, string(played)); err != nil {
 			return fmt.Errorf("failed to delete the viruses: %w", err)
 		}
@@ -360,7 +364,7 @@ func (s *Store) Carry(
 			return err
 		}
 		tx := s.db.On(ctx)
-		for _, table := range []string{"tiles", "provinces", "viruses", "mines", "traps"} {
+		for _, table := range []string{"tiles", "provinces", "viruses", "mines", "traps", "world_void"} {
 			if _, err := tx.ExecContext(ctx, `DELETE FROM `+table+` WHERE map = $1`, string(onto.Map)); err != nil {
 				return fmt.Errorf("failed to delete the map's %s: %w", table, err)
 			}

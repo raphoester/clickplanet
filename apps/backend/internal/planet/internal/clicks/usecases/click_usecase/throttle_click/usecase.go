@@ -44,24 +44,35 @@ func (u *UseCase) Execute(ctx context.Context, in click_usecase.In) (click_useca
 
 	payer := clicks.PayerOf(ctx)
 	keys := u.buckets.Keys(payer, price)
-	allowed, states := u.limiter.TakeAll(cost, keys...)
-	budget := u.buckets.BudgetOf(payer, states, price)
-	budget.Spent = cost
-
-	if !allowed {
-		return click_usecase.Out{Budget: budget, Limited: true}, clicks.ErrThrottled
+	var states []cpratelimit.State
+	var allowed, checked bool
+	debit := func() bool {
+		if !checked {
+			checked = true
+			allowed, states = u.limiter.TakeAll(cost, keys...)
+		}
+		return allowed
+	}
+	if in.Void != nil {
+		in.Debit = debit
+	} else if !debit() {
+		return click_usecase.Out{Budget: u.buckets.BudgetOf(payer, states, price), Limited: true}, clicks.ErrThrottled
 	}
 
 	out, err := u.implementation.Execute(ctx, in)
+	if !checked {
+		return out, err
+	}
 	if len(out.Sprung) > 0 {
 		// The traps the click sprang drained the bank: the answer says what it holds now.
 		for i, key := range keys {
 			states[i] = u.limiter.Peek(key)
 		}
-		budget = u.buckets.BudgetOf(payer, states, price)
-		budget.Spent = cost
 	}
-	out.Budget, out.Limited = budget, true
+	out.Budget, out.Limited = u.buckets.BudgetOf(payer, states, price), true
+	if allowed {
+		out.Budget.Spent = cost
+	}
 
 	return out, err
 }

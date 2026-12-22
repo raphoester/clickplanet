@@ -33,6 +33,10 @@ function gameRoutes(): Plugin {
 
     return {
         name: "clickplanet-game-routes",
+        transformIndexHtml: {
+            order: "pre",
+            handler: (html, context) => context.server && process.env.VITE_LOCAL_WORLD === "1" ? withoutAnalytics(html) : html,
+        },
         enforce: "post",
         configureServer(server) {
             server.middlewares.use((req, _res, next) => {
@@ -117,7 +121,7 @@ export default defineConfig({
         },
     },
     test: {
-        include: ["src/**/*.test.ts", "src/**/*.test.tsx", "scripts/**/*.test.mjs", "node_modules/@clickplanet/*/src/**/*.test.ts", "node_modules/@clickplanet/*/src/**/*.test.tsx"],
+        include: ["src/**/*.test.ts", "src/**/*.test.tsx", "void/**/*.test.ts", "scripts/**/*.test.mjs", "node_modules/@clickplanet/*/src/**/*.test.ts", "node_modules/@clickplanet/*/src/**/*.test.tsx"],
         exclude: ["**/node_modules/!(@clickplanet)/**", "**/node_modules/@clickplanet/*/node_modules/**"],
         environment: "node",
     },

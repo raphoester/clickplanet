@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { ArchiveLedgerRequest, ArchiveLedgerResponse, FindPlayersRequest, FindPlayersResponse, GetReplayRequest, GetReplayResponse, GetRevertsRequest, GetRevertsResponse, GetRulesRequest, GetRulesResponse, GrantChargesRequest, GrantChargesResponse, ReleaseAllegianceRequest, ReleaseAllegianceResponse, RevertPlayerRequest, RevertPlayerResponse, SaveRuleSetRequest, SaveRuleSetResponse, SwitchBoardRequest, SwitchBoardResponse, TopPlayersRequest, TopPlayersResponse } from "./admin_pb.js";
+import { ArchiveLedgerRequest, ArchiveLedgerResponse, ControlVoidRehearsalRequest, ControlVoidRehearsalResponse, ControlWorldVoidRequest, ControlWorldVoidResponse, FindPlayersRequest, FindPlayersResponse, GetReplayRequest, GetReplayResponse, GetRevertsRequest, GetRevertsResponse, GetRulesRequest, GetRulesResponse, GetVoidRehearsalRequest, GetVoidRehearsalResponse, GetWorldVoidRequest, GetWorldVoidResponse, GrantChargesRequest, GrantChargesResponse, ReleaseAllegianceRequest, ReleaseAllegianceResponse, RevertPlayerRequest, RevertPlayerResponse, SaveRuleSetRequest, SaveRuleSetResponse, SwitchBoardRequest, SwitchBoardResponse, TopPlayersRequest, TopPlayersResponse } from "./admin_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 import { GetLedgerRequest, GetLedgerResponse } from "./ledger_pb.js";
 import { GetTerritoriesRequest, GetTerritoriesResponse } from "./internal_pb.js";
@@ -199,6 +199,56 @@ export const AdminService = {
       name: "ArchiveLedger",
       I: ArchiveLedgerRequest,
       O: ArchiveLedgerResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Reads Planet's shared, isolated Void rehearsal, including the last two minutes of territory and the latest orders.
+     * The simulation never affects player balances, claims, scores or seasons. Pass its revision to ControlVoidRehearsal.
+     *
+     * @generated from rpc planet.v1.AdminService.GetVoidRehearsal
+     */
+    getVoidRehearsal: {
+      name: "GetVoidRehearsal",
+      I: GetVoidRehearsalRequest,
+      O: GetVoidRehearsalResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Starts or steers a single in-memory Void rehearsal. Only the operator's orders change the revision during play.
+     * An old revision cannot change another operator's settings or a new event. Stop releases the simulated territory.
+     *
+     * @generated from rpc planet.v1.AdminService.ControlVoidRehearsal
+     */
+    controlVoidRehearsal: {
+      name: "ControlVoidRehearsal",
+      I: ControlVoidRehearsalRequest,
+      O: ControlVoidRehearsalResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Read the real world's Void and optionally preview an eruption. Does not spend clicks or change the map.
+     *
+     * @generated from rpc planet.v1.AdminService.GetWorldVoid
+     */
+    getWorldVoid: {
+      name: "GetWorldVoid",
+      I: GetWorldVoidRequest,
+      O: GetWorldVoidResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Start, tune, pause, resume or stop the Void on the real world. Occupation affects scores.
+     * Preview before starting and use its board, revision, front count and tile IDs. Stop restores all covered flags.
+     * Refresh after a conflict or timeout. Never automatically repeat an order.
+     *
+     * @generated from rpc planet.v1.AdminService.ControlWorldVoid
+     */
+    controlWorldVoid: {
+      name: "ControlWorldVoid",
+      I: ControlWorldVoidRequest,
+      O: ControlWorldVoidResponse,
       kind: MethodKind.Unary,
     },
   }

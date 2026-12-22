@@ -68,6 +68,8 @@ import {
     ShieldRefusedError,
     Ownerships,
     OwnershipsGetter,
+    VoidPatch,
+    VoidTarget,
     RateLimitedError,
     Shielder,
     TileClicker,
@@ -112,6 +114,8 @@ import {LeaderboardEntry, rankCountries} from "../../domain/leaderboard.ts";
 import type {OwnerChange} from "@clickplanet/globe/domain/tileChanges.ts";
 import {MapTiles, noTileChanges, TileChanges} from "../../domain/mapTiles.ts";
 import {MapClock} from "../../domain/mapClock.ts";
+import {eruptionZoom, WorldVoid, type VoidStatus} from "../../domain/worldVoid.ts";
+import {createVoidLayer} from "./voidLayer.ts";
 import {Holdings, Recount} from "../../domain/holdings.ts";
 import {layoutViewport} from "@clickplanet/globe/viewport.ts";
 import {createStarfield} from "@clickplanet/globe/stars.ts";
@@ -206,6 +210,8 @@ const OWN_DROP_WINDOW_SECONDS = 5
 const OWN_CLICK_WINDOW_SECONDS = 3
 
 const ENCLOSURE_WAIT_MS = 1500
+// A world reset must not allocate a mesh for every tile on the planet.
+const MAX_FINAL_RETRACTIONS = 256
 
 const SHIELD_MOST_UNTIL_READ = 10
 
@@ -311,6 +317,7 @@ export type GlobeOptions = {
     shielder?: Shielder
     onNotice?: (notice: BonusNotice) => void
     onClickAccepted?: (click: AcceptedClick) => void
+    onVoidChange?: (status?: VoidStatus) => void
     onFortified?: (fortified: Fortified) => void
     onPeek?: (peek: Peek) => void
     onPeekEnd?: () => void
@@ -363,6 +370,7 @@ export type Globe = {
     showTerritory(place: Place | undefined): void
     flyToLastLoss(): void
     flyToTile(tile: number): void
+    flyToVoid(): void
     flyToPoint(direction: GlobePoint): number
     sleep(asleep: boolean): void
     // A sheet hides all of it: it draws only a frame that something waits for, as a capture's.
@@ -436,6 +444,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         shielder,
         onNotice = () => {},
         onClickAccepted = () => {},
+        onVoidChange = () => {},
         onFortified = () => {},
         onPeek = () => {},
         onPeekEnd = () => {},
@@ -597,6 +606,25 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     scene.add(territoryLayer)
     const clock = new MapClock()
     const tiles = new MapTiles(field.size, TILES_PER_BATCH, clock)
+    const invasion = new WorldVoid(clock, TILES_PER_BATCH)
+    let voidLayer: ReturnType<typeof createVoidLayer> | undefined
+    let redrawVoid = false
+    let announced: VoidStatus | undefined
+    let heartTimer: ReturnType<typeof setTimeout> | undefined
+    const showVoid = (press?: Peeked) => {
+        const status = invasion.inspect(press)
+        if (announced?.pressedHeart !== status?.pressedHeart) {
+            clearTimeout(heartTimer)
+            if (status?.pressedHeart) heartTimer = setTimeout(() => showVoid(), 3200)
+        }
+        if (announced?.area === status?.area && announced?.hearts === status?.hearts &&
+            announced?.paused === status?.paused && announced?.remainingBeats === status?.remainingBeats &&
+            announced?.hits === status?.hits && announced?.energyCapacity === status?.energyCapacity &&
+            announced?.sealedHeart === status?.sealedHeart && announced?.contracting === status?.contracting &&
+            announced?.pressedHeart === status?.pressedHeart) return
+        announced = status
+        onVoidChange(status)
+    }
     const ownership = tiles.ownership
     const shielded = tiles.shields
     const holdings = new Holdings()
@@ -719,6 +747,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     let clash: {province: number, raise: number, left: number, staked: number[], epicentres: number[], bets: readonly StakedBet[]} | undefined
 
     const pulsing = (camera: THREE.Camera) => {
+        if (!invasion.head?.paused && uniforms.motion.value && voidLayer?.lookingAt(camera)) return true
         if (tiles.infections.count() > 0) return true
         if (clash) {
             const at = clash.province * 5
@@ -1015,6 +1044,10 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     const orbiting = () => inOrbit(camera.zoom, renderer.domElement.height / renderer.getPixelRatio(), scale)
 
     const peekAt = ({spot: tile, point, touch}: Peeked) => {
+        if (invasion.cells.has(tile)) {
+            if (touch) showVoid({spot: tile, point, touch})
+            return
+        }
         const owner = ownership.ownerOf(tile)
         if (!owner || ghosts.flagOf(tile) !== undefined) return
         peeking = tile
@@ -1197,6 +1230,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         positions: geometryData.positions,
         ownerOf: (tile) => ownership.ownerOf(tile),
         shieldsOf: (tile) => shielded.shieldsOf(tile),
+        covered: (tile) => invasion.cells.has(tile),
         get reach() {
             return reach !== undefined
         },
@@ -1205,7 +1239,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
     const tapPointer = showTap ? createTapPointer(eventTarget) : undefined
     const tapAt = new THREE.Vector3()
-    let tapping = false
+    let tapping = showTap && showFront
     let tapped: number | undefined
     let aimedAt = -Infinity
 
@@ -1219,7 +1253,6 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             lightFront(front.follow(country.code))
         }
         army = new GhostArmy(ghostGround(neighbourhood()), ghosts, Math.random, Date.now())
-        tapping = showTap
         if (taken || !homeShot) return
         const open = openTileNear(front, homeShot.direction, openGround)
         const target = open ?? front.nearestTo(homeShot.direction)
@@ -1230,7 +1263,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     }
 
     const driveTap = (seconds: number) => {
-        if (!tapPointer || !tapping) return
+        if (!tapPointer || !tapping || !loaded) return
         if (flight || armed || budget?.frozen || orbiting()) {
             tapPointer.update(undefined, camera)
             return
@@ -1827,7 +1860,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
     // A tile of the player's flag, or with a shield, is refused here before the virus leaves the hand; the server checks
     // again.
-    const infect = (tile: number, owner: string | undefined, shields: number) => {
+    const infect = (tile: number, owner: string | undefined, shields: number, target?: VoidTarget) => {
         if (!infector) return
         if (owner === country.code || shields > 0) {
             onNotice("virusRefused")
@@ -1836,9 +1869,9 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         }
         putVirusAway()
         playSound("click")
-        infector.useVirus(tile, country.code).catch((e) => {
+        infector.useVirus(tile, country.code, target).catch((e) => {
             if (lifetime.signal.aborted) return
-            if (e instanceof VirusRefusedError) onNotice("virusRefused")
+            if (e instanceof VirusRefusedError) onNotice(target ? "voidVirusRefused" : "virusRefused")
             else if (e instanceof OutOfReachError) onOutOfReach()
             else if (e instanceof AllegianceLockedError) onAllegianceLocked(e.allegiance)
             else reportClaimFailure(e, {onSessionUnavailable, onBanned})
@@ -1935,6 +1968,13 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     }, listenerOptions);
 
     eventTarget.addEventListener('mouseleave', leave, listenerOptions);
+    const dismissHeart = () => {
+        if (announced?.pressedHeart) showVoid()
+    }
+    eventTarget.addEventListener('wheel', dismissHeart, listenerOptions)
+    window.addEventListener('pointerdown', (event) => {
+        if (announced?.pressedHeart && !(event.target instanceof Node && eventTarget.contains(event.target))) dismissHeart()
+    }, listenerOptions)
 
     eventTarget.addEventListener('pointerdown', (event: PointerEvent) => {
         if (clashPins.holds(event.target)) return
@@ -1962,6 +2002,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
     window.addEventListener('keydown', (event: KeyboardEvent) => {
         if (event.key !== "Escape") return
+        dismissHeart()
         putAway()
         putVirusAway()
         putMineAway()
@@ -1972,6 +2013,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     eventTarget.addEventListener('pointermove', (event: PointerEvent) => {
         if (clashPins.holds(event.target)) return
         press.move(event)
+        if (event.buttons && !press.spotOf(event)) dismissHeart()
         hold.move(event.pointerId, event.clientX, event.clientY)
         peek.move(event)
         territoryPeek.move(event)
@@ -2055,16 +2097,23 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         if (!aiming() && tags?.open(tagPointOf({x, y}))) return
 
         const tile = picker.pick(camera, x, y)
+        if (tile !== announced?.pressedHeart?.spot) dismissHeart()
         if (tile === undefined) return
         peek.clicked()
         territoryPeek.clicked()
 
         if (orbiting()) {
-            flyTo(territoryAt(tile))
+            if (invasion.cells.has(tile)) flyDown(tile)
+            else flyTo(territoryAt(tile))
             return
         }
 
         if (!loaded) return
+
+        if (invasion.cells.get(tile)?.core === tile) {
+            showVoid({spot: tile, point: {x: spot.clientX, y: spot.clientY}, touch: isTouch(event)})
+            if (!invasion.target(tile)) return
+        }
 
         if (budget?.frozen) {
             onFrozen()
@@ -2073,6 +2122,46 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             return
         }
 
+        // The same rally covers ordinary clicks and strikes on tissue.
+        const cost = clickCostOf(tile, country.code, rallies.on(monotonicNow()), geometryData.positions, rules?.rallyCost)
+        // Never optimistically claim a player's flag under the Void. The
+        // server validates this exact outbreak and generation before debit.
+        if (invasion.cells.has(tile)) {
+            endTap()
+            const target = invasion.target(tile)
+            if (target && virusAimed) {
+                infect(tile, undefined, 0, target)
+                return
+            }
+            if (!target || !tileClicker.strikeWorldVoid || aiming()) {
+                playSound("refused")
+                juice.break()
+                return
+            }
+            if (!canClick(budget, monotonicNow(), cost)) {
+                onRateLimited()
+                playSound("refused")
+                juice.break()
+                return
+            }
+            const clicked = country.code
+            const last = invasion.status(tile)?.hits === 1
+            if (useDisplaySettings.getState().clickEffects) juice.hit(pointAt(tile), camera, last)
+            plainClicks.playHit(tile, camera)
+            buzz(last ? "shatter" : "tick", isTouch(event))
+            playSound(last ? "shatter" : "click")
+            ownClicks.record(tile, clicked, performance.now() / 1000)
+            if (cost < WHOLE_CLICK) rallyPops.pop(pointAt(tile), camera, translator().number(-cost, {maximumFractionDigits: 2}))
+            tileClicker.strikeWorldVoid(tile, clicked, target, switches, cost).then(() => {
+                if (!lifetime.signal.aborted) onClickAccepted({country: clicked, took: false})
+            }, (e) => {
+                if (lifetime.signal.aborted) return
+                if (!reportClickFailure(e, {onRateLimited, onFrozen, onVPNBlocked, onBanned, onSessionUnavailable, onAllegianceLocked, onOutOfReach})) return
+                playSound("refused")
+                juice.break()
+            })
+            return
+        }
         if (reach && !reach.reaches(tile)) {
             onOutOfReach()
             playSound("refused")
@@ -2083,9 +2172,6 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         const owner = ownership.ownerOf(tile)
         const shields = shielded.shieldsOf(tile)
         const ghost = ghosts.flagOf(tile)
-
-        // Half a click, or what the rules say, inside a ring of the flag: the server decides, the page counts it until then.
-        const cost = clickCostOf(tile, country.code, rallies.on(monotonicNow()), geometryData.positions, rules?.rallyCost)
 
         if (ghost !== undefined && owner === country.code) {
             if (!canClick(budget, monotonicNow(), cost)) {
@@ -2215,6 +2301,49 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         invalidate();
     };
     window.addEventListener('resize', resizeListener, listenerOptions);
+    window.addEventListener('resize', dismissHeart, listenerOptions)
+
+    // Range reads can come in a burst. Rebuild once before the next
+    // drawing, then put only the changed cells into the GPU buffers.
+    const updateVoid = (patch?: VoidPatch, last?: number[]) => {
+        if (!invasion.head) {
+            if (voidLayer && last?.length && !redrawVoid) {
+                voidLayer.sync({cells: [], freed: last})
+            } else {
+                voidLayer?.dispose()
+                voidLayer = undefined
+            }
+            redrawVoid = false
+        } else {
+            if (!voidLayer) {
+                voidLayer = createVoidLayer(invasion, geometryData.positions, board.spacing, uniforms, tile => neighbourhood().of(tile))
+                scene.add(voidLayer.object)
+                redrawVoid = true
+            }
+            if (!patch) redrawVoid = true
+            if (!redrawVoid) voidLayer.sync(patch)
+            if (peeking !== undefined && invasion.cells.has(peeking)) endPeek()
+        }
+        showVoid(announced?.pressedHeart)
+        invalidate()
+    }
+    const stopVoid = updatesListener.listenForVoid?.((patch) => {
+        tiles.heard(patch.version)
+        if (patch.disarmed?.length) {
+            const changes = noChanges()
+            tiles.disarm(patch.disarmed, patch.version, changes)
+            markArmed(changes)
+        }
+        const head = invasion.head
+        const sameEvent = head?.opening.epoch === patch.opening.epoch && head.opening.seq === patch.opening.seq
+        // A final blow can clear a whole pocket. At zero area the server
+        // sends only a header, so remember the last cells before the reset.
+        const last = sameEvent && !patch.area && !head.paused && !head.remainingBeats && invasion.cells.size <= MAX_FINAL_RETRACTIONS
+            ? [...invasion.cells.keys()] : undefined
+        if (!invasion.apply(patch)) return
+        if (ghosts.size) releaseGhosts(patch.cells.map(({tileId}) => tileId))
+        updateVoid(sameEvent ? patch : undefined, last)
+    })
 
     const cleanUpdatesListener = updatesListener.listenForUpdatesBatch((updates: Update[]) => {
         releaseGhosts(updates.map(({tile}) => tile))
@@ -2254,6 +2383,10 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         const changes = noChanges()
         const seats = tiles.seats
         tiles.read(batch, changes)
+        if (invasion.read(batch)) {
+            if (ghosts.size && batch.worldVoid) releaseGhosts(batch.worldVoid.cells.map(({tileId}) => tileId))
+            updateVoid()
+        }
         if (tiles.seats !== seats) seatCapitals()
         applyChanges(changes.owners, false)
         showShields(changes.shields)
@@ -2324,7 +2457,11 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         waitingForOpening = false
         if (holdingsCurrent() && holdingsTold && holdingsAt && holdingsTold.epoch === holdingsAt.epoch && holdingsTold.seq > holdingsAt.seq) holdingsAt = holdingsTold
         const {restarted} = tiles.opened(version)
-        if (restarted) holdings.forget()
+        if (restarted) {
+            holdings.forget()
+            invasion.reset()
+            updateVoid()
+        }
         if (firstOpened) {
             firstOpened()
             firstOpened = undefined
@@ -2533,6 +2670,10 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         dirty = false
         return was
     }, (seconds) => {
+        if (redrawVoid) {
+            voidLayer?.sync()
+            redrawVoid = false
+        }
         sharpness.tick(seconds * 1000)
         const motion = settling.tick(seconds * 1000, viewpointOf(camera, renderer.domElement))
         if (motion === "settled") {
@@ -2591,9 +2732,14 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         }
         const relit = highlight(orbit)
         return field.setHover(hovered) || relit || lit || boxed || blasting
-    }, () => {
+    }, (attended) => {
         field.cull(camera)
         outline.cull(camera)
+        voidLayer?.render(renderer, camera, !attended || !!invasion.head?.paused)
+        if (!invasion.head && voidLayer && (voidLayer.empty || !voidLayer.object.visible)) {
+            voidLayer.dispose()
+            voidLayer = undefined
+        }
     }, () => {
         undoShake()
         // Out of this frame: sizing the canvas again clears it, and this frame is drawn.
@@ -2707,6 +2853,25 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         },
         flyToLastLoss: () => {
             if (lost !== undefined) flyDown(lost)
+        },
+        flyToVoid: () => {
+            const visit = invasion.visit(geometryData.positions)
+            if (!visit) return
+            pilot.cancel()
+            endTap()
+            showVoid()
+            const shot = downTo(visit.tile)
+            if (invasion.head?.remainingBeats) {
+                const {width, height} = canvasSize()
+                shot.zoom = Math.max(MIN_ZOOM, Math.min(shot.zoom, eruptionZoom(width, height, board.spacing)))
+                if (visit.across) {
+                    const destination = pointOf(geometryData.positions, visit.across)
+                    const wide = territoryShotOf([shot.direction, destination], width / height, MIN_ZOOM, shot.zoom)
+                    if (wide) Object.assign(shot, wide)
+                }
+            }
+            fly(shot)
+            invalidate()
         },
         flyToTile: (tile: number) => {
             pilot.cancel()
@@ -2854,6 +3019,9 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
             stopAnimation()
             cleanUpdatesListener()
+            stopVoid?.()
+            clearTimeout(heartTimer)
+            voidLayer?.dispose()
             stopOpenings()
             stopHoldings()
             stopFortifications()
@@ -2934,7 +3102,7 @@ function startAnimation(
     mapView: () => MapView,
     takeChange: () => boolean,
     beforeRender: (seconds: number) => boolean,
-    beforeDraw: () => void,
+    beforeDraw: (attended: boolean) => void,
     afterRender: () => void,
     pulsing: (camera: THREE.Camera) => boolean,
     driveGlints: (seconds: number) => Glints,
@@ -3009,14 +3177,16 @@ function startAnimation(
             return false;
         }
 
-        controls.autoRotate = spins({zoom: camera.zoom, lastInputAt, now: time}) && !holdsStill();
+        const flown = director ? undefined : pilot.shotAt(time / 1000);
+        // Flush the old spin during a flight. Its residual glide can otherwise
+        // move a close-up by an entire tile after the target was centred.
+        controls.autoRotate = !flown && spins({zoom: camera.zoom, lastInputAt, now: time}) && !holdsStill();
+        controls.enableDamping = !flown;
         let turned = director
             ? aim(camera, director(time / 1000))
             : controls.update(spinStep(sinceLastTick)) || moved;
 
-        const flown = director ? undefined : pilot.shotAt(time / 1000);
         if (flown) {
-            // Over whatever the controls did this tick: their spin and their glide die out under the flight.
             controls.target.set(0, 0, 0);
             turned = aim(camera, flown);
             interactingUntil = Math.max(interactingUntil, performance.now() + INTERACTION_GRACE_MS);
@@ -3048,7 +3218,7 @@ function startAnimation(
         drawnAt = time;
         beatDrawn = uniforms.pulseTime.value;
 
-        beforeDraw();
+        beforeDraw(attended);
         starfield.render(renderer, camera, () => renderer.render(scene, camera));
         afterRender();
         return true;

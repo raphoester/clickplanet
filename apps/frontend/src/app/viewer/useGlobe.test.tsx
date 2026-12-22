@@ -37,7 +37,7 @@ function fakeGlobe(): Globe & {
     graphics: ReturnType<typeof vi.fn>,
     dispose: ReturnType<typeof vi.fn>,
 } {
-    return {tilesCount: 257_948, tilesRead: Promise.resolve(), setCountry: vi.fn(), setCrowd: vi.fn(), setBattle: vi.fn(), takeReward: vi.fn(), setArmed: vi.fn(), setVirusAimed: vi.fn(), setMineAimed: vi.fn(), setTrapAimed: vi.fn(), setRallyAimed: vi.fn(), setPinAimed: vi.fn(), setSwitch: vi.fn(), setClickHue: vi.fn(), setMapView: vi.fn(), setHalo: vi.fn(), territoryOf: vi.fn(), showTerritory: vi.fn(), flyToLastLoss: vi.fn(), flyToTile: vi.fn(), flyToPoint: vi.fn(), sleep: vi.fn(), cover: vi.fn(), ground: vi.fn(), setMissions: vi.fn(), setClashStage: vi.fn(), peekStake: vi.fn(), setClashPins: vi.fn(), playPayoff: vi.fn(), flyToMission: vi.fn(), capture: vi.fn(), previewFlag: vi.fn(), graphics: vi.fn(), dispose: vi.fn()}
+    return {tilesCount: 257_948, tilesRead: Promise.resolve(), setCountry: vi.fn(), setCrowd: vi.fn(), setBattle: vi.fn(), takeReward: vi.fn(), setArmed: vi.fn(), setVirusAimed: vi.fn(), setMineAimed: vi.fn(), setTrapAimed: vi.fn(), setRallyAimed: vi.fn(), setPinAimed: vi.fn(), setSwitch: vi.fn(), setClickHue: vi.fn(), setMapView: vi.fn(), setHalo: vi.fn(), territoryOf: vi.fn(), showTerritory: vi.fn(), flyToLastLoss: vi.fn(), flyToTile: vi.fn(), flyToVoid: vi.fn(), flyToPoint: vi.fn(), sleep: vi.fn(), cover: vi.fn(), ground: vi.fn(), setMissions: vi.fn(), setClashStage: vi.fn(), peekStake: vi.fn(), setClashPins: vi.fn(), playPayoff: vi.fn(), flyToMission: vi.fn(), capture: vi.fn(), previewFlag: vi.fn(), graphics: vi.fn(), dispose: vi.fn()}
 }
 
 function Harness(props: {country: typeof FRANCE, backends: ReturnType<typeof backends>, onResult: (r: unknown) => void}) {
@@ -123,6 +123,22 @@ describe("useGlobe", () => {
         createGlobe.mock.calls[0][0].onClickAccepted({country: "fr", took: true})
 
         expect(deps.onClickAccepted).toHaveBeenCalledWith({country: "fr", took: true})
+    })
+
+    it("only offers the Void while the live map reports it", async () => {
+        const globe = fakeGlobe()
+        createGlobe.mockResolvedValue(globe)
+        renderHook()
+        await waitFor(() => expect(latest.status).toEqual({state: "ready"}))
+        const change = createGlobe.mock.calls[0][0].onVoidChange
+        expect(latest.worldVoid).toBeUndefined()
+        const status = {area: 107, hearts: 3, paused: false, remainingBeats: 4}
+        act(() => change(status))
+        expect(latest.worldVoid).toEqual(status)
+        latest.flyToVoid()
+        expect(globe.flyToVoid).toHaveBeenCalledOnce()
+        act(() => change())
+        expect(latest.worldVoid).toBeUndefined()
     })
 
     it("builds the globe with the country selected at mount", async () => {

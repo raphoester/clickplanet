@@ -12,6 +12,11 @@ A [seasonal move](move-offer.md) or [transfer](tile-locks.md) changes the ground
 It grants no take. Gamemaster supplies the actual round times to Planet, which closes seasonal moves an hour
 before the day ends.
 
+Planet excludes [world Void](void.md#binding-the-world-adapter) occupations from those same holdings.
+If a flag opens with 100 tiles and 10 are occupied by close, it holds 90 with a gain of −10. If the
+occupation lasts into the next round and nothing else changes, it opens at 90 and gains zero. Releasing
+those 10 during that round restores 100 with a gain of 10. Strikes and releases award no PvP takes.
+
 ## The calls
 
 - **The gamemaster's four calls (`OpenBook`, `OpenRound`, `CloseRound`, `CloseBook`) are idempotent by their ids**:

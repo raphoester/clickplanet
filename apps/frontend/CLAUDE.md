@@ -107,5 +107,6 @@ Its generic parts are the shared package [`packages/globe`](../../packages/globe
 - [Tile positions](docs/tile-positions.md) — rebuilt in a worker, bit-exact arithmetic, the hash check, CPU picking.
 - [Zoomed-out view](docs/zoomed-out-view.md) — flags painted per landmass or province; the zoom brings provinces in.
 - [Terrain](docs/terrain.md) — board-game terrain, a pinned palette, one light pass that never brightens.
+- [The Void](docs/void-art.md) — play on a local world, run the standalone experiment and read the organism at each zoom.
 - [Country outlines](docs/country-outlines.md) — outlines on cell edges, straight, a screen-pixel width.
 - [Board scale](docs/board-scale.md) — page thresholds are functions of the board's scale.

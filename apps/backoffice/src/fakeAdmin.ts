@@ -147,6 +147,9 @@ import {
     SaveRuleSetResponse,
     SwitchBoardRequest,
     SwitchBoardResponse,
+    GetVoidRehearsalRequest, GetVoidRehearsalResponse, ControlVoidRehearsalRequest, ControlVoidRehearsalResponse,
+    VoidControls, VoidCoordinates, VoidRehearsal, VoidPlayers,
+    GetWorldVoidRequest, GetWorldVoidResponse, ControlWorldVoidRequest, ControlWorldVoidResponse, WorldVoidStatus,
     ArchiveLedgerRequest,
     ArchiveLedgerResponse,
     TopPlayersRequest,
@@ -931,6 +934,78 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
 
     getTerritories(request: PartialMessage<GetTerritoriesRequest>): Promise<GetTerritoriesResponse> {
         return this.answer("getTerritories", request, this.territories)
+    }
+
+    // The test double records commands. Its clock only moves when the test supplies a new frame.
+    worldVoid = new WorldVoidStatus({board: "earth-2", revision: "earth", phase: "idle", controls: {strength: 100, automatic: true}})
+
+    getWorldVoid(request: PartialMessage<GetWorldVoidRequest>): Promise<GetWorldVoidResponse> {
+        const event = this.worldVoid.clone()
+        if (request.preview) {
+            event.origin = request.origin || 67501
+            event.fronts = request.fronts || 2
+            event.originCoordinates = new VoidCoordinates({latitude: 48.8, longitude: 2.3})
+            event.spore = event.fronts === 1 ? 0 : request.spore || 145542
+            event.sporeCoordinates = event.spore ? new VoidCoordinates({latitude: 40.7, longitude: -74}) : undefined
+            event.projectedArea = 400 * event.fronts
+            event.projectedHeld = 12
+        }
+        return this.answer("getWorldVoid", request, new GetWorldVoidResponse({event}))
+    }
+
+    async controlWorldVoid(request: PartialMessage<ControlWorldVoidRequest>): Promise<ControlWorldVoidResponse> {
+        await this.answer("controlWorldVoid", request, undefined)
+        const s = this.worldVoid
+        if (request.board !== s.board || request.revision !== s.revision) throw new ConnectError("Revision changed", Code.Aborted)
+        if (request.action === "start") Object.assign(s, {phase: "eruption", fronts: request.fronts, origin: request.origin, spore: request.spore, sporeInBeats: request.spore ? 4 : 0, remainingBeats: 10,
+            area: 1, hearts: 1, paused: false, strikes: 0n, liberated: 0n})
+        if (request.action === "stop") Object.assign(s, {phase: "stopped", remainingBeats: 0, spore: 0, sporeInBeats: 0, counterattackBeats: 0, area: 0, hearts: 0, paused: false})
+        if (request.action === "pause" || request.action === "resume") s.paused = request.action === "pause"
+        if (request.controls) {
+            s.controls = new VoidControls(request.controls)
+            s.effective = s.controls.strength
+        }
+        s.revision += "!"
+        return new ControlWorldVoidResponse({event: s.clone()})
+    }
+
+    rehearsal = new VoidRehearsal({revision: "demo", phase: "idle"})
+
+    getVoidRehearsal(request: PartialMessage<GetVoidRehearsalRequest>): Promise<GetVoidRehearsalResponse> {
+        return this.answer("getVoidRehearsal", request, new GetVoidRehearsalResponse({event: this.rehearsal.clone()}))
+    }
+
+    async controlVoidRehearsal(request: PartialMessage<ControlVoidRehearsalRequest>): Promise<ControlVoidRehearsalResponse> {
+        await this.answer("controlVoidRehearsal", request, undefined)
+        if (request.revision !== this.rehearsal.revision) throw new ConnectError("Revision changed", Code.Aborted)
+        const event = request.action === "start" || request.action === "prepare"
+            ? new VoidRehearsal({phase: "eruption", area: 1, hearts: 1, peak: 1, eruptionLeftMs: 15000,
+                paused: request.action === "prepare", invitation: request.action === "prepare" ? "DEMO" : "",
+                controls: {strength: 100, automatic: true}, effective: 100})
+            : this.rehearsal.clone()
+        if ((request.action === "start" || request.action === "prepare") && request.players?.scenario === "channel") {
+            event.phase = "combat"
+            event.area = event.peak = 558
+            event.hearts = 6
+            event.eruptionLeftMs = 0
+            event.pendingFilaments = 24
+        }
+        if (request.controls) {
+            event.controls = new VoidControls(request.controls)
+            event.effective = event.controls.strength
+        }
+        if (request.players) event.players = new VoidPlayers(request.players)
+        if (request.action === "pause" || request.action === "resume") event.paused = request.action === "pause"
+        if (request.action === "stop") {
+            event.phase = "stopped"
+            event.invitation = ""
+            event.paused = false
+            event.area = event.hearts = event.eruptionLeftMs = 0
+            event.liveFilaments = event.pendingFilaments = 0
+        }
+        event.revision = this.rehearsal.revision + "x"
+        this.rehearsal = event
+        return new ControlVoidRehearsalResponse({event: event.clone()})
     }
 
     getRules(request: PartialMessage<GetRulesRequest>): Promise<GetRulesResponse> {

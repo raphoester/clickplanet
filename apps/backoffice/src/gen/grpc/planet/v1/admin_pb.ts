@@ -63,6 +63,490 @@ proto3.util.setEnumType(RevertState, "planet.v1.RevertState", [
 ]);
 
 /**
+ * @generated from message planet.v1.VoidCoordinates
+ */
+export class VoidCoordinates extends Message<VoidCoordinates> {
+  /**
+   * Both required, in decimal degrees. Zero is a valid coordinate.
+   *
+   * @generated from field: optional double latitude = 1;
+   */
+  latitude?: number;
+
+  /**
+   * @generated from field: optional double longitude = 2;
+   */
+  longitude?: number;
+
+  constructor(data?: PartialMessage<VoidCoordinates>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.VoidCoordinates";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "latitude", kind: "scalar", T: 1 /* ScalarType.DOUBLE */, opt: true },
+    { no: 2, name: "longitude", kind: "scalar", T: 1 /* ScalarType.DOUBLE */, opt: true },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): VoidCoordinates {
+    return new VoidCoordinates().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): VoidCoordinates {
+    return new VoidCoordinates().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): VoidCoordinates {
+    return new VoidCoordinates().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: VoidCoordinates | PlainMessage<VoidCoordinates> | undefined, b: VoidCoordinates | PlainMessage<VoidCoordinates> | undefined): boolean {
+    return proto3.util.equals(VoidCoordinates, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.GetWorldVoidRequest
+ */
+export class GetWorldVoidRequest extends Message<GetWorldVoidRequest> {
+  /**
+   * Compute an opening on the current map without reserving any land.
+   *
+   * @generated from field: bool preview = 1;
+   */
+  preview = false;
+
+  /**
+   * Tile to preview. Zero samples legal sites and prefers fewer occupied claims.
+   *
+   * @generated from field: uint32 origin = 2;
+   */
+  origin = 0;
+
+  /**
+   * Optional second tile for a two-front preview.
+   *
+   * @generated from field: uint32 spore = 3;
+   */
+  spore = 0;
+
+  /**
+   * One or two. Omitted means two, including the airborne spore.
+   *
+   * @generated from field: uint32 fronts = 4;
+   */
+  fronts = 0;
+
+  /**
+   * For each front use a tile ID or a coordinate pair. Leave both blank for automatic placement.
+   *
+   * @generated from field: planet.v1.VoidCoordinates origin_coordinates = 5;
+   */
+  originCoordinates?: VoidCoordinates;
+
+  /**
+   * @generated from field: planet.v1.VoidCoordinates spore_coordinates = 6;
+   */
+  sporeCoordinates?: VoidCoordinates;
+
+  constructor(data?: PartialMessage<GetWorldVoidRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GetWorldVoidRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "preview", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 2, name: "origin", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "spore", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "fronts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "origin_coordinates", kind: "message", T: VoidCoordinates },
+    { no: 6, name: "spore_coordinates", kind: "message", T: VoidCoordinates },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetWorldVoidRequest {
+    return new GetWorldVoidRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetWorldVoidRequest {
+    return new GetWorldVoidRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetWorldVoidRequest {
+    return new GetWorldVoidRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetWorldVoidRequest | PlainMessage<GetWorldVoidRequest> | undefined, b: GetWorldVoidRequest | PlainMessage<GetWorldVoidRequest> | undefined): boolean {
+    return proto3.util.equals(GetWorldVoidRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.GetWorldVoidResponse
+ */
+export class GetWorldVoidResponse extends Message<GetWorldVoidResponse> {
+  /**
+   * @generated from field: planet.v1.WorldVoidStatus event = 1;
+   */
+  event?: WorldVoidStatus;
+
+  constructor(data?: PartialMessage<GetWorldVoidResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GetWorldVoidResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "event", kind: "message", T: WorldVoidStatus },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetWorldVoidResponse {
+    return new GetWorldVoidResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetWorldVoidResponse {
+    return new GetWorldVoidResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetWorldVoidResponse {
+    return new GetWorldVoidResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetWorldVoidResponse | PlainMessage<GetWorldVoidResponse> | undefined, b: GetWorldVoidResponse | PlainMessage<GetWorldVoidResponse> | undefined): boolean {
+    return proto3.util.equals(GetWorldVoidResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.ControlWorldVoidRequest
+ */
+export class ControlWorldVoidRequest extends Message<ControlWorldVoidRequest> {
+  /**
+   * Copy from GetWorldVoid. Refresh after any conflict or lost response.
+   *
+   * @generated from field: string revision = 1;
+   */
+  revision = "";
+
+  /**
+   * The world board named by the read, never an arena board.
+   *
+   * @generated from field: string board = 2;
+   */
+  board = "";
+
+  /**
+   * start, tune, pause, resume or stop.
+   *
+   * @generated from field: string action = 3;
+   */
+  action = "";
+
+  /**
+   * Required for start. The origin is checked against the actual map at launch.
+   *
+   * @generated from field: uint32 origin = 4;
+   */
+  origin = 0;
+
+  /**
+   * Required for start and tune. Pausing and resuming preserve these settings.
+   *
+   * @generated from field: planet.v1.VoidControls controls = 5;
+   */
+  controls?: VoidControls;
+
+  /**
+   * Echo the spore destination from the preview on start. Zero selects a legal site automatically.
+   *
+   * @generated from field: uint32 spore = 6;
+   */
+  spore = 0;
+
+  /**
+   * Echo the preview's front count on start. One disables the spore. Two requires both tile IDs.
+   *
+   * @generated from field: uint32 fronts = 7;
+   */
+  fronts = 0;
+
+  constructor(data?: PartialMessage<ControlWorldVoidRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.ControlWorldVoidRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "board", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "action", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "origin", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "controls", kind: "message", T: VoidControls },
+    { no: 6, name: "spore", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "fronts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ControlWorldVoidRequest {
+    return new ControlWorldVoidRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ControlWorldVoidRequest {
+    return new ControlWorldVoidRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ControlWorldVoidRequest {
+    return new ControlWorldVoidRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ControlWorldVoidRequest | PlainMessage<ControlWorldVoidRequest> | undefined, b: ControlWorldVoidRequest | PlainMessage<ControlWorldVoidRequest> | undefined): boolean {
+    return proto3.util.equals(ControlWorldVoidRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.ControlWorldVoidResponse
+ */
+export class ControlWorldVoidResponse extends Message<ControlWorldVoidResponse> {
+  /**
+   * @generated from field: planet.v1.WorldVoidStatus event = 1;
+   */
+  event?: WorldVoidStatus;
+
+  constructor(data?: PartialMessage<ControlWorldVoidResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.ControlWorldVoidResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "event", kind: "message", T: WorldVoidStatus },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ControlWorldVoidResponse {
+    return new ControlWorldVoidResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ControlWorldVoidResponse {
+    return new ControlWorldVoidResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ControlWorldVoidResponse {
+    return new ControlWorldVoidResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ControlWorldVoidResponse | PlainMessage<ControlWorldVoidResponse> | undefined, b: ControlWorldVoidResponse | PlainMessage<ControlWorldVoidResponse> | undefined): boolean {
+    return proto3.util.equals(ControlWorldVoidResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.WorldVoidStatus
+ */
+export class WorldVoidStatus extends Message<WorldVoidStatus> {
+  /**
+   * @generated from field: string revision = 1;
+   */
+  revision = "";
+
+  /**
+   * @generated from field: string board = 2;
+   */
+  board = "";
+
+  /**
+   * arena, idle, eruption, combat, defeated or stopped.
+   *
+   * @generated from field: string phase = 3;
+   */
+  phase = "";
+
+  /**
+   * @generated from field: bool paused = 4;
+   */
+  paused = false;
+
+  /**
+   * @generated from field: uint32 origin = 5;
+   */
+  origin = 0;
+
+  /**
+   * @generated from field: uint32 area = 6;
+   */
+  area = 0;
+
+  /**
+   * @generated from field: uint32 hearts = 7;
+   */
+  hearts = 0;
+
+  /**
+   * @generated from field: uint32 remaining_beats = 8;
+   */
+  remainingBeats = 0;
+
+  /**
+   * @generated from field: uint32 growth_left = 9;
+   */
+  growthLeft = 0;
+
+  /**
+   * @generated from field: uint32 effective = 10;
+   */
+  effective = 0;
+
+  /**
+   * @generated from field: string response = 11;
+   */
+  response = "";
+
+  /**
+   * @generated from field: uint32 response_beats = 12;
+   */
+  responseBeats = 0;
+
+  /**
+   * @generated from field: double power = 13;
+   */
+  power = 0;
+
+  /**
+   * @generated from field: uint64 strikes = 14;
+   */
+  strikes = protoInt64.zero;
+
+  /**
+   * @generated from field: uint64 liberated = 15;
+   */
+  liberated = protoInt64.zero;
+
+  /**
+   * @generated from field: uint32 live_filaments = 16;
+   */
+  liveFilaments = 0;
+
+  /**
+   * @generated from field: uint32 pending_filaments = 17;
+   */
+  pendingFilaments = 0;
+
+  /**
+   * @generated from field: planet.v1.VoidControls controls = 18;
+   */
+  controls?: VoidControls;
+
+  /**
+   * Only for a successful preview, without any further changes to the board.
+   *
+   * @generated from field: uint32 projected_area = 19;
+   */
+  projectedArea = 0;
+
+  /**
+   * @generated from field: uint32 projected_held = 20;
+   */
+  projectedHeld = 0;
+
+  /**
+   * @generated from field: uint32 reference = 21;
+   */
+  reference = 0;
+
+  /**
+   * @generated from field: uint32 spore = 23;
+   */
+  spore = 0;
+
+  /**
+   * @generated from field: uint32 spore_in_beats = 24;
+   */
+  sporeInBeats = 0;
+
+  /**
+   * Players can strike throughout this defensive opening.
+   *
+   * @generated from field: uint32 counterattack_beats = 25;
+   */
+  counterattackBeats = 0;
+
+  /**
+   * Resolved tile centres, in decimal degrees. Start always uses the resolved tile IDs.
+   *
+   * @generated from field: planet.v1.VoidCoordinates origin_coordinates = 26;
+   */
+  originCoordinates?: VoidCoordinates;
+
+  /**
+   * @generated from field: planet.v1.VoidCoordinates spore_coordinates = 27;
+   */
+  sporeCoordinates?: VoidCoordinates;
+
+  /**
+   * @generated from field: uint32 fronts = 28;
+   */
+  fronts = 0;
+
+  constructor(data?: PartialMessage<WorldVoidStatus>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.WorldVoidStatus";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "board", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "paused", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "origin", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 6, name: "area", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "hearts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 8, name: "remaining_beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 9, name: "growth_left", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 10, name: "effective", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 11, name: "response", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 12, name: "response_beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 13, name: "power", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 14, name: "strikes", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 15, name: "liberated", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 16, name: "live_filaments", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 17, name: "pending_filaments", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 18, name: "controls", kind: "message", T: VoidControls },
+    { no: 19, name: "projected_area", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 20, name: "projected_held", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 21, name: "reference", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 23, name: "spore", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 24, name: "spore_in_beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 25, name: "counterattack_beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 26, name: "origin_coordinates", kind: "message", T: VoidCoordinates },
+    { no: 27, name: "spore_coordinates", kind: "message", T: VoidCoordinates },
+    { no: 28, name: "fronts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorldVoidStatus {
+    return new WorldVoidStatus().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WorldVoidStatus {
+    return new WorldVoidStatus().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WorldVoidStatus {
+    return new WorldVoidStatus().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: WorldVoidStatus | PlainMessage<WorldVoidStatus> | undefined, b: WorldVoidStatus | PlainMessage<WorldVoidStatus> | undefined): boolean {
+    return proto3.util.equals(WorldVoidStatus, a, b);
+  }
+}
+
+/**
  * @generated from message planet.v1.ArchiveLedgerRequest
  */
 export class ArchiveLedgerRequest extends Message<ArchiveLedgerRequest> {
@@ -1593,6 +2077,659 @@ export class SaveRuleSetResponse extends Message<SaveRuleSetResponse> {
 
   static equals(a: SaveRuleSetResponse | PlainMessage<SaveRuleSetResponse> | undefined, b: SaveRuleSetResponse | PlainMessage<SaveRuleSetResponse> | undefined): boolean {
     return proto3.util.equals(SaveRuleSetResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.GetVoidRehearsalRequest
+ */
+export class GetVoidRehearsalRequest extends Message<GetVoidRehearsalRequest> {
+  constructor(data?: PartialMessage<GetVoidRehearsalRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GetVoidRehearsalRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetVoidRehearsalRequest {
+    return new GetVoidRehearsalRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetVoidRehearsalRequest {
+    return new GetVoidRehearsalRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetVoidRehearsalRequest {
+    return new GetVoidRehearsalRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetVoidRehearsalRequest | PlainMessage<GetVoidRehearsalRequest> | undefined, b: GetVoidRehearsalRequest | PlainMessage<GetVoidRehearsalRequest> | undefined): boolean {
+    return proto3.util.equals(GetVoidRehearsalRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.GetVoidRehearsalResponse
+ */
+export class GetVoidRehearsalResponse extends Message<GetVoidRehearsalResponse> {
+  /**
+   * @generated from field: planet.v1.VoidRehearsal event = 1;
+   */
+  event?: VoidRehearsal;
+
+  constructor(data?: PartialMessage<GetVoidRehearsalResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.GetVoidRehearsalResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "event", kind: "message", T: VoidRehearsal },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetVoidRehearsalResponse {
+    return new GetVoidRehearsalResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetVoidRehearsalResponse {
+    return new GetVoidRehearsalResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetVoidRehearsalResponse {
+    return new GetVoidRehearsalResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetVoidRehearsalResponse | PlainMessage<GetVoidRehearsalResponse> | undefined, b: GetVoidRehearsalResponse | PlainMessage<GetVoidRehearsalResponse> | undefined): boolean {
+    return proto3.util.equals(GetVoidRehearsalResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.ControlVoidRehearsalRequest
+ */
+export class ControlVoidRehearsalRequest extends Message<ControlVoidRehearsalRequest> {
+  /**
+   * Copy the latest revision from GetVoidRehearsal. Read it again after a conflict or a lost response.
+   *
+   * @generated from field: string revision = 1;
+   */
+  revision = "";
+
+  /**
+   * start for bots only, prepare for invited players in pause, tune, players, pause, resume or stop.
+   *
+   * @generated from field: string action = 2;
+   */
+  action = "";
+
+  /**
+   * The whole set of controls for tune. Optional on start, which defaults to 100 percent, automatic, uncontained.
+   *
+   * @generated from field: planet.v1.VoidControls controls = 3;
+   */
+  controls?: VoidControls;
+
+  /**
+   * The simulated group for start, prepare or players. A new pattern or seed requires a fresh start.
+   *
+   * @generated from field: planet.v1.VoidPlayers players = 4;
+   */
+  players?: VoidPlayers;
+
+  constructor(data?: PartialMessage<ControlVoidRehearsalRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.ControlVoidRehearsalRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "action", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "controls", kind: "message", T: VoidControls },
+    { no: 4, name: "players", kind: "message", T: VoidPlayers },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ControlVoidRehearsalRequest {
+    return new ControlVoidRehearsalRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ControlVoidRehearsalRequest {
+    return new ControlVoidRehearsalRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ControlVoidRehearsalRequest {
+    return new ControlVoidRehearsalRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ControlVoidRehearsalRequest | PlainMessage<ControlVoidRehearsalRequest> | undefined, b: ControlVoidRehearsalRequest | PlainMessage<ControlVoidRehearsalRequest> | undefined): boolean {
+    return proto3.util.equals(ControlVoidRehearsalRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.ControlVoidRehearsalResponse
+ */
+export class ControlVoidRehearsalResponse extends Message<ControlVoidRehearsalResponse> {
+  /**
+   * @generated from field: planet.v1.VoidRehearsal event = 1;
+   */
+  event?: VoidRehearsal;
+
+  constructor(data?: PartialMessage<ControlVoidRehearsalResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.ControlVoidRehearsalResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "event", kind: "message", T: VoidRehearsal },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ControlVoidRehearsalResponse {
+    return new ControlVoidRehearsalResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ControlVoidRehearsalResponse {
+    return new ControlVoidRehearsalResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ControlVoidRehearsalResponse {
+    return new ControlVoidRehearsalResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ControlVoidRehearsalResponse | PlainMessage<ControlVoidRehearsalResponse> | undefined, b: ControlVoidRehearsalResponse | PlainMessage<ControlVoidRehearsalResponse> | undefined): boolean {
+    return proto3.util.equals(ControlVoidRehearsalResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.VoidControls
+ */
+export class VoidControls extends Message<VoidControls> {
+  /**
+   * Base income and initial defence budget as a percentage, 50 to 200 inclusive.
+   *
+   * @generated from field: uint32 strength = 1;
+   */
+  strength = 0;
+
+  /**
+   * Enables bounded responses to rapid gains or losses. The hard limits always apply.
+   *
+   * @generated from field: bool automatic = 2;
+   */
+  automatic = false;
+
+  /**
+   * Prevents every new occupation during combat. Players may still fight.
+   *
+   * @generated from field: bool contain = 3;
+   */
+  contain = false;
+
+  constructor(data?: PartialMessage<VoidControls>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.VoidControls";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "strength", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "automatic", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 3, name: "contain", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): VoidControls {
+    return new VoidControls().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): VoidControls {
+    return new VoidControls().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): VoidControls {
+    return new VoidControls().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: VoidControls | PlainMessage<VoidControls> | undefined, b: VoidControls | PlainMessage<VoidControls> | undefined): boolean {
+    return proto3.util.equals(VoidControls, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.VoidPlayers
+ */
+export class VoidPlayers extends Message<VoidPlayers> {
+  /**
+   * Number of simulated players, 0 to 25.
+   *
+   * @generated from field: uint32 count = 1;
+   */
+  count = 0;
+
+  /**
+   * Percent of their bursts directed at the Void, 0 to 100.
+   *
+   * @generated from field: uint32 effort = 2;
+   */
+  effort = 0;
+
+  /**
+   * scattered, mixed or focused.
+   *
+   * @generated from field: string tactics = 3;
+   */
+  tactics = "";
+
+  /**
+   * steady, sessions or rally.
+   *
+   * @generated from field: string pattern = 4;
+   */
+  pattern = "";
+
+  /**
+   * Fixed random seed, for repeating a run.
+   *
+   * @generated from field: uint32 seed = 5;
+   */
+  seed = 0;
+
+  /**
+   * Empty or outbreak for the eruption, channel for the coastal drill.
+   *
+   * @generated from field: string scenario = 6;
+   */
+  scenario = "";
+
+  constructor(data?: PartialMessage<VoidPlayers>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.VoidPlayers";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "effort", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "tactics", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "pattern", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "seed", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 6, name: "scenario", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): VoidPlayers {
+    return new VoidPlayers().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): VoidPlayers {
+    return new VoidPlayers().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): VoidPlayers {
+    return new VoidPlayers().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: VoidPlayers | PlainMessage<VoidPlayers> | undefined, b: VoidPlayers | PlainMessage<VoidPlayers> | undefined): boolean {
+    return proto3.util.equals(VoidPlayers, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.VoidRehearsal
+ */
+export class VoidRehearsal extends Message<VoidRehearsal> {
+  /**
+   * @generated from field: string revision = 1;
+   */
+  revision = "";
+
+  /**
+   * idle, eruption, combat, defeated, stopped or expired. A paused event retains its phase.
+   *
+   * @generated from field: string phase = 2;
+   */
+  phase = "";
+
+  /**
+   * @generated from field: bool paused = 3;
+   */
+  paused = false;
+
+  /**
+   * @generated from field: uint32 elapsed_ms = 4;
+   */
+  elapsedMs = 0;
+
+  /**
+   * @generated from field: uint32 eruption_left_ms = 5;
+   */
+  eruptionLeftMs = 0;
+
+  /**
+   * @generated from field: uint32 area = 6;
+   */
+  area = 0;
+
+  /**
+   * @generated from field: uint32 hearts = 7;
+   */
+  hearts = 0;
+
+  /**
+   * @generated from field: uint32 peak = 8;
+   */
+  peak = 0;
+
+  /**
+   * @generated from field: uint32 opening = 9;
+   */
+  opening = 0;
+
+  /**
+   * Remaining growth allowance in the current rolling 30-second window.
+   *
+   * @generated from field: uint32 growth_left = 11;
+   */
+  growthLeft = 0;
+
+  /**
+   * Surface 30 seconds ago, falling back to the first combat tick.
+   *
+   * @generated from field: uint32 reference = 12;
+   */
+  reference = 0;
+
+  /**
+   * @generated from field: uint32 effective = 13;
+   */
+  effective = 0;
+
+  /**
+   * defend, brake or empty.
+   *
+   * @generated from field: string response = 14;
+   */
+  response = "";
+
+  /**
+   * @generated from field: uint32 response_left_ms = 15;
+   */
+  responseLeftMs = 0;
+
+  /**
+   * @generated from field: uint32 ready_in_ms = 16;
+   */
+  readyInMs = 0;
+
+  /**
+   * @generated from field: uint32 defences = 17;
+   */
+  defences = 0;
+
+  /**
+   * @generated from field: uint32 brakes = 18;
+   */
+  brakes = 0;
+
+  /**
+   * @generated from field: double power = 19;
+   */
+  power = 0;
+
+  /**
+   * @generated from field: uint32 clicks = 20;
+   */
+  clicks = 0;
+
+  /**
+   * @generated from field: uint32 strikes = 21;
+   */
+  strikes = 0;
+
+  /**
+   * @generated from field: uint32 liberated = 22;
+   */
+  liberated = 0;
+
+  /**
+   * @generated from field: uint32 killed = 23;
+   */
+  killed = 0;
+
+  /**
+   * @generated from field: planet.v1.VoidControls controls = 24;
+   */
+  controls?: VoidControls;
+
+  /**
+   * @generated from field: planet.v1.VoidPlayers players = 25;
+   */
+  players?: VoidPlayers;
+
+  /**
+   * @generated from field: repeated planet.v1.VoidSample samples = 26;
+   */
+  samples: VoidSample[] = [];
+
+  /**
+   * @generated from field: repeated planet.v1.VoidChange changes = 27;
+   */
+  changes: VoidChange[] = [];
+
+  /**
+   * Only a prepared practice has an invitation. It grants no operator rights.
+   *
+   * @generated from field: string invitation = 28;
+   */
+  invitation = "";
+
+  /**
+   * @generated from field: uint32 joined = 29;
+   */
+  joined = 0;
+
+  /**
+   * @generated from field: uint32 human_strikes = 30;
+   */
+  humanStrikes = 0;
+
+  /**
+   * A live strand carries supply. Pending includes buds and travelling tips.
+   *
+   * @generated from field: uint32 live_filaments = 32;
+   */
+  liveFilaments = 0;
+
+  /**
+   * @generated from field: uint32 pending_filaments = 33;
+   */
+  pendingFilaments = 0;
+
+  /**
+   * @generated from field: uint32 counterattack_left_ms = 34;
+   */
+  counterattackLeftMs = 0;
+
+  /**
+   * @generated from field: uint32 spore_in_ms = 35;
+   */
+  sporeInMs = 0;
+
+  constructor(data?: PartialMessage<VoidRehearsal>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.VoidRehearsal";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "paused", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "elapsed_ms", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "eruption_left_ms", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 6, name: "area", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "hearts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 8, name: "peak", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 9, name: "opening", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 11, name: "growth_left", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 12, name: "reference", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 13, name: "effective", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 14, name: "response", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 15, name: "response_left_ms", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 16, name: "ready_in_ms", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 17, name: "defences", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 18, name: "brakes", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 19, name: "power", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 20, name: "clicks", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 21, name: "strikes", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 22, name: "liberated", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 23, name: "killed", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 24, name: "controls", kind: "message", T: VoidControls },
+    { no: 25, name: "players", kind: "message", T: VoidPlayers },
+    { no: 26, name: "samples", kind: "message", T: VoidSample, repeated: true },
+    { no: 27, name: "changes", kind: "message", T: VoidChange, repeated: true },
+    { no: 28, name: "invitation", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 29, name: "joined", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 30, name: "human_strikes", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 32, name: "live_filaments", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 33, name: "pending_filaments", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 34, name: "counterattack_left_ms", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 35, name: "spore_in_ms", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): VoidRehearsal {
+    return new VoidRehearsal().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): VoidRehearsal {
+    return new VoidRehearsal().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): VoidRehearsal {
+    return new VoidRehearsal().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: VoidRehearsal | PlainMessage<VoidRehearsal> | undefined, b: VoidRehearsal | PlainMessage<VoidRehearsal> | undefined): boolean {
+    return proto3.util.equals(VoidRehearsal, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.VoidSample
+ */
+export class VoidSample extends Message<VoidSample> {
+  /**
+   * @generated from field: uint32 elapsed_ms = 1;
+   */
+  elapsedMs = 0;
+
+  /**
+   * @generated from field: uint32 area = 2;
+   */
+  area = 0;
+
+  /**
+   * @generated from field: uint32 hearts = 3;
+   */
+  hearts = 0;
+
+  /**
+   * @generated from field: uint32 effective = 4;
+   */
+  effective = 0;
+
+  constructor(data?: PartialMessage<VoidSample>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.VoidSample";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "elapsed_ms", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "area", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "hearts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "effective", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): VoidSample {
+    return new VoidSample().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): VoidSample {
+    return new VoidSample().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): VoidSample {
+    return new VoidSample().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: VoidSample | PlainMessage<VoidSample> | undefined, b: VoidSample | PlainMessage<VoidSample> | undefined): boolean {
+    return proto3.util.equals(VoidSample, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.VoidChange
+ */
+export class VoidChange extends Message<VoidChange> {
+  /**
+   * @generated from field: uint32 elapsed_ms = 1;
+   */
+  elapsedMs = 0;
+
+  /**
+   * @generated from field: string action = 2;
+   */
+  action = "";
+
+  /**
+   * @generated from field: uint32 area = 3;
+   */
+  area = 0;
+
+  /**
+   * @generated from field: uint32 effective = 4;
+   */
+  effective = 0;
+
+  constructor(data?: PartialMessage<VoidChange>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.VoidChange";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "elapsed_ms", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "action", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "area", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "effective", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): VoidChange {
+    return new VoidChange().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): VoidChange {
+    return new VoidChange().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): VoidChange {
+    return new VoidChange().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: VoidChange | PlainMessage<VoidChange> | undefined, b: VoidChange | PlainMessage<VoidChange> | undefined): boolean {
+    return proto3.util.equals(VoidChange, a, b);
   }
 }
 

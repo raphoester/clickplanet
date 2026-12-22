@@ -45,8 +45,14 @@ func (u *UseCase) Execute(ctx context.Context, in click_usecase.In) (click_useca
 	}
 
 	out, err := u.implementation.Execute(ctx, in)
-	if err != nil || !armed || out.Outcome != clicks.Taken {
+	if err != nil || !armed {
 		return out, err
+	}
+
+	// Only the last hit can restore a wall, and only for the flag
+	// underneath. A liberation is never itself a PvP take.
+	if out.Outcome != clicks.Taken && (in.Void == nil || !u.terrain.Holds(in.TileID, in.CountryID)) {
+		return out, nil
 	}
 
 	pocket := u.terrain.PocketClosedBy(in.TileID, in.CountryID, rules.MaxTiles)

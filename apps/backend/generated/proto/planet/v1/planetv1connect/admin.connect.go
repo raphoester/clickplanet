@@ -70,6 +70,18 @@ const (
 	// AdminServiceArchiveLedgerProcedure is the fully-qualified name of the AdminService's
 	// ArchiveLedger RPC.
 	AdminServiceArchiveLedgerProcedure = "/planet.v1.AdminService/ArchiveLedger"
+	// AdminServiceGetVoidRehearsalProcedure is the fully-qualified name of the AdminService's
+	// GetVoidRehearsal RPC.
+	AdminServiceGetVoidRehearsalProcedure = "/planet.v1.AdminService/GetVoidRehearsal"
+	// AdminServiceControlVoidRehearsalProcedure is the fully-qualified name of the AdminService's
+	// ControlVoidRehearsal RPC.
+	AdminServiceControlVoidRehearsalProcedure = "/planet.v1.AdminService/ControlVoidRehearsal"
+	// AdminServiceGetWorldVoidProcedure is the fully-qualified name of the AdminService's GetWorldVoid
+	// RPC.
+	AdminServiceGetWorldVoidProcedure = "/planet.v1.AdminService/GetWorldVoid"
+	// AdminServiceControlWorldVoidProcedure is the fully-qualified name of the AdminService's
+	// ControlWorldVoid RPC.
+	AdminServiceControlWorldVoidProcedure = "/planet.v1.AdminService/ControlWorldVoid"
 )
 
 // AdminServiceClient is a client for the planet.v1.AdminService service.
@@ -126,6 +138,18 @@ type AdminServiceClient interface {
 	// rows that left. A history or totals asked from before the reset are refused from then on. Run it with dry_run
 	// first: it answers the same counts and changes nothing.
 	ArchiveLedger(context.Context, *connect.Request[v1.ArchiveLedgerRequest]) (*connect.Response[v1.ArchiveLedgerResponse], error)
+	// Reads Planet's shared, isolated Void rehearsal, including the last two minutes of territory and the latest orders.
+	// The simulation never affects player balances, claims, scores or seasons. Pass its revision to ControlVoidRehearsal.
+	GetVoidRehearsal(context.Context, *connect.Request[v1.GetVoidRehearsalRequest]) (*connect.Response[v1.GetVoidRehearsalResponse], error)
+	// Starts or steers a single in-memory Void rehearsal. Only the operator's orders change the revision during play.
+	// An old revision cannot change another operator's settings or a new event. Stop releases the simulated territory.
+	ControlVoidRehearsal(context.Context, *connect.Request[v1.ControlVoidRehearsalRequest]) (*connect.Response[v1.ControlVoidRehearsalResponse], error)
+	// Read the real world's Void and optionally preview an eruption. Does not spend clicks or change the map.
+	GetWorldVoid(context.Context, *connect.Request[v1.GetWorldVoidRequest]) (*connect.Response[v1.GetWorldVoidResponse], error)
+	// Start, tune, pause, resume or stop the Void on the real world. Occupation affects scores.
+	// Preview before starting and use its board, revision, front count and tile IDs. Stop restores all covered flags.
+	// Refresh after a conflict or timeout. Never automatically repeat an order.
+	ControlWorldVoid(context.Context, *connect.Request[v1.ControlWorldVoidRequest]) (*connect.Response[v1.ControlWorldVoidResponse], error)
 }
 
 // NewAdminServiceClient constructs a client for the planet.v1.AdminService service. By default, it
@@ -231,25 +255,55 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("ArchiveLedger")),
 			connect.WithClientOptions(opts...),
 		),
+		getVoidRehearsal: connect.NewClient[v1.GetVoidRehearsalRequest, v1.GetVoidRehearsalResponse](
+			httpClient,
+			baseURL+AdminServiceGetVoidRehearsalProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetVoidRehearsal")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		controlVoidRehearsal: connect.NewClient[v1.ControlVoidRehearsalRequest, v1.ControlVoidRehearsalResponse](
+			httpClient,
+			baseURL+AdminServiceControlVoidRehearsalProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ControlVoidRehearsal")),
+			connect.WithClientOptions(opts...),
+		),
+		getWorldVoid: connect.NewClient[v1.GetWorldVoidRequest, v1.GetWorldVoidResponse](
+			httpClient,
+			baseURL+AdminServiceGetWorldVoidProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetWorldVoid")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
+		controlWorldVoid: connect.NewClient[v1.ControlWorldVoidRequest, v1.ControlWorldVoidResponse](
+			httpClient,
+			baseURL+AdminServiceControlWorldVoidProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("ControlWorldVoid")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // adminServiceClient implements AdminServiceClient.
 type adminServiceClient struct {
-	findPlayers       *connect.Client[v1.FindPlayersRequest, v1.FindPlayersResponse]
-	topPlayers        *connect.Client[v1.TopPlayersRequest, v1.TopPlayersResponse]
-	revertPlayer      *connect.Client[v1.RevertPlayerRequest, v1.RevertPlayerResponse]
-	getReverts        *connect.Client[v1.GetRevertsRequest, v1.GetRevertsResponse]
-	grantCharges      *connect.Client[v1.GrantChargesRequest, v1.GrantChargesResponse]
-	getReplay         *connect.Client[v1.GetReplayRequest, v1.GetReplayResponse]
-	streamReplay      *connect.Client[v1.GetReplayRequest, v1.GetReplayResponse]
-	releaseAllegiance *connect.Client[v1.ReleaseAllegianceRequest, v1.ReleaseAllegianceResponse]
-	getLedger         *connect.Client[v1.GetLedgerRequest, v1.GetLedgerResponse]
-	getTerritories    *connect.Client[v1.GetTerritoriesRequest, v1.GetTerritoriesResponse]
-	getRules          *connect.Client[v1.GetRulesRequest, v1.GetRulesResponse]
-	saveRuleSet       *connect.Client[v1.SaveRuleSetRequest, v1.SaveRuleSetResponse]
-	switchBoard       *connect.Client[v1.SwitchBoardRequest, v1.SwitchBoardResponse]
-	archiveLedger     *connect.Client[v1.ArchiveLedgerRequest, v1.ArchiveLedgerResponse]
+	findPlayers          *connect.Client[v1.FindPlayersRequest, v1.FindPlayersResponse]
+	topPlayers           *connect.Client[v1.TopPlayersRequest, v1.TopPlayersResponse]
+	revertPlayer         *connect.Client[v1.RevertPlayerRequest, v1.RevertPlayerResponse]
+	getReverts           *connect.Client[v1.GetRevertsRequest, v1.GetRevertsResponse]
+	grantCharges         *connect.Client[v1.GrantChargesRequest, v1.GrantChargesResponse]
+	getReplay            *connect.Client[v1.GetReplayRequest, v1.GetReplayResponse]
+	streamReplay         *connect.Client[v1.GetReplayRequest, v1.GetReplayResponse]
+	releaseAllegiance    *connect.Client[v1.ReleaseAllegianceRequest, v1.ReleaseAllegianceResponse]
+	getLedger            *connect.Client[v1.GetLedgerRequest, v1.GetLedgerResponse]
+	getTerritories       *connect.Client[v1.GetTerritoriesRequest, v1.GetTerritoriesResponse]
+	getRules             *connect.Client[v1.GetRulesRequest, v1.GetRulesResponse]
+	saveRuleSet          *connect.Client[v1.SaveRuleSetRequest, v1.SaveRuleSetResponse]
+	switchBoard          *connect.Client[v1.SwitchBoardRequest, v1.SwitchBoardResponse]
+	archiveLedger        *connect.Client[v1.ArchiveLedgerRequest, v1.ArchiveLedgerResponse]
+	getVoidRehearsal     *connect.Client[v1.GetVoidRehearsalRequest, v1.GetVoidRehearsalResponse]
+	controlVoidRehearsal *connect.Client[v1.ControlVoidRehearsalRequest, v1.ControlVoidRehearsalResponse]
+	getWorldVoid         *connect.Client[v1.GetWorldVoidRequest, v1.GetWorldVoidResponse]
+	controlWorldVoid     *connect.Client[v1.ControlWorldVoidRequest, v1.ControlWorldVoidResponse]
 }
 
 // FindPlayers calls planet.v1.AdminService.FindPlayers.
@@ -322,6 +376,26 @@ func (c *adminServiceClient) ArchiveLedger(ctx context.Context, req *connect.Req
 	return c.archiveLedger.CallUnary(ctx, req)
 }
 
+// GetVoidRehearsal calls planet.v1.AdminService.GetVoidRehearsal.
+func (c *adminServiceClient) GetVoidRehearsal(ctx context.Context, req *connect.Request[v1.GetVoidRehearsalRequest]) (*connect.Response[v1.GetVoidRehearsalResponse], error) {
+	return c.getVoidRehearsal.CallUnary(ctx, req)
+}
+
+// ControlVoidRehearsal calls planet.v1.AdminService.ControlVoidRehearsal.
+func (c *adminServiceClient) ControlVoidRehearsal(ctx context.Context, req *connect.Request[v1.ControlVoidRehearsalRequest]) (*connect.Response[v1.ControlVoidRehearsalResponse], error) {
+	return c.controlVoidRehearsal.CallUnary(ctx, req)
+}
+
+// GetWorldVoid calls planet.v1.AdminService.GetWorldVoid.
+func (c *adminServiceClient) GetWorldVoid(ctx context.Context, req *connect.Request[v1.GetWorldVoidRequest]) (*connect.Response[v1.GetWorldVoidResponse], error) {
+	return c.getWorldVoid.CallUnary(ctx, req)
+}
+
+// ControlWorldVoid calls planet.v1.AdminService.ControlWorldVoid.
+func (c *adminServiceClient) ControlWorldVoid(ctx context.Context, req *connect.Request[v1.ControlWorldVoidRequest]) (*connect.Response[v1.ControlWorldVoidResponse], error) {
+	return c.controlWorldVoid.CallUnary(ctx, req)
+}
+
 // AdminServiceHandler is an implementation of the planet.v1.AdminService service.
 type AdminServiceHandler interface {
 	// Who took tiles for a flag, on one country's ground or the whole map, within the ledger's last 72 hours: one row
@@ -376,6 +450,18 @@ type AdminServiceHandler interface {
 	// rows that left. A history or totals asked from before the reset are refused from then on. Run it with dry_run
 	// first: it answers the same counts and changes nothing.
 	ArchiveLedger(context.Context, *connect.Request[v1.ArchiveLedgerRequest]) (*connect.Response[v1.ArchiveLedgerResponse], error)
+	// Reads Planet's shared, isolated Void rehearsal, including the last two minutes of territory and the latest orders.
+	// The simulation never affects player balances, claims, scores or seasons. Pass its revision to ControlVoidRehearsal.
+	GetVoidRehearsal(context.Context, *connect.Request[v1.GetVoidRehearsalRequest]) (*connect.Response[v1.GetVoidRehearsalResponse], error)
+	// Starts or steers a single in-memory Void rehearsal. Only the operator's orders change the revision during play.
+	// An old revision cannot change another operator's settings or a new event. Stop releases the simulated territory.
+	ControlVoidRehearsal(context.Context, *connect.Request[v1.ControlVoidRehearsalRequest]) (*connect.Response[v1.ControlVoidRehearsalResponse], error)
+	// Read the real world's Void and optionally preview an eruption. Does not spend clicks or change the map.
+	GetWorldVoid(context.Context, *connect.Request[v1.GetWorldVoidRequest]) (*connect.Response[v1.GetWorldVoidResponse], error)
+	// Start, tune, pause, resume or stop the Void on the real world. Occupation affects scores.
+	// Preview before starting and use its board, revision, front count and tile IDs. Stop restores all covered flags.
+	// Refresh after a conflict or timeout. Never automatically repeat an order.
+	ControlWorldVoid(context.Context, *connect.Request[v1.ControlWorldVoidRequest]) (*connect.Response[v1.ControlWorldVoidResponse], error)
 }
 
 // NewAdminServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -477,6 +563,32 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("ArchiveLedger")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceGetVoidRehearsalHandler := connect.NewUnaryHandler(
+		AdminServiceGetVoidRehearsalProcedure,
+		svc.GetVoidRehearsal,
+		connect.WithSchema(adminServiceMethods.ByName("GetVoidRehearsal")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceControlVoidRehearsalHandler := connect.NewUnaryHandler(
+		AdminServiceControlVoidRehearsalProcedure,
+		svc.ControlVoidRehearsal,
+		connect.WithSchema(adminServiceMethods.ByName("ControlVoidRehearsal")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceGetWorldVoidHandler := connect.NewUnaryHandler(
+		AdminServiceGetWorldVoidProcedure,
+		svc.GetWorldVoid,
+		connect.WithSchema(adminServiceMethods.ByName("GetWorldVoid")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceControlWorldVoidHandler := connect.NewUnaryHandler(
+		AdminServiceControlWorldVoidProcedure,
+		svc.ControlWorldVoid,
+		connect.WithSchema(adminServiceMethods.ByName("ControlWorldVoid")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/planet.v1.AdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AdminServiceFindPlayersProcedure:
@@ -507,6 +619,14 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 			adminServiceSwitchBoardHandler.ServeHTTP(w, r)
 		case AdminServiceArchiveLedgerProcedure:
 			adminServiceArchiveLedgerHandler.ServeHTTP(w, r)
+		case AdminServiceGetVoidRehearsalProcedure:
+			adminServiceGetVoidRehearsalHandler.ServeHTTP(w, r)
+		case AdminServiceControlVoidRehearsalProcedure:
+			adminServiceControlVoidRehearsalHandler.ServeHTTP(w, r)
+		case AdminServiceGetWorldVoidProcedure:
+			adminServiceGetWorldVoidHandler.ServeHTTP(w, r)
+		case AdminServiceControlWorldVoidProcedure:
+			adminServiceControlWorldVoidHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -570,4 +690,20 @@ func (UnimplementedAdminServiceHandler) SwitchBoard(context.Context, *connect.Re
 
 func (UnimplementedAdminServiceHandler) ArchiveLedger(context.Context, *connect.Request[v1.ArchiveLedgerRequest]) (*connect.Response[v1.ArchiveLedgerResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.AdminService.ArchiveLedger is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GetVoidRehearsal(context.Context, *connect.Request[v1.GetVoidRehearsalRequest]) (*connect.Response[v1.GetVoidRehearsalResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.AdminService.GetVoidRehearsal is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ControlVoidRehearsal(context.Context, *connect.Request[v1.ControlVoidRehearsalRequest]) (*connect.Response[v1.ControlVoidRehearsalResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.AdminService.ControlVoidRehearsal is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GetWorldVoid(context.Context, *connect.Request[v1.GetWorldVoidRequest]) (*connect.Response[v1.GetWorldVoidResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.AdminService.GetWorldVoid is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) ControlWorldVoid(context.Context, *connect.Request[v1.ControlWorldVoidRequest]) (*connect.Response[v1.ControlWorldVoidResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.AdminService.ControlWorldVoid is not implemented"))
 }

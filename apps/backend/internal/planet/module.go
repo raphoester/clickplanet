@@ -71,6 +71,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/click_usecase/spread_click"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/click_usecase/throttle_click"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/click_usecase/try_click"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/click_usecase/void_click"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/get_budget_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/get_map_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/listen_for_events_usecase"
@@ -126,6 +127,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/call_rally_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/click_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/close_arena_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/control_void_rehearsal_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/control_world_void_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/drop_bomb_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/find_players_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/forgetting"
@@ -192,6 +195,9 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_tiles_handler/tiles_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_traps_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_traps_handler/traps_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_void_front_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_void_rehearsal_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_world_void_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/grant_charges_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/internal_fill_charges_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/internal_grant_charges_handler"
@@ -212,6 +218,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/reset_map_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/revert_player_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/save_rule_set_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/strike_void_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/switch_board_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/top_players_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/transfer_tiles_handler"
@@ -256,6 +263,9 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/viruses/usecases/spread_viruses_usecase/log_spread_viruses"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/viruses/usecases/use_virus_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/viruses/uuid_virus_ids"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void/lab"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void/lab/terrain"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void/rehearsal"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpboards"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpflags"
@@ -398,6 +408,7 @@ func NewModule(config Config) cpbootstrap.Module {
 			lockDesk := locks.Desk{Mutex: &sync.Mutex{}, Store: lockStore, Clock: clock}
 			throttle := cprules.Reader(inForce, clicks.ThrottlePart)
 			freeze := cprules.Reader(inForce, clicks.FreezePart)
+			tilesStorage.VoidFrozen = freeze
 			lock := cprules.Reader(inForce, allegiances.LockPart)
 
 			inPlay := arenas.NewInPlay(clock)
@@ -410,6 +421,11 @@ func NewModule(config Config) cpbootstrap.Module {
 
 			grantStore := postgres_grant_store.New(db)
 			board := notices.New()
+			tilesStorage.VoidTrap = func(trap clicks.TrapSnapshot, reserve int) int {
+				lost := min(reserve, chargeRules().Trap.Clicks)
+				board.PublishTrapSprung(notices.TrapSprung{Tile: trap.Tile, Flag: trap.Flag, Clicks: float64(lost)})
+				return lost
+			}
 
 			deletions, err := cpredis.Subscribe(ctx, streams, "planet-ledger-forgotten",
 				log_subscriber.New(player_forgotten_subscriber.New(
@@ -520,10 +536,12 @@ func NewModule(config Config) cpbootstrap.Module {
 			discount := log_discount.New(rallies.NewDiscount(rallyStore, played, chargeRules, clock), props.Logger)
 
 			var clickUseCase click_usecase.IUseCase = click_usecase.New(played, writer, flagCatalog)
-			clickUseCase = spread_click.New(clickUseCase, hands, reach, writer, board)
+			clickUseCase = void_click.New(clickUseCase, tilesStorage, flagCatalog)
+			spread := void_click.Prepare(tilesStorage, writer, func() int { return chargeRules().Spread.Rings })
+			clickUseCase = spread_click.New(clickUseCase, hands, reach, spread, board)
 
 			clickUseCase = enclose_click.New(clickUseCase, hands,
-				charges.NewTerrain(played, tilesStorage),
+				charges.NewTerrain(played, tilesStorage.Visible()),
 				enclose_click.NewAnnexer(prom_enclose.New(writer, props.Metrics), hands),
 				chargeRules)
 
@@ -533,6 +551,9 @@ func NewModule(config Config) cpbootstrap.Module {
 
 			// Outside the throttle, so a click out of the flag's reach in an arena spends nothing.
 			clickUseCase = reach_click.New(clickUseCase, reach)
+
+			// A covered tile has its own intent and debit, under the map lock.
+			clickUseCase = void_click.Guard{Next: clickUseCase, Board: tilesStorage}
 
 			// Outside the throttle, so a click refused for its flag spends nothing.
 			clickUseCase = allegiance_click.New(clickUseCase, flags)
@@ -548,7 +569,19 @@ func NewModule(config Config) cpbootstrap.Module {
 			getTerritories := get_territories_handler.New(
 				territories_query.NewMemoryQuery(tilesStorage, tilesStorage, tilesStorage, played), takings)
 			getLedger := get_ledger_handler.New(changes_query.NewPostgresQuery(db, clock, eraStore))
+			practice := rehearsal.New(func() (*lab.Area, error) {
+				ground, err := registry.Ground("earth-2")
+				if err != nil {
+					return nil, fmt.Errorf("load rehearsal board: %w", err)
+				}
+				return terrain.Region(ground)
+			})
+			props.Runners.Add(practice)
 			adminService := planetv1controller.AdminService{
+				GetWorldVoidHandler:         get_world_void_handler.New(tilesStorage),
+				ControlWorldVoidHandler:     control_world_void_handler.New(tilesStorage),
+				GetVoidRehearsalHandler:     get_void_rehearsal_handler.New(practice),
+				ControlVoidRehearsalHandler: control_void_rehearsal_handler.New(practice),
 				FindPlayersHandler: find_players_handler.New(
 					find_players_usecase.New(takings, tilesStorage, played, refusalBook, flagCatalog)),
 				TopPlayersHandler: top_players_handler.New(top_players_usecase.New(takings, tilesStorage, refusalBook)),
@@ -680,11 +713,13 @@ func NewModule(config Config) cpbootstrap.Module {
 			)
 
 			service := planetv1controller.ClickService{
-				ClickHandler:       click_handler.New(clickUseCase),
-				GetBudgetHandler:   get_budget_handler.New(get_budget_usecase.New(limiter, pricer, buckets, freeze)),
-				MapDensityHandler:  map_density_handler.New(map_density_usecase.New(played)),
-				GetMapHandler:      get_map_handler.New(get_map_usecase.New(played, tilesStorage, told), boards),
-				GetHoldingsHandler: get_holdings_handler.New(holdings_query.NewMemoryQuery(tilesStorage)),
+				GetVoidFrontHandler: get_void_front_handler.New(practice),
+				StrikeVoidHandler:   strike_void_handler.New(practice),
+				ClickHandler:        click_handler.New(clickUseCase),
+				GetBudgetHandler:    get_budget_handler.New(get_budget_usecase.New(limiter, pricer, buckets, freeze)),
+				MapDensityHandler:   map_density_handler.New(map_density_usecase.New(played)),
+				GetMapHandler:       get_map_handler.New(get_map_usecase.New(played, tilesStorage, told), boards),
+				GetHoldingsHandler:  get_holdings_handler.New(holdings_query.NewMemoryQuery(tilesStorage)),
 				ListenForEventsHandler: listen_for_events_handler.New(
 					listen_for_events_usecase.New(tilesStorage, boards, props.Server.StreamHeartbeat, board, book, inForce, told)),
 				DropBombHandler:   drop_bomb_handler.New(dropBomb),

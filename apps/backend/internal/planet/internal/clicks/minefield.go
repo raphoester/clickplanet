@@ -19,6 +19,7 @@ type Laying interface {
 // Exploding is the tiles under the lock of the mines a take set off: nothing else reads or writes them until it ends.
 type Exploding interface {
 	Claimable
+	HitVoid(tile uint32)
 	// TakeTripped takes off the map the next mine a take set off; false when none is left.
 	TakeTripped() (Mine, bool)
 	// SetOff takes off the map the mine on the tile, which a blast reached; false for a tile with none.
@@ -134,6 +135,10 @@ func (f Minefield) blast(ctx context.Context, tiles Exploding, mine Mine, rings 
 		tile, err := tiles.Tile(id)
 		if err != nil {
 			return Detonation{}, nil, err //nolint:wrapcheck // a pure delegation: the storage already named what failed.
+		}
+		if tile.covered {
+			tiles.HitVoid(id)
+			continue
 		}
 		blasted, impact := tile.Claimed(mine.flag, mine.account)
 		switch impact.Outcome {

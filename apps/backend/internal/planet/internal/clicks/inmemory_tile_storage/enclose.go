@@ -13,8 +13,12 @@ func (s *Storage) Enclose(_ context.Context, enclosure clicks.Enclosure, write f
 	defer s.mu.Unlock()
 
 	inside := &insideEnclosure{storage: s, enclosure: enclosure}
+	inside.enclosure.Tissue = nil
 	err := write(inside)
-	if len(inside.enclosure.Filled) > 0 {
+	s.encloseVoidLocked(enclosure)
+	// A pocket of tissue alone still spent a charge. Its Void patch
+	// carries the damage. An empty fill acknowledges it to the spender.
+	if len(inside.enclosure.Filled) > 0 || len(enclosure.Tissue) > 0 {
 		s.publishLocked(clicks.Change{Enclosure: &inside.enclosure})
 	}
 	for i := range inside.fortified {

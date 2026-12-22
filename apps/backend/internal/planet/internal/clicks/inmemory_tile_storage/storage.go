@@ -61,6 +61,10 @@ func New(
 type Storage struct {
 	// ObserveWorldLock receives a transfer's exclusive hold time in seconds, after release.
 	ObserveWorldLock func(float64)
+	// Set at boot. World events stop advancing with play during a global freeze.
+	VoidFrozen func() clicks.Freeze
+	// A trap hit by the Void drains its attacking heart, never a player.
+	VoidTrap func(trap clicks.TrapSnapshot, reserve int) int
 
 	clock         cptime.Clock
 	config        Config
@@ -101,6 +105,7 @@ type Storage struct {
 	mines      *mineBook
 	traps      *trapBook
 	recount    recount
+	invasion   invasion
 	version    clicks.MapVersion
 
 	feed *feed
@@ -135,7 +140,11 @@ func (s *Storage) tileLocked(id uint32) (clicks.Tile, error) {
 		return clicks.Tile{}, fmt.Errorf("%w: %d (max %d)", clicks.ErrTileOutOfRange, id, s.board.last())
 	}
 
-	return s.board.tile(id).Restore(), nil
+	tile := s.board.tile(id).Restore()
+	if s.board.covered(id) {
+		tile = tile.Covered()
+	}
+	return tile, nil
 }
 
 func (s *Storage) writeLocked(tile clicks.Tile, clicked bool) (clicks.TileUpdate, bool, error) {
@@ -153,7 +162,7 @@ func (s *Storage) writeLocked(tile clicks.Tile, clicked bool) (clicks.TileUpdate
 		owner: owner, shields: shields, holder: s.board.holders.intern(written.Holder), lock: s.board.tiles[written.ID].lock,
 	}
 	before := s.board.tiles[written.ID]
-	if state == before || before.lock != noLock {
+	if state == before || s.board.locked(written.ID) {
 		return clicks.TileUpdate{}, false, nil
 	}
 	s.putLocked(written.ID, state)
@@ -207,9 +216,18 @@ func (s *Storage) Clear(_ context.Context, blast clicks.Blast) (clicks.Blast, er
 	var struck []uint32
 	var left []int
 	var struckOwners []string
+	var impacts []uint32
 
 	for _, hit := range hits {
 		tile := hit.Tile
+		if c, covered := s.board.occupied[tile]; covered {
+			if c.Open {
+				for range max(1, hit.Struck) {
+					impacts = append(impacts, tile)
+				}
+			}
+			continue
+		}
 		if s.board.locked(tile) {
 			continue
 		}
@@ -232,6 +250,7 @@ func (s *Storage) Clear(_ context.Context, blast clicks.Blast) (clicks.Blast, er
 		}
 	}
 
+	s.bonusHitsLocked(impacts)
 	blast.Cleared = cleared
 	blast.Owners = owners
 	blast.Struck = struck
@@ -265,7 +284,15 @@ func (s *Storage) hitsLocked(blast clicks.Blast) ([]clicks.WaveHit, error) {
 			return nil, fmt.Errorf("tile %d out of range (max %d)", landfall.Tile, s.board.last())
 		}
 	}
-	return blast.Wave.Flood(s.played, s.board.shieldsOn), nil
+	return blast.Wave.Flood(s.played, func(id uint32) int {
+		if c, ok := s.board.occupied[id]; ok {
+			if !c.Open {
+				return blast.Wave.Depth
+			}
+			return c.HP
+		}
+		return s.board.shieldsOn(id)
+	}), nil
 }
 
 func (s *Storage) Share(country string) float64 {
@@ -348,7 +375,8 @@ func (s *Storage) StateBatchDense(start uint32, end uint32) (clicks.DenseBatch, 
 	batch.Board = s.stage.Board
 	batch.KnockedOut = s.out.flags()
 	batch.Seats = slices.Clone(s.seats)
-	batch.Infected = s.viruses.infectedIn(start, end)
+	batch.Infected = s.viruses.infectedIn(start, end, s.board.covered)
+	batch.Void = s.voidSnapshotLocked(start, end)
 
 	return batch, nil
 }
@@ -363,7 +391,7 @@ func (s *Storage) HoldsAny(country string, tiles []uint32) bool {
 		return false
 	}
 	for _, tile := range tiles {
-		if tile <= s.board.last() && s.board.tiles[tile].owner == code {
+		if tile <= s.board.last() && s.board.tiles[tile].owner == code && !s.board.covered(tile) {
 			return true
 		}
 	}

@@ -17,10 +17,15 @@ func (s *Storage) HoldingsOf(landmass clicks.LandmassID) []clicks.Holding {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
+	return s.holdingsLocked(s.landmasses.tilesOf(landmass))
+}
+
+// Both holder lists must match the visible tally while land is occupied.
+func (s *Storage) holdingsLocked(tiles []uint32) []clicks.Holding {
 	counts := map[holding]int{}
-	for _, tile := range s.landmasses.tilesOf(landmass) {
+	for _, tile := range tiles {
 		state := s.board.tiles[tile]
-		if state.owner != unownedCode && state.holder != noHolder {
+		if state.owner != unownedCode && state.holder != noHolder && !s.board.covered(tile) {
 			counts[holding{holder: state.holder, owner: state.owner}]++
 		}
 	}
@@ -43,7 +48,7 @@ func (s *Storage) HoldsOf(tiles []uint32) []clicks.TileHold {
 	holds := make([]clicks.TileHold, len(tiles))
 	for i, tile := range tiles {
 		holds[i] = clicks.TileHold{Tile: tile, Holder: cpsession.NoAccount}
-		if tile == 0 || tile > s.board.last() {
+		if tile == 0 || tile > s.board.last() || s.board.covered(tile) {
 			continue
 		}
 		state := s.board.tiles[tile]

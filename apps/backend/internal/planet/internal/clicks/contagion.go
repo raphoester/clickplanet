@@ -11,6 +11,12 @@ import (
 // Infecting is the tiles under the lock of one use or tick of a virus: nothing else reads or writes them until it ends.
 type Infecting interface {
 	Claimable
+	// An exposed cell is a target once per dose. A live seed can only
+	// colonise an uninfected cell. All checks run under the infection lock.
+	VoidTarget(id uint32) (VoidTarget, bool)
+	Seeded(id uint32) bool
+	VoidPaused() bool
+	HitVoid(id uint32)
 	// Virus is the virus as the map holds it: a tile a change of owner cured is gone from it.
 	Virus(id VirusID) (Virus, bool)
 	// Keep holds the virus as it is now. One that ended leaves the map, and the tiles it infects are cured.
@@ -48,6 +54,16 @@ func (c Contagion) Start(ctx context.Context, virus Virus, most int, next time.T
 		tile, err := tiles.Tile(virus.tile)
 		if err != nil {
 			return err //nolint:wrapcheck // a pure delegation: the storage already named what failed.
+		}
+		if virus.aim != nil {
+			current, ok := tiles.VoidTarget(virus.tile)
+			if !ok || *virus.aim != current || tiles.Seeded(virus.tile) {
+				return ErrNotInfectable
+			}
+			virus.aim = nil
+			virus = virus.colonise(tiles, virus.tile).Ticked(true, most, next)
+			tiles.Keep(virus)
+			return nil
 		}
 		virus, err = virus.Aimed(tile)
 		if err != nil {
@@ -88,9 +104,24 @@ func (c Contagion) Spread(ctx context.Context, id VirusID, most int, next time.T
 
 		// A failure stops the tick, and what it wrote before is kept and told all the same.
 		var failed error
+		initial := virus.infections
+		paused := false
 		for _, from := range virus.infecting() {
 			if virus.spent(most) {
 				break
+			}
+			source, err := tiles.Tile(from)
+			if err != nil {
+				failed = err
+				break
+			}
+			if source.covered {
+				if tiles.VoidPaused() {
+					paused = true
+					continue
+				}
+				virus = c.spreadVoid(tiles, virus, from)
+				continue
 			}
 			impact, infected, err := c.infect(ctx, tiles, from, virus, shields)
 			if err != nil {
@@ -103,7 +134,7 @@ func (c Contagion) Spread(ctx context.Context, id VirusID, most int, next time.T
 			}
 		}
 
-		virus = virus.Ticked(len(impacts) > 0, most, next)
+		virus = virus.Ticked(paused || virus.infections > initial, most, next)
 		tiles.Keep(virus)
 		var err error
 		impacts, err = knockedOutAll(ctx, tiles, virus.flag, impacts)
@@ -123,10 +154,16 @@ func (c Contagion) takerOf(virus Virus) taker {
 }
 
 // infect claims a tile next to the tile that is not the virus's flag's; false when it has none.
-func (c Contagion) infect(ctx context.Context, tiles Claimable, from uint32, virus Virus, shields int) (Impact, bool, error) {
+func (c Contagion) infect(ctx context.Context, tiles Infecting, from uint32, virus Virus, shields int) (Impact, bool, error) {
 	target, ok, err := c.target(tiles, from, virus.flag)
 	if err != nil || !ok {
 		return Impact{}, false, err
+	}
+	if _, ok := tiles.VoidTarget(target); ok {
+		// A dose from ordinary land counts against the virus's limit
+		// just like a shield strike. It creates no flag or new source.
+		tiles.HitVoid(target)
+		return Impact{Tile: target, Outcome: Unchanged}, true, nil
 	}
 	impact, err := claim(ctx, tiles, target, virus.flag, setting, shields, c.takerOf(virus))
 	if err != nil {
@@ -136,14 +173,14 @@ func (c Contagion) infect(ctx context.Context, tiles Claimable, from uint32, vir
 }
 
 // target is a tile next to the tile, blank or of any flag but the virus's, picked at random; false for none.
-func (c Contagion) target(tiles Claimable, from uint32, flag string) (uint32, bool, error) {
+func (c Contagion) target(tiles Infecting, from uint32, flag string) (uint32, bool, error) {
 	var targets []uint32
 	for _, neighbour := range c.ground.Neighbours(from) {
 		tile, err := tiles.Tile(neighbour)
 		if err != nil {
 			return 0, false, err //nolint:wrapcheck // a pure delegation: the storage already named what failed.
 		}
-		if tile.foreignTo(flag) {
+		if _, open := tiles.VoidTarget(neighbour); tile.foreignTo(flag) || open {
 			targets = append(targets, neighbour)
 		}
 	}

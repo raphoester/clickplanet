@@ -13,6 +13,8 @@ import {SchedulePanel} from "../ops/SchedulePanel.tsx"
 import {SeasonsPanel} from "../ops/SeasonsPanel.tsx"
 import {TimelinePanel} from "../ops/TimelinePanel.tsx"
 import {TitlesPanel} from "../ops/TitlesPanel.tsx"
+import {VoidPanel} from "../ops/VoidPanel.tsx"
+import {WorldVoidPanel} from "../ops/WorldVoidPanel.tsx"
 import {PromoPage} from "../promo/PromoPage.tsx"
 
 type Props = {page: OperationsPage, item: string, setRoute: (route: Route) => void}
@@ -22,6 +24,10 @@ export default function Operations({page, item, setRoute}: Props): ReactElement 
     const schedule = {gamemaster, planet, antibot, bonuses, boxes, quizzes, missions}
 
     switch (page) {
+    case "worldVoid":
+        return <WorldVoidPanel planet={planet}/>
+    case "void":
+        return <VoidPanel planet={planet}/>
     case "commerce":
         return <CommercePage shop={CLIENTS.shop} item={item} open={month => setRoute({page, item: month})}/>
     case "promo":

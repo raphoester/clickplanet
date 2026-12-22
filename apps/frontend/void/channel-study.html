@@ -1,0 +1,72 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ClickPlanet · La défense de la Manche</title>
+<style>
+:root{color-scheme:light dark;--background:light-dark(#fff,#151620);--foreground:light-dark(#151620,#f8f6ff);--chart-1:light-dark(#6851ba,#b49bff);--chart-2:light-dark(#087b71,#5ac5b9);--muted-foreground:light-dark(#535365,#bebacc);--secondary:light-dark(#efeff6,#252733);--border:light-dark(#d9d9e3,#383948);--ring:#a48df3}
+body{margin:0;color:var(--foreground);background:var(--background);font:15px/1.6 system-ui,sans-serif}
+main{width:min(760px,90%);margin:clamp(28px,6vh,65px) auto}
+h1{font-size:clamp(30px,5vw,41px);letter-spacing:-1.2px;margin:5px 0 2px;line-height:1.1}
+h2{font-size:19px;margin:24px 0 4px;line-height:1.35}
+small{font-size:12px;color:var(--chart-1);font-weight:680;letter-spacing:1.1px}
+p{margin:10px 0 16px}
+a{color:var(--chart-1);text-underline-offset:3px}
+nav{display:flex;flex-wrap:wrap;gap:10px 24px}
+aside{border-top:1px solid var(--border);margin-top:24px}
+#shore-results {font: 13px/1.45 var(--font-sans,system-ui),sans-serif;color:var(--foreground,#24212b);padding:17px 0 0;font-variant-numeric:tabular-nums;}
+#shore-results *{box-sizing:border-box}
+#shore-results .topline{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#shore-results .topline strong{font-size:15px;letter-spacing:-.25px}
+#shore-results .times{display:flex;gap:3px;padding:3px;border-radius:10px;background:color-mix(in srgb,var(--foreground,#24212b) 9%,transparent)}
+#shore-results .times button{all:unset;box-sizing:border-box;font:inherit;font-weight:600;cursor:pointer;min-width:50px;text-align:center;padding:5px 9px;border-radius:7px;line-height:1.35;color:var(--foreground,#24212b)}
+#shore-results .times button[aria-pressed=true]{color:var(--foreground,#211e29);background:var(--background,#fff);box-shadow:0 1px 5px #0001}
+#shore-results .times button:focus-visible{outline:2px solid var(--ring,#685cb5)}
+#shore-results .legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;margin:9px 0 0}
+#shore-results .legend span{display:inline-flex;align-items:center;gap:6px}
+#shore-results .legend span:before{content:"";width:10px;height:10px;border-radius:3px;background:var(--chart-1)}
+#shore-results .legend span+span:before,#shore-results .bar i+i{background:var(--chart-2)}
+#shore-results .bars{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end;margin:31px 0 0;height:85px;background:linear-gradient(to top,var(--border,#bbb6ca) 1px, transparent 1px, transparent 49%,var(--border,#ddd9e9) 50%,transparent 51%,transparent 99%,var(--border,#ddd9e9) 100%)}
+#shore-results .bar{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:3px;height:100%}
+#shore-results .bar i{display:block;position:relative;min-height:2px;border-radius:5px 5px 0 0;width:min(44%,41px);background:var(--chart-1,#6759b5)}
+#shore-results .bar b{position:absolute;left:50%;bottom:calc(100% + 3px);transform:translateX(-50%);white-space:nowrap;font-style:normal;font-weight:640;font-size:12px}
+#shore-results .bar b:after{content:" %"}
+#shore-results .unit{display:none}
+#shore-results .bar span{position:absolute;top:calc(100% + 5px);font-size:13px;font-weight:580}
+#shore-results .caption{margin:32px 0 9px;text-align:center;font-size:12px;color:var(--foreground,#24212b);opacity:.8}
+#shore-results .note{font-size:12px;margin:0;color:var(--foreground,#24212b);opacity:.8}
+@media(max-width:555px){#shore-results .bar b:after{content:""}#shore-results .unit{display:inline}#shore-results .bar b{font-size:11px}#shore-results .bar{gap:2px}}
+@media(max-width:500px){#shore-results .times{width:100%}#shore-results .times button{flex:1}#shore-results .topline strong{font-size:14px}#shore-results .bars{height:74px;gap:5px}}
+#shore-results .topline{margin:9px 0 6px}
+</style></head>
+<body>
+<main>
+<small>CLICKPLANET · 1 200 SIMULATIONS</small>
+<h1>La défense de la Manche</h1>
+<p id="outcome"></p>
+
+<section id="shore-results" aria-label="Bilan des essais">
+<div class="topline"><strong>Parties sans Void en territoire britannique<span class="unit"> (%)</span></strong>
+<div class="times" role="group" aria-label="Temps depuis le départ"><button aria-pressed="false">6 s</button><button aria-pressed="false">30 s</button><button aria-pressed="true">2 min</button></div></div>
+<div class="legend"><span>Visée coordonnée</span><span>Visée mixte</span></div>
+<div class="bars" aria-live="polite"></div><p class="caption">Défenseurs au départ sur 10 joueurs</p>
+<p class="note">100 essais par barre, 60 clics par joueur au départ. En visée coordonnée, tous les défenseurs ciblent les ancrages. En visée mixte, un sur trois en moyenne les cible.</p>
+</section>
+
+<aside>
+<section id="comparison" hidden>
+<h2 id="story"></h2>
+<p id="narrative"></p>
+<nav>
+<a id="resist">Rejouer la survie du Void</a><a id="clear">Rejouer la défense réussie</a></nav>
+</section>
+<h2>Conditions de l’essai</h2>
+<p>Mêmes 100 tirages par groupe, de 8601 à 8700. Puissance à 100 %, corrections automatiques, assaut groupé. Les défenseurs peuvent changer d’objectif après leur première rafale. Les deux replays utilisent la visée coordonnée. Le critère est l’absence de toute case britannique occupée à l’instant choisi. Les comportements des joueurs restent à mesurer en partie réelle.</p>
+<nav>
+<a href="ClickPlanet-Void-Manche.html">Jouer la traversée</a><a href="ClickPlanet-Void-Manche.csv" download>Les 1 200 parties au format CSV</a></nav>
+</aside>
+</main>
+<script type="text/plain" id="data">
+<!-- trials -->
+</script>
+<script>
+/* report */
+</script>
+</body>
+</html>

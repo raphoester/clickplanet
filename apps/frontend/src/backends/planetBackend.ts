@@ -37,6 +37,8 @@ import {
     TileRange,
     Update,
     UpdatesListener,
+    VoidPatch,
+    VoidTarget,
     VPNBlockedError,
     FrozenError,
     GrantSource,
@@ -76,6 +78,7 @@ import {
     ProvinceHoldings,
     MapVersion as MapVersionMessage,
     PlanetEvent,
+    type WorldVoid,
     ReachRefusal,
     SharedWith,
     VirusRefusal,
@@ -114,6 +117,7 @@ function sameGrant(a: GrantRules, b: GrantRules): boolean {
 
 export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesListener, ClickBudgetSource, BonusListener, GrantSource, SessionSource, Bomber, Refiller, Shielder, Infector, Miner, Trapper, Rallier, AllegianceSource, MoveOfferSource, ArenaFinishSource, ChargesRefresher, GrantRulesRefresher, TileHolders, LandmassReader, ProvinceReader {
     private pendingUpdates: Update[] = []
+    private readonly voidListeners = new Set<(change: VoidPatch) => void>()
     private readonly updateBatchCallbacks = new Map<string, (updates: Update[]) => void>()
     private readonly updateCallbacks = new Map<string, (update: Update) => void>()
     private readonly bonusCallbacks = new Map<string, BonusHandlers>()
@@ -232,6 +236,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         clearInterval(this.flushTimer)
         this.stopListening?.()
         this.stopFollowingTokens()
+        this.voidListeners.clear()
         this.updateBatchCallbacks.clear()
         this.updateCallbacks.clear()
         this.bonusCallbacks.clear()
@@ -250,12 +255,20 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         this.pendingUpdates = []
     }
 
-    public async clickTile(tileId: number, countryId: string, switches: Switches = ALL_OFF, cost = WHOLE_CLICK) {
+    public strikeWorldVoid(tileId: number, countryId: string, target: VoidTarget, switches: Switches = ALL_OFF, cost = WHOLE_CLICK) {
+        return this.spendClick(tileId, countryId, switches, cost, target)
+    }
+
+    public clickTile(tileId: number, countryId: string, switches: Switches = ALL_OFF, cost = WHOLE_CLICK) {
+        return this.spendClick(tileId, countryId, switches, cost)
+    }
+
+    private async spendClick(tileId: number, countryId: string, switches: Switches, cost: number, target?: VoidTarget) {
         this.inFlight += cost
         this.reportBudget()
 
         try {
-            await this.click(tileId, countryId, switches)
+            await this.click(tileId, countryId, switches, target)
         } catch (e) {
             if (!(e instanceof ConnectError) || e.code !== Code.Unauthenticated) {
                 throw asClickError(e)
@@ -264,7 +277,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
             this.session.invalidate()
 
             try {
-                await this.click(tileId, countryId, switches)
+                await this.click(tileId, countryId, switches, target)
             } catch (retried) {
                 throw asClickError(retried)
             }
@@ -274,7 +287,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         }
     }
 
-    private async click(tileId: number, countryId: string, {spread, enclose}: Switches): Promise<void> {
+    private async click(tileId: number, countryId: string, {spread, enclose}: Switches, target?: VoidTarget): Promise<void> {
         const token = await this.session.token()
         await this.ensureFlag(token, countryId)
 
@@ -282,10 +295,15 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         if (token) headers.set(SESSION_HEADER, token)
 
         try {
-            const res = await retryingAtOnce(
-                () => this.client.click({tileId, countryId, spread, enclose}, {headers}),
-                `click ${tileId}`,
-            )
+            // A lost success response must not spend a second hit on the same living cell.
+            const res = target
+                ? await this.client.click({
+                    tileId, countryId, spread, enclose, voidTarget: targetOf(target),
+                }, {headers})
+                : await retryingAtOnce(
+                    () => this.client.click({tileId, countryId, spread, enclose}, {headers}),
+                    `click ${tileId}`,
+                )
             this.anchorBudget(res.budget, countryId)
             this.followSession(token)
             if (spread && !this.rules?.spreadUnlimited && !this.rules?.spreadOff && this.charges.spreadClicksLeft > 0) {
@@ -470,6 +488,14 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
                 if (heartbeat) {
                     // A stream on another board than the page drew reloads it: nothing it sends is of the tiles drawn.
                     if (opened && !this.boards?.opened(openingBoardOf(event))) this.streamOpened(heartbeat)
+                    return
+                }
+
+                if (event.event.case === "worldVoid") {
+                    this.flushUpdates()
+                    const change = voidPatchOf(event.event.value)
+                    this.streamVersion = change.version
+                    this.voidListeners.forEach(callback => callback(change))
                     return
                 }
 
@@ -998,6 +1024,11 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         return () => this.openingCallbacks.delete(id)
     }
 
+    public listenForVoid(callback: (change: VoidPatch) => void): () => void {
+        this.voidListeners.add(callback)
+        return () => this.voidListeners.delete(callback)
+    }
+
     public listenForHoldings(callback: (change: Counts) => void): () => void {
         const id = generateUUID()
         this.holdingsCallbacks.set(id, callback)
@@ -1138,34 +1169,34 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     }
 
     // The virus leaves the hand at once, and comes back unless the server says it holds none.
-    public async useVirus(tileId: number, countryId: string): Promise<void> {
+    public async useVirus(tileId: number, countryId: string, target?: VoidTarget): Promise<void> {
         this.holdCharges({...this.charges, viruses: Math.max(0, this.charges.viruses - 1)})
 
         try {
-            await this.infectRetried(tileId, countryId)
+            await this.infectRetried(tileId, countryId, target)
         } catch (e) {
             this.holdCharges({...this.charges, viruses: e instanceof BonusLostError ? 0 : this.charges.viruses + 1})
             throw e
         }
     }
 
-    private async infectRetried(tileId: number, countryId: string): Promise<void> {
+    private async infectRetried(tileId: number, countryId: string, target?: VoidTarget): Promise<void> {
         try {
-            await this.infect(tileId, countryId)
+            await this.infect(tileId, countryId, target)
         } catch (e) {
             if (!(e instanceof ConnectError) || e.code !== Code.Unauthenticated) throw asVirusError(e)
 
             this.session.invalidate()
 
             try {
-                await this.infect(tileId, countryId)
+                await this.infect(tileId, countryId, target)
             } catch (retried) {
                 throw asVirusError(retried)
             }
         }
     }
 
-    private async infect(tileId: number, countryId: string): Promise<void> {
+    private async infect(tileId: number, countryId: string, target?: VoidTarget): Promise<void> {
         const sessionToken = await this.session.token()
         await this.ensureFlag(sessionToken, countryId)
 
@@ -1173,7 +1204,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         if (sessionToken) headers.set(SESSION_HEADER, sessionToken)
 
         try {
-            await this.client.useVirus({tileId, countryId}, {headers})
+            await this.client.useVirus({tileId, countryId, voidTarget: target && targetOf(target)}, {headers})
             this.followSession(sessionToken)
         } catch (e) {
             this.holdRefusal(e)
@@ -1714,9 +1745,25 @@ export function versionOf(version: MapVersionMessage | undefined): MapVersion {
     return {epoch: version?.epoch ?? 0, seq: Number(version?.seq ?? 0)}
 }
 
+function targetOf({opening, born}: VoidTarget) {
+    return {opening: {epoch: opening.epoch, seq: BigInt(opening.seq)}, born}
+}
+
+export function voidPatchOf(message: WorldVoid): VoidPatch {
+    return {
+        version: versionOf(message.version), opening: versionOf(message.opening),
+        origin: message.origin, area: message.area, hearts: message.hearts,
+        spore: message.spore, sporeInBeats: message.sporeInBeats, counterattackBeats: message.counterattackBeats,
+        remainingBeats: message.remainingBeats, paused: message.paused,
+        cells: message.cells, freed: message.freed, disarmed: message.disarmed,
+        routes: message.routesChanged ? message.filaments : undefined,
+    }
+}
+
 export function ownershipsOf(res: GetMapResponse, range: TileRange): Ownerships {
     return {
         range, version: versionOf(res.version), bindings: bindingsOf(res), shields: shieldsOf(res),
+        ...(res.worldVoid ? {worldVoid: voidPatchOf(res.worldVoid)} : {}),
         knockedOut: res.knockedOut, infected: new Map(res.infected.map(({tileId, virusId}) => [tileId, virusId])),
         seats: new Map(res.seats.map(({tileId, flag}) => [tileId, flag])),
     }

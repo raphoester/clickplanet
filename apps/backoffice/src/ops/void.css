@@ -1,0 +1,163 @@
+.void-desk, .void-desk details[open] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    min-width: 0;
+}
+.void-desk .panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 18px;
+}
+.void-desk summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+}
+.void-desk details[open] > summary {
+    margin-bottom: 10px;
+}
+.void-row, .void-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.void-row {
+    justify-content: space-between;
+}
+.void-light {
+    background: var(--muted);
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 8px;
+    vertical-align: 1px;
+    border-radius: 50%;
+}
+.void-light.held {
+    background: var(--warn);
+}
+.void-light.active {
+    background: var(--idea);
+}
+.void-explanation {
+    padding: 8px 12px;
+    border-inline-start: 3px solid var(--lab-tiktok);
+    background: var(--bg);
+    font-size: 14px;
+}
+.void-explanation[data-response="brake"], .void-explanation[data-response="defend"] {
+    border-color: var(--warn);
+}
+.void-metrics, .void-changes, .void-chart {
+    margin: 0;
+    padding: 0;
+    font-variant-numeric: tabular-nums;
+}
+.void-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+    gap: 12px;
+}
+.void-metrics dt, .void-metrics small, .void-changes time, .void-axis {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 400;
+}
+.void-metrics dd {
+    font-size: 24px;
+    line-height: 1.3;
+    font-weight: 650;
+    margin: 4px 0 0;
+}
+.void-chart > div {
+    display: flex;
+    min-width: 0;
+    gap: 10px;
+    margin-top: 6px;
+}
+.void-chart svg {
+    display: block;
+    flex: 1;
+    color: var(--lab-tiktok);
+    min-width: 0;
+    width: 0;
+    height: 160px;
+}
+.void-axis {
+    display: grid;
+    align-content: space-between;
+    text-align: right;
+}
+.void-changes li {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr) auto 48px;
+    gap: 12px;
+    padding: 6px 0;
+    font-size: 14px;
+}
+.void-changes li + li {
+    border-top: 1px solid var(--line);
+}
+.void-changes b {
+    text-align: right;
+}
+.void-desk .field {
+    min-width: 0;
+    display: grid;
+    gap: 4px;
+    font-size: 14px;
+}
+.void-desk :is(input, select) {
+    max-width: 100%;
+    width: 100%;
+}
+.void-desk .confirm {
+    background: var(--bg);
+    font-size: 14px;
+}
+.void-sites, .void-site, .void-pick, .void-degrees, .void-location {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+}
+.void-sites {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+    gap: 12px;
+    align-items: start;
+}
+.void-site {
+    margin: 0;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+.void-site legend {
+    font-weight: 600;
+    font-size: 14px;
+}
+.void-pick {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+.void-degrees {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.void-location {
+    gap: 2px;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+    .void-desk .panel {
+        padding: 12px;
+    }
+    .void-desk .button {
+        font-size: 14px;
+        padding-inline: 9px;
+    }
+    .void-changes li {
+        grid-template-columns: 44px minmax(0, 1fr) auto 38px;
+        gap: 6px;
+        font-size: 12px;
+    }
+}

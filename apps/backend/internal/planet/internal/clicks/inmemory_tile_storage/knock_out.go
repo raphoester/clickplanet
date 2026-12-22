@@ -69,7 +69,7 @@ func (s *Storage) knockOutLocked(ctx context.Context, tile uint32, flag string) 
 	if code, ok := s.board.codeOf(country); ok {
 		left := s.board.heldBy(country)
 		for id := uint32(1); left > 0 && id <= s.board.last(); id++ {
-			if s.board.tiles[id].owner != code {
+			if s.board.tiles[id].owner != code || s.board.covered(id) {
 				continue
 			}
 			left--

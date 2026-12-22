@@ -122,6 +122,7 @@ import {useCompact, useLandscape, useStageTall} from "../compact.ts";
 import Sheet from "../hud/Sheet.tsx";
 import {useMomentsEdge} from "../hud/useMomentsEdge.ts";
 import StatusBar from "../hud/StatusBar.tsx";
+import VoidBeacon, {VoidHeartTip} from "../hud/VoidBeacon.tsx";
 import TabBar from "../hud/TabBar.tsx";
 import {useScreen} from "../hud/screenStore.ts";
 import MissionsPlace, {MissionsPlaceProps} from "../missions/MissionsPlace.tsx";
@@ -448,6 +449,8 @@ export default function PlayScreen(props: PlayScreenProps) {
         flyToLastLoss,
         flyToMission,
         flyToTile,
+        flyToVoid,
+        worldVoid,
         flyToPoint,
         sleep: sleepGlobe,
         setClashStage,
@@ -590,6 +593,10 @@ export default function PlayScreen(props: PlayScreenProps) {
         countryOrder,
         onCountryOrder: setCountryOrder,
         hallOfFame,
+        voidLocator: worldVoid && connection !== "down" && <VoidBeacon status={worldVoid} go={() => {
+            closeSheet()
+            flyToVoid()
+        }}/>,
     }
     const missionsPaid = useMissions((missions) => missions.paid !== undefined)
     useFlagMissionDone(missionsState, (mission) => {
@@ -858,6 +865,9 @@ export default function PlayScreen(props: PlayScreenProps) {
         <MissionsDone/>
 
         <BonusAward/>
+
+        {ready && worldVoid?.pressedHeart && connection !== "down" && !asleep && !sheet &&
+            <VoidHeartTip status={worldVoid}/>}
 
         {ready && connection === "down" && (
             <ConnectionLost>{rich("connection.lost", {strong: (words) => <strong>{words}</strong>})}</ConnectionLost>

@@ -14,6 +14,7 @@ import (
 type Tiles interface {
 	Owner(tile uint32) (string, bool)
 	Shields(tile uint32) int
+	VirusAim(tile uint32, target *clicks.VoidTarget) bool
 }
 
 type Allegiances interface {
@@ -33,7 +34,7 @@ func NewGate(tiles Tiles, countries clicks.Flags, allegiances Allegiances, reach
 }
 
 // Gate refuses a virus before it leaves the hand: a banned caller, a flag it does not play for, a tile out of its reach,
-// and a tile of its own flag or with a shield. The map checks the tile again under its lock.
+// and a protected or stale target. On land its own flag and shields also block a dose. The map checks the tile again under its lock.
 type Gate struct {
 	tiles       Tiles
 	countries   clicks.Flags
@@ -44,7 +45,7 @@ type Gate struct {
 
 // A failed read of the refusals or of the flag refuses nothing, as for a click.
 // Aim answers the flag the virus is for: the one the caller plays for, whatever flag the page asked.
-func (g Gate) Aim(ctx context.Context, payer clicks.Payer, tile uint32, asked string) (string, error) {
+func (g Gate) Aim(ctx context.Context, payer clicks.Payer, tile uint32, asked string, target *clicks.VoidTarget) (string, error) {
 	if refusal, refused, err := g.refusals.Refusal(ctx, payer); err == nil && refused {
 		return "", refusal
 	}
@@ -62,7 +63,9 @@ func (g Gate) Aim(ctx context.Context, payer clicks.Payer, tile uint32, asked st
 	if err := g.reach.Refuses(country, tile); err != nil {
 		return "", err //nolint:wrapcheck // the reach names the tile and the flag.
 	}
-	if owner == country || g.tiles.Shields(tile) > 0 {
+	// A player can infect tissue over their own flag. A missing Void
+	// target must never infect the flag that the tissue conceals.
+	if !g.tiles.VirusAim(tile, target) || (target == nil && (owner == country || g.tiles.Shields(tile) > 0)) {
 		return "", fmt.Errorf("tile %d: %w", tile, clicks.ErrNotInfectable)
 	}
 

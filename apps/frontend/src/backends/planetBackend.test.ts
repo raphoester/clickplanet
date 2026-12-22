@@ -60,6 +60,7 @@ import {
     CutOff as CutOffMessage,
     ProvinceFortified,
     PlanetEvent,
+    WorldVoid,
     ReachRefusal,
     RulesChanged,
     AllegianceChanged,
@@ -328,6 +329,22 @@ describe("PlanetBackend.getOwnerships", () => {
         await backend.getOwnerships([{start: 1, end: 2}], ({range, version, shields}) => seen.push({range, version, shields}))
 
         expect(seen).toEqual([{range: {start: 1, end: 2}, version: {epoch: 1_790_000_000, seq: 9}, shields: new Map([[2, 3]])}])
+        backend.close()
+    })
+
+    it("reads tissue above the flag and an explicit empty sea when routes are replaced", async () => {
+        const getMap = getMapMock(async () => new GetMapResponse({
+            startTileId: 1, codes: ["", "fr"], tiles: tileBytes([1, 0]), version: versionAt(21),
+            worldVoid: {version: versionAt(21), opening: versionAt(15), origin: 1, area: 1, hearts: 1, routesChanged: true,
+                cells: [{tileId: 1, core: 1, hp: 123, energyCapacity: 144, open: false, contracting: true, born: 2}]},
+        }))
+        const backend = backendWith(getMap)
+        const seen = vi.fn()
+        await backend.getOwnerships([{start: 1, end: 2}], seen)
+        expect(seen.mock.calls[0][0]).toMatchObject({
+            bindings: new Map([[1, "fr"]]), worldVoid: {opening: {seq: 15}, version: {seq: 21},
+                cells: [{tileId: 1, core: 1, hp: 123, energyCapacity: 144, open: false, contracting: true, born: 2}], routes: []},
+        })
         backend.close()
     })
 
@@ -653,6 +670,19 @@ describe("PlanetBackend.clickTile", () => {
 
         await backend.clickTile(1, "fr")
         expect(click).toHaveBeenCalledTimes(2)
+        backend.close()
+    })
+
+    it("targets a specific generation with a session and never replays a lost strike response", async () => {
+        const click = vi.fn().mockRejectedValue(new ConnectError("offline", Code.Unavailable))
+        const backend = backendWith(click, fixedSession("world-1"))
+        const target = {opening: {epoch: 11, seq: 47}, born: 2}
+        await expect(backend.strikeWorldVoid(42, "fr", target)).rejects.toThrow(/offline/)
+        expect(click).toHaveBeenCalledOnce()
+        expect(click.mock.calls[0][0]).toEqual({
+            tileId: 42, countryId: "fr", spread: false, enclose: false, voidTarget: {opening: {epoch: 11, seq: 47n}, born: 2},
+        })
+        expect(headersOf(click).get(SESSION_HEADER)).toBe("world-1")
         backend.close()
     })
 
@@ -1352,6 +1382,30 @@ describe("PlanetBackend bombs", () => {
         backend.close()
     })
 
+    it("hands over earlier claims before a live Void change and advances the stream version", async () => {
+        const listenForEvents = vi.fn(async function* () {
+            yield heartbeatAt(10)
+            yield tileUpdateEvent({tileId: 4, countryId: "fr", version: versionAt(11)})
+            yield new PlanetEvent({event: {case: "worldVoid", value: new WorldVoid({
+                version: versionAt(12), opening: versionAt(12), area: 1, cells: [{tileId: 4, core: 4, hp: 18, energyCapacity: 36}],
+            })}})
+            await new Promise(() => {})
+        })
+        const backend = new PlanetBackend(clientWith({listenForEvents}), 60_000)
+        const order: string[] = []
+        backend.listenForUpdatesBatch(([update]) => order.push("flag " + update.tile))
+        const off = backend.listenForVoid(change => {
+            const heart = change.cells[0]
+            order.push("void " + heart.tileId + " " + heart.hp + "/" + heart.energyCapacity)
+        })
+        await vi.waitFor(() => expect(order).toEqual(["flag 4", "void 4 18/36"]))
+        const opened = vi.fn()
+        backend.listenForOpenings(opened)
+        expect(opened).toHaveBeenCalledWith({epoch: 1_790_000_000, seq: 12})
+        off()
+        backend.close()
+    })
+
     it("hands over the tile updates that came before a gap, before saying the stream opened again", async () => {
         let connections = 0
         const listenForEvents = vi.fn(async function* () {
@@ -1530,6 +1584,21 @@ describe("PlanetBackend shields", () => {
 describe("PlanetBackend viruses", () => {
     const clientWith = (fields: Record<string, unknown>) =>
         ({click: vi.fn(), getMap: vi.fn(), getBudget: noBudget(), ...bonusReads(), mapDensity: vi.fn(), listenForEvents: noEvents(), ...fields}) as never
+
+    it("sends the armed bonus and exact tissue generation together for strikes and infections", async () => {
+        const click = vi.fn().mockResolvedValue({})
+        const useVirus = vi.fn().mockResolvedValue({})
+        const backend = new PlanetBackend(clientWith({click, useVirus}), 1_000, fixedSession("world-1"))
+        const target = {opening: {epoch: 11, seq: 47}, born: 2}
+        const voidTarget = {opening: {epoch: 11, seq: 47n}, born: 2}
+        for (const spread of [true, false]) {
+            await backend.strikeWorldVoid(42, "fr", target, {spread, enclose: !spread, shield: false}, 0.5)
+            expect(click).toHaveBeenLastCalledWith({tileId: 42, countryId: "fr", spread, enclose: !spread, voidTarget}, expect.anything())
+        }
+        await backend.useVirus(42, "fr", target)
+        expect(useVirus).toHaveBeenCalledWith({tileId: 42, countryId: "fr", voidTarget}, expect.anything())
+        backend.close()
+    })
 
     const follow = (backend: PlanetBackend) => {
         const seen: Charges[] = []

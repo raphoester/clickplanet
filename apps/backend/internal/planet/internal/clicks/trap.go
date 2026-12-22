@@ -41,7 +41,7 @@ func NewTrap(account cpsession.AccountID, flag string, tile uint32) Trap {
 
 // Laid is the trap on its tile, which must be its flag's and hold no trap. A mine may wait there too.
 func (t Trap) Laid(tile Tile, trapped bool) (Trap, error) {
-	if tile.id != t.tile || tile.owner != t.flag || trapped {
+	if tile.covered || tile.id != t.tile || tile.owner != t.flag || trapped {
 		return Trap{}, ErrNotTrappable
 	}
 

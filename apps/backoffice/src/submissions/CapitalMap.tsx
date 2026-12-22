@@ -16,7 +16,9 @@ export type Mark = {key: string, place: Place, kind: MarkKind, name: string, ico
 
 type Props = {
     places: Places
-    capital: Place
+    // With no initial pin, start at world scale until the operator chooses a point.
+    capital?: Place
+    focusLabel?: string
     name: string
     icon: ReactNode
     marks: Mark[]
@@ -52,10 +54,10 @@ type Gesture =
 // The capital on a planisphere of the board's land, longitude across and latitude up, framed on its region at first;
 // the other capitals around it. Drag to pan, the wheel or two fingers to zoom. When it may move, the capital's mark
 // drags, and a tap elsewhere puts it there.
-export function CapitalMap({places, capital, name, icon, marks, onMove, label}: Props) {
+export function CapitalMap({places, capital, name, icon, marks, onMove, label, focusLabel = "Capital"}: Props) {
     const [frame, width] = useWidth<HTMLDivElement>()
     const height = Math.round(width < 600 ? width * 2 / 3 : width / 2)
-    const [view, setView] = useState<View>(() => regionOf(capital, width, height))
+    const [view, setView] = useState<View>(() => capital ? regionOf(capital, width, height) : worldOf(width, height))
     const canvas = useRef<HTMLCanvasElement>(null)
     const context = useRef<CanvasRenderingContext2D | null>()
     const world = useRef<Layer>()
@@ -133,7 +135,7 @@ export function CapitalMap({places, capital, name, icon, marks, onMove, label}: 
             gesture.current = pinchOf(pointers.current)
             return
         }
-        if (onMove !== undefined && (event.target as Element).closest(".mark-own") !== null) {
+        if (capital && onMove !== undefined && (event.target as Element).closest(".mark-own") !== null) {
             const [x, y] = pointOf(latest.current, capital)
             gesture.current = {kind: "drag", offset: [at[0] - x, at[1] - y]}
             return
@@ -208,7 +210,7 @@ export function CapitalMap({places, capital, name, icon, marks, onMove, label}: 
                     <button type="button" className="button-small" aria-label="Zoom in" onClick={() => zoom(BUTTON_STEP)}>+</button>
                     <button type="button" className="button-small" aria-label="Zoom out" onClick={() => zoom(1 / BUTTON_STEP)}>−</button>
                     <button type="button" className="button-small" onClick={() => setView(worldOf(width, height))}>World</button>
-                    <button type="button" className="button-small" onClick={() => setView(regionOf(capital, width, height))}>Capital</button>
+                    {capital && <button type="button" className="button-small" onClick={() => setView(regionOf(capital, width, height))}>{focusLabel}</button>}
                 </div>
             </div>
             <figcaption className="hint">
@@ -224,16 +226,17 @@ type Side = "right" | "left"
 // Every mark in the frame; the names that fit, beside their mark or else before it: the capital's own first, then the
 // flags' and the submissions', then the countries' nearest the middle.
 function Marks({view, capital, name, icon, marks, movable}: {
-    view: View, capital: Place, name: string, icon: ReactNode, marks: Mark[], movable: boolean,
+    view: View, capital?: Place, name: string, icon: ReactNode, marks: Mark[], movable: boolean,
 }) {
-    const [x, y] = pointOf(view, capital).map(tenthOf)
+    const [x, y] = capital ? pointOf(view, capital).map(tenthOf) : [0, 0]
     const inFrame: Placed[] = []
     for (const mark of marks) {
         const [mx, my] = pointOf(view, mark.place)
         if (mx >= -8 && mx <= view.width + 8 && my >= -8 && my <= view.height + 8) inFrame.push({mark, x: tenthOf(mx), y: tenthOf(my)})
     }
     const ownSide: Side = labelRect(x, y, name, "right").right > view.width ? "left" : "right"
-    const taken: Rect[] = [labelRect(x, y, name, ownSide), {left: view.width - BUTTONS_WIDTH, top: 0, right: view.width, bottom: BUTTONS_HEIGHT}]
+    const taken: Rect[] = [{left: view.width - BUTTONS_WIDTH, top: 0, right: view.width, bottom: BUTTONS_HEIGHT}]
+    if (capital) taken.push(labelRect(x, y, name, ownSide))
     const named = new Map<string, Side>()
     if (view.width / view.scale <= NAMES_DEGREES) {
         const middle = (each: Placed) => Math.hypot(each.x - view.width / 2, each.y - view.height / 2)
@@ -261,8 +264,10 @@ function Marks({view, capital, name, icon, marks, movable}: {
                     {mark.icon} {mark.name}
                 </span>
             ))}
-            <span className={`map-mark mark-own${movable ? " mark-movable" : ""}`} style={{left: x, top: y}} title={name}/>
-            <span className={`map-label label-own label-${ownSide}`} style={{left: x, top: y}}>{icon} {name}</span>
+            {capital && <>
+                <span className={`map-mark mark-own${movable ? " mark-movable" : ""}`} style={{left: x, top: y}} title={name}/>
+                <span className={`map-label label-own label-${ownSide}`} style={{left: x, top: y}}>{icon} {name}</span>
+            </>}
         </div>
     )
 }

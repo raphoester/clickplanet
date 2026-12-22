@@ -1,0 +1,235 @@
+package void
+
+import "slices"
+
+// A single flood from all hearts assigns each connected cell to the nearest
+// heart. A tie goes to the lower tile id. Detached cells receive no income.
+type basin struct {
+	heart   *Heart
+	cells   []uint32
+	injured []uint32
+	buds    []uint32
+}
+
+type fragment struct {
+	cells  []uint32
+	oldest int
+	sap    int
+	bud    uint32
+}
+
+func (v *Invasion) partition() ([]*basin, []fragment) {
+	queue := sorted(v.Hearts)
+	groups := make([]*basin, 0, len(queue))
+	owner := make(map[uint32]*basin, len(v.Cells))
+	for _, id := range queue {
+		g := &basin{heart: v.Hearts[id]}
+		owner[id] = g
+		groups = append(groups, g)
+	}
+	for i := 0; i < len(queue); i++ {
+		id := queue[i]
+		g := owner[id]
+		c := v.Cells[id]
+		h := g.heart
+		if c.Sap > 0 {
+			h.Reserve = min(h.Capacity(), h.Reserve+c.Sap)
+		}
+		c.Source, c.Isolated, c.Sap = h.Tile, 0, 0
+		if c.Core != h.Tile {
+			c.Core = 0
+		}
+		g.cells = append(g.cells, id)
+		if id != h.Tile && c.HP < Armor {
+			g.injured = append(g.injured, id)
+		}
+		if c.Investment > 0 {
+			g.buds = append(g.buds, id)
+		}
+		for _, n := range v.connected(id) {
+			if v.Cells[n] != nil && owner[n] == nil {
+				owner[n] = g
+				queue = append(queue, n)
+			}
+		}
+	}
+	if len(queue) == len(v.Cells) {
+		return groups, nil
+	}
+	var orphans []fragment
+	for _, start := range sorted(v.Cells) {
+		if _, ok := owner[start]; ok {
+			continue
+		}
+		f := fragment{cells: []uint32{start}, oldest: v.Beat}
+		owner[start] = nil
+		for i := 0; i < len(f.cells); i++ {
+			id := f.cells[i]
+			c := v.Cells[id]
+			if c.Isolated == 0 {
+				// The energy stranded in a fresh cut comes out of the donor's
+				// reserve once. Splitting a dying piece cannot mint more energy.
+				if h := v.Hearts[c.Source]; h != nil {
+					c.Sap = min(Armor, max(0, h.Reserve-h.emergency()), max(0, 9-f.sap))
+					h.Reserve -= c.Sap
+				}
+				c.Isolated = v.Beat
+			}
+			c.Core, c.Source = 0, 0
+			f.sap += c.Sap
+			f.oldest = min(f.oldest, c.Isolated)
+			if c.Investment > 0 && (f.bud == 0 || c.Investment > v.Cells[f.bud].Investment) {
+				f.bud = id
+			}
+			for _, n := range v.connected(id) {
+				if _, ok := owner[n]; !ok && v.Cells[n] != nil {
+					owner[n] = nil
+					f.cells = append(f.cells, n)
+				}
+			}
+		}
+		orphans = append(orphans, f)
+	}
+	return groups, orphans
+}
+
+// Search the actual gap, from every living tip of the severed piece. A hit
+// never makes a detour cheaper than the direct path. The path includes both ends.
+func (v *Invasion) bridge(f fragment) []uint32 {
+	if len(v.Hearts) == 0 {
+		return nil
+	}
+	parents := make(map[uint32]uint32)
+	queue := slices.Clone(f.cells)
+	for _, id := range queue {
+		parents[id] = 0
+	}
+	start := 0
+	for level := 0; level <= MaxBridge && start < len(queue); level++ {
+		end := len(queue)
+		for _, id := range queue[start:end] {
+			for _, n := range v.ground.Neighbours(id) {
+				if _, ok := parents[n]; ok {
+					continue
+				}
+				if c := v.Cells[n]; c != nil {
+					if c.Isolated != 0 || c.Source == 0 {
+						continue
+					}
+					path := []uint32{n}
+					for t := id; t != 0; t = parents[t] {
+						path = append(path, t)
+					}
+					return path
+				}
+				if level < MaxBridge && v.site(n) != Protected {
+					parents[n] = id
+					queue = append(queue, n)
+				}
+			}
+		}
+		start = end
+	}
+	return nil
+}
+
+func (v *Invasion) spend(f *fragment, amount int) {
+	f.sap -= amount
+	for _, id := range f.cells {
+		c := v.Cells[id]
+		used := min(amount, c.Sap)
+		c.Sap -= used
+		amount -= used
+		if amount == 0 {
+			return
+		}
+	}
+}
+
+func (v *Invasion) survive(f fragment) {
+	if f.bud != 0 {
+		c := v.Cells[f.bud]
+		if Gestation-c.Investment <= f.sap {
+			cost := min(Gestation-c.Investment, 3)
+			v.spend(&f, cost)
+			v.incubate(f.bud, cost)
+			// A viable embryo commits the fragment's remaining sap. Spending
+			// it on a second rescue could strand a half-finished birth.
+			return
+		}
+	}
+	if v.Beat-f.oldest >= Necrosis {
+		for _, id := range f.cells {
+			v.release(id)
+		}
+		return
+	}
+	path := v.bridge(f)
+	if len(path) < 3 {
+		v.rescueBySea(&f)
+		return
+	}
+	h := v.Hearts[v.Cells[path[0]].Source]
+	if h == nil {
+		return
+	}
+	left, right := 1, len(path)-2
+	added := 0
+	for added < 3 && left <= right && v.canOccupy() && (f.sap >= Armor || h.spendable() >= Armor) {
+		fromFragment := f.sap >= Armor && (added%2 == 1 || h.spendable() < Armor)
+		if fromFragment {
+			v.spend(&f, Armor)
+			if !v.enter(path[right], &Cell{HP: Armor, Born: v.Beat, Hit: -2, Isolated: f.oldest}, h) {
+				return
+			}
+			right--
+		} else {
+			h.Reserve -= Armor
+			if !v.enter(path[left], &Cell{HP: Armor, Born: v.Beat, Hit: -2, Source: h.Tile}, h) {
+				return
+			}
+			left++
+		}
+		added++
+	}
+	// Thicken the point of contact with the same three-cell allowance. Every
+	// strand paid for here comes with its two shields, including the first one.
+	if left <= right || added == 0 {
+		return
+	}
+	for _, t := range path[1 : len(path)-1] {
+		for _, n := range v.ground.Neighbours(t) {
+			if added >= 3 || h.Reserve == 0 || !v.canOccupy() {
+				return
+			}
+			if v.Cells[n] != nil || v.site(n) == Protected {
+				continue
+			}
+			humanSide, tipSide := false, false
+			for _, a := range v.ground.Neighbours(n) {
+				c := v.Cells[a]
+				if c == nil || c.Born == v.Beat {
+					continue
+				}
+				if c.Isolated == 0 {
+					humanSide = true
+				} else {
+					tipSide = true
+				}
+			}
+			if !humanSide || !tipSide {
+				continue
+			}
+			switch {
+			case f.sap >= Armor:
+				v.spend(&f, Armor)
+			case h.spendable() >= Armor:
+				h.Reserve -= Armor
+			default:
+				return
+			}
+			v.enter(n, &Cell{HP: Armor, Born: v.Beat, Hit: -2, Source: h.Tile}, h)
+			added++
+		}
+	}
+}

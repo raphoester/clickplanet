@@ -171,7 +171,7 @@ export function sameSwitches(a: Switches, b: Switches): boolean {
 
 export type BonusNotice =
     "shieldFull" | "shieldCapital" | "shieldTaken" | "shieldNotYours" | "nothingEnclosed" | "virusRefused" | "mineTaken" | "mineNotYours"
-    | "rallyOn" | "trapTaken" | "trapNotYours"
+    | "voidVirusRefused" | "rallyOn" | "trapTaken" | "trapNotYours"
 
 export type BonusNoticeEvent = {
     notice: BonusNotice
@@ -182,6 +182,7 @@ export function slotOf(notice: BonusNotice): ChargeKind {
     switch (notice) {
         case "nothingEnclosed":
             return "encloseClicks"
+        case "voidVirusRefused":
         case "virusRefused":
             return "virus"
         case "mineTaken":

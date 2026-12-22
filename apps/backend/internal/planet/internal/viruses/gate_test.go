@@ -19,6 +19,7 @@ import (
 const alice = "01926c6e-7a4b-7c3d-8e9f-0a1b2c3d4e5f"
 
 type board struct {
+	cell    clicks.VoidTarget
 	owners  map[uint32]string
 	shields map[uint32]int
 }
@@ -28,6 +29,13 @@ func (b board) Owner(tile uint32) (string, bool) {
 		return "", false
 	}
 	return b.owners[tile], true
+}
+
+func (b board) VirusAim(tile uint32, target *clicks.VoidTarget) bool {
+	if target == nil {
+		return tile != b.cell.Tile
+	}
+	return tile == b.cell.Tile && *target == b.cell
 }
 
 func (b board) Shields(tile uint32) int { return b.shields[tile] }
@@ -67,7 +75,7 @@ func gateWith(allegiance flags, reached reach, refused refusals) viruses.Gate {
 
 func aim(g viruses.Gate, t *testing.T, tile uint32, country string) error {
 	t.Helper()
-	_, err := g.Aim(t.Context(), clicks.Payer{Account: alice}, tile, country)
+	_, err := g.Aim(t.Context(), clicks.Payer{Account: alice}, tile, country, nil)
 	return err //nolint:wrapcheck // the test reads the gate's own error.
 }
 
@@ -117,8 +125,23 @@ func TestAnUnknownFlagATileOffTheMapAnotherFlagOrATileOutOfReachIsRefused(t *tes
 func TestAVirusIsForTheCallersFlagWhateverFlagThePageAsked(t *testing.T) {
 	g := gateWith(flags{played: "fr"}, reach{}, refusals{})
 
-	flag, err := g.Aim(t.Context(), clicks.Payer{Account: alice}, 8, "de")
+	flag, err := g.Aim(t.Context(), clicks.Payer{Account: alice}, 8, "de", nil)
 
 	require.NoError(t, err, "a page that holds the tile's flag, stale, still infects it for the one the account plays for")
 	assert.Equal(t, "fr", flag)
+}
+
+func TestInfectingTheVoidOverYourOwnFlag(t *testing.T) {
+	b := tiles
+	b.cell = clicks.VoidTarget{Tile: 7, Born: 3, Opening: clicks.MapVersion{Epoch: 5, Seq: 6}}
+	g := viruses.NewGate(b, catalog.NewOpenCatalog(), flags{}, reach{}, refusals{})
+	payer := clicks.Payer{Account: alice}
+	_, err := g.Aim(t.Context(), payer, 7, "fr", &b.cell)
+	require.NoError(t, err)
+	_, err = g.Aim(t.Context(), payer, 7, "de", nil)
+	require.ErrorIs(t, err, clicks.ErrNotInfectable)
+	stale := b.cell
+	stale.Born--
+	_, err = g.Aim(t.Context(), payer, 7, "fr", &stale)
+	require.ErrorIs(t, err, clicks.ErrNotInfectable)
 }

@@ -30,6 +30,13 @@ function groundOf(owners: Map<number, string>, shields: Map<number, number>, rea
 }
 
 describe("opensOn", () => {
+    it("never points a newcomer to an occupied tile, even if its underlying flag is blank", () => {
+        const ground = groundOf(new Map(), new Map())
+        ground.covered = (tile) => tile === 4 || tile === 5
+        expect(opensOn(ground)(4)).toBe(false)
+        expect(openTileNear(ground.front, at(4), ground)).toBe(3)
+    })
+
     it("opens another flag's tile and a free one with no shield, never a shielded one or the flag's own", () => {
         const open = opensOn(groundOf(new Map([[1, "fr"], [2, "de"], [3, "de"]]), new Map([[3, 1]])))
 

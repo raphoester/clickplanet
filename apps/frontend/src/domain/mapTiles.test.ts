@@ -526,6 +526,25 @@ describe("the flag's mines", () => {
         expect(traps(tiles)).toEqual([])
     })
 
+    it("disarms a Void defence without losing the flag, including over late reads and re-arming", () => {
+        const tiles = opened()
+        live(tiles, update(1, "fr", at(10)))
+        tiles.applyMineLaid({countryId: "fr", tile: 1, version: at(11)}, changes())
+        tiles.applyTrapLaid({countryId: "fr", tile: 2, version: at(11)}, changes())
+        const sprung = changes()
+        tiles.disarm([1, 2, 3], at(12), sprung)
+        expect(sprung.mines).toEqual([{tile: 1, marked: false}])
+        expect(sprung.traps).toEqual([{tile: 2, marked: false}])
+        expect(tiles.ownership.ownerOf(1)).toBe("fr")
+        tiles.readMines({countryId: "fr", tiles: [1, 3], version: at(11)}, changes())
+        tiles.readTraps({countryId: "fr", tiles: [2], version: at(11)}, changes())
+        expect(mines(tiles)).toEqual([])
+        expect(traps(tiles)).toEqual([])
+        tiles.applyTrapLaid({countryId: "fr", tile: 2, version: at(13)}, changes())
+        tiles.disarm([2], at(12), changes())
+        expect(traps(tiles)).toEqual([2])
+    })
+
     it("forgets the mines and the traps when the page plays for another flag", () => {
         const tiles = opened()
         tiles.readMines({countryId: "fr", tiles: [1], version: at(10)}, changes())

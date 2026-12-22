@@ -4,11 +4,13 @@ import (
 	"encoding/binary"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
+	organism "github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void"
 )
 
 // Every tile's owner, shields and holder, the codes they are written in, and the tiles and shields of each country.
 type board struct {
 	tiles    []tileState
+	occupied map[uint32]organism.Tissue
 	codes    *codebook
 	holders  *holderbook
 	locks    *lockbook
@@ -67,8 +69,13 @@ func (b *board) tile(id uint32) clicks.TileSnapshot {
 	}
 }
 
+func (b *board) covered(tile uint32) bool {
+	_, ok := b.occupied[tile]
+	return ok
+}
+
 func (b *board) locked(tile uint32) bool {
-	return b.tiles[tile].lock != noLock
+	return b.tiles[tile].lock != noLock || b.covered(tile)
 }
 
 func (b *board) put(tile uint32, state tileState) (from uint16) {

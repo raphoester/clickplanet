@@ -47,6 +47,8 @@ func NewSessionInterceptor(
 		ErrNoSession,
 		func(verdict cpconnect.SessionVerdict) { checks.WithLabelValues(string(verdict)).Inc() },
 		cpconnect.Attested(planetv1connect.ClickServiceClickProcedure),
+		cpconnect.Attested(planetv1connect.ClickServiceGetVoidFrontProcedure),
+		cpconnect.Attested(planetv1connect.ClickServiceStrikeVoidProcedure),
 		cpconnect.Attested(planetv1connect.ClickServiceDropBombProcedure),
 		cpconnect.Attested(planetv1connect.ClickServiceUseRefillProcedure),
 		cpconnect.Attested(planetv1connect.ClickServicePlaceShieldProcedure),
