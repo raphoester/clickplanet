@@ -1,6 +1,7 @@
 package takes_by_country_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -137,6 +138,47 @@ func (s *testSuite) TestATakeOlderThanTheWindowBeforeTheNewestIsNotCountedAndLea
 	}
 	s.Require().NoError(rows.Err())
 	s.Equal([]int64{2, 3}, kept)
+}
+
+func (s *testSuite) TestCountingOneTakeDoesNotReadTheWholeWindowOrRewriteTheFirstPosition() {
+	ctx := s.T().Context()
+	// Ada has 4,000 takes in the window. Only the oldest expires on her next take.
+	// Other accounts still have older windows, so the cutoff alone is not selective.
+	s.count(ada, take(0, 0, at, frFromDe))
+	_, err := s.db.On(ctx).ExecContext(ctx, `
+		INSERT INTO takes_by_country_takes (account_id, position, first_index, taken_at)
+		SELECT CASE WHEN n % 20 = 0 THEN $1::uuid ELSE md5((n % 20)::text)::uuid END, n, 0,
+			$2::timestamptz + n * interval '1 second' - (n % 20) * interval '3 days'
+		FROM generate_series(1, 79999) n`, uuid.UUID(ada), at)
+	s.Require().NoError(err)
+	_, err = s.db.On(ctx).ExecContext(ctx, "ANALYZE takes_by_country_takes")
+	s.Require().NoError(err)
+
+	err = s.db.InTx(ctx, func(ctx context.Context) error {
+		// The connection can still have unflushed counters from earlier transactions.
+		stats := func() (reads, updates int64) {
+			s.Require().NoError(s.db.On(ctx).QueryRowContext(ctx, `
+				SELECT takes.seq_tup_read + takes.idx_tup_fetch, bounds.n_tup_upd
+				FROM pg_stat_xact_user_tables takes, pg_stat_xact_user_tables bounds
+				WHERE takes.relid = 'takes_by_country_takes'::regclass
+				  AND bounds.relid = 'takes_by_country_bounds'::regclass`).Scan(&reads, &updates))
+			return reads, updates
+		}
+		beforeReads, beforeUpdates := stats()
+		next := take(80000, 0, at.Add(48*time.Hour+20*time.Second), frFromDe)
+		s.Require().NoError(s.projection.Count(ctx, ada, []takes_by_country.Take{next}))
+		reads, updates := stats()
+		s.Less(reads-beforeReads, int64(10))
+		s.Equal(beforeUpdates, updates)
+		return nil
+	})
+	s.Require().NoError(err)
+	var oldest, kept int64
+	s.Require().NoError(s.db.On(ctx).QueryRowContext(ctx, `
+		SELECT min(position), count(*) FROM takes_by_country_takes WHERE account_id = $1`,
+		uuid.UUID(ada)).Scan(&oldest, &kept))
+	s.Equal(int64(20), oldest)
+	s.Equal(int64(4000), kept)
 }
 
 func (s *testSuite) TestTheLedgerFillsTheTakesBelowTheFirstHeardOnce() {
