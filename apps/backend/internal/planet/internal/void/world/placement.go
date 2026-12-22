@@ -32,8 +32,8 @@ type choice struct {
 
 var (
 	ErrCoordinates = errors.New("use a tile ID or both latitude (−90 to 90) and longitude (−180 to 180) for each front")
-	ErrOrigin      = errors.New("no room for the first colony at this tile or near these coordinates. Try a point further inland")
-	ErrLanding     = errors.New("no room for the second colony at this tile or near these coordinates. Try a point further inland")
+	ErrOrigin      = errors.New("no viable opening at this origin. Choose another tile or pin nearby, away from locked or armed ground")
+	ErrLanding     = errors.New("no viable opening at the second site. Choose another tile or pin nearby, away from locked or armed ground")
 	ErrCrossing    = errors.New("choose a second site on a separate large landmass, between 4,100 and 15,900 km from the first")
 )
 
@@ -54,8 +54,9 @@ func (f *Front) pin(id uint32) *clicks.Pin {
 // region or an invalid exact tile into a random landing elsewhere. Limit
 // the number of full colony plans while the map's read lock is held.
 func (f *Front) resolve(tile uint32, pin *clicks.Pin) choice {
+	g := openingBoard{f.board}
 	if pin == nil {
-		if plan, err := organism.PlanColony(f.board, tile); err == nil {
+		if plan, err := organism.PlanColony(g, tile); err == nil {
 			return choice{tile, plan}
 		}
 		return choice{}
@@ -74,10 +75,10 @@ func (f *Front) resolve(tile uint32, pin *clicks.Pin) choice {
 	})
 	examined := 0
 	for _, id := range near {
-		if !organism.CanRoot(f.board, id) {
+		if !organism.CanRoot(g, id) {
 			continue
 		}
-		if plan, err := organism.PlanColony(f.board, id); err == nil {
+		if plan, err := organism.PlanColony(g, id); err == nil {
 			return choice{id, plan}
 		}
 		examined++
@@ -163,6 +164,11 @@ func (f *Front) Preview(p Placement) (Status, error) {
 	}
 	f.locate(&s)
 	s.ProjectedArea, s.ProjectedHeld = len(ids)*organism.ColonySize, held
+	auto.occupied.ForEach(func(id uint32) {
+		if f.board.Read(id).Shields > 0 {
+			s.ProjectedShielded++
+		}
+	})
 	return s, nil
 }
 

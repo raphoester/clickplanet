@@ -11,6 +11,22 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void/world"
 )
 
+// A cached admin tab can still read new revisions. Do not silently turn
+// its old "Max power" command into a much stronger order after a deploy.
+func Settings(c *planetv1.VoidControls) (*organism.Settings, error) {
+	if c.GetMaxStrength() != organism.MaxStrength {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the Void power scale changed. Reload the back office before changing power"))
+	}
+	return &organism.Settings{Strength: int(c.GetStrength()), Automatic: c.GetAutomatic(), Contain: c.GetContain()}, nil
+}
+
+func controls(r organism.Regulation) *planetv1.VoidControls {
+	return &planetv1.VoidControls{
+		Strength: uint32(r.Strength), MaxStrength: organism.MaxStrength,
+		Automatic: r.Automatic, Contain: r.Contain,
+	}
+}
+
 func coordinates(p *clicks.Pin) *planetv1.VoidCoordinates {
 	if p == nil {
 		return nil
@@ -44,8 +60,9 @@ func WorldStatus(s world.Status) *planetv1.WorldVoidStatus {
 		Area: uint32(s.Area), Hearts: uint32(s.Hearts), RemainingBeats: uint32(r.Remaining), GrowthLeft: uint32(r.GrowthLeft),
 		Effective: uint32(r.Effective), Response: string(r.Response), ResponseBeats: uint32(r.Hold), Power: s.Power,
 		Strikes: s.Strikes, Liberated: s.Liberated, LiveFilaments: uint32(s.Live), PendingFilaments: uint32(s.Pending),
-		Controls:      &planetv1.VoidControls{Strength: uint32(r.Strength), Automatic: r.Automatic, Contain: r.Contain},
+		Controls:      controls(r),
 		ProjectedArea: uint32(s.ProjectedArea), ProjectedHeld: uint32(s.ProjectedHeld), Reference: uint32(r.Reference),
+		ProjectedShielded: uint32(s.ProjectedShielded),
 	}
 }
 

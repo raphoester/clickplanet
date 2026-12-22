@@ -108,7 +108,7 @@ func TestFailedOrdersAreAtomic(t *testing.T) {
 	}
 	check(Order{Action: "stop"}, ErrState)
 	check(Order{Action: "start", Players: bad}, lab.ErrOptions)
-	check(Order{Action: "start", Players: group(), Controls: &organism.Settings{Strength: 201}}, organism.ErrSettings)
+	check(Order{Action: "start", Players: group(), Controls: &organism.Settings{Strength: organism.MaxStrength + 1}}, organism.ErrSettings)
 	apply(t, r, "start", group(), nil)
 	check(Order{Action: "start", Players: group()}, ErrState)
 	check(Order{Action: "resume"}, ErrState)

@@ -159,7 +159,7 @@
     assert(id("normal").textContent === "125 %" && id("automatic").textContent === "Manuel", "live settings")
     assert(id("contain").getAttribute("aria-pressed") === "true", "containment")
     id("maximum").click()
-    assert(id("normal").textContent === "200 %", "max power")
+    assert(id("normal").textContent === "300 %", "max power")
     assert(id("panel").scrollWidth <= id("panel").clientWidth, "desk too wide")
     await until(() => id("status").textContent === "12 cœurs · 800 cases")
     id("clock").click()
@@ -196,6 +196,11 @@
     id("speed").value = 2
     id("apply").click()
     assert(!id("coast").hidden && id("phase").textContent === "24 filaments en mer", "no Channel departure")
+    // Keep the crossing at the former maximum, with a single volley in flight.
+    id("desk").click()
+    id("weaken").click()
+    assert(id("normal").textContent === "75 %", "Channel power")
+    id("hide-panel").click()
     id("center").click()
     id("in").click()
     id("coast").click()

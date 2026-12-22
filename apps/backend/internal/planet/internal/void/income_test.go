@@ -12,7 +12,7 @@ func TestBareHeartCannotRechargeFromItsAttackers(t *testing.T) {
 		for _, id := range v.ground.Neighbours(root) {
 			cut(t, v, id)
 		}
-		v.event = &event{origin: root, settings: Settings{Strength: 200, Automatic: true, Contain: true}}
+		v.event = &event{origin: root, settings: Settings{Strength: MaxStrength, Automatic: true, Contain: true}}
 		v.event.startCombat(OpeningSize, 12)
 		for left := 11; left >= 0; left-- {
 			if hit := v.Strike(root); !hit.Hit || hit.Killed != (left == 0) {
@@ -131,7 +131,7 @@ func TestIncomeTracksLivingBodyAndAttachments(t *testing.T) {
 		t.Fatal(err)
 	}
 	v.Power, v.Beat = 100, 100
-	v.event = &event{origin: root, settings: Settings{Strength: 200}}
+	v.event = &event{origin: root, settings: Settings{Strength: 75}}
 	h := v.Hearts[root]
 	near := v.ground.Neighbours(root)
 	// A full colony receives its usual 18 units. Reopening just
@@ -173,7 +173,7 @@ func TestLastHeartCanFallWithoutAPlayerShieldRing(t *testing.T) {
 		t.Fatal(err)
 	}
 	v.Power, v.Beat = 15.5, 100
-	v.event = &event{origin: root, settings: Settings{Strength: 175, Automatic: true}}
+	v.event = &event{origin: root, settings: Settings{Strength: MaxStrength, Automatic: true}}
 	v.event.startCombat(OpeningSize, 12)
 	h := v.Hearts[root]
 	h.Reserve = 132

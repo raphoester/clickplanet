@@ -19,7 +19,7 @@ function ongoing() {
     const a = new FakeAdmin()
     a.rehearsal = new VoidRehearsal({
         revision: "first", phase: "combat", elapsedMs: 30000, area: 470, hearts: 5, peak: 507,
-        reference: 507, opening: 507, effective: 140, controls: {strength: 100, automatic: true},
+        reference: 507, opening: 507, effective: 140, controls: {maxStrength: 300, strength: 100, automatic: true},
         players: {count: 12, effort: 40, tactics: "mixed", pattern: "steady", seed: 42},
         samples: [{area: 1}, {elapsedMs: 15000, area: 507}, {elapsedMs: 30000, area: 470}],
         response: "defend", responseLeftMs: 5000, growthLeft: 21,
@@ -91,9 +91,9 @@ describe("the shared Void rehearsal", () => {
         await confirm("Block growth")
         await button("Allow growth")
         expect(orders(a)).toEqual([
-            {action: "tune", revision: "first", controls: {strength: 125, automatic: true, contain: false}},
-            {action: "tune", revision: "firstx", controls: {strength: 125, automatic: false, contain: false}},
-            {action: "tune", revision: "firstxx", controls: {strength: 125, automatic: false, contain: true}},
+            {action: "tune", revision: "first", controls: {maxStrength: 300, strength: 125, automatic: true, contain: false}},
+            {action: "tune", revision: "firstx", controls: {maxStrength: 300, strength: 125, automatic: false, contain: false}},
+            {action: "tune", revision: "firstxx", controls: {maxStrength: 300, strength: 125, automatic: false, contain: true}},
         ])
         expect(a.rehearsal.elapsedMs).toBe(30000)
         expect(a.rehearsal.area).toBe(470)
@@ -126,9 +126,9 @@ describe("the shared Void rehearsal", () => {
         await screen.findByText(/Contraction pauses expansion\. Energy income at 140% for 5s/)
         expect(screen.getByText("30s growth allowance · 21 tiles left")).toBeTruthy()
         await confirm("Max power")
-        await screen.findByText("Base power · 200%")
+        await screen.findByText("Base power · 300%")
         expect((await button("Max power")).hasAttribute("disabled")).toBe(true)
-        expect(orders(a)).toEqual([{action: "tune", revision: "first", controls: {strength: 200, automatic: true, contain: false}}])
+        expect(orders(a)).toEqual([{action: "tune", revision: "first", controls: {maxStrength: 300, strength: 300, automatic: true, contain: false}}])
     })
 
     it("refreshes after a conflict without replaying the refused order", async () => {

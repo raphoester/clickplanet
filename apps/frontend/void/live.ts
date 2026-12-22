@@ -30,9 +30,9 @@ export class Desk {
             const next = {...r, ...action(r)}
             hooks.tune(next.Strength, next.Automatic, next.Contain)
         }
-        button("weaken").onclick = adjust(r => ({Strength: Math.max(50, r.Strength - 25)}))
-        button("strengthen").onclick = adjust(r => ({Strength: Math.min(200, r.Strength + 25)}))
-        button("maximum").onclick = adjust(() => ({Strength: 200}))
+        button("weaken").onclick = adjust(r => ({Strength: Math.max(10, r.Strength - 25)}))
+        button("strengthen").onclick = adjust(r => ({Strength: Math.min(300, r.Strength + 25)}))
+        button("maximum").onclick = adjust(() => ({Strength: 300}))
         button("normal").onclick = adjust(() => ({Strength: 100}))
         button("automatic").onclick = adjust(r => ({Automatic: !r.Automatic}))
         button("contain").onclick = adjust(r => ({Contain: !r.Contain}))
@@ -126,9 +126,9 @@ export class Desk {
                           " · " +
                           r.Brakes +
                           (r.Brakes > 1 ? " freins" : " frein")
-        button("weaken").disabled = r.Strength <= 50
-        button("strengthen").disabled = r.Strength >= 200
-        button("maximum").disabled = r.Strength >= 200
+        button("weaken").disabled = r.Strength <= 10
+        button("strengthen").disabled = r.Strength >= 300
+        button("maximum").disabled = r.Strength >= 300
         button("normal").textContent = r.Strength + " %"
         button("automatic").setAttribute("aria-pressed", String(r.Automatic))
         button("automatic").textContent = r.Automatic ? "Auto" : "Manuel"

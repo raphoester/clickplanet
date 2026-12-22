@@ -111,7 +111,7 @@ func (s *testSuite) TestWorldVoid() {
 			m.Controls = from.GetControls()
 		}
 		if action == "tune" {
-			m.Controls = &planetv1.VoidControls{Strength: 125, Automatic: true, Contain: true}
+			m.Controls = &planetv1.VoidControls{Strength: 125, Automatic: true, Contain: true, MaxStrength: from.GetControls().GetMaxStrength()}
 		}
 		req := connect.NewRequest(m)
 		header(req.Header())

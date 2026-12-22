@@ -135,7 +135,7 @@ func (v *Invasion) arm(g *basin) int {
 	if len(v.sea.lanes) == 0 || v.Beat-h.Wounded <= 2 || !v.canOccupy() {
 		return 0
 	}
-	allowance := min(3, (h.Reserve-h.emergency())/Armor)
+	allowance := min(3, (h.Reserve-v.growthReserve(h))/Armor)
 	if allowance <= 0 {
 		return 0
 	}

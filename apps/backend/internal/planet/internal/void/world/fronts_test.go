@@ -17,6 +17,7 @@ func checkMultipleFronts(t *testing.T, base *Front) {
 	t.Helper()
 	controls := organism.DefaultSettings()
 	if base.board.Ground.Name() == "earth-2" {
+		checkFortifiedOpening(t, base)
 		dense := *base
 		dense.board.Epoch = 2345678912
 		dense.board.Read = func(id uint32) clicks.TileSnapshot {
@@ -86,6 +87,69 @@ func checkMultipleFronts(t *testing.T, base *Front) {
 	}
 }
 
+func checkFortifiedOpening(t *testing.T, base *Front) {
+	t.Helper()
+	f := *base
+	var late, armed, locked uint32
+	f.board.Read = func(id uint32) clicks.TileSnapshot {
+		tile := clicks.TileSnapshot{ID: id, Owner: "us", Shields: 2}
+		if id == late {
+			tile.Shields++
+		}
+		if id == locked {
+			tile.Lock = clicks.LockID{1}
+		}
+		return tile
+	}
+	f.board.Armed = func(id uint32) bool { return id == armed }
+	p, err := f.Preview(Placement{Fronts: 3, OriginPin: &clicks.Pin{Latitude: 37.0898, Longitude: -90.2257}})
+	if err != nil || p.ProjectedShielded != 1200 || p.ProjectedHeld != 1200 {
+		t.Fatal("shielded origin with automatic landings", p, err)
+	}
+	r := p.Regulatory
+	armed = r.Origin
+	if _, err := f.Preview(Placement{Fronts: 1, Origin: armed}); !errors.Is(err, ErrOrigin) {
+		t.Fatal("accepted an armed tile", err)
+	}
+	armed, locked = 0, r.Origin
+	if _, err := f.Preview(Placement{Fronts: 1, Origin: locked}); !errors.Is(err, ErrOrigin) {
+		t.Fatal("accepted a locked tile", err)
+	}
+	locked = 0
+	c := organism.DefaultSettings()
+	if err := f.Control(opening, Order{Action: "start", Fronts: 3, Origin: r.Origin, Spore: r.Spore, ExtraTiles: r.ExtraSpores, Controls: &c}); err != nil {
+		t.Fatal(err)
+	}
+	late = r.Spore
+	f.Beat(0)
+	saved := f.Save()
+	if len(saved.Live.OpeningShields) != p.ProjectedArea {
+		t.Fatal("did not preserve the launch shield levels")
+	}
+	if err := f.Restore(saved, opening); err != nil {
+		t.Fatal(err)
+	}
+	for beat := 1; beat < organism.OpeningBeats; beat++ {
+		f.Beat(0)
+	}
+	if f.Covered(late) || !f.Covered(r.ExtraSpores[0]) || f.Header().Area != 800 {
+		t.Fatal("one new shield should block just that landing", f.Header())
+	}
+	saved = f.Save()
+	if len(saved.Live.OpeningShields) != 0 {
+		t.Fatal("kept the shield snapshot after the wave")
+	}
+	if err := f.Restore(saved, opening); err != nil {
+		t.Fatal(err)
+	}
+	for range organism.CounterBeats + 5 {
+		f.Beat(200)
+	}
+	if f.Header().Area > 800 || f.Covered(late) {
+		t.Fatal("ordinary expansion ignored shields after reload")
+	}
+}
+
 func checkDamagedLandings(t *testing.T, base *Front, save State, beat int) {
 	t.Helper()
 	extra := save.Live.ExtraLandings
@@ -141,7 +205,7 @@ func checkFiveSites(t *testing.T, f *Front, p Status, o Order) {
 	if err := f.Control(opening, tooMany); !errors.Is(err, ErrOrder) || f.Active() {
 		t.Fatal("accepted sixth front", err)
 	}
-	// A shield between preview and confirmation rejects the entire launch.
+	// A new exclusion between preview and confirmation rejects the entire launch.
 	trial := *f
 	blocked := o.ExtraTiles[2]
 	trial.board.Protected = func(id uint32) bool { return id == blocked }

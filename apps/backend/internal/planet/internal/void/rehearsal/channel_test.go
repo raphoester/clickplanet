@@ -12,7 +12,9 @@ func TestSharedChannel(t *testing.T) {
 	r := New(board)
 	p := group()
 	p.Scenario, p.Effort = lab.Channel, 0
-	s := apply(t, r, "prepare", p, nil)
+	// At the old maximum this drill has a single volley. Stronger runs
+	// can already be funding the next crossing when the first one lands.
+	s := apply(t, r, "prepare", p, &organism.Settings{Strength: 75, Automatic: true})
 	if s.Phase != "combat" || !s.Rules.Paused || s.PendingFilaments != organism.MaxFilaments || s.LiveFilaments != 0 {
 		t.Fatal("bad starting snapshot", s)
 	}

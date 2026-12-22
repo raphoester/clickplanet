@@ -12,6 +12,10 @@ type basin struct {
 	buds    []uint32
 	body    int // connected tissue outside the core and its embryos
 
+	// Fresh income and the amount this heart could receive (+) or
+	// redirect (-) this beat. Neither is stored across beats.
+	income, shift float64
+
 	guarding bool
 	bypass   bypass
 }

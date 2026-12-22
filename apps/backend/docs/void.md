@@ -104,7 +104,9 @@ finds two separate land bodies with room for 400 connected tiles and six mature 
 The preview resolves all explicit sites first. Additional sites may share a landmass if their planned
 territories do not overlap. The operator confirms the exact IDs. A failed recheck rejects the entire
 launch. Once the wave starts, each colony rechecks protection and adjacency as it spreads.
-All spores land on beat four (6 seconds). A new shield on a landing site blocks just that spore.
+All spores land on beat four (6 seconds). The opening covers existing shields without consuming them.
+Adding a shield to a landing site after launch blocks just that spore, even if the site already had shields.
+Each checkpoint retains the starting shield levels for the planned cells until the wave ends.
 The colonies share one activity budget and have independent energy supplies. With five unobstructed
 fronts, the wave finishes with 2,000 tiles and 30 hearts.
 
@@ -120,9 +122,9 @@ timing, as does the Channel exercise.
 
 | Condition in combat | Effect |
 | --- | --- |
-| Loss of at least 10% over 20 beats, or a lost heart in the first 30 seconds | Contract and suspend expansion. Multiply base income by 1.4, up to 200% power. The response starts on the qualifying strike and moves energy on the next beat. The defence cannot trigger below half the opening area. |
-| Gain of at least 6% over 20 beats | Multiply base income by 0.55, down to 50% power. Block new occupation, including reconnections. |
-| Any mode, including manual at 200% | The rolling 30-second allowance is the smaller of 60 tiles and 12% of actual opening area, rounded down, shared by all colonies. The allowance renews as earlier gains leave the window. |
+| Loss of at least 10% over 20 beats, or a lost heart in the first 30 seconds | Contract and suspend expansion. Multiply base income by 1.4, up to 300% power. The response starts on the qualifying strike and moves energy on the next beat. The defence cannot trigger below half the opening area. |
+| Gain of at least 6% over 20 beats | Multiply base income by 0.55, down to 10% power. Block new occupation, including reconnections. |
+| Any mode, including manual at 300% | All colonies share a rolling 30-second allowance of at most 60 tiles or 12% of actual opening area, whichever is smaller. Below 75% base power, multiply this by base power / 75 and round down. The Channel drill retains its original allowance. |
 
 Both automatic thresholds compare against the level 30 seconds ago, using the opening area until the first
 window fills. The denominator is the greater of that reference and the opening area. A response expires on the
@@ -134,9 +136,9 @@ No correction resurrects dead hearts, refunds attacks or launches a second wave.
 mature heart can convert up to 13 shields into as many units of energy, limited by its remaining capacity.
 It takes them from its own connected territory, farthest first. It skips core tiles, embryos and tiles born
 on that beat. Each tile keeps its last hit. A cut keeps the detached tissue out of the next transfer.
-Operator power changes income only. No shields move while paused or at zero activity.
+Tuning power cannot grant stored energy. No shields move while paused or at zero activity.
 
-All hearts suspend expansion, new sea investments and gestation spending during this response. They can still
+All hearts suspend expansion, new sea investments and ordinary gestation during this response. They can still
 protect a core or an embryo, patch a breach, rescue a fragment and help another heart. A previously funded
 crossing can land. A fragment can finish a viable egg with its own sap. The operator's growth block applies
 even to returning strands and landings.
@@ -237,19 +239,32 @@ share = 0.40 for outbreak, 0.41 for the older campaign
 global income per beat = 1.5 × share × reference × (short average / reference)^0.90
 ```
 
-All living hearts divide that budget, retaining fractional credit. With all six neighbours attached, the cap
-is four units per beat when young and nine when mature. Each missing neighbour reduces the cap by one sixth
-of its full value. Apply the effective power to the capped share. Each connected tile assigned to the heart
-outside its core and embryos can collect at most one unit per beat, even at maximum power. Lost income is
-neither banked nor redistributed.
+In regulated events, multiply that income by `effective × 2 / 75`. Base power is a whole percentage from
+10 to 300, initially 100. The previous 200% corresponds to 75% now. The maximum supplies four times
+that budget. Checkpoints with no `MaxStrength` convert the old percentage once, rounding to the nearest
+whole point. The back office echoes `controls.max_strength` when sending settings. Reload an old tab
+before changing power. Pause, resume and stop do not take a power setting.
 
-A bare heart or one with only its own lobes gets no fresh energy, even at 200% strength. It can still pay to
+All living hearts divide that budget, retaining fractional credit. With six neighbours the supply limit
+is four units per beat when young and nine when mature, multiplied by the same income factor. Each
+missing link removes one sixth of this capacity. Each connected tile outside the core and embryos can
+collect at most one unit per beat. Income lost to disconnection stays lost.
+
+In automatic outbreaks, hearts hit in the core or lobes in the past two beats get priority for fresh
+bonus energy. Each donor keeps at least its unboosted share and at least half the available rate.
+The transfer is limited by the recipient's supply and storage capacity. No stored energy moves between
+continents. Mature hearts keep 36 to 72 units in reserve before buying new land or sea crossings.
+With at least 37 connected body tiles, a threatened or depleted mature heart can spend up to three
+energy per beat to finish its most advanced embryo once it reaches 20 of 30 units. The parent always
+retains at least one unit. After a cut, an embryo can only use its fragment's stored sap.
+
+A bare heart or one with only its own lobes gets no fresh energy, even at 300% strength. It can still pay to
 regrow lobes, but they cannot pay for themselves. One restored link to a large body carries at most a sixth
 of the full rate on the next beat. Existing energy from a reattached fragment, a living donor or reclaimed
 shields is still limited to what the connected tissue actually holds. Reproduction adds a store and another
 active front without multiplying income.
-The sublinear exponent makes the cost per click fall as more players engage. The target is a roughly stationary
-front at 40% of typical clicking power. It is a territorial target, separate from the chance to kill all hearts.
+The sublinear exponent makes the cost per click fall as more players engage. The original 40% territorial
+equilibrium estimate used the old income rate. It does not predict heart survival against focused attacks.
 
 ### Eruption trials
 
@@ -268,13 +283,13 @@ go run ./internal/planet/internal/void/lab/simulate -scenario outbreak -seed 810
 The report keeps these runs in the denominator. `max_rise_30s` checks the rolling increase at beat boundaries.
 
 For a quick two-continent replay, use `-seconds 195 -seed 33201 -runs 9 -players 25 -effort 40,60,100
--style focused -pattern rally` with the outbreak scenario at default power. With all 25 players focused,
+-style focused -pattern rally` with the outbreak scenario at default power. Before recalibration, with all 25 players focused,
 the median clear time was 97.5 seconds of combat across those nine scripts. Five of nine groups at 60%
 and none at 40% cleared within three minutes of combat. These are deterministic examples. They exclude
 real reaction times, bonus use and coordination.
 
 To check sustained growth across many rolling windows, run two hours of combat with 25 players
-spending all their clicks elsewhere. With this seed the native and WebAssembly engines reached
+spending all their clicks elsewhere. Before recalibration the native and WebAssembly engines reached
 4,489 occupied tiles and 36 hearts at normal power. Both accepted 72,004 world clicks. The largest
 rolling 30-second increase was 41 tiles. In the browser run the Calais link arrived at 26 min 18 s.
 
@@ -366,7 +381,9 @@ rehearsal has no way to modify this state.
   eligible sites, preferring fewer claims. A pin searches in distance order out to 75 km, testing up to
   12 candidate plans per front. An exact tile ID never moves. Confirmation uses the previewed tile IDs
   and rechecks them. The preview reserves nothing. Actual expansion checks the ground
-  again on every beat. Capitals, locks, shields, active viruses, mines and traps are excluded. Claims carry no
+  again on every beat. Capitals, locks, active viruses, mines and traps are excluded. Automatic placement
+  prefers an unshielded core. The preview counts both claimed and shielded tiles. During combat the
+  ordinary shield cost applies to every advance. Claims carry no
   acquisition time, so recent ordinary claims do not have a guaranteed grace period.
 - **Clicks.** The [click decorator](../internal/planet/internal/clicks/usecases/click_usecase/void_click/usecase.go)
   counts successful, paid ordinary clicks. [Strikes](sessions.md) go through the same authentication,

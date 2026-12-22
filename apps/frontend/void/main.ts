@@ -221,7 +221,7 @@ async function main() {
         order = undefined
         if (regulated() && intervention) {
             const strength = Number(intervention[2])
-            if (strength >= 50 && strength <= 200) order = {tick: ((mode === "outbreak" ? 15 : 0) + Number(intervention[1])) * 4, strength}
+            if (strength >= 10 && strength <= 300) order = {tick: ((mode === "outbreak" ? 15 : 0) + Number(intervention[1])) * 4, strength}
         }
         waiting = mode === "contact" || (regulated() && intro)
         element("begin-label").textContent = mode === "channel" ? "Défendre la côte anglaise" : "Déclencher l’éruption"
@@ -249,7 +249,7 @@ async function main() {
                 sync(
                     command(
                         "tune",
-                        Number.isInteger(strength) && strength >= 50 && strength <= 200 ? strength : 100,
+                        Number.isInteger(strength) && strength >= 10 && strength <= 300 ? strength : 100,
                         Number(!["0", "false"].includes(query.get("auto") ?? "")),
                         0,
                         0

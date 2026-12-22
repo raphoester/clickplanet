@@ -28,7 +28,11 @@ func (h ControlVoidRehearsalHandler) ControlVoidRehearsal(
 	m := req.Msg
 	order := rehearsal.Order{Revision: m.GetRevision(), Action: m.GetAction()}
 	if c := m.GetControls(); c != nil {
-		order.Controls = &organism.Settings{Strength: int(c.GetStrength()), Automatic: c.GetAutomatic(), Contain: c.GetContain()}
+		settings, err := voidmessage.Settings(c)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // Return the classified Connect error directly.
+		}
+		order.Controls = settings
 	}
 	if p := m.GetPlayers(); p != nil {
 		order.Players = &lab.Options{

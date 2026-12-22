@@ -386,10 +386,14 @@ func (v *Invasion) feed(groups []*basin) {
 	}
 	share := v.Rules.Income(v.Power) / float64(len(groups))
 	factor := 1.0
+	focus := false
 	if v.event != nil {
-		factor = float64(v.event.strength()) / 100
+		factor = incomeMultiplier(v.event.strength())
+		focus = v.event.outbreak() && v.event.settings.Automatic && factor > 1 && len(groups) > 1
 	}
+	var available, needed float64
 	for _, g := range groups {
+		g.income, g.shift = 0, 0
 		// A heart and its lobes live off stored energy. Only the body
 		// can collect fresh income. Never redistribute a severed share.
 		if g.body == 0 {
@@ -409,8 +413,39 @@ func (v *Invasion) feed(groups []*basin) {
 				links++
 			}
 		}
-		throughput := limit * (float64(links) / 6)
-		h.Credit += min(float64(g.body), factor*min(share, throughput))
+		capacity := min(float64(g.body), factor*limit*float64(links)/6)
+		g.income = min(capacity, factor*share)
+		if !focus {
+			continue
+		}
+		// Divert only fresh bonus income. Never drain a distant heart's
+		// reserve, and do not send more than a wounded core can use.
+		if v.defendingCore(h) {
+			room := float64(h.Capacity()-h.Reserve) - h.Credit
+			g.shift = max(0, min(room, capacity)-g.income)
+			needed += g.shift
+		} else {
+			surplus := min(g.income/2, max(0, g.income-share))
+			g.shift = -surplus
+			available += surplus
+		}
+	}
+	// Allocate proportionally on both sides. Unused power stays with its
+	// original recipients and total income cannot exceed the world budget.
+	var give, take float64
+	if pool := min(available, needed); pool > 0 {
+		give, take = pool/available, pool/needed
+	}
+	for _, g := range groups {
+		if g.body == 0 {
+			continue
+		}
+		h := g.heart
+		ratio := give
+		if g.shift > 0 {
+			ratio = take
+		}
+		h.Credit += g.income + g.shift*ratio
 		grant := int(h.Credit)
 		h.Credit -= float64(grant)
 		h.Reserve = min(h.Capacity(), h.Reserve+grant)

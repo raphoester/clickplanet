@@ -8,6 +8,7 @@ import {ControlVoidRehearsalRequest, VoidControls, VoidPlayers, VoidRehearsal} f
 import {wordsOf} from "../refusal.ts"
 import {useCall, useRefresh} from "../useCall.ts"
 import {TerritoryChart} from "./TerritoryChart.tsx"
+import {powerLimits, powerSettings} from "./voidPower.ts"
 import "./void.css"
 
 type Order = PartialMessage<ControlVoidRehearsalRequest>
@@ -156,11 +157,12 @@ function describe(s: VoidRehearsal) {
 }
 
 function tune(c: VoidControls, settings: PartialMessage<VoidControls>): Order {
-    return {action: "tune", controls: {strength: c.strength, automatic: c.automatic, contain: c.contain, ...settings}}
+    return {action: "tune", controls: powerSettings(c, settings)}
 }
 
 function Readout({s, ...actions}: {s: VoidRehearsal} & Controls) {
     const c = s.controls
+    const {max} = powerLimits(c)
     const change = s.area - s.reference
     const signed = s.reference && running(s) ? (change > 0 ? "+" : "") + change : "–"
     const combatMs = s.players?.scenario === "channel" ? s.elapsedMs : Math.max(0, s.elapsedMs - 15000)
@@ -173,8 +175,8 @@ function Readout({s, ...actions}: {s: VoidRehearsal} & Controls) {
             </h2>
             {running(s) && <div className="void-buttons">
                 {c && <>
-                    <Command {...actions} label="Max power" disabled={c.strength === 200} order={tune(c, {strength: 200})}
-                        question="Set base power to 200% now? The growth rate limit stays in force."/>
+                    <Command {...actions} label="Max power" disabled={c.strength === max} order={tune(c, {strength: max})}
+                        question={"Set base power to " + max + "% now? The growth rate limit stays in force."}/>
                     <Command {...actions} label={c.contain ? "Allow growth" : "Block growth"} order={tune(c, {contain: !c.contain})}
                         question={c.contain ? "Allow expansion at the permitted rate?" : s.phase === "eruption"
                             ? "Block growth after this wave? Pause stops the wave immediately."
@@ -207,6 +209,7 @@ function Readout({s, ...actions}: {s: VoidRehearsal} & Controls) {
 }
 
 function Power({s, controls: c, ...actions}: {s: VoidRehearsal, controls: VoidControls} & Controls) {
+    const {min, max, step} = powerLimits(c)
     return <section className="panel" aria-label="Live controls">
         <div className="void-row">
             <h2>Base power · {c.strength}%</h2>
@@ -214,7 +217,7 @@ function Power({s, controls: c, ...actions}: {s: VoidRehearsal, controls: VoidCo
         </div>
         <div className="void-buttons">
             {[-25, 0, 25].map(by => {
-                const strength = by ? Math.max(50, Math.min(200, c.strength + by)) : 100
+                const strength = step(by)
                 return <Command {...actions} key={by} label={by ? (by < 0 ? "Weaken" : "Strengthen") : "Reset power"}
                     disabled={c.strength === strength} order={tune(c, {strength})}
                     question={"Set base power to " + strength + "% now?"}/>
@@ -222,10 +225,10 @@ function Power({s, controls: c, ...actions}: {s: VoidRehearsal, controls: VoidCo
             <Command {...actions} label={c.automatic ? "Use manual" : "Use automatic"} order={tune(c, {automatic: !c.automatic})}
                 question={c.automatic ? "End any active correction and keep the base power?" : "Enable temporary corrections?"}/>
         </div>
-        <p className="hint">Weaken and Strengthen adjust power by 25 points, from 50% to 200%. Energy income changes on the next beat. Both fronts share a growth allowance of up to 60 tiles per rolling 30 seconds. Total occupation is uncapped.</p>
+        <p className="hint">Weaken and Strengthen adjust power by 25 points, from {min}% to {max}%. Energy income changes on the next beat. Both fronts share a growth allowance of up to 60 tiles per rolling 30 seconds. Total occupation is uncapped.</p>
         <details><summary>Automatic responses</summary>
-            <p className="hint">Losing 10% of the area in 30 seconds or a heart in the first 30 seconds raises income by 40%, capped at 200%. Expansion stops. Mature hearts convert shields on connected outer tiles into energy. A hit costs one energy. At zero, the heart dies. Below half the opening area, defence cannot trigger again.</p>
-            <p className="hint">Gaining 6% in 30 seconds blocks new occupation and cuts income by 45%, with a floor of 50%. Both thresholds use at least the opening area. Each response lasts up to 18 seconds, then rests for 30 seconds.</p>
+            <p className="hint">Losing 10% of the area in 30 seconds or a heart in the first 30 seconds raises income by 40%, capped at {max}%. Expansion stops. Mature hearts convert shields on connected outer tiles into energy. A hit costs one energy. At zero, the heart dies. Below half the opening area, defence cannot trigger again.</p>
+            <p className="hint">Gaining 6% in 30 seconds blocks new occupation and cuts income by 45%, with a floor of {min}%. Both thresholds use at least the opening area. Each response lasts up to 18 seconds, then rests for 30 seconds.</p>
         </details>
     </section>
 }

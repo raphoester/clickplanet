@@ -33,8 +33,29 @@ type Board struct {
 func (b Board) Neighbours(id uint32) []uint32 { return b.Ground.Geography().Neighbours(id) }
 func (b Board) Passages() []organism.Passage  { return b.chart }
 
-func (b Board) Site(id uint32) organism.Site       { return b.site(id, false) }
-func (b Board) CombatSite(id uint32) organism.Site { return b.site(id, b.Defend != nil) }
+type sitePolicy int
+
+const (
+	unprotected sitePolicy = iota
+	openingOverlay
+	paidAdvance
+)
+
+func (b Board) Site(id uint32) organism.Site { return b.site(id, unprotected) }
+
+func (b Board) CombatSite(id uint32) organism.Site {
+	if b.Defend == nil {
+		return b.Site(id)
+	}
+	return b.site(id, paidAdvance)
+}
+
+// The founding wave covers existing shields without spending or removing
+// them. CombatSite and Intercept still use the ordinary paid defences.
+type openingBoard struct{ Board }
+
+func (b openingBoard) Site(id uint32) organism.Site { return b.site(id, openingOverlay) }
+func (b openingBoard) OpeningShields(id uint32) int { return b.Read(id).Shields }
 
 func (b Board) Intercept(id uint32, reserve int) (bool, int) {
 	if b.Defend == nil {
@@ -43,7 +64,7 @@ func (b Board) Intercept(id uint32, reserve int) (bool, int) {
 	return b.Defend(id, reserve)
 }
 
-func (b Board) site(id uint32, combat bool) organism.Site {
+func (b Board) site(id uint32, policy sitePolicy) organism.Site {
 	if id == 0 || id > b.Ground.Tiles() || b.Ground.Capitals().Is(id) || (b.Protected != nil && b.Protected(id)) {
 		return organism.Protected
 	}
@@ -51,7 +72,9 @@ func (b Board) site(id uint32, combat bool) organism.Site {
 	switch {
 	case t.ID != id || t.Lock != clicks.NoLock:
 		return organism.Protected
-	case !combat && (t.Shields > 0 || b.Armed != nil && b.Armed(id)):
+	case policy == unprotected && t.Shields > 0:
+		return organism.Protected
+	case policy != paidAdvance && b.Armed != nil && b.Armed(id):
 		return organism.Protected
 	case t.Owner == "":
 		return organism.Vacant
@@ -106,7 +129,8 @@ func (f *Front) Erupt(at clicks.MapVersion, centre uint32) error {
 }
 
 func (f *Front) erupt(at clicks.MapVersion, centre, spore uint32, single bool, extra ...uint32) error {
-	return f.start(at, func(g organism.Ground, r organism.Rules, _ ...uint32) (*organism.Invasion, error) {
+	return f.start(at, func(_ organism.Ground, r organism.Rules, _ ...uint32) (*organism.Invasion, error) {
+		g := openingBoard{f.board}
 		if single {
 			return organism.EruptSingle(g, r, centre)
 		}

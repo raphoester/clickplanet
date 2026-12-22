@@ -37,6 +37,7 @@ func TestRegulatedWorldOutbreak(t *testing.T) {
 		tile := clicks.TileSnapshot{ID: id}
 		if id == origin {
 			tile.Owner = "fr"
+			tile.Shields = 2
 		}
 		if id == shield {
 			tile.Shields = 1
@@ -66,7 +67,7 @@ func TestRegulatedWorldOutbreak(t *testing.T) {
 	}
 	var edge Target
 	for _, c := range seen.Cells {
-		if b.Site(c.ID) == organism.Protected {
+		if c.ID != origin && b.Site(c.ID) == organism.Protected {
 			t.Fatalf("covered protected tile %d", c.ID)
 		}
 		if c.Open {

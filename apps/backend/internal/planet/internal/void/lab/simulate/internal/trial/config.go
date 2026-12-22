@@ -33,7 +33,7 @@ func Parse(args []string) (Plan, error) {
 	flags.IntVar(&p.Seed, "seed", 1, "first seed")
 	flags.IntVar(&p.Opening, "hearts", 3, "campaign opening, 3 to 6 mature hearts")
 	flags.BoolVar(&p.Settings.Automatic, "auto", true, "enable outbreak responses")
-	flags.IntVar(&p.Settings.Strength, "strength", 100, "outbreak strength as a percent, 50 to 200")
+	flags.IntVar(&p.Settings.Strength, "strength", 100, "outbreak strength as a percent, 10 to 300")
 	retune := flags.String("retune", "", "one operator change at SECONDS=POWER after combat opens, e.g. 6=200")
 	flags.Float64Var(&p.Rules.Share, "income", p.Rules.Share, "energy per click at typical power")
 	flags.Float64Var(&p.Rules.Typical, "typical", p.Rules.Typical, "reference clicks per second")
@@ -76,7 +76,7 @@ func Parse(args []string) (Plan, error) {
 			p.Rules.Share = organism.OutbreakRules().Share
 		}
 	}
-	if p.Settings.Strength < 50 || p.Settings.Strength > 200 || (!p.Scenario.Regulated() && p.Settings != organism.DefaultSettings()) {
+	if !organism.ValidStrength(p.Settings.Strength) || (!p.Scenario.Regulated() && p.Settings != organism.DefaultSettings()) {
 		return Plan{}, organism.ErrSettings
 	}
 	wave := 0
@@ -90,8 +90,8 @@ func Parse(args []string) (Plan, error) {
 		when, power, _ := strings.Cut(*retune, "=")
 		delay, timeErr := strconv.Atoi(when)
 		strength, powerErr := strconv.Atoi(power)
-		if !p.Scenario.Regulated() || timeErr != nil || powerErr != nil || delay < 1 || delay >= p.Seconds-wave || strength < 50 || strength > 200 {
-			return Plan{}, errors.New("retune needs an outbreak or channel, a second during combat and power between 50 and 200")
+		if !p.Scenario.Regulated() || timeErr != nil || powerErr != nil || delay < 1 || delay >= p.Seconds-wave || !organism.ValidStrength(strength) {
+			return Plan{}, errors.New("retune needs an outbreak or channel, a second during combat and power between 10 and 300")
 		}
 		p.RetuneAfter, p.RetuneTo = delay, strength
 	}
