@@ -28,7 +28,7 @@ including an address that incurs tax. The Checkout Session total must equal the 
   Disabling the wallet stops spending and restores configured direct sales. Earlier orders still
   protect their flag targets.
 
-After migration, any rollback image must include Shop migrations through `20261222164430_streak_repair`
+After migration, any rollback image must include Shop migrations through `20261222205034_wallet_gifts`
 and Progression migrations through `20261222164253_streak_repair`. The server checks each recorded version
 at startup, even when the wallet is off. The quantity limit applies to both funding and spending.
 Restoring the old limit fails if any order exceeds 1,875 Shekels. Retain the freeze and repair decisions so
@@ -255,8 +255,8 @@ block above with `liveMode: false`, and a `cloudflared` quick tunnel to the admi
 
 ## Posting and reversing funds
 
-`wallet_orders` preserves the quote and consent. The balance sums append-only `wallet_entries` and
-`wallet_direct_returns` for the buyer in the current environment.
+`wallet_orders` preserves the quote and consent. The balance sums append-only `wallet_entries`,
+`wallet_direct_returns` and `wallet_gifts` for the buyer in the current environment.
 Every posting holds the same transaction-scoped buyer lock as [permanent cosmetics](cosmetics.md).
 Payment and reversal also take the intent lock first. An early reversal leaves a digest of the unknown
 intent so a later verification can post the credit and compensation in one commit.
@@ -300,6 +300,18 @@ transaction, including already delivered time. An earlier preflight cannot slip 
 An appeal can accept a later purchase. Shop retries `TakeBackTime` until acknowledged before restoring
 funds. Flags remembers cancellation even before the grant arrives. Late grant replies cannot overwrite
 revocation, and recovery continues after the event subscriber stops retrying.
+
+## Complimentary Shekels
+
+An authorized operator can credit a verified account directly in `wallet_gifts` after the matching
+server is deployed. In one transaction, first take the wallet's buyer lock with
+`pg_advisory_xact_lock(hashtextextended(account_id::text, 0))`. In a subsequent statement check the
+balance, then insert a positive `delta`, the account, `livemode`, a stable `gift_key` and a reason.
+Retry with the same account and key using `ON CONFLICT (account_id, gift_key) DO NOTHING`.
+Verify the existing row on a conflict. The down migration refuses to discard gifts.
+
+The buyer sees a gift in recent activity under `wallet.gift`. It has no checkout, sales receipt,
+refund or effect on the streak repair deadline. The buyer still confirms each purchase.
 
 ## Streak repair
 

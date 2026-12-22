@@ -4,23 +4,27 @@ import {renderToStaticMarkup} from "react-dom/server"
 import {t, translator} from "../../../i18n/page.ts"
 import {emotePacks} from "../../chat/emotes.ts"
 import {nameOf} from "../collection/catalog.ts"
-import {countrySets} from "../countrySets.ts"
+import {cosmeticSets} from "../cosmeticSets.ts"
 import {NameplateArt, EmoteArt, SupporterPin} from "./index.ts"
 import {renderArt} from "../renderArt.tsx"
 import TitleBadge from "../../titles/TitleBadge.tsx"
 import titles from "../../titles/Titles.css?raw"
 import renderer from "../renderArt.css?raw"
 import tokens from "@clickplanet/ui/tokens.css?raw"
+import gameTokens from "../../../tokens.css?raw"
 import pills from "@clickplanet/globe/clickPlates.css?raw"
 import tags from "../../tags/PlayerTag.css?raw"
 import enamel from "./Enamel.css?raw"
 import plates from "./NameplateArt.css?raw"
 import fixture from "./fixture.css?raw"
 
-const countries = Object.entries(countrySets)
-const flags = new Map(countries.map(([code]) => [code, readFileSync(`static/countries/svg/${code}.svg`, "base64")]))
+const sets = Object.values(cosmeticSets)
+const flags = new Map<string, string>()
+for (const {country} of sets) {
+    if (country) flags.set(country, readFileSync(`static/countries/svg/${country}.svg`, "base64"))
+}
 const designs = [
-    ...countries.map(([code, {frame}]) => [frame.id, translator().country(code), code === "pl" ? "AleksandraZnadBałtyku" : "Mira", "ltr", code]),
+    ...sets.map(({country, frame}) => [frame.id, nameOf(frame.id), country === "pl" ? "AleksandraZnadBałtyku" : "Mira", "ltr", country ?? "pl"]),
     ["frame.orbit", "Orbit", "Mira"],
     ["nameplate.solar", "Sunwing", "Raphaël"],
     ["nameplate.aurora", "Polar ice", "Krzysztof"],
@@ -103,5 +107,5 @@ export function Fixture() {
 
 process.stdout.write(`<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Planet collection</title><style>${[tokens, pills, tags, titles, enamel, plates, renderer, fixture].join("\n")}</style>
+<title>Planet collection</title><style>${[tokens, gameTokens, pills, tags, titles, enamel, plates, renderer, fixture].join("\n")}</style>
 <body>${renderToStaticMarkup(<Fixture/>)}</body></html>\n`)

@@ -1,30 +1,31 @@
 import {useId} from "react"
-import {countrySets} from "../countrySets.ts"
+import {cosmeticSets} from "../cosmeticSets.ts"
 import {Enamel, Glint} from "./Enamel.tsx"
 import Jellyfish from "./Jellyfish.tsx"
+import Voidling from "./Voidling.tsx"
 
 type Reaction = 0 | 1 | 2 | 3
-const countries = Object.values(countrySets)
+const sets = Object.values(cosmeticSets)
+const faces = {globe: Globe, eagle: Eaglet, jellyfish: Jellyfish, void: Voidling}
 const expressions = [Joy, Tears, Truce, Betrayal]
 const poses = ["rotate(-8 64 66)", "translate(0 14) scale(1 .9)", "rotate(6 64 66)", "translate(3 4) rotate(9 64 66)"]
 
 export function EmoteArt({design, reaction}: {design: string, reaction: Reaction}) {
     const id = useId()
-    const country = countries.find(set => set.emotes.id === design)
-    if (!country && design !== "emotes.rivals") return null
+    const set = sets.find(set => set.emotes.id === design)
+    if (!set && design !== "emotes.rivals") return null
     if (!Number.isInteger(reaction) || !expressions[reaction]) return null
 
-    const eagle = country?.emotes.face === "eagle"
+    const face = set?.emotes.face ?? "globe"
+    const Character = faces[face]
     const Expression = expressions[reaction]
-    return <svg className={`cosmetic-enamel cosmetic-emote cosmetic-${country?.finish ?? "rivals"}`}
+    return <svg className={`cosmetic-enamel cosmetic-emote cosmetic-${set?.finish ?? "rivals"}`}
                 aria-hidden="true" focusable="false" viewBox="-4 -4 136 136" width="3em" height="3em"
                 strokeLinejoin="round" strokeLinecap="round">
-        <Enamel id={id}/>
+        {face !== "void" && <Enamel id={id}/>}
         <g transform={poses[reaction]}>
-            {country?.emotes.face === "jellyfish" ? <Jellyfish id={id} reaction={reaction}/> : <>
-                {eagle ? <Eaglet id={id}/> : <Globe id={id}/>}
-                <Expression eagle={eagle} id={id}/>
-            </>}
+            <Character id={id} reaction={reaction}/>
+            {(face === "globe" || face === "eagle") && <Expression eagle={face === "eagle"} id={id}/>}
         </g>
     </svg>
 }

@@ -3,16 +3,16 @@ import {readFileSync} from "node:fs"
 import {URL} from "node:url"
 import {cleanup, render, screen} from "@testing-library/react"
 import {afterEach, describe, expect, it} from "vitest"
-import {countrySets} from "../countrySets.ts"
+import {cosmeticSets} from "../cosmeticSets.ts"
 import {EmoteArt, NameplateArt, SupporterPin} from "./index.ts"
 
 const styles = ["Enamel.css", "NameplateArt.css"]
     .map(file => readFileSync(new URL(file, import.meta.url), "utf8")).join("\n")
 
-const countries = Object.values(countrySets)
+const sets = Object.values(cosmeticSets)
 const motifs = ["nameplate.solar", "nameplate.aurora", "nameplate.tidal", "frame.orbit", "frame.demo",
-    ...countries.map(set => set.frame.id)]
-const packs = ["emotes.rivals", ...countries.map(set => set.emotes.id)]
+    ...sets.map(set => set.frame.id)]
+const packs = ["emotes.rivals", ...sets.map(set => set.emotes.id)]
 const designs = [...motifs, "nameplate.pl", "frame.season-2"]
 const reactions = [0, 1, 2, 3] as const
 const name = "أميرةالعالمالواسعالواسع"

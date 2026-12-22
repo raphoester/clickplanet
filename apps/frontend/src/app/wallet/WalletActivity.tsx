@@ -51,12 +51,13 @@ export function WalletHistory() {
     return <ul className="wallet-log">
         {activity.map(item => {
             const {id, sku, at, cents, delta, state} = item
+            const gift = sku === "wallet.gift"
             // An exact top-up also carries the item's SKU. A fully reversed payment can net to zero.
             const topUp = cents > 0 || !sku || state === "reversed"
             return <li key={id} className="panel-box">
                 <div>
-                    <strong>{topUp ? t("wallet.topUp") : productName(sku)}</strong>
-                    <span>{t(status[state])}</span>
+                    <strong>{gift ? t("wallet.gift") : topUp ? t("wallet.topUp") : productName(sku)}</strong>
+                    <span>{t(gift ? "wallet.paid" : status[state])}</span>
                     {at > 0 && <time>{translator().dateTime(at, {dateStyle: "medium", timeStyle: "short"})}</time>}
                 </div>
                 <div className="wallet-log-amount">

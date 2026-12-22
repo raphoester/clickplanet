@@ -534,6 +534,14 @@ shop:
           - {itemID: frame.pw, slot: frame}
           - {itemID: emotes.pw, slot: emote_pack}
           - {itemID: effect.pw, slot: effect}
+      - productID: pack.void
+        walletOnly: true
+        amount: 500 # Reference amount for the cosmetic catalog. The wallet charges 125 Shekels.
+        currency: eur
+        items:
+          - {itemID: frame.void, slot: frame}
+          - {itemID: emotes.void, slot: emote_pack}
+          - {itemID: effect.void, slot: effect}
       - productID: frame.orbit
         priceID: price_1UlwJoLHEylmuTbaAYibJ0Cr
         amount: 299

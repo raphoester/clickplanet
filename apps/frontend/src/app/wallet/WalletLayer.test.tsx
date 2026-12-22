@@ -629,6 +629,22 @@ describe("Shekels", () => {
         check()
     })
 
+    it("shows a gift as a credit without a purchase or payment receipt", async () => {
+        const {user} = await shop()
+        act(() => useWallet.setState({
+            dialog: "wallet", balance: 125, activity: [
+                {id: "one", operationId: "one", sku: "wallet.gift", state: "delivered", delta: 125, cents: 0, at: 1},
+            ],
+        }))
+        await user.click(button("Recent activity"))
+        const gift = screen.getByRole("listitem")
+        expect(within(gift).getByText("Gift")).toBeTruthy()
+        expect(within(gift).getByText("Shekels added")).toBeTruthy()
+        expect(within(gift).getByRole("img", {name: "125 Shekels"}).textContent).toBe("+125")
+        expect(gift.textContent).not.toContain("€")
+        expect(within(gift).queryByRole("button")).toBeNull()
+    })
+
     it("shows the original amount of a returned spend unsigned and leaves the amount blank when unknown", async () => {
         const {user} = await shop()
         const refund = {state: "refunded", delta: 0, cents: 0, at: 1} as const

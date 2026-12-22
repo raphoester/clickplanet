@@ -11,8 +11,8 @@ Cosmetic sales default to off. To sell, set `shop.cosmetics.enabled` to true, su
 The server chooses the environment with `shop.cosmetics.liveMode`.
 
 - **Sandbox** is the default. Use a test key and a separate database. The example and local configs keep sales off.
-- **Live** requires `liveMode: true`, a live Stripe key and live one-time prices. The production config test
-  checks the seven approved products, their items and their EUR amounts. The client must echo the offer's `live_mode`,
+- **Live** requires `liveMode: true`, a live Stripe key and live one-time prices for direct sales. The production
+  config test checks the seven direct products and the wallet-only Void set. For direct sales the client must echo the offer's `live_mode`,
   `amount` and `currency` when creating a live checkout. An older client or a changed price fails before
   reservation. The server still chooses every order term from the catalog.
 - **Pause** by setting only `enabled: false`. Keep the current mode, key and webhook secret. Removing the
@@ -25,8 +25,9 @@ mode or contrary receipt evidence. Restore its original mode and corresponding S
 Use a fresh database for the other environment. The down migration refuses to discard a live order's mode.
 Keep the migration and a compatible server when rolling back a catalog change.
 
-Each offer has a stable `productID`, one Stripe `priceID`, tax-inclusive `amount` in minor units, lowercase
-`currency` and nonempty `items`. Each item names its stable `itemID` and `slot` (`frame`, `emote_pack`,
+Each offer has a stable `productID`, an `amount` in minor units, lowercase `currency` and nonempty `items`.
+Direct offers require a Stripe `priceID` matching the tax-inclusive amount. Wallet-only offers omit it.
+Each item names its stable `itemID` and `slot` (`frame`, `emote_pack`,
 `effect` or `badge`). Bundles can share items with other offers. Never reuse an item ID for another design. A slot change
 requires migrating ownership and reservations. Country and season identify the theme. Optional `startsAt`
 and `endsAt` bound the time to start checkout, including the start and excluding the end, by the server's clock.
@@ -72,6 +73,26 @@ receipt and existing worn choices stay intact. An earlier €4.00 or €4.99 ord
 blocks a new checkout. Keep the migration and a compatible server when pausing sales.
 The down migration refuses to run once any checkout snapshot includes an effect, even after a reversal,
 because an older server cannot read that order.
+
+## Void set
+
+The Void is independent of countries, seasons and the live Void event. Production offers the permanent set
+for 125 Shekels. It grants the frame, four emotes and the capture effect together.
+
+To try it in the [Shop sandbox](shop.md#shekels), enable both the wallet and cosmetics and add this entry
+to `shop.cosmetics.offers`. The amount and currency are reference fields for the cosmetic catalog.
+The wallet supplies the price. Disabling the wallet hides this offer and direct checkout always rejects it.
+
+```yaml
+- productID: pack.void
+  walletOnly: true
+  amount: 500
+  currency: eur
+  items:
+    - {itemID: frame.void, slot: frame}
+    - {itemID: emotes.void, slot: emote_pack}
+    - {itemID: effect.void, slot: effect}
+```
 
 ## Complimentary sets
 

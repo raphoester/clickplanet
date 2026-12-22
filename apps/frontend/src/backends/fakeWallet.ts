@@ -13,7 +13,7 @@ const CATALOG: WalletCatalog = {
     ],
     prices: {
         "nameplate.solar": 75, "nameplate.aurora": 75, "nameplate.tidal": 75, "frame.orbit": 75,
-        "emotes.rivals": 50, "pack.pl": 125, "pack.pw": 125, "flag.week": 125, "flag.month": 350, "flag.year": 3000, freeze: 5, repair: 15,
+        "emotes.rivals": 50, "pack.pl": 125, "pack.pw": 125, "pack.void": 125, "flag.week": 125, "flag.month": 350, "flag.year": 3000, freeze: 5, repair: 15,
     },
 }
 

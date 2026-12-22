@@ -15,7 +15,7 @@ afterEach(cleanup)
 
 describe("an item's live artwork", () => {
     it.each([
-        "nameplate.solar", "nameplate.aurora", "nameplate.tidal", "frame.orbit", "frame.pl", "frame.pw",
+        "nameplate.solar", "nameplate.aurora", "nameplate.tidal", "frame.orbit", "frame.pl", "frame.pw", "frame.void",
         "nameplate.pl", "frame.3", "frame.season-2", "frame.demo",
     ])("shows %s once at close-up and at map size without changing the measured identity", itemId => {
         const {container, rerender} = render(renderArt({itemId, size: "showcase", player})!)
@@ -36,7 +36,7 @@ describe("an item's live artwork", () => {
         expect(name.style.color).toBe("yellow")
     })
 
-    it.each(["effect.pl", "effect.pw"])("passes %s and its size to the noninteractive effect preview", itemId => {
+    it.each(["effect.pl", "effect.pw", "effect.void"])("passes %s and its size to the noninteractive effect preview", itemId => {
         for (const size of ["showcase", "thumbnail", "tag"] as const) {
             const art = renderArt({itemId, size, player})!
             expect(art.type).toBe(CaptureEffectPreview)

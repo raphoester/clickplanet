@@ -34,22 +34,23 @@ type Item struct {
 }
 
 type Offer struct {
-	ProductID ProductID
-	Items     []Item
-	PriceID   plans.PriceID
-	Amount    uint32
-	Currency  string
-	Country   string
-	Season    string
-	StartsAt  time.Time
-	EndsAt    time.Time
+	ProductID  ProductID
+	Items      []Item
+	WalletOnly bool // Amount and currency are reference values. The wallet charges Shekels.
+	PriceID    plans.PriceID
+	Amount     uint32
+	Currency   string
+	Country    string
+	Season     string
+	StartsAt   time.Time
+	EndsAt     time.Time
 }
 
 // SameTerms compares what a buyer would receive and pay. Presentation order and attribution do not change the deal.
 // PostgreSQL stores the sale bounds at microsecond precision.
 func (o Offer) SameTerms(other Offer) bool {
-	if o.ProductID != other.ProductID || o.PriceID != other.PriceID || o.Amount != other.Amount ||
-		o.Currency != other.Currency || o.Country != other.Country || o.Season != other.Season ||
+	if o.ProductID != other.ProductID || o.WalletOnly != other.WalletOnly || o.PriceID != other.PriceID ||
+		o.Amount != other.Amount || o.Currency != other.Currency || o.Country != other.Country || o.Season != other.Season ||
 		!o.StartsAt.Round(time.Microsecond).Equal(other.StartsAt.Round(time.Microsecond)) ||
 		!o.EndsAt.Round(time.Microsecond).Equal(other.EndsAt.Round(time.Microsecond)) || len(o.Items) != len(other.Items) {
 		return false
@@ -71,8 +72,9 @@ var (
 )
 
 type Catalog struct {
-	LiveMode bool
-	offers   []Offer
+	LiveMode      bool
+	WalletEnabled bool
+	offers        []Offer
 }
 
 func NewCatalog(offers []Offer) (Catalog, error) {
@@ -87,11 +89,19 @@ func NewCatalog(offers []Offer) (Catalog, error) {
 			return Catalog{}, fmt.Errorf("invalid, duplicate or empty cosmetic product %q", o.ProductID)
 		}
 		products.Add(o.ProductID)
-		if _, err := plans.ParsePriceID(o.PriceID.String()); err != nil || prices.Contains(o.PriceID) ||
-			o.Amount == 0 || !currency.MatchString(o.Currency) {
-			return Catalog{}, fmt.Errorf("invalid or duplicate price for %s", o.ProductID)
+		if o.Amount == 0 || !currency.MatchString(o.Currency) {
+			return Catalog{}, fmt.Errorf("invalid amount or currency for %s", o.ProductID)
 		}
-		prices.Add(o.PriceID)
+		if o.WalletOnly {
+			if o.PriceID != "" {
+				return Catalog{}, fmt.Errorf("wallet-only product %s cannot have a Stripe price", o.ProductID)
+			}
+		} else {
+			if _, err := plans.ParsePriceID(o.PriceID.String()); err != nil || prices.Contains(o.PriceID) {
+				return Catalog{}, fmt.Errorf("invalid or duplicate price for %s", o.ProductID)
+			}
+			prices.Add(o.PriceID)
+		}
 		if (o.Country != "" && !country.MatchString(o.Country)) || (o.Season != "" && !identifier.MatchString(o.Season)) ||
 			(!o.EndsAt.IsZero() && !o.EndsAt.After(o.StartsAt)) {
 			return Catalog{}, fmt.Errorf("invalid country, season or sale period for %s", o.ProductID)
@@ -112,6 +122,9 @@ func NewCatalog(offers []Offer) (Catalog, error) {
 func (c Catalog) Offers(at time.Time) []Offer {
 	offers := make([]Offer, 0, len(c.offers))
 	for _, o := range c.offers {
+		if o.WalletOnly && !c.WalletEnabled {
+			continue
+		}
 		if !at.Before(o.StartsAt) && (o.EndsAt.IsZero() || at.Before(o.EndsAt)) {
 			offers = append(offers, o)
 		}

@@ -3,6 +3,15 @@
 const coral = "M18 25Q9 20 9 10L11 5M10 15L4 11 3 8M9 12L15 10 16 7M14 22L5 19 4 17"
 
 const sides = {
+    tendrils: <>
+        <path d="M24 13C20 7 11 13 12 3Q8 7 11 12C3 9 6 5 7 4C-1 6 4 16 11 17
+                 C5 12 0 17 2 22C3 18 6 19 8 23Q12 28 20 22
+                 C11 32 6 26 6 25Q3 33 14 32Q8 34 8 38Q19 37 23 29Z"
+              fill="var(--art-deep)" stroke="var(--art-rim)" strokeWidth="1.3"/>
+        <path d="M4 10Q7 14 16 15Q8 17 4 10ZM4 17Q7 15 11 19L16 18Q12 22 9 19ZM9 30Q16 30 18 26Q16 32 9 30Z"
+              fill="var(--art-flash)"/>
+        <circle cx="4" cy="36" r="1.5" fill="var(--art-rim)"/>
+    </>,
     sunwing: <>
         <path d="M23 13Q10 10 1.5 3.5Q2 10 8 15L3 13Q5 20 12 23L7 22Q10 29 18 30L15 34L24 31Z"
               fill="var(--gold)" stroke="var(--ink)" strokeWidth="1.8"/>
@@ -79,6 +88,11 @@ const comet = <>
 </>
 
 const crests = {
+    heart: <>
+        <path d="M3 8Q8 5 14 6L10 3Q16 6 19 4Q19 1 17 1Q21 0 22 3Q26-1 29 2L26 4Q31 6 34 3L31 6Q38 5 41 8
+                 Q28 6 23 11Q16 6 3 8Z" fill="var(--ink)" stroke="var(--art-rim)" strokeWidth="1.3"/>
+        <path d="M18 6Q20 3 23 5L22 7L24 9L20 6ZM25 4Q28 4 25 8Z" fill="var(--art-lit)"/>
+    </>,
     sunrise: <>
         <path d="M2 8 11 6 7 3 17 5 16 1 22 4 28 1 27 5 37 3 33 6 42 8Z" fill="var(--gold)" stroke="var(--ink)" strokeWidth="1.6"/>
         <path d="M11 8 19 6H25L33 8Z" fill="var(--art-stone)"/>

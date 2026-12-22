@@ -21,7 +21,8 @@ const products: Record<string, string> = {
     shekels: "Shekel top-ups", freeze: "Streak freeze",
     flag: "All flag time", "flag.week": "Flag week", "flag.month": "Flag month", "flag.year": "Flag year",
     "nameplate.aurora": "Polar ice frame", "nameplate.solar": "Sunwing frame", "nameplate.tidal": "Tidal frame",
-    "pack.pl": "Poland set", "pack.pw": "Palau set", "emotes.rivals": "Rivals emotes", "frame.orbit": "Orbit frame",
+    "pack.pl": "Poland set", "pack.pw": "Palau set", "pack.void": "Void set",
+    "emotes.rivals": "Rivals emotes", "frame.orbit": "Orbit frame",
     supporter: "Season supporter",
 }
 

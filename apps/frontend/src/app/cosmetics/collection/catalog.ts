@@ -1,7 +1,7 @@
 import {t, translator} from "../../../i18n/page.ts"
 import type {Key} from "../../../i18n/translator.ts"
 import type {WalletStore} from "../../wallet/walletStore.ts"
-import {countrySets} from "../countrySets.ts"
+import {cosmeticSets} from "../cosmeticSets.ts"
 import type {CollectionOffer, CollectionOrder} from "./collectionTypes.ts"
 
 export const categories = {
@@ -20,7 +20,7 @@ const names = new Map<string, Key>([
     ["frame.orbit", "collection.orbit"],
     ["emotes.rivals", "collection.rivals"],
 ])
-for (const {pack, frame, emotes, effect} of Object.values(countrySets)) {
+for (const {pack, frame, emotes, effect} of Object.values(cosmeticSets)) {
     for (const piece of [pack, frame, emotes, effect]) names.set(piece.id, piece.name)
 }
 

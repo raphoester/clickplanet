@@ -40,6 +40,18 @@
     --art-sky: color-mix(in srgb, var(--xp-shade) 55%, var(--ground-glow));
 }
 
+.cosmetic-enamel.cosmetic-void {
+    --art-lit: color-mix(in srgb, var(--void-glint) 36%, var(--text));
+    --art-rim: color-mix(in srgb, var(--void-muscle) 61%, var(--prism-2));
+    --art-edge: color-mix(in srgb, var(--void-muscle) 22%, var(--ink));
+    --art-flash: var(--void-glint);
+    --art-stone: color-mix(in srgb, var(--art-rim) 35%, var(--ink));
+    --art-deep: var(--ink);
+    --art-sky: var(--art-stone);
+    --ground-glow: color-mix(in srgb, var(--art-edge) 42%, var(--ink));
+    --ground: var(--ink);
+}
+
 .cosmetic-enamel.cosmetic-dusk {
     --art-stone: color-mix(in srgb, var(--euros) 55%, var(--danger));
     --art-flash: color-mix(in srgb, var(--art-stone) 35%, var(--text));

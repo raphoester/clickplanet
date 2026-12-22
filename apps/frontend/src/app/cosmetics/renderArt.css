@@ -113,6 +113,7 @@
 }
 
 .collection-sample .cosmetic-glint,
+.collection-sample .cosmetic-void-heart,
 .collection-sample .cosmetic-reflection::before {
     animation: none;
 }

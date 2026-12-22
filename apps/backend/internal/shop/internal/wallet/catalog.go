@@ -172,7 +172,7 @@ func (s *Service) Offers() []Offer {
 	for _, o := range s.catalog.Offers(s.clock.Now()) {
 		var cost uint32
 		switch o.ProductID {
-		case "pack.pl", "pack.pw":
+		case "pack.pl", "pack.pw", "pack.void":
 			cost = 125
 		case "emotes.rivals":
 			cost = 50

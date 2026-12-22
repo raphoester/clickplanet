@@ -21,6 +21,7 @@ const origin = "https://game.test"
 const store = useCosmetics.getState
 const button = (name: string | RegExp) => screen.getByRole("button", {name})
 const click = (name: string | RegExp) => fireEvent.click(button(name))
+const chooseSet = (value: string) => fireEvent.change(screen.getByRole("combobox", {name: "Sets"}), {target: {value}})
 const settle = (ms = 0) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
 const equipFrame = /^Equip .*frame$/i
 const empty: CosmeticCollection = {owned: [], pendingOrders: [], worn: {}}
@@ -94,7 +95,7 @@ afterEach(() => {
 describe("collection purchases with Shekels", () => {
     const catalog = {enabled: true, liveMode: false, topUpsPaused: false, referenceUnitCents: 0, smallestTopUp: 15, packs: [], prices: {
         "nameplate.solar": 77, "nameplate.aurora": 75, "nameplate.tidal": 75, "frame.orbit": 75,
-        "emotes.rivals": 50, "pack.pl": 125, "pack.pw": 130,
+        "emotes.rivals": 50, "pack.pl": 125, "pack.pw": 130, "pack.void": 125,
     }}
     const receipt = {liveMode: false, sku: "pack.pw", id: "receipt", operationId: "operation", cost: 130, balance: 20}
     const noCash = () => {
@@ -106,7 +107,10 @@ describe("collection purchases with Shekels", () => {
         useWallet.setState({mode: "shekels", linked: true, balance: 150, catalog})
     })
 
-    it("tops up separately, spends once and equips the selected piece through the fake wallet", async () => {
+    it.each([
+        {name: "Palau set", effect: "effect.pw"},
+        {name: "Void set", effect: "effect.void"},
+    ])("tops up separately, spends once and equips the $name effect through the fake wallet", async ({name, effect}) => {
         useWallet.setState(useWallet.getInitialState(), true)
         const {account, fake, checkout, navigate} = await setup("Mira")
         const wallet = new FakeWallet(true, () => "Mira", (buyer, spend) => fake.grant(buyer, spend.sku))
@@ -114,8 +118,8 @@ describe("collection purchases with Shekels", () => {
         renderHook(() => useWalletFeed(wallet, account, navigate))
         render(<WalletLayer account={account}/>)
         await settle()
-        act(() => { discover("effect.pw", "profile") })
-        click("Buy Palau set for 125 Shekels")
+        act(() => { discover(effect, "profile") })
+        click(`Buy ${name} for 125 Shekels`)
         await settle()
         const topUp = document.querySelector(".wallet-top-up")?.textContent ?? ""
         expect(topUp).toMatch(/€|EUR/)
@@ -127,7 +131,7 @@ describe("collection purchases with Shekels", () => {
         expect(useWallet.getState().balance).toBe(125)
         expect(spend).not.toHaveBeenCalled()
         expect(store().owned).toEqual([])
-        click("Palau set 125 Shekels")
+        click(`${name} 125 Shekels`)
         await settle()
         expect(document.querySelector(".wallet-panel")?.textContent).not.toMatch(/€|EUR/)
         expect(button("Spend 125 Shekels")).toHaveProperty("disabled", true)
@@ -140,7 +144,7 @@ describe("collection purchases with Shekels", () => {
         act(() => useWallet.getState().close())
         click("Equip Capture effect")
         await settle()
-        expect(store().worn.effect).toBe("effect.pw")
+        expect(store().worn.effect).toBe(effect)
         expect(checkout).not.toHaveBeenCalled()
         expect(navigate).not.toHaveBeenCalled()
     })
@@ -162,8 +166,11 @@ describe("collection purchases with Shekels", () => {
         click("Capture effect")
         click("Replay")
         expect(button("Buy Poland set for 125 Shekels")).toBe(buy)
-        click("Palau")
+        chooseSet("pack.pw")
         expect(button("Buy Palau set for 130 Shekels")).toBeTruthy()
+        chooseSet("pack.void")
+        expect(button("Buy Void set for 125 Shekels")).toBeTruthy()
+        expect(screen.getByRole("img", {name: "Void pulse"}).querySelector(".capture-heart")).toBeTruthy()
         noCash()
         act(() => useWallet.setState({catalog: {...catalog, prices: {}}}))
         expect(screen.getByText(/no longer available/)).toBeTruthy()
@@ -256,9 +263,9 @@ describe("collection purchases with Shekels", () => {
         expect(screen.queryByRole("button", {name: /^Buy /})).toBeNull()
         click("Check status")
         expect(retry).toHaveBeenCalledOnce()
-        click("Poland")
+        chooseSet("pack.pl")
         expect(button("Buy Poland set for 125 Shekels")).toBeTruthy()
-        click("Palau")
+        chooseSet("pack.pw")
         expect(button("Check status")).toBeTruthy()
         act(() => useWallet.setState({pendingSku: undefined, spend: {...receipt, state: "refunded"}}))
         expect(button("Buy Palau set for 130 Shekels")).toBeTruthy()
@@ -454,6 +461,30 @@ describe("the live collection", () => {
         click("Equip")
         await settle()
         expect(store().worn.effect).toBe("effect.pl")
+    })
+
+    it("equips the three Void pieces independently and removes them together on refund", async () => {
+        const {fake, reports} = await setup("Mira")
+        act(() => { expect(discover("frame.void", "tag")).toBe(true) })
+        expect(screen.getByRole("heading", {name: "Void set"})).toBeTruthy()
+        await pay("€5.00")
+        await settle(2_000)
+        expect(store().worn).toEqual({})
+        click("Equip Frame")
+        await settle()
+        click(/Chat emotes *Owned$/)
+        click("Equip Chat emotes")
+        await settle()
+        click(/Capture effect *Owned$/)
+        click("Equip Capture effect")
+        await settle()
+        expect(store().worn).toEqual({frame: "frame.void", emotes: "emotes.void", effect: "effect.void"})
+        expect(reports.filter(r => r.event === "equip").map(r => r.product)).toEqual(["pack.void", "pack.void", "pack.void"])
+        fake.settle("reversed")
+        act(() => store().refresh())
+        await settle()
+        expect(store().worn).toEqual({})
+        expect(store().owned).toEqual([])
     })
 
     it("restores the Palau effect after checkout and reports the set only on a successful equip", async () => {
@@ -716,8 +747,10 @@ describe("the live collection", () => {
             finish = () => resolve({orderId: "late", url: "https://example.test/late"})
         }))
         await pay("€5.00")
-        click(destination)
-        if (destination === "Palau") click("Poland")
+        if (destination === "Palau") {
+            chooseSet("pack.pw")
+            chooseSet("pack.pl")
+        } else click(destination)
         expect(screen.queryByRole("checkbox")).toBeNull()
         finish()
         await settle()
@@ -812,6 +845,8 @@ describe("the live collection", () => {
         expect(ordersOf([{...order, offer: pack}], undefined, [duplicate])[0].resumable).toBe(false)
         expect(journeyProduct("supporter.26")).toBe("supporter.26")
         expect(journeyProduct("pack.pw")).toBe("pack.pw")
+        expect(journeyProduct("pack.void")).toBe("pack.void")
+        expect(journeyProduct("effect.void")).toBeUndefined()
         expect(journeyProduct("effect.pw")).toBeUndefined()
         expect(journeyProduct("pack.unknown")).toBeUndefined()
         expect(journeyProduct("supporter.4294967296")).toBeUndefined()

@@ -66,7 +66,7 @@ describe("the collection feed", () => {
         serve()
         await settle()
         expect(store().collection).toBe("guest")
-        expect(store().offers).toHaveLength(8)
+        expect(store().offers).toHaveLength(9)
         expect(mine).not.toHaveBeenCalled()
         await store().purchase(buy)
         expect(visitFromCosmetics(new URL(origin))).toEqual({productId: buy.productId})

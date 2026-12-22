@@ -10,6 +10,7 @@ describe("capture effects", () => {
     it.each([
         ["effect.pl", ".capture-wing", ".capture-eagle"],
         ["effect.pw", ".capture-moon", ".capture-surf"],
+        ["effect.void", ".capture-coil", ".capture-heart"],
     ])("previews the actual take and streak for %s", (design, mark, crest) => {
         const {container, rerender} = render(<CaptureEffectPreview design={design} size="showcase"/>)
         const [take, streak] = container.querySelectorAll("svg")
@@ -24,6 +25,9 @@ describe("capture effects", () => {
         expect(container.querySelector("svg")).toBe(take)
         rerender(<CaptureEffectPreview design={design} size="tag"/>)
         expect(container.querySelector("svg")?.outerHTML).toBe(take.outerHTML)
+        rerender(<CaptureEffectPreview design={design} size="tag" play={false}/>)
+        expect(container.querySelectorAll("svg")).toHaveLength(1)
+        expect(container.querySelector("svg")?.outerHTML).toBe(streak.outerHTML)
         rerender(<CaptureEffectPreview design={design} size="thumbnail"/>)
         expect(container.querySelectorAll("svg")).toHaveLength(1)
         expect(container.querySelector("svg")?.outerHTML).toBe(streak.outerHTML)

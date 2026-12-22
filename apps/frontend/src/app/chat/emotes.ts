@@ -1,6 +1,6 @@
 import type {ChatMessage} from "../../backends/chat.ts"
 import type {Nameplate} from "../../backends/nameplates.ts"
-import {countrySets, type EmoteLines} from "../cosmetics/countrySets.ts"
+import {cosmeticSets, type EmoteLines} from "../cosmetics/cosmeticSets.ts"
 
 // These lines are the entire message on the wire and in moderation, quotes and older clients.
 // Keep them stable across languages and independent of the collection's display names.
@@ -20,7 +20,7 @@ export const rivals = pack("emotes.rivals", [
     "[Globe feels betrayed!]",
 ])
 
-export const emotePacks = [rivals, ...Object.values(countrySets).map(({emotes}) => pack(emotes.id, emotes.lines))]
+export const emotePacks = [rivals, ...Object.values(cosmeticSets).map(({emotes}) => pack(emotes.id, emotes.lines))]
 
 export type Pack = ReturnType<typeof pack>
 export type Emote = Pack["emotes"][number]

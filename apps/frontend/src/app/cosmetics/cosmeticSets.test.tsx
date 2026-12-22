@@ -8,7 +8,7 @@ import {useEmotePack} from "../chat/emotePack.ts"
 import {emoteByText, emotePacks} from "../chat/emotes.ts"
 import {ChatEmote} from "../chat/Emotes.tsx"
 import {knownItem, nameOf, supported} from "./collection/catalog.ts"
-import {countrySets} from "./countrySets.ts"
+import {cosmeticSets} from "./cosmeticSets.ts"
 import {renderArt} from "./renderArt.tsx"
 import {useWornIdentity} from "./useWornIdentity.ts"
 import {useWorn} from "./wornStore.ts"
@@ -19,25 +19,27 @@ afterEach(() => {
 })
 
 it.each([
-    {code: "pl", country: "Poland", effectName: "Polish eagle"},
-    {code: "pw", country: "Palau", effectName: "Moonlit lagoon"},
-] as const)("offers the $country frame, emotes and effect together for €5.00", ({code, country, effectName}) => {
-    const {pack, frame, emotes, effect} = countrySets[code]
+    {code: "pl", theme: "Poland", effectName: "Polish eagle"},
+    {code: "pw", theme: "Palau", effectName: "Moonlit lagoon"},
+    {code: "void", theme: "Void", effectName: "Void pulse"},
+] as const)("offers the $theme frame, emotes and effect together for €5.00", ({code, theme, effectName}) => {
+    const {pack, frame, emotes, effect, country} = cosmeticSets[code]
     const fake = new FakeCosmetics(() => undefined, "", {number: 1, bookId: "season-1", startsAt: 0, endsAt: 1})
     const offer = fake.offers.find(offer => offer.productId === pack.id)!
     expect([pack.id, frame.id, emotes.id, effect.id]).toEqual([`pack.${code}`, `frame.${code}`, `emotes.${code}`, `effect.${code}`])
-    expect(offer).toMatchObject({country: code, amount: 500, currency: "eur"})
+    expect(country).toBe(code === "void" ? undefined : code)
+    expect(offer).toMatchObject({country, amount: 500, currency: "eur"})
     expect(offer.items).toEqual([
         {slot: "frame", itemId: frame.id},
         {slot: "emotes", itemId: emotes.id},
         {slot: "effect", itemId: effect.id},
     ])
     expect([pack, frame, emotes, effect].map(piece => nameOf(piece.id))).toEqual([
-        `${country} set`, `${country} frame`, `${country} emotes`, effectName,
+        `${theme} set`, `${theme} frame`, `${theme} emotes`, effectName,
     ])
 })
 
-it.each(Object.values(countrySets))("wears one $pack.id frame on the map and profile alongside four chat emotes", set => {
+it.each(Object.values(cosmeticSets))("wears one $pack.id frame on the map and profile alongside four chat emotes", set => {
     const {pack, frame, emotes, effect, finish} = set
     const worn = {frame: frame.id, emotes: emotes.id}
     expect(knownItem(pack.id)).toBe(false)

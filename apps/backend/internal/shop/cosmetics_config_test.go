@@ -196,6 +196,10 @@ func TestCosmeticOffersRejectInconsistentProductsAndAmbiguousItems(t *testing.T)
 	for _, change := range []func([]cosmetics.Offer){
 		func(o []cosmetics.Offer) { o[1].ProductID = o[0].ProductID },
 		func(o []cosmetics.Offer) { o[1].PriceID = o[0].PriceID },
+		func(o []cosmetics.Offer) { o[1].PriceID = "" },
+		func(o []cosmetics.Offer) { o[1].WalletOnly = true },
+		func(o []cosmetics.Offer) { o[1].WalletOnly, o[1].PriceID, o[1].Amount = true, "", 0 },
+		func(o []cosmetics.Offer) { o[1].WalletOnly, o[1].PriceID, o[1].Currency = true, "", "" },
 		func(o []cosmetics.Offer) { o[1].Items = nil },
 		func(o []cosmetics.Offer) { o[1].Items = append(o[1].Items, o[1].Items...) },
 		func(o []cosmetics.Offer) { o[1].Items[0].Slot = "power" },

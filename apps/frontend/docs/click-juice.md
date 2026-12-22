@@ -28,10 +28,10 @@ click paints one tile of a million, and the colour change alone is hard to see. 
 ClickPlanet supplies an optional `takeEffect` to the shared puff. The globe reads the account's current
 `worn.effect` on a visible take. A missing or unknown piece leaves the ordinary puff in place. A shield
 always keeps its steel, including when its hit lands on the third step of a streak. The existing streak
-alone sets the cadence. Every third step that takes a tile shows the eagle or curling wave, so even a
-long burst leaves the larger figure on screen only briefly.
+alone sets the cadence. Every third step that takes a tile shows the eagle, curling wave or beating Void heart.
+The Void's tendrils pull back into the tile as the heart contracts. This plays independently of the world event.
 
-The [effects](../src/app/cosmetics/effects/) clone four local SVG templates on demand. The puff owns
+The [effects](../src/app/cosmetics/effects/) clone two local SVG templates per design on demand. The puff owns
 position, visibility, the four-puff limit and the 500 ms lifetime. The shop shows a take followed by
 the crest. Tray thumbnails use the still crest. Reduced motion shows the still and hides replay.
 The [holder card](tile-holder.md) offers the same replay on request, inside the card. This is the

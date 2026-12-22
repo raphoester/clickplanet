@@ -1,12 +1,13 @@
-import {countrySets} from "../countrySets.ts"
+import {cosmeticSets} from "../cosmeticSets.ts"
 import "./captureEffect.css"
 
 const SVG = "http://www.w3.org/2000/svg"
 export const CREST_EVERY = 3
 
 const designs = {
-    [countrySets.pl.effect.id]: feathers,
-    [countrySets.pw.effect.id]: lagoon,
+    [cosmeticSets.pl.effect.id]: feathers,
+    [cosmeticSets.pw.effect.id]: lagoon,
+    [cosmeticSets.void.effect.id]: voidPulse,
 }
 
 export function hasCaptureEffect(id?: string): id is keyof typeof designs {
@@ -113,7 +114,58 @@ function lagoon(svg: SVGSVGElement, crest: boolean) {
     paint(spray, "cream", "M27 8L31 16 39 19 31 22 27 30 24 22 15 19 24 16Z", 2.5)
 }
 
-// Four fixed templates, built on first use. Never attach a React root, parse markup or read a store per particle.
+function voidPulse(svg: SVGSVGElement, crest: boolean) {
+    svg.classList.add("capture-void")
+    // Both hooks sweep the same way around the tile. Leave the centre open on ordinary takes.
+    const coil = layer(svg, "capture-coil")
+    paint(coil, "capture-vein", `M78 70C48 73 32 54 41 36C47 24 61 24 63 36
+        C70 13 38 7 26 30C19 42 21 55 27 64C16 60 8 53 6 42
+        C4 65 21 75 37 77Q46 79 53 84Q39 83 32 95C45 85 60 98 78 70Z`, 3)
+    paint(coil, "ink", `M71 74C45 77 21 47 45 26C32 31 28 44 31 54Q26 45 30 33
+        C22 49 32 66 44 72Q24 70 14 60Q23 73 40 75Q56 77 62 82Z`)
+    paint(coil, "void-muscle", `M23 52C19 26 46 3 61 25C47 12 27 30 23 52Z
+        M34 46Q39 68 64 71Q40 72 34 46ZM9 53Q15 63 29 67Q14 66 9 53Z`)
+    paint(coil, "void-glint", `M26 35Q33 15 50 19Q36 21 31 32ZM40 58Q48 66 56 68Q45 67 40 58Z
+        M8 59Q14 71 33 75Q15 74 8 59ZM41 88Q53 84 60 85Q52 88 41 88Z`)
+    paint(coil, "text", "M31 28Q35 21 44 20L37 24ZM25 38Q30 34 27 40Q24 43 25 38Z")
+    const opposite = coil.cloneNode(true) as SVGGElement
+    opposite.removeAttribute("class")
+    opposite.setAttribute("transform", "rotate(180 80 52)")
+    coil.append(opposite)
+
+    const drops = layer(svg, "capture-drops")
+    paint(drops, "capture-vein", `M16 33C2 25 9 15 14 20Q18 22 16 33ZM145 71C156 74 155 85 149 83Q144 82 145 71Z
+        M138 16a4 4 0 1 1 8 0a4 4 0 1 1-8 0M16 81a3 3 0 1 1 6 0a3 3 0 1 1-6 0`, 2.5)
+    paint(drops, "void-glint", "M11 27Q7 19 14 21ZM147 74Q154 78 149 80ZM139 17Q138 12 144 14ZM17 82Q17 79 21 80Z")
+
+    if (!crest) {
+        const glint = layer(svg, "capture-glint")
+        paint(glint, "void-glint", "M66 65Q77 53 62 44Q76 50 94 39Q83 51 98 60Q84 54 66 65Z", 3)
+        paint(glint, "text", "M73 59Q79 52 71 49Q80 52 87 45Q81 52 89 55Q80 52 73 59Z")
+        return
+    }
+
+    const heart = layer(svg, "capture-heart")
+    paint(heart, "capture-vein", `M58 48C61 32 73 32 70 20Q68 10 54 5C68 6 76 9 79 19
+        Q85 17 89 19Q90 9 98 5Q92 13 96 23Q104 28 100 44L88 50
+        C94 25 77 25 81 44Z`, 3)
+    paint(heart, "void-muscle", "M74 32Q78 13 95 26Q81 20 74 32ZM66 10Q75 12 74 23Z")
+    paint(heart, "capture-vein", `M78 42C69 23 43 33 49 58C54 78 79 91 96 93
+        Q103 94 103 85C103 70 115 56 108 42C103 31 86 31 78 42Z`, 4)
+    paint(heart, "ink", `M51 53C53 41 66 36 78 47C87 35 103 39 106 48
+        Q109 54 104 64Q100 56 96 55Q103 65 98 79Q98 88 93 88
+        Q59 80 56 58Q62 65 75 68Q59 62 61 52Z`)
+    paint(heart, "void-muscle", `M50 54Q50 29 71 38Q55 38 50 54ZM81 43Q94 29 105 42
+        Q92 36 81 43ZM56 66Q65 78 84 86Q65 82 56 66Z
+        M60 49Q80 48 89 62Q85 54 90 44Q87 58 95 70Q90 67 89 65Q79 60 74 60
+        L84 60Q75 51 60 49Z`)
+    paint(heart, "void-glint", `M52 49Q54 35 67 37Q58 39 57 45ZM84 41Q92 32 101 39Z
+        M60 49Q72 47 79 54Q71 50 60 49ZM72 84Q85 91 98 91Q88 95 72 84Z
+        M75 28Q80 17 89 23Q81 22 75 28Z`)
+    paint(heart, "text", "M54 43Q56 37 63 37L59 41ZM52 51a2 2 0 1 0 4 0a2 2 0 1 0-4 0")
+}
+
+// Two templates per design, built on first use. Never attach a React root, parse markup or read a store per particle.
 const templates = new Map<string, SVGSVGElement>()
 
 export function captureEffect(design: string | undefined, streak: number) {

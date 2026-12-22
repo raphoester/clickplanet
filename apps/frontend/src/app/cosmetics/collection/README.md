@@ -26,7 +26,7 @@ by account. The shell owns the dialog, focus trap, scroll area, reads and writes
 - Set `busy` during writes. Equip and unequip receive one item ID. Resolve its slot in the parent and clear
   that slot on unequip. Supply the resulting inventory for feedback. Orders never grant ownership here.
 - The three `nameplate.*` designs keep their original IDs for purchases and equipment in the `frame` slot.
-  Country sets grant a shared frame, an emote pack and a capture effect independently. Supply the order's
+  Sets grant a shared frame, an emote pack and a capture effect independently. Supply the order's
   expected grants for previews, keeping its original terms for payment checks.
 - `renderArt({itemId, size, player})` returns noninteractive art. Wrap the real flag, optional earned title and
   display name in the shared art, with a `bdi` around the name. Profile uses `showcase` and Map uses `tag`

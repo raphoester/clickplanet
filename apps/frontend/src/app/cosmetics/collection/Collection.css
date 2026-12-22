@@ -42,7 +42,7 @@
     gap: var(--space-2);
 }
 
-/* The categories, the two countries and the two sizes are segment rows. The categories are one line where they fit,
+/* The categories, paired sets and the two sizes are segment rows. The categories are one line where they fit,
    and two even rows where they do not (rowFit.ts). */
 .collection-categories {
     flex-wrap: nowrap;
@@ -109,7 +109,13 @@
     translate: 0 calc(-0.6 * var(--icon-rise));
 }
 
-.collection-countries > .country-flag {
+.collection-countries .cosmetic-emote {
+    inline-size: var(--display-l);
+    block-size: var(--display-l);
+    flex: none;
+}
+
+.collection-countries > :is(.country-flag, .cosmetic-emote) {
     margin-inline: var(--space-2);
 }
 
@@ -568,7 +574,7 @@
         grid-column: 1 / -1;
     }
 
-    /* Put the country above the offer, leaving the full left column for the three choices. */
+    /* Put the set selector above the offer, leaving the full left column for the three choices. */
     .collection-countries {
         grid-area: 2 / 2;
     }
