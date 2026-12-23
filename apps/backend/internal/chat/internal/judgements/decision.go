@@ -70,12 +70,6 @@ func decide(report Report, conversation Conversation, answer Answer, history []m
 
 	step := slate.Next(answer.Severe)
 	reason := fmt.Sprintf("offence %d (%s): %s", step.Offence, kind, what)
-	if step.ForOperator {
-		return Decision{
-			Judgement: judged(report, LeftOpen, true, reason+"; "+removedOf(removed)+"; after a 24-hour mute, the operator decides", now),
-			Remove:    removed, Account: report.Reported, Kind: kind, Reason: reason,
-		}
-	}
 	done := removedOf(removed)
 	if step.Mute > 0 {
 		done += ", muted " + durationOf(step.Mute)
@@ -122,7 +116,9 @@ func removedOf(ids []messages.MessageID) string {
 
 func durationOf(d time.Duration) string {
 	switch {
-	case d >= 24*time.Hour:
+	case d >= threeDays:
+		return fmt.Sprintf("%d days", int(d/day))
+	case d >= day:
 		return "24 hours"
 	case d >= time.Hour:
 		return "1 hour"

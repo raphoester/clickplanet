@@ -19,9 +19,8 @@ type Logged struct {
 
 var _ judge_report_usecase.Executor = (*Logged)(nil)
 
-// Every judgement: at Warn what the operator should look at (child safety, self-harm, cheating, a
-// doubt, a severe offence, one after a 24-hour mute, the cap spent), at Info the rest. A failure is the subscriber's
-// log line, and the bus tries it again.
+// Only a flagged report that still needs a decision warrants a warning.
+// A failure is the subscriber's log line, and the bus tries it again.
 func (l *Logged) Execute(ctx context.Context, report judgements.Report) (judge_report_usecase.Out, error) {
 	out, err := l.inner.Execute(ctx, report)
 	if err != nil {
@@ -38,8 +37,6 @@ func (l *Logged) Execute(ctx context.Context, report judgements.Report) (judge_r
 		l.logger.Debug("chat report told again", attributes...)
 	case judged.Flagged && judged.Verdict == judgements.LeftOpen:
 		l.logger.Warn("chat report left to the operator", attributes...)
-	case judged.Flagged:
-		l.logger.Warn("chat report acted on, for the operator to see", attributes...)
 	default:
 		l.logger.Info("chat report judged", attributes...)
 	}

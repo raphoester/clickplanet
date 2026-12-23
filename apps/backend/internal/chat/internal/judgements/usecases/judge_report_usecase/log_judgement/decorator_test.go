@@ -50,6 +50,13 @@ func TestWhatTheOperatorShouldSeeIsAWarning(t *testing.T) {
 	assert.Contains(t, line, report.ID.String())
 }
 
+func TestASevereOffenceAlreadyActedOnNeedsNoWarning(t *testing.T) {
+	line := logged(t, judgements.Acted, true)
+
+	assert.Contains(t, line, "level=INFO")
+	assert.Contains(t, line, report.ID.String())
+}
+
 func TestTheRestIsInformation(t *testing.T) {
 	line := logged(t, judgements.Dismissed, false)
 

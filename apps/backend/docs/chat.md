@@ -113,7 +113,7 @@ policy's.
 - **A mute has a kind: the whole chat (`Chat`, the zero value) or the GIFs alone (`Gifs`).** One concept, not two: the
   same table, rule, refusal and calls. A kind the proto does not name is `InvalidArgument`, never the whole chat by
   default.
-- **A mute holds the account and its network**: the /64 over IPv6 or the address over IPv4, of the account's latest
+- **By default a mute holds the account and its network**: the /64 over IPv6 or the address over IPv4, of the account's latest
   message. So a new guest in a private tab on the same line is muted from its first post. Never wider: Free Mobile's
   subscribers share a /32. **An IPv4 address can be a carrier's NAT**: the mute then holds the strangers behind it.
 - **`account_only` mutes the account alone**, for a line shared by people who did nothing: a raid account's mute once
@@ -204,6 +204,13 @@ and the only one that costs money, so only a report reaches the model.
 - **The model says what was said; the code says what it costs** (`judgements.Decide`, `Slate`). The model answers a
   category, whether it is severe, the message ids and a few words, held to a schema by structured outputs. The code
   counts the offence from the history's reasons (`offence N (chat|gifs)`) and picks the step.
+  Repeat offences progress from 24 hours to 3 days to 7 days. The two longer mutes hold only the account,
+  so other players on a shared network keep the chat. An earlier removal can carry a high offence number
+  without a mute. A week therefore requires a prior mute of the same kind of at least 3 days in the window,
+  taking any corrected step into account. Each sanction closes the report. Severity stays available for
+  audit and recount. Only flagged reports left open raise a warning.
+  When a previous judgement left the report open, the judge checks the message again before copying the verdict.
+  If the message was removed, the new report closes on that removal alone. The original judgement stays intact.
   When a mistake predates other offences, chat recalculates those steps for future sanctions. The original
   reasons stay in the audit history and later mutes keep their original end times. Child safety, self-harm,
   cheating and doubt are never acted on: left open, flagged.

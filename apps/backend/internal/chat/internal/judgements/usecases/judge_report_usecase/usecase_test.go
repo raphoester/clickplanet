@@ -135,6 +135,7 @@ func (s *testSuite) TestAnOffenceRemovesMutesAndClosesTheReportInOneGo() {
 	s.Equal(raider, kept[0].Caller().Account())
 	s.Equal(mutes.Chat, kept[0].Kind())
 	s.Equal(15*time.Minute, kept[0].Duration())
+	s.NotEqual(mutes.NoScope, kept[0].Caller().Scope())
 
 	actions, err := s.history.ActionsOn(s.T().Context(), raider, now)
 	s.Require().NoError(err)
@@ -196,6 +197,69 @@ func (s *testSuite) TestManyReportsOfOneMessageAreOneJudgement() {
 		s.decisions()[1].GetComment())
 }
 
+func (s *testSuite) TestReportsOfARepeatOffenceCloseWithOneMute() {
+	s.offence(now.Add(-time.Hour), "offence 8 (chat): an insult")
+	s.judge.answer.Severe = true
+	s.judge.answer.DecisionID = "decision"
+
+	out := s.judged(reportOf(first, "m-2"))
+	s.judged(reportOf(second, "m-2"))
+
+	s.Equal(1, s.judge.calls)
+	s.Equal([]messages.MessageID{"m-2"}, s.removed.ids)
+	kept := s.mutes.Kept()
+	s.Require().Len(kept, 1)
+	s.Equal(3*24*time.Hour, kept[0].Duration())
+	s.Equal(mutes.NoScope, kept[0].Caller().Scope())
+	s.Equal(kept[0].ID(), out.Judgement.TakeSnapshot().MuteID)
+	s.True(out.Judgement.TakeSnapshot().Flagged, "preserve severity for the audit")
+	decisions := s.decisions()
+	s.Require().Len(decisions, 2)
+	for i, id := range []judgements.ReportID{first, second} {
+		s.Equal(id.String(), decisions[i].GetReportId())
+		s.Equal(supportv1.ReportOutcome_REPORT_OUTCOME_ACTED, decisions[i].GetOutcome())
+		s.Equal("decision", decisions[i].GetDecisionId())
+		s.Contains(decisions[i].GetComment(), "offence 9 (chat): a slur; 1 message removed, muted 3 days")
+	}
+}
+
+func (s *testSuite) TestAnotherOffenceAfterThreeDaysMutesTheAccountForAWeek() {
+	prior := mutes.NewMute(mutes.MuteID{15: 99}, mutes.CallerOf(raider, mutes.NoScope), mutes.Chat,
+		now.Add(-4*24*time.Hour), 3*24*time.Hour)
+	s.Require().NoError(s.history.Record(s.T().Context(),
+		moderation.NewMute(prior, "offence 5 (chat): an insult", judgements.By)))
+
+	s.judged(reportOf(first, "m-2"))
+
+	kept := s.mutes.Kept()
+	s.Require().Len(kept, 1)
+	s.Equal(7*24*time.Hour, kept[0].Duration())
+	s.Equal(raider, kept[0].Caller().Account())
+	s.Equal(mutes.NoScope, kept[0].Caller().Scope())
+	s.Require().Len(s.decisions(), 1)
+	s.Equal(supportv1.ReportOutcome_REPORT_OUTCOME_ACTED, s.decisions()[0].GetOutcome())
+	s.Contains(s.decisions()[0].GetComment(), "offence 6 (chat): a slur; 1 message removed, muted 7 days")
+}
+
+func (s *testSuite) TestAnotherReportOfAnEarlierEscalatedRemovalClosesWithoutAnotherAction() {
+	const reason = "offence 5 (chat): an insult; 1 message removed"
+	earlier := judgements.Decided(reportOf(first, "m-2"), judgements.LeftOpen, true, true,
+		reason+"; after a 24-hour mute, the operator decides", now).Judgement.WithDecision("earlier")
+	s.Require().NoError(s.store.Save(s.T().Context(), earlier))
+	s.conversations.lines[1].Removed = true
+
+	s.judged(reportOf(second, "m-2"))
+
+	s.Zero(s.judge.calls)
+	s.Empty(s.removed.ids)
+	s.Empty(s.mutes.Kept())
+	s.Require().Len(s.decisions(), 1)
+	closed := s.decisions()[0]
+	s.Equal(second.String(), closed.GetReportId())
+	s.Equal(supportv1.ReportOutcome_REPORT_OUTCOME_ACTED, closed.GetOutcome())
+	s.Equal("Claude judge: "+judgements.ReasonRemovedAlready, closed.GetComment())
+}
+
 func (s *testSuite) TestWhatIsNeverActedOnIsLeftOpenAndFlagged() {
 	for _, category := range []judgements.Category{
 		judgements.CategoryChildSafety, judgements.CategorySelfHarm, judgements.CategoryCheating, judgements.CategoryUnsure,
@@ -204,8 +268,10 @@ func (s *testSuite) TestWhatIsNeverActedOnIsLeftOpenAndFlagged() {
 		s.judge.answer = judgements.Answer{Category: category, Offending: []messages.MessageID{"m-2"}, Why: "an adult asks"}
 
 		out := s.judged(reportOf(first, "m-2"))
+		duplicate := s.judged(reportOf(second, "m-2"))
 
 		s.Equal(judgements.LeftOpen, out.Judgement.TakeSnapshot().Verdict, category)
+		s.Equal(judgements.LeftOpen, duplicate.Judgement.TakeSnapshot().Verdict, category)
 		s.True(out.Judgement.TakeSnapshot().Flagged, category)
 		s.Empty(s.removed.ids, category)
 		s.Empty(s.mutes.Kept(), category)

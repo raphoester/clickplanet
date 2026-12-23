@@ -45,7 +45,7 @@ func TestLaterActionsStopCarryingTheNumberOfAReversedOffence(t *testing.T) {
 	history[2].Severe = true
 	steps = judgements.Recount(history, earlier.Add(-time.Hour))
 	assert.Equal(t, map[moderation.DecisionID]int{"second": 3, "last": 4}, steps)
-	assert.Equal(t, judgements.Step{Offence: 5, ForOperator: true}, next(history, mutes.Chat, false))
+	assert.Equal(t, judgements.Step{Offence: 5, Mute: 3 * 24 * time.Hour}, next(history, mutes.Chat, false))
 }
 
 func TestTheStepsAreThePolicysTable(t *testing.T) {
@@ -54,6 +54,7 @@ func TestTheStepsAreThePolicysTable(t *testing.T) {
 		{Offence: 2, Mute: 15 * time.Minute},
 		{Offence: 3, Mute: time.Hour},
 		{Offence: 4, Mute: 24 * time.Hour},
+		{Offence: 5, Mute: 3 * 24 * time.Hour},
 	} {
 		var history []moderation.Snapshot
 		for n := 1; n <= offences; n++ {
@@ -105,20 +106,37 @@ func TestASevereOffenceGoesStraightToTheThirdStep(t *testing.T) {
 		"never lighter than the count")
 }
 
-func TestAfterADayMuteTheOperatorDecides(t *testing.T) {
-	afterFourth := []moderation.Snapshot{mute(now.Add(-time.Hour), mutes.Chat, 24*time.Hour, "offence 4 (chat): a threat")}
-	byTheOperator := []moderation.Snapshot{mute(now.Add(-time.Hour), mutes.Chat, 48*time.Hour, "operator: a raid")}
+func TestLongMutesEscalateInOrderForTheSameKind(t *testing.T) {
+	const day = 24 * time.Hour
+	history := []moderation.Snapshot{
+		mute(now.Add(-5*day), mutes.Chat, day, "offence 4 (chat): a threat"),
+		mute(now.Add(-4*day), mutes.Chat, 3*day, "offence 5 (chat): an insult"),
+	}
+	byTheOperator := []moderation.Snapshot{mute(now.Add(-3*day), mutes.Chat, 2*day, "operator: a raid")}
 
-	assert.Equal(t, judgements.Step{Offence: 5, ForOperator: true}, next(afterFourth, mutes.Chat, false))
-	assert.Equal(t, judgements.Step{Offence: 1, ForOperator: true}, next(byTheOperator, mutes.Chat, false))
+	assert.Equal(t, judgements.Step{Offence: 5, Mute: 3 * day}, next(history[:1], mutes.Chat, false))
+	assert.Equal(t, judgements.Step{Offence: 1, Mute: 3 * day}, next(byTheOperator, mutes.Chat, false))
 	assert.Equal(t, judgements.Step{Offence: 1}, next(byTheOperator, mutes.Gifs, false), "a mute of the chat is not one of the GIFs")
+
+	assert.Equal(t, judgements.Step{Offence: 6, Mute: 7 * day}, next(history, mutes.Chat, true))
+	assert.Equal(t, judgements.Step{Offence: 1}, next(history, mutes.Gifs, false))
+	history[1].CorrectedStep = 4
+	assert.Equal(t, judgements.Step{Offence: 5, Mute: 3 * day}, next(history, mutes.Chat, true))
 }
 
-func TestNoStepMutesLongerThanADay(t *testing.T) {
-	for offences := range 10 {
-		history := []moderation.Snapshot{removal(now.Add(-time.Hour), "offence "+strconv.Itoa(offences)+" (chat): spam")}
-		assert.LessOrEqual(t, next(history, mutes.Chat, true).Mute, judgements.MaxMute)
+func TestAWeekIsTheLimitAndNeedsAPriorThreeDayMute(t *testing.T) {
+	const day = 24 * time.Hour
+	history := []moderation.Snapshot{
+		removal(now.Add(-5*day), "offence 12 (gifs): spam"),
+		mute(now.Add(-4*day), mutes.Gifs, 3*day, "offence 13 (gifs): spam"),
+		mute(now.Add(-time.Hour), mutes.Gifs, 7*day, "offence 14 (gifs): spam"),
 	}
+	assert.Equal(t, judgements.Step{Offence: 13, Mute: 3 * day}, next(history[:1], mutes.Gifs, true))
+	assert.Equal(t, judgements.Step{Offence: 14, Mute: 7 * day}, next(history[:2], mutes.Gifs, false))
+	assert.Equal(t, judgements.Step{Offence: 15, Mute: 7 * day}, next(history, mutes.Gifs, true))
+	assert.Equal(t, judgements.Step{Offence: 1}, next(history, mutes.Chat, false))
+	reset := judgements.SlateOf(history, mutes.Gifs, now.Add(time.Second))
+	assert.Equal(t, judgements.Step{Offence: 1}, reset.Next(false))
 }
 
 func TestAnOperatorsReasonIsNoOffence(t *testing.T) {

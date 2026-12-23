@@ -94,8 +94,7 @@ type Snapshot struct {
 	// this judgement. One left open before anything was judged (the cap spent, no key, another's report followed) does
 	// not stand for the next.
 	Judged bool
-	// The operator should look: a severe offence, one after a 24-hour mute, child safety, self-harm, cheating, a doubt,
-	// the cap spent.
+	// A severe offence for the audit when acted on, or an alert when left open.
 	Flagged bool
 	// One line, as the report's decision says it.
 	Reason string
@@ -121,7 +120,7 @@ func (j Judgement) Comment() string {
 	return Client + ": " + j.snapshot.Reason
 }
 
-// Another report of a message judged already: the same verdict, decided again with its reason, and never judged again.
+// Another report of a message judged already inherits the decision without repeating its actions.
 func (j Judgement) Followed(report Report, at time.Time) Judgement {
 	return Judgement{snapshot: Snapshot{
 		DecisionID: j.snapshot.DecisionID, Report: report.ID, Message: report.Message, Verdict: j.snapshot.Verdict, Flagged: j.snapshot.Flagged,

@@ -121,15 +121,16 @@ func TestSpamAgainAfterARemovalIsAnOffence(t *testing.T) {
 	assert.Equal(t, 15*time.Minute, decision.Mute)
 }
 
-func TestAfterADayMuteTheMessageGoesAndTheReportIsTheOperators(t *testing.T) {
+func TestAfterADayMuteTheMessageGoesAndTheReportCloses(t *testing.T) {
 	decision := decide(judgements.Answer{Category: judgements.CategoryOffence, Offending: []messages.MessageID{"m-2"}, What: "a slur"},
 		mute(now.Add(-time.Hour), mutes.Chat, 24*time.Hour, "offence 4 (chat): a slur"))
 
-	assert.Equal(t, judgements.LeftOpen, decision.Judgement.TakeSnapshot().Verdict)
+	judged := decision.Judgement.TakeSnapshot()
+	assert.Equal(t, judgements.Acted, judged.Verdict)
 	assert.Equal(t, []messages.MessageID{"m-2"}, decision.Remove)
-	assert.Zero(t, decision.Mute, "no step mutes past a day")
-	assert.True(t, decision.Judgement.TakeSnapshot().Flagged)
-	assert.Contains(t, decision.Judgement.TakeSnapshot().Reason, "the operator decides")
+	assert.Equal(t, 3*24*time.Hour, decision.Mute)
+	assert.False(t, judged.Flagged, "a repeat alone is not a severe offence")
+	assert.Equal(t, "offence 5 (chat): a slur; 1 message removed, muted 3 days", judged.Reason)
 }
 
 func TestWhatIsNeverActedOnIsLeftOpenAndFlagged(t *testing.T) {

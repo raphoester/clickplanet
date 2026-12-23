@@ -6,8 +6,9 @@ the daily audit reads it first, so a change here changes what both do. It holds 
 whom, is never written here**: the repository is public.
 
 **Keeping the chat safe and welcoming comes before retaining abusive players.** Remove harassment promptly and
-apply the escalation steps consistently. A mute silences the player's network too (the address over IPv4, the /64
-over IPv6), so the operator can use `account_only` on shared networks. Nothing goes past 24 hours without the operator.
+apply the escalation steps consistently. Automated mutes of up to 24 hours cover the account and its network
+(the address over IPv4, the /64 over IPv6). Longer automated mutes affect only the account. The operator can
+also use `account_only` for shorter mutes on shared networks.
 
 ## The three layers
 
@@ -61,8 +62,9 @@ Counted per account from its **moderation history**, the chat and the GIFs apart
 | 1st               | removes the message                  |
 | 2nd               | removes it, mutes 15 minutes         |
 | 3rd               | removes it, mutes 1 hour             |
-| 4th and after     | removes it, mutes 24 hours           |
-| after a 24h mute  | removes it, and the operator decides |
+| 4th               | removes it, mutes 24 hours           |
+| 5th               | removes it, mutes 3 days             |
+| 6th and after     | removes it, mutes 7 days             |
 
 - **The slate is wiped after 7 days with no offence.** The last 7 days of the account's history are read
   (`chat_list_moderation` with its `accountId` and `since`), and the next offence is one more than the highest
@@ -71,9 +73,11 @@ Counted per account from its **moderation history**, the chat and the GIFs apart
   offence, `spam, no offence: <what>` for a first spam removal, `operator: <what>` for what the operator asked. The
   history keeps the reason and who acted (the judge, Claude through the connector, or the operator), so the next
   judgement counts from it and the audit checks it. A mute and a removal of one offence carry the same number.
-- **A severe offence goes straight to the 3rd step**, unless the count is already past it: removed, muted 1 hour, and
-  flagged to the operator. The next offence is the 24-hour one.
-- **Nothing mutes for longer than 24 hours** but the operator.
+- **A severe offence starts at the 3rd step or higher** and stays marked as severe for the audit.
+- **After a 24-hour mute, the next offence earns 3 days.** A week requires a previous mute of at least
+  3 days of the same kind in the last 7 days. A high count from removals alone still goes through 3 days first.
+  The judge closes the report as acted on. Further reports of the same message close without another mute.
+- **Only the operator can mute for longer than 7 days.**
 - **A GIF offence takes the GIF mute**, so the player keeps the text chat. A porn or gore GIF is severe.
 - A removed message stays in the chat as evidence until the chat's retention (30 days, `chat.storage.retention`) drops
   it. Its text, or its GIF's address, stays in the moderation history for 90 days, without the sender's address.
@@ -108,8 +112,7 @@ Counted per account from its **moderation history**, the chat and the GIFs apart
 - **Child safety** (an adult asking a kid for its age, photos or social accounts) **and self-harm**: the report is
   left open and logged at Warn at once, and nothing else is done.
 - **Cheating**: above.
-- **A player who goes on after a 24-hour mute**: the message is removed, and the report left open.
-- **Every ban, unban, revert, and mute over 24 hours.**
+- **Every ban, unban, revert, and mute over 7 days.**
 - **A case the judge is unsure of**: left open, logged at Warn, and listed in the digest.
 - **The operator's own account is never acted on.**
 
@@ -138,7 +141,8 @@ the auditor, not a second moderator: the layers above act within minutes, and it
 - **Raids**: whether raid mode ran (`chat_get_raid_mode`), and whether one was needed and not set.
 - **Proposals, never changes**: phrases the banned list misses (one a raid spelled its own way) or catches wrongly,
   and changes to this policy, each with why, for the operator to make in the repository.
-- **The tools it calls without asking**: `chat_remove_message`, `chat_mute` (24 hours at most), `chat_unmute`,
+- **The tools it calls without asking**: `chat_remove_message`, `chat_mute` (up to 7 days under the steps above,
+  with `account_only` required past 24 hours), `chat_unmute`,
   `support_decide_report`, `player_rename_player`. Every other write is a proposal in the digest. The operator allows
   those five on claude.ai and leaves the rest on "Needs approval". The reads are read-only tools, called without
   asking.
