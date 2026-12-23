@@ -16,7 +16,8 @@ on an empty world. All addresses are local and the ports change each run. Keep t
    In combat the same shortcut cycles through exposed tiles on surviving fronts. Up close a pale slash means one hit left on
    ordinary tissue. At a distance the slashes merge into a glint. Press a heart to see its current
    energy and capacity. The tip identifies the earned ability, then the next ability and progress
-   towards it. A shortage shows the local supply against the minimum needed to gain XP. At level 5
+   towards it. A shortage says how many more tiles the heart needs to earn XP. The first 5% of
+   earned XP makes the percentage visible. No attack instructions appear in the tip. At level 5
    the next line disappears. While the tip is open, a plum wash picks out the territory that heart supplies.
    The tile count appears once the map read is complete and follows changes of supplier. It shares the
    tendrils' counter and the membrane pass, so a press needs no map scan or server request.

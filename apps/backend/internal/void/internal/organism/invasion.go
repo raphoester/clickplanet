@@ -64,8 +64,11 @@ type Cell struct {
 	Hit        int // last strike on this tile, including a heart's lobes
 	Born       int
 	Source     uint32
-	Isolated   int
-	Sap        int
+	// Sponsor bought this tile from the interior. Physical defence still
+	// follows the shortest route to Source.
+	Sponsor  uint32
+	Isolated int
+	Sap      int
 }
 
 type Heart struct {
@@ -169,7 +172,7 @@ func (v *Invasion) addHeart(id uint32, energy int) *Heart {
 	}
 	v.Hearts[id] = h
 	c := v.Cells[id]
-	c.HP, c.Core, c.Source, c.Isolated = 0, id, id, 0
+	c.HP, c.Core, c.Source, c.Isolated, c.Sponsor = 0, id, id, 0, 0
 	return h
 }
 
@@ -392,6 +395,7 @@ func (v *Invasion) Step(clicks int) {
 			v.tend(g)
 		}
 	}
+	v.relayGrowth(groups)
 	v.dispatch()
 	// New tissue touching a chamber is one of its lobes immediately,
 	// including when the strand grew from the severed side.
@@ -400,7 +404,7 @@ func (v *Invasion) Step(clicks int) {
 		for _, near := range v.ground.Neighbours(h.Tile) {
 			c := v.Cells[near]
 			if c != nil && c.Born == v.Beat && c.Core == 0 && c.Investment == 0 {
-				c.Core, c.Source, c.Isolated = h.Tile, h.Tile, 0
+				c.Core, c.Source, c.Isolated, c.Sponsor = h.Tile, h.Tile, 0, 0
 			}
 		}
 	}

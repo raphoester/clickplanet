@@ -37,16 +37,16 @@ export function VoidHeartTip({status}: {status: VoidStatus}) {
     const {level, supplied, nextLevelTiles, levelProgress} = status
     const unlocked = level ? abilities[level - 1] : undefined
     const next = level ? abilities[level] : undefined
-    const short = !!next && !!nextLevelTiles && supplied !== undefined && supplied < nextLevelTiles
+    const missing = next && nextLevelTiles && supplied !== undefined ? Math.max(0, nextLevelTiles - supplied) : 0
     const tip = useRef<HTMLDivElement>(null)
     const hint = paused ? t("worldVoid.paused")
         : remainingBeats ? t("worldVoid.eruption", {seconds: Math.ceil(remainingBeats * 1.5)})
-        : !sealedHeart ? t("worldVoid.exposed")
-        : status.migrating ? t("worldVoid.migrating")
+        : status.migrating ? t("worldVoid.spore")
+        : !sealedHeart ? undefined
         : status.contracting ? t("worldVoid.contracting")
         : status.budding ? t("worldVoid.budding")
         : status.seeding ? t("worldVoid.seeding")
-        : t("worldVoid.sealed")
+        : undefined
     const aided = status.aided && sealedHeart && !paused && !remainingBeats
     useLayoutEffect(() => {
         const node = tip.current
@@ -56,7 +56,7 @@ export function VoidHeartTip({status}: {status: VoidStatus}) {
             {width: window.innerWidth, height: window.innerHeight}, touch)
         node.style.left = `${x}px`
         node.style.top = `${y}px`
-    }, [pressedHeart, hint, energy, capacity, aided, level, supplied, short, levelProgress, nextLevelTiles])
+    }, [pressedHeart, hint, energy, capacity, aided, level, supplied, missing, levelProgress])
     if (!pressedHeart || !energy || !capacity) return null
     const label = t("worldVoid.energy")
     return <div ref={tip} role="tooltip" className="void-heart-tip">
@@ -71,18 +71,20 @@ export function VoidHeartTip({status}: {status: VoidStatus}) {
             aria-valuemin={0} aria-valuemax={capacity} aria-valuenow={energy}>
             <span style={{width: `${100 * energy / capacity}%`}}/>
         </div>
-        {!!next && <div className="void-heart-next">
+        {level !== undefined && next && <div className="void-heart-next">
             <span aria-hidden="true">→</span>
-            {t(next)}
-            <bdi>{translator().number((levelProgress ?? 0) / 100, {style: "percent"})}</bdi>
+            {t("level.short", {level: level + 1})} · {t(next)}
         </div>}
         {supplied !== undefined && supplied > 0 && <span className="void-heart-area">
-            {short && nextLevelTiles
-                ? <>{translator().number(supplied)} / {t("common.tiles", {count: nextLevelTiles})}
-                    <span>{t("worldVoid.xpPaused")}</span></>
-                : t("common.tiles", {count: supplied})}
+            {t("common.tiles", {count: supplied})}
+            {next && !!levelProgress && <bdi>{t("worldVoid.progress", {
+                percent: translator().number(levelProgress / 100, {style: "percent"}),
+            })}</bdi>}
         </span>}
-        <span className="void-heart-hint">{hint}</span>
+        {missing > 0 && <span className="void-heart-hint">
+            {t("worldVoid.missing", {tiles: t("common.tiles", {count: missing})})}
+        </span>}
+        {hint && <span className="void-heart-hint">{hint}</span>}
         {aided && <span className="void-heart-aid">{t("worldVoid.aided")}</span>}
     </div>
 }

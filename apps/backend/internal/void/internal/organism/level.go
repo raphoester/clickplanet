@@ -46,10 +46,10 @@ func (v *Invasion) advanceLevels(groups []*basin) {
 	for _, g := range groups {
 		h := g.heart
 		floor, cost := nextLevel(h.Level)
-		if cost == 0 || len(g.cells) < floor || h.Reserve <= 0 {
+		if cost == 0 || g.territory() < floor || h.Reserve <= 0 {
 			continue
 		}
-		h.Experience += min(nurserySize, len(g.cells))
+		h.Experience += min(nurserySize, g.territory())
 		if h.Experience >= cost {
 			h.Level++
 			h.Experience = 0

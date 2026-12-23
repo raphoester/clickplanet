@@ -344,7 +344,7 @@ func Restore(g Ground, last uint32, s *Checkpoint) (*Invasion, error) {
 	}
 	for _, saved := range s.Cells {
 		id, c := saved.ID, saved.Cell
-		if v.Cells[id] != nil || id == 0 || id > last || g.Site(id) == Protected || c.HP < 0 || c.HP > Armor || (c.HP == 0 && c.Core != id) || c.Source > last || c.Core > last || c.Born < 0 || c.Born > v.Beat {
+		if v.Cells[id] != nil || id == 0 || id > last || g.Site(id) == Protected || c.HP < 0 || c.HP > Armor || (c.HP == 0 && c.Core != id) || c.Source > last || c.Sponsor > last || c.Core > last || c.Born < 0 || c.Born > v.Beat {
 			return nil, ErrCheckpoint
 		}
 		v.Cells[id] = &c

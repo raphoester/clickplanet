@@ -179,9 +179,26 @@ of these unlocks. Scripted teaching encounters keep their preset abilities. Chec
 experience. Old checkpoints give adult hearts past the opening and counterattack level 2, and any
 parent already committed to seeding level 5. All other hearts start at level 1.
 
-A tap on a heart shows its [current and next ability](../../frontend/docs/void-art.md), supplied tiles
-and progress in 5% steps. Only heart centres carry these fields. The [live operations panel](../../backoffice/docs/ops.md#void-on-the-live-map)
+A tap on a heart shows its [current and next ability](../../frontend/docs/void-art.md), supplied tiles,
+the shortfall to earn XP and earned progress in 5% steps. Only heart centres carry these fields.
+The [live operations panel](../../backoffice/docs/ops.md#void-on-the-live-map)
 reports counts in ascending order in `WorldVoidStatus.hearts_by_level`.
+
+### Growth from the interior
+
+A mature heart surrounded by other territories can [pay for a frontier tile](../internal/void/internal/organism/relay.go)
+once its energy is full. It must need land for the next level or for the 182-tile seeding threshold.
+Emergency repairs, births and existing commitments have priority. Within each connected body the
+eligible heart closest to its threshold gets priority, with ties going to the lower tile ID. The
+fronts take turns in stable order. At most one extra purchase occurs worldwide per active pulse.
+It costs three energy, uses the usual two-anchor growth test and respects the same defences,
+activity, brake, pause, containment, flight reservation and rolling limit.
+
+The funding heart gets the tile's territory credit while the connection holds. Physical repairs
+continue along the shortest route. A liberation removes the tile. A cut, the funding heart's
+death or incorporation into a core or embryo ends the assignment. The next supply flood resolves
+cuts before XP and restores local credit. No tile counts twice. Local reproduction requires both
+the physical space and the credited territory. The ability to seed still needs a sheltered full heart.
 
 ### Measuring the level distribution
 

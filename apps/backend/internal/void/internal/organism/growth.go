@@ -250,6 +250,7 @@ func (v *Invasion) markCore(h *Heart) {
 		if c := v.Cells[id]; c != nil && c.Investment == 0 && (c.Core == 0 || c.Core == h.Tile) {
 			c.Core = h.Tile
 			c.Source = h.Tile
+			c.Sponsor = 0
 			c.Isolated = 0
 		}
 	}
@@ -266,6 +267,7 @@ func (v *Invasion) markCore(h *Heart) {
 
 func (v *Invasion) incubate(id uint32, units int) {
 	c := v.Cells[id]
+	c.Sponsor = 0
 	c.Investment += units
 	if c.Investment < Gestation {
 		return
