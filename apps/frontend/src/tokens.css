@@ -102,7 +102,14 @@
     --text-outline-l: var(--drop-m);
 }
 
-/* Numeric changes occupy very little space. Keep the brighter paint off large quiz and reward fills. */
+/* Make the verdict and the matching answers easy to spot at a glance. */
+.quiz {
+    --gain: #00E650;
+    --loss: #FF3038;
+    --danger: var(--loss);
+}
+
+/* Numeric changes occupy very little space. */
 .leaderboard {
     --gain: #52FF39;
     --loss: #FF6D2C;
