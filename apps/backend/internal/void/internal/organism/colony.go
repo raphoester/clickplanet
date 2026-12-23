@@ -17,13 +17,26 @@ type colonyState struct {
 type colony struct {
 	colonyState
 	// Rebuilt from the current partition. Never saved or carried over a cut.
-	hearts, size                int
-	pressured, awaitingDaughter bool
-	successor                   *colony
-	offer, room                 float64
+	hearts, size        int
+	pressured           bool
+	successor, founding *colony
+	offer, room         float64
 }
 
 func (c *colony) resting() bool { return c != nil && c.successor != nil }
+
+// All older colonies point to the current leader. While its first shoot
+// is settling, send help straight there, without crediting it twice.
+func (c *colony) recipient() *colony {
+	leader := c
+	if c.successor != nil {
+		leader = c.successor
+	}
+	if leader.founding != nil {
+		return leader.founding
+	}
+	return c.successor
+}
 
 func (m *migration) found(site, line uint32, beat int) {
 	m.colonies[site] = &colony{colonyState: colonyState{
@@ -83,7 +96,7 @@ func (v *Invasion) prepareColonies(groups []*basin) {
 	}
 	for _, c := range m.colonies {
 		if next := m.leading[c.Line]; !c.Established && next != nil {
-			next.awaitingDaughter = true
+			next.founding = c
 		} else if c.Established && next != c {
 			c.successor = next
 			c.Shoot = shoot{}
@@ -101,7 +114,7 @@ func (v *Invasion) prepareColonies(groups []*basin) {
 	}
 }
 
-// Only fresh income can change continents. Stored aid still needs a living
+// Only fresh income can travel between colonies. Stored aid still needs a living
 // path. Use the actual spare capacity of the new colony and leave the rest
 // with its donors. An attack anywhere on the new front cuts this extra flow.
 func (v *Invasion) redirectIncome(groups []*basin) {
@@ -114,13 +127,19 @@ func (v *Invasion) redirectIncome(groups []*basin) {
 		if c == nil || g.body == 0 {
 			continue
 		}
-		if to := c.successor; to != nil {
+		if to := c.recipient(); to != nil {
 			if !to.pressured && v.Beat-h.Wounded > quietBeats && h.Reserve >= v.growthReserve(h) &&
 				len(g.injured) == 0 && len(g.buds) == 0 {
 				g.shift = -g.income
-				to.offer += g.income
+				// A lone founder would otherwise live on one heart's share
+				// of a world with potentially hundreds of other hearts.
+				// Its parent is still expanding and keeps at least a quarter.
+				if !to.Established {
+					g.shift *= .75
+				}
+				to.offer -= g.shift
 			}
-		} else if c.Established && !c.pressured {
+		} else if !c.pressured {
 			space := float64(h.Capacity()-h.Reserve) - h.Credit
 			g.shift = max(0, min(g.capacity, space)-g.income)
 			c.room += g.shift
@@ -132,7 +151,7 @@ func (v *Invasion) redirectIncome(groups []*basin) {
 		}
 		c := g.colony
 		if g.shift < 0 {
-			c = c.successor
+			c = c.recipient()
 			g.income += g.shift * min(1, c.room/c.offer)
 		} else {
 			g.income += g.shift * min(1, c.offer/c.room)

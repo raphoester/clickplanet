@@ -112,21 +112,38 @@ func (b Board) BridgeCandidates(components [][]uint32, steps int) []bool {
 	return possible
 }
 
-// Sample the immutable land index, never a million live claims per flight.
-// The seed depends on the event, not the process or its current world epoch.
+// Choose a range before comparing vacant ground. Otherwise a single
+// empty long-distance site can beat every regional site on every flight.
+// The seed depends on the event, not the process or the map epoch.
 func (b Board) LandingSites(from, seed uint32) []uint32 {
-	if b.land == nil {
+	if b.land == nil || from == 0 || from > b.Ground.Tiles() {
 		return nil
 	}
 	land := b.land().roots
+	// On Earth the cosine bands cover about 900–2,400 km and 4,100–9,000 km.
+	// A regional jump can cross a strait. Once on Antarctic ice, look for a
+	// way out instead of hopping between equally empty sites on the ice.
+	borders := b.Ground.Borders()
+	onIce := borders.CountryOf(from) == "aq"
+	overseas := seed%5 == 0 || onIce
 	const samples = 32
 	sites := make([]uint32, 0, samples)
-	for i := uint32(0); i < 256 && len(sites) < samples; i++ {
+	// Regional sites occupy a much smaller part of the globe. Bound the
+	// geometry probes and only consult live defences inside the chosen band.
+	for i := uint32(0); i < 2048 && len(sites) < samples; i++ {
 		id := 1 + (seed+i*2654435761)%b.Ground.Tiles()
-		if land[id] == 0 || land[id] == land[from] || b.Site(id) == organism.Protected {
+		if land[id] == 0 {
 			continue
 		}
-		if dot := b.Proximity(from, id); dot < .8 && dot > -.8 {
+		dot := b.Proximity(from, id)
+		if overseas {
+			if land[id] == land[from] || dot >= .8 || dot <= .16 || onIce && borders.CountryOf(id) == "aq" {
+				continue
+			}
+		} else if dot > .99 || dot < .93 {
+			continue
+		}
+		if b.Site(id) != organism.Protected {
 			sites = append(sites, id)
 		}
 	}

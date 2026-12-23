@@ -153,18 +153,23 @@ intervention.
 
 ## Heart migration
 
-Only a world outbreak can [send a heart overseas](../internal/void/internal/organism/migration.go).
-After the opening and counterattack, the clock counts 600 active beats (15 minutes) before trying
+Only a world outbreak can [move a heart](../internal/void/internal/organism/migration.go).
+After the opening and counterattack, the clock counts 120 active beats (three minutes) before trying
 the first move. It restarts on landing. A failed search or interception costs 40 beats before another
 attempt. The whole organism gets one flight at a time. Idle play, containment, pause and automatic
 braking hold the clock. Emergency defence cancels a flight. A move has zero net growth, so an exhausted
 growth allowance alone does not stop it.
 
-- A mature, well supplied heart needs a companion from its own colony and at least 364 tiles in that
-  colony. Its three rings must be intact and free of embryos and other hearts. A connectivity check
-  before launch and again on arrival rejects departures that would strand any attached tissue.
-- A bounded sample favours empty ground on a different large landmass, away from existing colonies.
-  The heart gathers for 12 beats and flies for six. During both stages it stays connected to the
+- A mature, well supplied heart needs a companion from its own colony and at least 112 tiles in that
+  colony, enough to move 37 and leave 75. Its three rings must be intact and free of embryos and
+  other hearts. A connectivity check before launch and again on arrival rejects departures that
+  would strand any attached tissue.
+- The event seed chooses a range before [sampling open ground](../internal/void/internal/organism/world/continents.go).
+  Four in five seed values choose a regional hop (about 900–2,400 km on Earth), including across straits.
+  The rest seek a different large landmass about 4,100–9,000 km away. A departure from Antarctica
+  always seeks another landmass outside Antarctica. The search compares up to 32 candidates among
+  2,048 probes, keeping clear of existing colonies. The opening still uses its own placement rules.
+- The heart gathers for 12 beats and flies for six. During both stages it stays connected to the
   original map. A hit on any of its 37 tiles or on tissue it supplies interrupts the move. The heart
   spends and collects no energy in transit. Clicks and bonuses still hit ordinary targets.
 - On the final beat all 37 landing sites have to be free of other tissue, shields, traps, mines,
@@ -174,19 +179,26 @@ growth allowance alone does not stop it.
 
 The [new colony](../internal/void/internal/organism/colony.go) steers its paid expansion along a
 [broad shoot](../internal/void/internal/organism/shoot.go). Each step fills a three-ring disk before
-the next. The first tip lies five land steps away. A fully covered tip can start gestation at 75
+the next. The first tip lies six land steps away, leaving room to move three rings without taking
+the neighbouring heart's two-ring core. A fully covered tip can start gestation at 75
 locally supplied tiles. The ordinary cost of 30 energy and birth reserve of 15 still apply.
 Established colonies steer three in ten purchases along legs of eight steps. A cut, blocked site or
 failed direction leaves the normal growth and defence rules in charge.
 
-The second heart makes the daughter colony the advancing front of its line. Older colonies keep their
-territory, finish pending eggs and defend. Their healthy hearts can redirect surplus fresh income,
-bounded by the new front's collection capacity and available room. A hit on that front suspends
-reinforcement for eight beats. Stored reserves still need connected routes. Removing the advancing
-colony returns growth to its newest surviving predecessor. Each initial landing has its own line.
+While the daughter settles, healthy hearts with a full growth reserve and no injuries or eggs can
+send up to 75% of their fresh income directly to the founder. Its parent keeps growing. The second
+heart makes the daughter the advancing front of its line. Older colonies keep their territory, finish
+pending eggs and defend. They can now offer all their fresh income. The receiver's collection capacity
+and available room bound both transfers. Unused income stays with the donors. A hit on the receiving
+front suspends reinforcement for eight beats. Stored reserves still need connected routes.
+Removing the advancing colony returns growth to its newest surviving predecessor. Each initial
+landing has its own line.
 
 The private checkpoint retains the destination, remaining time, parentage, directional growth and
-recent pressure. A pre-migration save starts a full waiting period. The original launch pins remain
+recent pressure. A pre-migration save starts a full waiting period. Existing waits are capped at
+120 beats. Flights keep their target and progress. Five-step shoots that completed a row finish
+their original path. Earlier orders re-aim while keeping all purchased tissue. Six-step shoots use
+an optional field that a rollback can ignore and re-plan. The original launch pins remain
 unchanged. Planet transports the [public appearance](../../../proto/void/v1/void.proto) and checks
 the ordinary map transaction. The internal map protocol and database schema stay unchanged.
 

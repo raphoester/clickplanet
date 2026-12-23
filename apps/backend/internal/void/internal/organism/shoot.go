@@ -1,10 +1,11 @@
 package organism
 
 // The tip advances only inside a three-ring sleeve. A colony still earning
-// its second heart steers all of its own ordinary purchases for five rows.
+// its second heart steers all of its own ordinary purchases for six rows.
+// Six separates a departing three-ring disk from its sibling's two-ring core.
 // Established fronts steer three in ten purchases for eight rows per leg.
 const (
-	firstLeg  = 5
+	firstLeg  = 6
 	fullLeg   = 8
 	broodSize = 2*matureSize + 1
 )

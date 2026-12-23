@@ -265,3 +265,122 @@ func TestMigrationCheckpointGuardsAndLegacySaves(t *testing.T) {
 		t.Fatal("old checkpoint started a surprise flight")
 	}
 }
+
+func TestMigrationRestAfterUpgrade(t *testing.T) {
+	v, g := flightFixture(t)
+	for _, wait := range []int{0, 1, retryRest, 120, 121, 599, 600} {
+		s := v.Checkpoint()
+		s.Motion.Wait = wait
+		resumed, err := Restore(g, 8000, s)
+		if err != nil {
+			t.Fatalf("restore with %d beats left: %v", wait, err)
+		}
+		want := min(wait, 120)
+		if resumed.motion.Wait != want || resumed.Checkpoint().Motion.Wait != want {
+			t.Fatalf("saved wait %d became %d, want %d", wait, resumed.motion.Wait, want)
+		}
+	}
+	for _, invalid := range []int{-1, 601} {
+		s := v.Checkpoint()
+		s.Motion.Wait = invalid
+		if _, err := Restore(g, 8000, s); !errors.Is(err, ErrCheckpoint) {
+			t.Fatalf("accepted invalid wait %d", invalid)
+		}
+	}
+}
+
+func TestMigrationCountsThreeActiveMinutes(t *testing.T) {
+	v, _ := flightFixture(t)
+	v.motion.Wait = migrationRest
+	v.Power, v.Idle = 0, idleBeats
+	for range 50 {
+		v.Step(0)
+	}
+	if v.motion.Wait != migrationRest {
+		t.Fatal("idle clock consumed the wait")
+	}
+	for beat := 1; beat <= 120; beat++ {
+		v.Step(5)
+		if flying := v.Migration().From != 0; flying != (beat == 120) {
+			t.Fatalf("unexpected departure state at beat %d: %+v", beat, v.Migration())
+		}
+	}
+}
+
+func TestMigrationLeavesEnoughTissueForAnotherBrood(t *testing.T) {
+	for _, remaining := range []int{74, 75} {
+		v, g := flightFixture(t)
+		origin, other := at(0, 0), at(8, 0)
+		disk, _ := v.disk(origin)
+		keep, _ := routes(g, []uint32{other}, 5)
+		clear(v.Cells)
+		for _, id := range disk {
+			v.Cells[id] = &Cell{HP: Armor}
+		}
+		for _, id := range keep {
+			if len(v.Cells) == matureSize+remaining {
+				break
+			}
+			v.Cells[id] = &Cell{HP: Armor}
+		}
+		for _, h := range v.Hearts {
+			v.Cells[h.Tile].HP = 0
+			v.markCore(h)
+		}
+		v.Hearts[other].Reserve = 5
+		v.Power, v.motion.Wait = 5, 0
+		groups, fragments := v.partition()
+		if len(fragments) != 0 || !v.safeDeparture(v.Hearts[origin], disk[:]) {
+			t.Fatal("broken departure fixture")
+		}
+		v.prepareColonies(groups)
+		if launched := v.Migration().From == origin; launched != (remaining == 75) {
+			t.Fatalf("departure with %d tiles left: %v", remaining, launched)
+		}
+	}
+}
+
+func TestMigrationShootUpgradeAndRollback(t *testing.T) {
+	v, g := flightFixture(t)
+	f := takeOff(t, v)
+	for range f.Remaining {
+		v.Step(1)
+	}
+	home := v.motion.colonies[f.To]
+	if !v.aim(home, f.To) || home.Shoot.Length != 6 {
+		t.Fatal("no six-row shoot")
+	}
+	home.Shoot.Step = 2
+	s := v.Checkpoint()
+	if s.Motion.Colonies[1].Shoot != (shoot{}) || s.Motion.FirstShoots[f.To] != home.Shoot {
+		t.Fatal("a rollback reader would see an unsupported path")
+	}
+	resumed, err := Restore(g, 8000, s)
+	if err != nil || resumed.motion.colonies[f.To].Shoot != home.Shoot {
+		t.Fatalf("lost a six-step order: %v", err)
+	}
+	bad := home.Shoot
+	bad.Path[5] = f.From
+	s.Motion.FirstShoots[f.To] = bad
+	if _, err = Restore(g, 8000, s); !errors.Is(err, ErrCheckpoint) {
+		t.Fatal("accepted a disconnected sixth step")
+	}
+	s.Motion.FirstShoots = nil
+	if _, err = Restore(g, 8000, s); err != nil {
+		t.Fatalf("missing optional path blocked recovery: %v", err)
+	}
+	old := home.Shoot
+	old.Length, old.Path[5] = 5, 0
+	for _, step := range []int{0, 2, 5} {
+		old.Step = step
+		s.Motion.Colonies[1].Shoot = old
+		resumed, err = Restore(g, 8000, s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := resumed.motion.colonies[f.To].Shoot
+		if step == 0 && p.Length != 0 || step > 0 && p != old {
+			t.Fatalf("wrong five-row order after upgrade at step %d: %+v", step, p)
+		}
+	}
+}

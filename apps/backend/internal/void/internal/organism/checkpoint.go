@@ -45,6 +45,9 @@ type savedMigration struct {
 	Flight   Flight
 	Wait     int
 	Colonies []colonyState
+	// Older readers reject six-step paths. On rollback they can re-aim
+	// these shoots without losing any already purchased tissue.
+	FirstShoots map[uint32]shoot
 }
 
 func (v *Invasion) restoreMigration(s *savedMigration, last uint32) bool {
@@ -53,11 +56,14 @@ func (v *Invasion) restoreMigration(s *savedMigration, last uint32) bool {
 		return true
 	}
 	g, ok := v.ground.(migrationGround)
-	if !ok || !v.event.outbreak() || v.Beat <= OpeningBeats+CounterBeats || s.Wait < 0 || s.Wait > migrationRest {
+	// Existing worlds may have up to fifteen minutes left on the previous
+	// clock. Shorten that wait without restarting a countdown or a flight.
+	const longestSavedRest = 600
+	if !ok || !v.event.outbreak() || v.Beat <= OpeningBeats+CounterBeats || s.Wait < 0 || s.Wait > longestSavedRest {
 		return false
 	}
 	m := newMigration(g)
-	m.Flight, m.Wait = s.Flight, s.Wait
+	m.Flight, m.Wait = s.Flight, min(s.Wait, migrationRest)
 	f := m.Flight
 	if f.From != 0 {
 		if f.To == 0 || f.To > last || f.To == f.From || v.Hearts[f.From] == nil || f.Remaining < 1 || f.Remaining > gatherBeats+FlightBeats || m.Wait != 0 {
@@ -71,14 +77,21 @@ func (v *Invasion) restoreMigration(s *savedMigration, last uint32) bool {
 	} else if f != (Flight{}) {
 		return false
 	}
+	const oldFirstLeg = 5
 	for _, home := range s.Colonies {
 		if home.Site == 0 || home.Site > last || home.Line == 0 || home.Line > last || home.Arrived < 0 || home.Arrived > v.Beat ||
 			home.Attacked < 0 || home.Attacked > v.Beat || m.colonies[home.Site] != nil {
 			return false
 		}
+		if first, ok := s.FirstShoots[home.Site]; ok {
+			if first.Length != firstLeg || home.Shoot != (shoot{}) {
+				return false
+			}
+			home.Shoot = first
+		}
 		p := home.Shoot
 		if p.Leader > last || p.Behind > last || p.Step < 0 || p.Step > p.Length || p.Share < 0 || p.Share >= 10 || p.Misses < 0 || p.Misses >= fullLeg ||
-			p.Length != 0 && (p.Length != firstLeg && p.Length != fullLeg || p.Leader == 0) {
+			p.Length != 0 && (p.Length != oldFirstLeg && p.Length != firstLeg && p.Length != fullLeg || p.Leader == 0) {
 			return false
 		}
 		previous := p.Leader
@@ -88,7 +101,17 @@ func (v *Invasion) restoreMigration(s *savedMigration, last uint32) bool {
 			}
 			previous = next
 		}
+		// Re-aim an old order still at its starting point. Keep any paid
+		// tiles, and let every already advancing five-row shoot finish.
+		if !home.Established && p.Length == oldFirstLeg && p.Step == 0 {
+			home.Shoot = shoot{Leader: p.Leader, Behind: p.Behind}
+		}
 		m.colonies[home.Site] = &colony{colonyState: home}
+	}
+	for site := range s.FirstShoots {
+		if m.colonies[site] == nil {
+			return false
+		}
 	}
 	for _, h := range v.Hearts {
 		if h.Home != 0 && m.colonies[h.Home] == nil {
@@ -157,7 +180,14 @@ func (v *Invasion) Checkpoint() *Checkpoint {
 	if m := v.motion; m != nil {
 		s.Motion = &savedMigration{Flight: m.Flight, Wait: m.Wait, Colonies: make([]colonyState, 0, len(m.colonies))}
 		for _, site := range sorted(m.colonies) {
-			s.Motion.Colonies = append(s.Motion.Colonies, m.colonies[site].colonyState)
+			home := m.colonies[site].colonyState
+			if home.Shoot.Length == firstLeg {
+				if s.Motion.FirstShoots == nil {
+					s.Motion.FirstShoots = make(map[uint32]shoot)
+				}
+				s.Motion.FirstShoots[site], home.Shoot = home.Shoot, shoot{}
+			}
+			s.Motion.Colonies = append(s.Motion.Colonies, home)
 		}
 	}
 	if w := e.wave; w != nil {
