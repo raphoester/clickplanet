@@ -62,6 +62,32 @@ func TestLoggingMiddlewareSaysNothingForAnImplicitOK(t *testing.T) {
 	require.Zero(t, out.Len())
 }
 
+func TestStripSessionCookies(t *testing.T) {
+	const cookies = "cp_sid=private; cp_admin=also-private"
+	for _, tc := range []struct {
+		path, token, wantCookie string
+	}{
+		{"/auth.v1.AuthService/ResumeSession", "", cookies},
+		{"/auth.v1.AuthService/CreateSession", "", cookies},
+		{"/planet.v1.ClickService/GetAllegiance", "expired", ""},
+		{"/chat.v1.ChatService/ListenForEvents", "identity", ""},
+		{"/planet.v1.ClickService/Click", "click", ""},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, tc.path, nil)
+			req.Header.Set("Cookie", cookies)
+			if tc.token != "" {
+				req.Header.Set(cpconnect.SessionHeader, tc.token)
+			}
+			handler := cphttpserver.StripSessionCookies(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+				assert.Equal(t, tc.wantCookie, r.Header.Get("Cookie"))
+				assert.Equal(t, tc.token, r.Header.Get(cpconnect.SessionHeader))
+			}))
+			handler.ServeHTTP(httptest.NewRecorder(), req)
+		})
+	}
+}
+
 func TestIPReaderMiddleware(t *testing.T) {
 	readIP := func(r *http.Request) string {
 		seen := ""

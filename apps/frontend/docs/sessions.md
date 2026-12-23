@@ -7,12 +7,15 @@ page's half: `turnstileSession.ts`, behind the contract in `session.ts`.
 - **Two halves, kept apart.** `SessionClient` holds the tokens and decides when to mint, with no DOM and no network
   of its own, and its store is injected, so every rule of it is under test. `turnstileAttester` is the half that
   touches Cloudflare.
-- **Only the auth client sends credentials** (`newAuthServiceClient`, `credentials: "include"`). Without it a
-  cross-origin mint neither sends the `cp_sid` cookie nor keeps it, and every mint starts a new guest. The other
-  clients send none: who asks is in the token, and a read that carries a cookie is one no shared cache serves. A local
-  backend's `httpServer.allowedOrigin` must be the dev server's origin, or the credentialed call fails.
-- **`invalidate` also drops a mint in flight** (a generation counter). A sign-in or a sign-out changes the account the
-  cookie names, and a token minted before it would name the old one for its hour.
+- **Auth and calls carrying `X-Session-Token` use the same credentials mode** (`include`). Browsers
+  [pool connections by credentials](https://fetch.spec.whatwg.org/#connections). Separate pools can send auth over
+  IPv6 and gameplay over IPv4 on the same Wi-Fi, so even a brand new token fails the address check. This applies to
+  streams and page-exit requests too. Public map and flag reads keep their cookie-free cross-origin requests.
+  Auth needs the `cp_sid` cookie to resume the account. The public API strips cookies from token-bearing requests
+  before the game handlers run. A local backend's `httpServer.allowedOrigin` must match the dev server's origin.
+- **Signing in or out calls `invalidate()`**, which drops a mint in flight because the cookie now names another
+  account. Clicks and chat writes call `invalidate(rejectedToken)` on a refusal so a burst of requests can share
+  the same replacement mint.
 
 ## The tokens it holds
 
@@ -31,6 +34,10 @@ page's half: `turnstileSession.ts`, behind the contract in `session.ts`.
   flag and the charges are read again. When the planet followed only its own clicks' tokens, a phone whose address had
   changed showed no flag until its first click. **Each read of the flag is numbered**, and an answer older than the
   newest is dropped: it would put back "no flag" over a first click's pledge.
+- **The phone can still change networks.** A refused token on a flag or chat read can trigger a silent
+  `ResumeSession`. Concurrent refusals share the resume. A late refusal cannot discard a newer token or cancel
+  a click mint. The planet's token listener reads the flag again without starting another recovery, and a chat
+  stream gets one recovery attempt until it receives another event. Only an attested token can pay for a click.
 
 ## Minting
 
@@ -40,8 +47,9 @@ page's half: `turnstileSession.ts`, behind the contract in `session.ts`.
   the server's read costs a round trip the player feels.
 - **A refused click is retried once against a fresh mint, silently.** A lapsed token, or an address that changed when
   a phone moved to cellular, is not worth a dialog. A second `unauthenticated` raises `SessionUnavailableModal`.
-- **Every failure inside the session client leaves as `SessionUnavailableError`.** A refused mint answers
-  `permission_denied`, the VPN block's code: left bare, it would tell the player to turn off a VPN they may not use.
+- **The dialog names browser verification only when the widget failed or the server refused the proof.**
+  `SessionUnavailableError` carries a separate reason for a rate-limited mint or a session that the game rejected
+  after verification succeeded. A refused mint uses the same wire code as the VPN block on a click.
 
 ## The Turnstile widget
 

@@ -17,7 +17,7 @@ import {
     MissionOrder,
     MissionsBackend,
 } from "./missions.ts"
-import {SESSION_HEADER, SessionProvider} from "./session.ts"
+import {SESSION_HEADER, SessionProvider, withClickSession} from "./session.ts"
 import {NO_TIMEOUT, openStream, retrying} from "@clickplanet/net/transport.ts"
 
 // The player's own missions and its flag's mission are two services, read and followed side by side.
@@ -31,8 +31,8 @@ export class ConnectMissionsBackend implements MissionsBackend {
 
     public async missions(): Promise<MissionSlate> {
         const [day, flag] = await Promise.all([
-            this.authenticated((headers) => retrying(() => this.client.getMissions({}, {headers}), "GetMissions")),
-            this.authenticated((headers) => retrying(() => this.flags.getFlagMission({}, {headers}), "GetFlagMission")),
+            withClickSession(this.session, headers => retrying(() => this.client.getMissions({}, {headers}), "GetMissions")),
+            withClickSession(this.session, headers => retrying(() => this.flags.getFlagMission({}, {headers}), "GetFlagMission")),
         ])
         return {...slateOf(day), flagMission: flag.flagMission && flagMissionOf(flag.flagMission)}
     }
@@ -81,7 +81,7 @@ export class ConnectMissionsBackend implements MissionsBackend {
                 try {
                     yield* open(signal, {[SESSION_HEADER]: token})
                 } catch (e) {
-                    if (!signal.aborted && e instanceof ConnectError && e.code === Code.Unauthenticated) session.invalidate()
+                    if (!signal.aborted && e instanceof ConnectError && e.code === Code.Unauthenticated) session.invalidate(token)
                     throw e
                 }
             },
@@ -89,25 +89,6 @@ export class ConnectMissionsBackend implements MissionsBackend {
             what,
             {stopsOn: absent},
         )
-    }
-
-    private async authenticated<T>(call: (headers: Headers) => Promise<T>): Promise<T> {
-        try {
-            return await call(await this.headers())
-        } catch (e) {
-            if (!(e instanceof ConnectError) || e.code !== Code.Unauthenticated) throw e
-
-            this.session.invalidate()
-            return await call(await this.headers())
-        }
-    }
-
-    private async headers(): Promise<Headers> {
-        const token = await this.session.token()
-
-        const headers = new Headers()
-        if (token) headers.set(SESSION_HEADER, token)
-        return headers
     }
 }
 

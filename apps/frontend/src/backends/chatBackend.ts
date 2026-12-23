@@ -39,7 +39,7 @@ import {
 import {ChatService} from "../gen/grpc/chat/v1/chat_connect.ts";
 import {Code, ConnectError, PromiseClient} from "@connectrpc/connect";
 import {NO_TIMEOUT, openStream, retrying} from "@clickplanet/net/transport.ts";
-import {SESSION_HEADER, SessionProvider} from "./session.ts";
+import {SESSION_HEADER, SessionProvider, withClickSession} from "./session.ts";
 import {FlagMissionOrder} from "./missions.ts";
 import {Game} from "./minigames.ts";
 import {CLASH_GAMES} from "./clashes.ts";
@@ -101,41 +101,25 @@ export class ChatServiceBackend implements ChatSender, ChatHistoryGetter, ChatLi
         }
     }
 
-    private async authenticated<T>(call: (headers: Headers) => Promise<T>): Promise<T> {
-        try {
-            return await call(await this.headers())
-        } catch (e) {
-            if (!(e instanceof ConnectError) || e.code !== Code.Unauthenticated) throw e
-
-            this.session.invalidate()
-            return await call(await this.headers())
-        }
-    }
-
-    private async headers(): Promise<Headers> {
-        let token: string | undefined
-        try {
-            token = await this.session.token()
-        } catch (e) {
-            throw new ChatNoSessionError({cause: e})
-        }
-
-        const headers = new Headers()
-        if (token) headers.set(SESSION_HEADER, token)
-        return headers
+    private authenticated<T>(call: (headers: Headers) => Promise<T>): Promise<T> {
+        return withClickSession(this.session, call, cause => new ChatNoSessionError({cause}))
     }
 
     public async getHistory(signal?: AbortSignal): Promise<ChatHistory> {
-        const headers = new Headers()
         const identity = await this.session.identity()
-        if (identity) headers.set(SESSION_HEADER, identity)
+        const read = (token?: string) => {
+            const headers = new Headers()
+            if (token) headers.set(SESSION_HEADER, token)
+            return retrying(() => this.client.getHistory({...this.room}, {signal, headers}), "chat history", signal)
+        }
 
         try {
-            const res = await retrying(
-                () => this.client.getHistory({...this.room}, {signal, headers}),
-                "chat history",
-                signal,
-            )
+            const res = await read(identity).catch(async e => {
+                if (signal?.aborted || !identity || !unauthenticated(e)) throw e
+                const replacement = await this.session.recoverIdentity?.(identity)
+                if (!replacement || replacement === identity) throw e
+                return read(replacement)
+            })
 
             const seenUntil = Number(res.seenUntilUnixMs)
             return {
@@ -172,11 +156,23 @@ export class ChatServiceBackend implements ChatSender, ChatHistoryGetter, ChatLi
         onLeft?: () => void,
         onAccess?: (access: RoomAccess) => void,
     ): () => void {
+        // A stream can be the first call on a new network. Only try one silent resume until it speaks again.
+        let triedResume = false
+        let heard = false
+        const recover = async (rejected: string) => {
+            if (triedResume) return
+            triedResume = true
+            await this.session.recoverIdentity?.(rejected)
+        }
         return openStream(
             (signal) => this.room === WORLD
                 ? this.client.listenForEvents({}, {signal, timeoutMs: NO_TIMEOUT})
-                : this.roomEvents(signal),
+                : this.roomEvents(signal, recover),
             (event) => {
+                // openStream reports gaps only after it has delivered at least one event.
+                if (!heard && triedResume) onResumed?.()
+                heard = true
+                triedResume = false
                 const message = messageOf(event)
                 if (message) callback(message)
                 const change = reactionsOf(event)
@@ -193,13 +189,22 @@ export class ChatServiceBackend implements ChatSender, ChatHistoryGetter, ChatLi
         )
     }
 
-    private async* roomEvents(signal: AbortSignal): AsyncIterable<ChatEvent> {
+    private async* roomEvents(signal: AbortSignal, recover: (rejected: string) => Promise<void>): AsyncIterable<ChatEvent> {
         const headers = new Headers()
         const identity = await this.session.identity()
         if (identity) headers.set(SESSION_HEADER, identity)
 
-        yield* this.client.listenForEvents({...this.room}, {signal, headers, timeoutMs: NO_TIMEOUT})
+        try {
+            yield* this.client.listenForEvents({...this.room}, {signal, headers, timeoutMs: NO_TIMEOUT})
+        } catch (e) {
+            if (!signal.aborted && identity && unauthenticated(e)) await recover(identity)
+            throw e
+        }
     }
+}
+
+function unauthenticated(e: unknown): boolean {
+    return e instanceof ConnectError && e.code === Code.Unauthenticated
 }
 
 function notInRoom(e: unknown): boolean {

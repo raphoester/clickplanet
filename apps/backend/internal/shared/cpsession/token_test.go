@@ -323,6 +323,9 @@ func TestAV6TokenIsRefusedOutsideItsPrefix(t *testing.T) {
 
 	_, err = verifier.Verify(token.Value, "2001:db8:1:3::1", now)
 	assert.ErrorIs(t, err, cpsession.ErrBadSignature)
+
+	_, err = verifier.Verify(token.Value, "192.0.2.1", now)
+	assert.ErrorIs(t, err, cpsession.ErrBadSignature)
 }
 
 func decode(t *testing.T, value string) []byte {

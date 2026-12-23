@@ -185,7 +185,7 @@ describe("SessionClient", () => {
         expect(await client.token()).toBe("session-1")
     })
 
-    it("reports a failed attestation the same way, without calling the server", async () => {
+    it("reports a failed browser check without calling the server", async () => {
         const createSession = vi.fn(minting("session-1"))
         const attest = vi.fn(async () => {
             throw new Error("Turnstile did not answer in time")
@@ -193,8 +193,19 @@ describe("SessionClient", () => {
 
         const client = new SessionClient(fakeClient(createSession), attest, {now: clock})
 
-        await expect(client.token()).rejects.toBeInstanceOf(SessionUnavailableError)
+        await expect(client.token()).rejects.toMatchObject({reason: "verification"})
         expect(createSession).not.toHaveBeenCalled()
+    })
+
+    it.each([
+        [Code.PermissionDenied, "verification"],
+        [Code.ResourceExhausted, "rate-limited"],
+        [Code.Unavailable, "session"],
+    ] as const)("distinguishes a server refusal (%s) from a blocked widget", async (code, reason) => {
+        const create = vi.fn().mockRejectedValue(new ConnectError("refused", code))
+        const client = new SessionClient(fakeClient(create), async () => "widget-token")
+        await expect(client.token()).rejects.toMatchObject({reason})
+        expect(create).toHaveBeenCalledOnce()
     })
 
     describe("held", () => {
@@ -323,6 +334,38 @@ function stubStorage(kept: Record<string, string> = {}) {
 describe("SessionClient's identity", () => {
     const attestNever = () => vi.fn(async (): Promise<string> => {
         throw new Error("no Turnstile check for a read")
+    })
+
+    it("shares one recovery for a refused token and still requires Turnstile for the next action", async () => {
+        const store = fakeStore({value: "old", expiresAt: now + HOUR_MS})
+        const resume = vi.fn(minting("identity"))
+        const attest = vi.fn(async () => "widget-token")
+        const client = new SessionClient(fakeClient(minting("click"), resume), attest, {now: clock, store})
+        const told = vi.fn()
+        client.listenForTokens(told)
+
+        expect(await Promise.all([client.recoverIdentity("old"), client.recoverIdentity("old")])).toEqual(["identity", "identity"])
+        expect(resume).toHaveBeenCalledOnce()
+        expect(told.mock.calls).toEqual([["identity"]])
+        expect(store.read()?.identity).toBe(true)
+        expect(client.held()).toBeUndefined()
+        expect(attest).not.toHaveBeenCalled()
+
+        expect(await client.token()).toBe("click")
+        expect(attest).toHaveBeenCalledOnce()
+        expect(await client.recoverIdentity("old")).toBe("click")
+        expect(client.held()).toBe("click")
+        expect(resume).toHaveBeenCalledOnce()
+    })
+
+    it("does not use a recovery that lands after sign-out", async () => {
+        const store = fakeStore({value: "old", expiresAt: now + HOUR_MS})
+        const client = new SessionClient(fakeClient(minting("click"), minting("identity")), attestNever(), {now: clock, store})
+        const pending = client.recoverIdentity("old")
+        client.invalidate()
+        expect(await pending).toBeUndefined()
+        expect(client.heldIdentity()).toBeUndefined()
+        expect(store.read()).toBeUndefined()
     })
 
     it("resumes one from the cookie, with no Turnstile check, and never hands it to what acts", async () => {
@@ -524,7 +567,7 @@ describe("the API transports", () => {
         expect(fetch.mock.calls[0][1]?.credentials).toBe("include")
     })
 
-    it("clicks without credentials", async () => {
+    it("leaves a tokenless call out of the credentialed pool", async () => {
         const fetch = recordingFetch()
 
         await expect(newClickServiceClient({baseUrl: "https://api.test"}).click({tileId: 1, countryId: "fr"}))

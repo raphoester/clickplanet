@@ -58,6 +58,17 @@ func NewCorsMiddleware(allowedOrigin string) func(http.Handler) http.Handler {
 	}
 }
 
+// A browser can send cookies to reuse the connection that minted the token. Only the token may identify
+// a session-bearing call, even when it fails verification. Keep those cookies out of the RPC handlers.
+func StripSessionCookies(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get(cpconnect.SessionHeader) != "" {
+			r.Header.Del("Cookie")
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 func IPReaderMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ip := r.Header.Get("X-Real-IP")

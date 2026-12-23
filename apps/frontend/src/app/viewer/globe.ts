@@ -109,7 +109,7 @@ import {streakPitch} from "@clickplanet/globe/domain/clickStreak.ts";
 import {InfectionChange, infectionMarksOf} from "../../domain/infections.ts";
 import {layingOf} from "../../domain/mines.ts";
 import {marksOf} from "../../domain/flagMarks.ts";
-import {SessionUnavailableError} from "../../backends/session.ts";
+import {type SessionFailureReason, SessionUnavailableError} from "../../backends/session.ts";
 import {LeaderboardEntry, rankCountries} from "../../domain/leaderboard.ts";
 import type {OwnerChange} from "@clickplanet/globe/domain/tileChanges.ts";
 import {MapTiles, noTileChanges, TileChanges} from "../../domain/mapTiles.ts";
@@ -283,7 +283,7 @@ export type GlobeOptions = {
     onFrozen: () => void
     onVPNBlocked: () => void
     onBanned: (until: number) => void
-    onSessionUnavailable: () => void
+    onSessionUnavailable: (reason: SessionFailureReason) => void
     onAllegianceLocked: (allegiance: Allegiance) => void
     // A click on a tile the flag cannot reach while the reach plays, refused here or by the server.
     onOutOfReach: () => void
@@ -3298,10 +3298,10 @@ function prefersReducedMotion(): boolean {
 
 export function reportClaimFailure(
     error: unknown,
-    handlers: {onSessionUnavailable: () => void, onBanned: (until: number) => void},
+    handlers: Pick<GlobeOptions, "onSessionUnavailable" | "onBanned">,
 ) {
     if (error instanceof BonusLostError || error instanceof BombRefusedError) return
-    if (error instanceof SessionUnavailableError) handlers.onSessionUnavailable()
+    if (error instanceof SessionUnavailableError) handlers.onSessionUnavailable(error.reason)
     else if (error instanceof BannedError) handlers.onBanned(error.until)
     else console.error(error)
 }
@@ -3313,7 +3313,7 @@ export function reportClickFailure(
         onFrozen: () => void,
         onVPNBlocked: () => void,
         onBanned: (until: number) => void,
-        onSessionUnavailable: () => void,
+        onSessionUnavailable: GlobeOptions["onSessionUnavailable"],
         onAllegianceLocked: (allegiance: Allegiance) => void,
         onOutOfReach: () => void,
     },
@@ -3322,7 +3322,7 @@ export function reportClickFailure(
     else if (error instanceof FrozenError) handlers.onFrozen()
     else if (error instanceof VPNBlockedError) handlers.onVPNBlocked()
     else if (error instanceof BannedError) handlers.onBanned(error.until)
-    else if (error instanceof SessionUnavailableError) handlers.onSessionUnavailable()
+    else if (error instanceof SessionUnavailableError) handlers.onSessionUnavailable(error.reason)
     else if (error instanceof AllegianceLockedError) handlers.onAllegianceLocked(error.allegiance)
     else if (error instanceof OutOfReachError) handlers.onOutOfReach()
     else {
