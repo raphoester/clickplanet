@@ -101,6 +101,13 @@ export class OpenQuizResponse extends Message<OpenQuizResponse> {
    */
   answerSeconds = 0;
 
+  /**
+   * Time left on the original deadline at reply, including on a second open.
+   *
+   * @generated from field: optional int64 left_ms = 5;
+   */
+  leftMs?: bigint;
+
   constructor(data?: PartialMessage<OpenQuizResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -113,6 +120,7 @@ export class OpenQuizResponse extends Message<OpenQuizResponse> {
     { no: 2, name: "choices", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
     { no: 3, name: "deadline_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
     { no: 4, name: "answer_seconds", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 5, name: "left_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): OpenQuizResponse {
@@ -292,6 +300,13 @@ export class QuizEvent extends Message<QuizEvent> {
     case: "quizWon";
   } | { case: undefined; value?: undefined } = { case: undefined };
 
+  /**
+   * The stream's clock for banner expiry, including on the initial heartbeat.
+   *
+   * @generated from field: int64 sent_at_unix_ms = 4;
+   */
+  sentAtUnixMs = protoInt64.zero;
+
   constructor(data?: PartialMessage<QuizEvent>) {
     super();
     proto3.util.initPartial(data, this);
@@ -303,6 +318,7 @@ export class QuizEvent extends Message<QuizEvent> {
     { no: 1, name: "heartbeat", kind: "message", T: Heartbeat, oneof: "event" },
     { no: 2, name: "quiz_offered", kind: "message", T: QuizOffered, oneof: "event" },
     { no: 3, name: "quiz_won", kind: "message", T: QuizWon, oneof: "event" },
+    { no: 4, name: "sent_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): QuizEvent {

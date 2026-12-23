@@ -71,20 +71,20 @@ const tokensOpenedWith = (listen: ReturnType<typeof quietQuizzes>) =>
     listen.mock.calls.map(call => call[1].headers.get(SESSION_HEADER))
 
 describe("quizOf", () => {
-    const asked = (fields: {token?: string, expiresAtUnixMs?: bigint} = {}) =>
+    const asked = () =>
         new QuizEvent({
             event: {
                 case: "quizOffered",
-                value: new QuizOffered({token: "a-token", expiresAtUnixMs: 1_000_000n, ...fields}),
+                value: new QuizOffered({token: "a-token", expiresAtUnixMs: 1_000_000n}),
             },
         })
 
     it("reads the banner the server addressed to this client", () => {
-        expect(quizOf(asked())).toEqual({token: "a-token", expiresAt: expect.any(Number)})
+        expect(quizOf(asked(), 5_000, 975_000)).toEqual({token: "a-token", expiresAt: 30_000})
     })
 
-    it("builds the deadline from how long is left, not from the server's clock", () => {
-        expect(quizOf(asked({expiresAtUnixMs: 1_025_000n}), 5_000, 1_000_000)?.expiresAt).toBe(5_000 + 25_000)
+    it("skips a banner with no time left to open it", () => {
+        expect(quizOf(asked(), 5_000, 1_000_000)).toBeUndefined()
     })
 
     it("drops everything that is not a banner", () => {
@@ -94,6 +94,31 @@ describe("quizOf", () => {
 })
 
 describe("QuizzesBackend", () => {
+    it("times banners by the stream clock and drops a buffered offer that already expired", async () => {
+        let now = 5_000
+        const clock = vi.spyOn(performance, "now").mockImplementation(() => now)
+        const offered = (token: string, sentAtUnixMs: bigint) => new QuizEvent({
+            sentAtUnixMs,
+            event: {case: "quizOffered", value: new QuizOffered({token, expiresAtUnixMs: sentAtUnixMs + 25_000n})},
+        })
+        const listenForEvents = async function* () {
+            yield new QuizEvent({sentAtUnixMs: 1_000_000n, event: {case: "heartbeat", value: new Heartbeat()}})
+            now += 30_000
+            yield offered("expired", 1_001_000n)
+            yield offered("current", 1_028_000n)
+            await new Promise(() => {})
+        }
+        const backend = new QuizzesBackend(quizzesWith({listenForEvents}), new Grants(), new Sessions())
+        const seen: QuizOffer[] = []
+        try {
+            backend.listenForQuizzes(offer => seen.push(offer))
+            await vi.waitFor(() => expect(seen).toEqual([{token: "current", expiresAt: 58_000}]))
+        } finally {
+            backend.close()
+            clock.mockRestore()
+        }
+    })
+
     it("ignores identity replies from an earlier match and never wakes after close", async () => {
         const listenForEvents = quietQuizzes()
         let resume: (token: string) => void = () => {}
@@ -151,19 +176,49 @@ describe("QuizzesBackend", () => {
         backend.close()
     })
 
-    it("opens a quiz with a session token, its clock read from how long is left", async () => {
+    it.each([
+        {skew: 10_000, left: 8_000},
+        {skew: -30_000, left: 8_000},
+        {skew: 10_000, left: 3_000},
+        {skew: -30_000, left: 0},
+    ])("uses the server's $left ms left with $skew ms of device clock skew", async ({skew, left}) => {
+        let now = 5_000
+        const clock = vi.spyOn(performance, "now").mockImplementation(() => now)
+        const serverNow = Date.now() - skew
+        const openQuiz = async () => {
+            now += 200
+            return new OpenQuizResponse({deadlineUnixMs: BigInt(serverNow + left), answerSeconds: 8, leftMs: BigInt(left)})
+        }
+        const backend = new QuizzesBackend(quizzesWith({openQuiz}), new Grants(), new Sessions())
+        try {
+            const question = await backend.openQuiz("quiz-1")
+            expect(question.window).toBe(8_000)
+            expect(question.deadline - now).toBe(left - 100)
+        } finally {
+            backend.close()
+            clock.mockRestore()
+        }
+    })
+
+    it("opens a quiz with a session token against an older server", async () => {
+        vi.useFakeTimers({now: 1_000_000, toFake: ["Date", "performance"]})
         const openQuiz = vi.fn().mockResolvedValue(new OpenQuizResponse({
             question: "What is the capital of Estonia?", choices: ["Riga", "Tallinn", "Vilnius"],
-            deadlineUnixMs: BigInt(Date.now() + 5_000), answerSeconds: 5,
+            deadlineUnixMs: 1_003_000n, answerSeconds: 5,
         }))
         const backend = new QuizzesBackend(quizzesWith({openQuiz}), new Grants(), new Sessions(), fixedSession("session-1"))
-
-        const question = await backend.openQuiz("quiz-1")
-
-        expect(question).toMatchObject({text: "What is the capital of Estonia?", choices: ["Riga", "Tallinn", "Vilnius"], window: 5_000})
-        expect(openQuiz).toHaveBeenCalledWith({token: "quiz-1"}, expect.anything())
-        expect((openQuiz.mock.calls[0][1] as {headers: Headers}).headers.get(SESSION_HEADER)).toBe("session-1")
-        backend.close()
+        try {
+            const question = await backend.openQuiz("quiz-1")
+            expect(question).toMatchObject({
+                text: "What is the capital of Estonia?", choices: ["Riga", "Tallinn", "Vilnius"],
+                window: 5_000, deadline: performance.now() + 3_000,
+            })
+            expect(openQuiz).toHaveBeenCalledWith({token: "quiz-1"}, expect.anything())
+            expect((openQuiz.mock.calls[0][1] as {headers: Headers}).headers.get(SESSION_HEADER)).toBe("session-1")
+        } finally {
+            backend.close()
+            vi.useRealTimers()
+        }
     })
 
     it("answers a quiz right or wrong, with no reward in the answer", async () => {

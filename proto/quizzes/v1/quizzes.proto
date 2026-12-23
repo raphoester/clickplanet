@@ -34,6 +34,9 @@ message OpenQuizResponse {
   int64 deadline_unix_ms = 3;
 
   double answer_seconds = 4;
+
+  // Time left on the original deadline at reply, including on a second open.
+  optional int64 left_ms = 5;
 }
 
 message AnswerQuizRequest {
@@ -65,6 +68,9 @@ message QuizEvent {
     // To every stream.
     QuizWon quiz_won = 3;
   }
+
+  // The stream's clock for banner expiry, including on the initial heartbeat.
+  int64 sent_at_unix_ms = 4;
 }
 
 message Heartbeat {}

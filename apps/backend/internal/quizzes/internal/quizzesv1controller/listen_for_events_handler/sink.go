@@ -5,6 +5,7 @@ import (
 
 	quizzesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/quizzes/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/quizzes/internal/quizzes/usecases/listen_for_events_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
 type Stream interface {
@@ -13,16 +14,18 @@ type Stream interface {
 
 var _ Stream = (*connect.ServerStream[quizzesv1.QuizEvent])(nil)
 
-func NewSink(stream Stream) Sink {
-	return Sink{stream: stream}
+func NewSink(stream Stream, clock cptime.Clock) Sink {
+	return Sink{stream: stream, clock: clock}
 }
 
 type Sink struct {
 	stream Stream
+	clock  cptime.Clock
 }
 
 func (s Sink) Send(event listen_for_events_usecase.Event) error {
 	if frame := frameOf(event); frame != nil {
+		frame.SentAtUnixMs = s.clock.Now().UnixMilli()
 		return s.stream.Send(frame)
 	}
 	return nil

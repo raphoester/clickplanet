@@ -7,18 +7,20 @@ import (
 	quizzesv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/quizzes/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/quizzes/internal/quizzes/usecases/open_quiz_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/quizzes/internal/quizzesv1controller/caller"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
 type UseCase interface {
 	Execute(ctx context.Context, in open_quiz_usecase.In) (open_quiz_usecase.Out, error)
 }
 
-func New(useCase UseCase) OpenQuizHandler {
-	return OpenQuizHandler{useCase: useCase}
+func New(useCase UseCase, clock cptime.Clock) OpenQuizHandler {
+	return OpenQuizHandler{useCase: useCase, clock: clock}
 }
 
 type OpenQuizHandler struct {
 	useCase UseCase
+	clock   cptime.Clock
 }
 
 func (h OpenQuizHandler) OpenQuiz(
@@ -35,5 +37,6 @@ func (h OpenQuizHandler) OpenQuiz(
 		Choices:        out.Options,
 		DeadlineUnixMs: out.Deadline.UnixMilli(),
 		AnswerSeconds:  out.Window.Seconds(),
+		LeftMs:         new(max(0, out.Deadline.Sub(h.clock.Now()).Milliseconds())),
 	}), nil
 }
