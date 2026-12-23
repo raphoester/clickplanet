@@ -23,8 +23,8 @@ type Slate struct {
 	// The highest offence the window names: "offence 3 (chat): …" was the third, so the next is the fourth. A mute and
 	// a removal of one offence name the same number, so it is never counted twice.
 	offences int
-	// A mute of the kind of 24 hours or more: whoever goes on after one is the operator's.
-	dayMuted bool
+	// Older repeat offences could remove a message without muting. Require a real three-day mute before a week.
+	longestMute time.Duration
 	// A spam removal that was no offence: spam again is one.
 	spammed bool
 }
@@ -35,8 +35,13 @@ func SlateOf(history []moderation.Snapshot, kind mutes.Kind, since time.Time) Sl
 		if action.At.Before(since) {
 			continue
 		}
-		if action.Kind == moderation.Muted && action.MuteKind == kind && action.Duration >= MaxMute && (action.CorrectedStep == 0 || action.CorrectedStep >= 4) {
-			slate.dayMuted = true
+		if action.Kind == moderation.Muted && action.MuteKind == kind {
+			duration := action.Duration
+			// A reversal can lower the effective step without shortening the original mute.
+			if action.CorrectedStep > 0 {
+				duration = min(duration, muteFor(action.CorrectedStep))
+			}
+			slate.longestMute = max(slate.longestMute, duration)
 		}
 		reason := string(action.Reason)
 		if strings.HasPrefix(reason, firstSpam) {
@@ -85,36 +90,48 @@ func Recount(history []moderation.Snapshot, since time.Time) map[moderation.Deci
 	return steps
 }
 
-// No step mutes longer: longer is the operator's call.
-const MaxMute = 24 * time.Hour
+const (
+	day       = 24 * time.Hour
+	threeDays = 3 * day
+	MaxMute   = 7 * day
+)
 
 // What the steps call for, for the next offence.
 type Step struct {
 	Offence int
 	// 0 for no mute.
 	Mute time.Duration
-	// After a 24-hour mute: the message goes, and the operator decides the rest.
-	ForOperator bool
 }
 
-// The policy's table: the 1st removes, the 2nd mutes 15 minutes, the 3rd an hour, the 4th and after 24 hours, and after
-// a 24-hour mute the operator decides. A severe offence goes straight to the 3rd step, whatever the count below it.
+// The offence number keeps climbing for the history. An operator's mute also counts for the next duration.
 func (s Slate) Next(severe bool) Step {
 	n := s.offences + 1
 	if severe {
 		n = max(n, 3)
 	}
-	if s.dayMuted || s.offences >= 4 {
-		return Step{Offence: n, ForOperator: true}
+	step := min(n, 5)
+	switch {
+	case s.longestMute >= threeDays:
+		step = 6
+	case s.longestMute >= day:
+		step = 5
 	}
-	switch n {
+	return Step{Offence: n, Mute: muteFor(step)}
+}
+
+func muteFor(step int) time.Duration {
+	switch step {
 	case 1:
-		return Step{Offence: n}
+		return 0
 	case 2:
-		return Step{Offence: n, Mute: 15 * time.Minute}
+		return 15 * time.Minute
 	case 3:
-		return Step{Offence: n, Mute: time.Hour}
+		return time.Hour
+	case 4:
+		return day
+	case 5:
+		return threeDays
 	default:
-		return Step{Offence: n, Mute: MaxMute}
+		return MaxMute
 	}
 }

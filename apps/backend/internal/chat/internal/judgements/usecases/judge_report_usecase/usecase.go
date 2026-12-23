@@ -109,11 +109,16 @@ func (u *UseCase) Execute(ctx context.Context, report judgements.Report) (Out, e
 	case judgements.ReasonChatAbuse, judgements.ReasonOther:
 	}
 
+	var pending *judgements.Judgement
 	if report.Message != judgements.NoMessage {
 		earlier, err := u.ports.Judgements.OfMessage(ctx, report.Message, u.window.Since(now))
 		switch {
 		case err == nil:
-			return u.decided(ctx, judgements.Decision{Judgement: earlier.Followed(report, now)})
+			if earlier.TakeSnapshot().Verdict != judgements.LeftOpen {
+				return u.decided(ctx, judgements.Decision{Judgement: earlier.Followed(report, now)})
+			}
+			// A message can have been removed since the original report was left open.
+			pending = &earlier
 		case !errors.Is(err, judgements.ErrNotJudged):
 			return Out{}, fmt.Errorf("failed to read whether the message was judged: %w", err)
 		}
@@ -134,6 +139,9 @@ func (u *UseCase) Execute(ctx context.Context, report judgements.Report) (Out, e
 		case reported.Removed:
 			return u.decided(ctx, judgements.Decided(report, judgements.Acted, true, false, judgements.ReasonRemovedAlready, now))
 		}
+	}
+	if pending != nil {
+		return u.decided(ctx, judgements.Decision{Judgement: pending.Followed(report, now)})
 	}
 	if conversation.Empty() {
 		return u.decided(ctx, judgements.Decided(report, judgements.Dismissed, false, false,
@@ -199,7 +207,7 @@ func (u *UseCase) decided(ctx context.Context, decision judgements.Decision) (Ou
 		if decision.Mute > 0 {
 			mute, err := u.ports.Muter.Execute(ctx, mute_usecase.In{
 				Account: decision.Account, Kind: decision.Kind, Duration: decision.Mute, Reason: decision.Reason,
-				By: judgements.By.ForDecision(report.DecisionID),
+				By: judgements.By.ForDecision(report.DecisionID), AccountOnly: decision.Mute > 24*time.Hour,
 			})
 			if err != nil {
 				return fmt.Errorf("failed to mute: %w", err)
