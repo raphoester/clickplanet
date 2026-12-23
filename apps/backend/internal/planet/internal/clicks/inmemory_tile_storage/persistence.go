@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void/world"
+
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
 )
 
@@ -32,8 +32,8 @@ type Persistence interface {
 	LoadViruses(ctx context.Context, played clicks.MapID, visit func(virus clicks.VirusSnapshot)) error
 	LoadMines(ctx context.Context, played clicks.MapID, visit func(mine clicks.MineSnapshot)) error
 	LoadTraps(ctx context.Context, played clicks.MapID, visit func(trap clicks.TrapSnapshot)) error
-	LoadVoid(ctx context.Context, played clicks.MapID) ([]byte, error)
-	SaveVoid(ctx context.Context, played clicks.Stage, data []byte) error
+	LoadOccupation(ctx context.Context, played clicks.MapID) ([]byte, error)
+	SaveOccupation(ctx context.Context, played clicks.Stage, data []byte) error
 	Save(ctx context.Context, played clicks.Stage, tiles []Tile, provinces []Province, out []clicks.OutFlag) error
 	// SaveViruses keeps a map's live viruses in place of the ones it kept before.
 	SaveViruses(ctx context.Context, played clicks.Stage, live []clicks.VirusSnapshot) error
@@ -203,11 +203,11 @@ func (s *Storage) fillFromLocked(ctx context.Context, rows Rows) error {
 	}
 
 	s.provinces.each(s.settleProvinceLocked)
-	if err := s.loadVoidLocked(ctx); err != nil {
+	if err := s.loadOccupationLocked(ctx); err != nil {
 		return err
 	}
 
-	// Load the tissue first. A live virus can be rooted in it, whereas
+	// Load the cover first. A live virus can be rooted in it, whereas
 	// a land infection must repel any new growth during play.
 	err = rows.LoadViruses(ctx, s.stage.Map, s.viruses.restore)
 	if err != nil {
@@ -234,7 +234,7 @@ func (s *Storage) Name() string { return "tiles-storage" }
 func (s *Storage) Run(ctx context.Context) {
 	var ticking sync.WaitGroup
 	ticking.Go(func() { s.publishTallyEvery(ctx, tallyInterval) })
-	ticking.Go(func() { s.pulseVoid(ctx) })
+
 	defer ticking.Wait()
 
 	ticker := time.NewTicker(s.config.FlushInterval)
@@ -289,38 +289,38 @@ func (s *Storage) flushLocked(ctx context.Context) error {
 
 // What changed since the last flush, saved in one transaction.
 type unsaved struct {
-	tiles     []Tile
-	provinces []Province
-	out       []clicks.OutFlag
-	viruses   Viruses
-	mines     Mines
-	traps     Traps
-	placed    []clicks.PlacementID
-	invasion  *world.State
-	strikes   clicks.VoidStrikes
+	tiles      []Tile
+	provinces  []Province
+	out        []clicks.OutFlag
+	viruses    Viruses
+	mines      Mines
+	traps      Traps
+	placed     []clicks.PlacementID
+	occupation *occupationSave
+	strikes    clicks.OccupationStrikes
 }
 
 func (s *Storage) drainLocked() unsaved {
-	strikes := s.invasion.strikes
-	s.invasion.strikes = clicks.VoidStrikes{}
+	strikes := s.occupation.strikes
+	s.occupation.strikes = clicks.OccupationStrikes{}
 	return unsaved{
 		tiles: s.board.drainDirty(), provinces: s.provinces.drainDirty(s.board.nameOf), out: s.out.drainUnsaved(),
 		viruses: s.viruses.drainUnsaved(), mines: s.mines.drainUnsaved(),
 		traps: s.traps.drainUnsaved(), placed: s.drainPlacedLocked(),
-		invasion: s.drainVoidLocked(), strikes: strikes,
+		occupation: s.drainOccupationLocked(), strikes: strikes,
 	}
 }
 
 func (s *Storage) save(ctx context.Context, playing clicks.Stage, changes unsaved) error {
 	if len(changes.tiles) == 0 && len(changes.provinces) == 0 && len(changes.out) == 0 && len(changes.placed) == 0 &&
-		!changes.viruses.Changed && changes.mines.empty() && changes.traps.empty() && changes.invasion == nil {
+		!changes.viruses.Changed && changes.mines.empty() && changes.traps.empty() && changes.occupation == nil {
 		return nil
 	}
 	var state []byte
-	if changes.invasion != nil {
-		data, err := world.Encode(changes.invasion)
+	if changes.occupation != nil {
+		data, err := encodeOccupation(changes.occupation)
 		if err != nil {
-			return fmt.Errorf("encode world invasion: %w", err)
+			return fmt.Errorf("encode world occupation: %w", err)
 		}
 		state = data
 	}
@@ -329,12 +329,12 @@ func (s *Storage) save(ctx context.Context, playing clicks.Stage, changes unsave
 			return err //nolint:wrapcheck // wrapped once below.
 		}
 		if state != nil {
-			if err := s.persistence.SaveVoid(ctx, playing, state); err != nil {
-				return fmt.Errorf("persist world invasion: %w", err)
+			if err := s.persistence.SaveOccupation(ctx, playing, state); err != nil {
+				return fmt.Errorf("persist world occupation: %w", err)
 			}
 			if len(changes.strikes.Hits) > 0 {
-				if err := s.RecordVoidStrikes(ctx, changes.strikes); err != nil {
-					return fmt.Errorf("record Void strikes: %w", err)
+				if err := s.RecordOccupationStrikes(ctx, changes.strikes); err != nil {
+					return fmt.Errorf("record occupation strikes: %w", err)
 				}
 			}
 		}
@@ -369,9 +369,9 @@ func (s *Storage) markDirtyLocked(changes unsaved) {
 		s.provinces.markDirty(province.ID)
 	}
 	s.out.markUnsaved(changes.out)
-	if changes.invasion != nil {
-		s.invasion.dirty = true
-		s.invasion.strikes.Retry(changes.strikes)
+	if changes.occupation != nil {
+		s.occupation.dirty = true
+		s.occupation.strikes.Retry(changes.strikes)
 	}
 	s.viruses.markUnsaved(changes.viruses)
 	s.mines.markUnsaved(changes.mines)

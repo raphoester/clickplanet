@@ -31,9 +31,9 @@ func (h UseVirusHandler) UseVirus(
 	req *connect.Request[planetv1.UseVirusRequest],
 ) (*connect.Response[planetv1.UseVirusResponse], error) {
 	in := use_virus_usecase.In{TileID: req.Msg.GetTileId(), CountryID: req.Msg.GetCountryId()}
-	if t := req.Msg.GetVoidTarget(); t != nil {
+	if t := req.Msg.GetOccupationTarget(); t != nil {
 		v := t.GetOpening()
-		in.Void = &clicks.VoidTarget{Tile: in.TileID, Opening: clicks.MapVersion{Epoch: v.GetEpoch(), Seq: v.GetSeq()}, Born: int(t.GetBorn())}
+		in.Occupation = &clicks.OccupationTarget{Tile: in.TileID, Opening: clicks.MapVersion{Epoch: v.GetEpoch(), Seq: v.GetSeq()}, Born: int(t.GetBorn())}
 	}
 	err := h.useCase.Execute(ctx, in)
 

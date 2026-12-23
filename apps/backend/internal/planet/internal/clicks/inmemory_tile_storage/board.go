@@ -4,19 +4,19 @@ import (
 	"encoding/binary"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
-	organism "github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void"
 )
 
 // Every tile's owner, shields and holder, the codes they are written in, and the tiles and shields of each country.
 type board struct {
 	tiles    []tileState
-	occupied map[uint32]organism.Tissue
+	occupied map[uint32]clicks.OccupiedTile
 	codes    *codebook
 	holders  *holderbook
 	locks    *lockbook
 	held     []uint32
 	shielded []uint32
 	dirty    dirtySet
+	changed  dirtySet
 }
 
 func newBoard(last uint32) *board {
@@ -51,6 +51,9 @@ func (b *board) countries() int {
 
 func (b *board) markDirty(tile uint32) {
 	b.dirty.mark(tile)
+	if b.changed != nil {
+		b.changed.mark(tile)
+	}
 }
 
 func (b *board) ownerOf(tile uint32) string {
@@ -88,14 +91,14 @@ func (b *board) put(tile uint32, state tileState) (from uint16) {
 	b.count(state)
 
 	b.tiles[tile] = state
-	b.dirty.mark(tile)
+	b.markDirty(tile)
 
 	return from
 }
 
 func (b *board) release(tile uint32) {
 	b.tiles[tile].holder = noHolder
-	b.dirty.mark(tile)
+	b.markDirty(tile)
 }
 
 // A stored tile put back at boot: nothing to flush.
@@ -107,14 +110,14 @@ func (b *board) restore(tile uint32, state tileState) {
 func (b *board) raise(tile uint32) int {
 	b.tiles[tile].shields++
 	b.shielded[b.tiles[tile].owner]++
-	b.dirty.mark(tile)
+	b.markDirty(tile)
 	return int(b.tiles[tile].shields)
 }
 
 func (b *board) strike(tile uint32) int {
 	b.tiles[tile].shields--
 	b.shielded[b.tiles[tile].owner]--
-	b.dirty.mark(tile)
+	b.markDirty(tile)
 	return int(b.tiles[tile].shields)
 }
 

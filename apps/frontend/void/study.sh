@@ -32,7 +32,7 @@ if [ "${1:-}" = --report-only ]; then
     exit
 fi
 
-(cd ../backend && go build -trimpath -o "$scratch/simulate" ./internal/planet/internal/void/lab/simulate)
+(cd ../backend && go build -trimpath -o "$scratch/simulate" ./internal/void/internal/organism/lab/simulate)
 if [ "${1:-}" = --channel ]; then
     "$scratch/simulate" -scenario channel -seconds 120 -players 10 -effort 0,10,20,30,40,50 \
         -pattern rally -style focused,mixed -seed 8601 -runs 100 > "$scratch/sea.csv"

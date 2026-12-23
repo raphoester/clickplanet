@@ -94,7 +94,7 @@ An inactive tab stops polling and catches up on return. A session refusal can re
 
 For a separately hosted test, build with `VITE_API_BASE_URL` and `VITE_TURNSTILE_SITEKEY` in the environment
 of `npm run void`. Use the usual allowed game origin, [session configuration](sessions.md) and a single
-Planet process. Set `VITE_VOID_PLAYER_URL` at backoffice build time to the complete hosted player page URL.
+API process running `void.v1.RehearsalService`. Set `VITE_VOID_PLAYER_URL` at backoffice build time to the complete hosted player page URL.
 Only the invitation travels in the URL fragment. The local launcher explicitly clears the two game settings.
 Neither build automatically uploads the player page.
 

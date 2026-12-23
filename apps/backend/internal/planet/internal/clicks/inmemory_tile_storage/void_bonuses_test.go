@@ -20,11 +20,11 @@ import (
 	storage "github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/inmemory_tile_storage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/click_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/click_usecase/enclose_click"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/click_usecase/void_click"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/click_usecase/occupation_click"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/ledger/inmemory_ledger_storage"
-	organism "github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void/world"
+	world "github.com/raphoester/clickplanet.lol-backend/internal/void/testkit"
+
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpatomic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
@@ -36,6 +36,7 @@ const outbreak = uint32(79722)
 
 type battlefield struct {
 	*storage.Storage
+	*world.Pilot
 	ground                 *clicks.Ground
 	rows                   *storage.MemoryPersistence
 	now                    time.Time
@@ -50,34 +51,37 @@ func (b *battlefield) boot(t *testing.T) {
 	b.Storage = storage.New(clicks.OneGround{Ground: b.ground}, clicks.NewPlayed(), clicks.NoCapitals(), storage.Config{}, b.rows,
 		cpatomic.FakeTransactioner{}, &storage.RecordedPlacements{}, cptime.NewFixedClock(b.now), nil)
 	require.NoError(t, b.Load(t.Context(), clicks.WorldStage))
+	b.Pilot = together(t, b.Storage, b.ground).Pilot
+	_, err := b.WorldVoid(t.Context(), nil)
+	require.NoError(t, err)
 	b.opening = b.view(t).Opening
 }
 
-func (b *battlefield) view(t *testing.T) *clicks.VoidChange {
+func (b *battlefield) view(t *testing.T) *clicks.OccupationChange {
 	t.Helper()
 	batch, err := b.StateBatchDense(1, b.ground.Tiles())
 	require.NoError(t, err)
-	return batch.Void
+	return batch.Occupation
 }
 
-func (b *battlefield) cell(t *testing.T, id uint32) organism.Tissue {
+func (b *battlefield) cell(t *testing.T, id uint32) clicks.OccupiedTile {
 	t.Helper()
 	batch, err := b.StateBatchDense(id, id)
 	require.NoError(t, err)
-	if batch.Void == nil || len(batch.Void.Cells) == 0 {
-		return organism.Tissue{}
+	if batch.Occupation == nil || len(batch.Occupation.Cells) == 0 {
+		return clicks.OccupiedTile{}
 	}
-	return batch.Void.Cells[0]
+	return batch.Occupation.Cells[0]
 }
 
-func (b *battlefield) target(t *testing.T, id uint32) world.Target {
+func (b *battlefield) target(t *testing.T, id uint32) clicks.OccupationTarget {
 	t.Helper()
-	return world.Target{Opening: b.opening, Tile: id, Born: b.cell(t, id).Born}
+	return clicks.OccupationTarget{Opening: b.opening, Tile: id, Born: b.cell(t, id).Born}
 }
 
-func (b *battlefield) order(t *testing.T, action string, controls *organism.Settings) {
+func (b *battlefield) order(t *testing.T, action string, controls *world.Settings) {
 	t.Helper()
-	state, err := b.WorldVoid(nil)
+	state, err := b.WorldVoid(t.Context(), nil)
 	require.NoError(t, err)
 	_, err = b.ControlWorldVoid(t.Context(), world.Order{Board: state.Board, Revision: state.Revision, Action: action, Controls: controls})
 	require.NoError(t, err)
@@ -91,18 +95,7 @@ func TestVoidBonuses(t *testing.T) {
 	require.NoError(t, boards.Load())
 	g, err := boards.Ground("earth-2")
 	require.NoError(t, err)
-	ground := world.Board{Stage: clicks.WorldStage, Epoch: 1, Ground: g, Read: func(id uint32) clicks.TileSnapshot { return clicks.TileSnapshot{ID: id, Owner: "fr"} }}
-	front, err := world.New(ground, organism.OutbreakRules())
-	require.NoError(t, err)
-	require.NoError(t, front.Control(clicks.MapVersion{Epoch: 1, Seq: 1}, world.Order{
-		Action: "start", Origin: outbreak, Controls: &organism.Settings{Strength: 100, Contain: true},
-	}))
-	for range organism.OpeningBeats {
-		front.Beat(0)
-	}
-	state := front.Save()
-	data, err := world.Encode(&state)
-	require.NoError(t, err)
+	front, data := world.Seed(t, g, outbreak)
 	board := battlefield{ground: g, now: time.Unix(1_800_000_000, 0), flagHolder: cpsession.AccountID(uuid.New())}
 	var owned []storage.Tile
 	for _, c := range front.Snapshot().Cells {
@@ -129,7 +122,7 @@ func TestVoidBonuses(t *testing.T) {
 			b := board
 			b.rows = storage.NewMemoryPersistence(nil)
 			require.NoError(t, b.rows.Save(t.Context(), clicks.WorldStage, owned, nil, nil))
-			require.NoError(t, b.rows.SaveVoid(t.Context(), clicks.WorldStage, data))
+			require.NoError(t, b.rows.SaveOccupation(t.Context(), clicks.WorldStage, data))
 			b.boot(t)
 			play(t, &b)
 		})
@@ -153,7 +146,7 @@ func testBlast(t *testing.T, b *battlefield) {
 	ctx := t.Context()
 	disc := []uint32{b.clear, b.edge, outbreak, b.neighbour}
 	heart := b.cell(t, outbreak)
-	require.Positive(t, heart.Capacity)
+	require.Positive(t, world.Capacity(t, heart.Appearance))
 	require.False(t, heart.Open)
 	b.order(t, "pause", nil)
 	require.Equal(t, []uint32{b.clear}, b.spread(disc))
@@ -182,10 +175,12 @@ func testBlast(t *testing.T, b *battlefield) {
 	require.False(t, b.Covered(b.neighbour))
 	require.Equal(t, 2, b.Held("fr"))
 	require.NoError(t, b.Flush(ctx))
-	data, err := b.rows.LoadVoid(ctx, clicks.World)
+	data, err := b.rows.LoadOccupation(ctx, clicks.World)
 	require.NoError(t, err)
-	saved, err := world.Decode(data)
-	require.NoError(t, err)
+	payload, journal, _ := storage.SavedOccupation(t, data)
+	saved := world.Restored(t, b.ground, payload, journal)
+	_, _, paid := storage.SavedOccupation(t, data)
+	require.Zero(t, paid)
 	require.Zero(t, saved.Pending, "no secondary impact feeds activity")
 	require.EqualValues(t, 2, saved.Liberated)
 }
@@ -205,7 +200,7 @@ func testPocket(t *testing.T, b *battlefield) {
 	ring := pocket.Enclosure("fr", closing)
 	require.Empty(t, pocket.Inside())
 	require.ElementsMatch(t, geo.Neighbours(id), ring.Wall)
-	require.Equal(t, []clicks.VoidTarget{b.target(t, id)}, ring.Tissue)
+	require.Equal(t, []clicks.OccupationTarget{b.target(t, id)}, ring.Covered)
 	events, _, err := b.Subscribe(ctx)
 	require.NoError(t, err)
 	claims := clicks.NewClaiming(b, func() int { return 2 }, nil)
@@ -213,10 +208,10 @@ func testPocket(t *testing.T, b *battlefield) {
 	require.NoError(t, err)
 	require.Empty(t, impacts)
 	require.Equal(t, 2, b.cell(t, id).HP)
-	require.NotNil(t, (<-events).Void)
+	require.NotNil(t, (<-events).Occupation)
 	ack := (<-events).Enclosure
 	require.NotNil(t, ack)
-	require.Empty(t, ack.Tissue)
+	require.Empty(t, ack.Covered)
 	require.Empty(t, ack.Filled)
 	require.Empty(t, ack.Struck)
 
@@ -236,7 +231,7 @@ func testPocket(t *testing.T, b *battlefield) {
 	mixed := terrain.PocketClosedBy(other, "fr", 2)
 	require.Equal(t, []uint32{closing}, mixed.Inside())
 	shape := mixed.Enclosure("fr", other)
-	require.Equal(t, ring.Tissue, shape.Tissue)
+	require.Equal(t, ring.Covered, shape.Covered)
 	impacts, err = claims.Enclose(ctx, shape, mixed.Inside())
 	require.NoError(t, err)
 	require.Len(t, impacts, 1)
@@ -260,17 +255,17 @@ func testVirus(t *testing.T, b *battlefield) {
 	aimed := b.target(t, b.edge)
 	stale := aimed
 	stale.Born++
-	for _, bad := range []*clicks.VoidTarget{nil, &stale} {
-		_, _, err := b.contagion().Start(ctx, makeVirus().AtVoid(bad), 5, b.now)
+	for _, bad := range []*clicks.OccupationTarget{nil, &stale} {
+		_, _, err := b.contagion().Start(ctx, makeVirus().AtOccupation(bad), 5, b.now)
 		require.ErrorIs(t, err, clicks.ErrNotInfectable)
 	}
-	v, impacts, err := b.contagion().Start(ctx, makeVirus().AtVoid(&aimed), 5, b.now)
+	v, impacts, err := b.contagion().Start(ctx, makeVirus().AtOccupation(&aimed), 5, b.now)
 	require.NoError(t, err)
 	require.Empty(t, impacts)
 	require.Equal(t, 2, b.cell(t, b.edge).HP)
 	id := v.TakeSnapshot().ID
 	require.Equal(t, []uint32{b.edge}, v.TakeSnapshot().Infected)
-	_, _, err = b.contagion().Start(ctx, makeVirus().AtVoid(&aimed), 5, b.now)
+	_, _, err = b.contagion().Start(ctx, makeVirus().AtOccupation(&aimed), 5, b.now)
 	require.ErrorIs(t, err, clicks.ErrNotInfectable)
 	b.order(t, "pause", nil)
 	b.boot(t)
@@ -294,7 +289,7 @@ func testVirus(t *testing.T, b *battlefield) {
 	require.True(t, v.TakeSnapshot().Ended)
 	require.Empty(t, impacts)
 	require.Equal(t, b.flagHolder, b.HoldsOf([]uint32{b.edge})[0].Holder)
-	require.Equal(t, organism.OpeningSize, b.Held("fr"))
+	require.Equal(t, world.OpeningSize, b.Held("fr"))
 }
 
 func testLandVirus(t *testing.T, b *battlefield) {
@@ -341,9 +336,9 @@ func testDefences(t *testing.T, b *battlefield) {
 		}
 	}
 	var tripped []uint32
-	b.VoidTrap = func(trap clicks.TrapSnapshot, reserve int) int {
+	b.TrapCost = func() int { return 10 }
+	b.OccupationTrap = func(trap clicks.TrapSnapshot, _ int) {
 		tripped = append(tripped, trap.Tile)
-		return min(reserve, 10)
 	}
 	for range 4 {
 		b.PaidWorldClick()
@@ -353,7 +348,7 @@ func testDefences(t *testing.T, b *battlefield) {
 	boundary.ForEach(func(id uint32) {
 		require.Equal(t, 1, b.Shields(id))
 	})
-	b.order(t, "tune", &organism.Settings{Strength: 150})
+	b.order(t, "tune", &world.Settings{Strength: 150})
 	events, _, err := b.Subscribe(ctx)
 	require.NoError(t, err)
 	for range 32 {
@@ -368,8 +363,8 @@ func testDefences(t *testing.T, b *battlefield) {
 	require.NotEmpty(t, tripped)
 	var disarmed []uint32
 	for len(events) > 0 {
-		if event := <-events; event.Void != nil {
-			disarmed = append(disarmed, event.Void.Disarmed...)
+		if event := <-events; event.Occupation != nil {
+			disarmed = append(disarmed, event.Occupation.Disarmed...)
 		}
 	}
 	require.ElementsMatch(t, tripped, disarmed)
@@ -382,12 +377,12 @@ func testDefences(t *testing.T, b *battlefield) {
 	default:
 		t.Fatal("no fuse")
 	}
-	before, err := b.WorldVoid(nil)
+	before, err := b.WorldVoid(t.Context(), nil)
 	require.NoError(t, err)
 	explosions, err := minefield.Detonate(ctx, 1)
 	require.NoError(t, err)
 	require.NotEmpty(t, explosions)
-	after, err := b.WorldVoid(nil)
+	after, err := b.WorldVoid(t.Context(), nil)
 	require.NoError(t, err)
 	require.Greater(t, after.Strikes, before.Strikes)
 	for _, e := range explosions {
@@ -403,7 +398,7 @@ func (b *battlefield) peel(t *testing.T, keep []uint32) {
 	for range 40 {
 		open := make([]uint32, 0)
 		for _, c := range b.view(t).Cells {
-			if c.Open && c.ID != c.Core && !slices.Contains(keep, c.ID) {
+			if c.Open && !c.Anchor && !slices.Contains(keep, c.ID) {
 				open = append(open, c.ID)
 			}
 		}
@@ -418,15 +413,15 @@ func (b *battlefield) peel(t *testing.T, keep []uint32) {
 func (b *battlefield) resistance(t *testing.T, id uint32) int {
 	t.Helper()
 	require.NoError(t, b.Flush(t.Context()))
-	data, err := b.rows.LoadVoid(t.Context(), clicks.World)
+	data, err := b.rows.LoadOccupation(t.Context(), clicks.World)
 	require.NoError(t, err)
-	saved, err := world.Decode(data)
-	require.NoError(t, err)
+	payload, journal, _ := storage.SavedOccupation(t, data)
+	saved := world.Restored(t, b.ground, payload, journal)
 	for _, h := range saved.Live.Hearts {
 		if h.Tile == id {
 			c := b.cell(t, id)
 			require.Equal(t, h.Reserve, c.HP)
-			require.Equal(t, h.Capacity(), c.Capacity)
+			require.Equal(t, h.Capacity(), world.Capacity(t, c.Appearance))
 			return c.HP
 		}
 	}
@@ -437,7 +432,7 @@ func (b *battlefield) resistance(t *testing.T, id uint32) int {
 func testFullRing(t *testing.T, b *battlefield) {
 	ctx := cpctx.AddAccountToContext(cpctx.AddIPToContext(t.Context(), "198.51.100.2"), uuid.NewString())
 	var direct int64
-	b.RecordVoidStrikes = func(_ context.Context, strikes clicks.VoidStrikes) error {
+	b.RecordOccupationStrikes = func(_ context.Context, strikes clicks.OccupationStrikes) error {
 		direct += strikes.Hits[clicks.AccountOf(ctx)]
 		return nil
 	}
@@ -466,11 +461,11 @@ func testFullRing(t *testing.T, b *battlefield) {
 	writer := ledger.NewRecording(b, claims, takings, cptime.SystemClock{})
 	flags := catalog.NewOpenCatalog()
 	plain := click_usecase.New(clicks.PlayedOf(b.ground.Tiles()), writer, flags)
-	play := enclose_click.New(void_click.New(plain, b, flags), wallet, terrain, enclose_click.NewAnnexer(writer, wallet), charges.TestRules)
+	play := enclose_click.New(occupation_click.New(plain, b, flags), wallet, terrain, enclose_click.NewAnnexer(writer, wallet), charges.TestRules)
 	target := b.target(t, closing)
-	click := func(want *clicks.VoidTarget) {
+	click := func(want *clicks.OccupationTarget) {
 		t.Helper()
-		_, err := play.Execute(ctx, click_usecase.In{TileID: closing, CountryID: "fr", Enclose: true, Void: want, Debit: func() bool { return true }})
+		_, err := play.Execute(ctx, click_usecase.In{TileID: closing, CountryID: "fr", Enclose: true, Occupation: want, Debit: func() bool { return true }})
 		require.NoError(t, err)
 	}
 
@@ -479,13 +474,13 @@ func testFullRing(t *testing.T, b *battlefield) {
 		require.Equal(t, 2, hands.Kept(holder).Enclosures)
 	}
 	resistance := b.resistance(t, outbreak)
-	before, err := b.WorldVoid(nil)
+	before, err := b.WorldVoid(t.Context(), nil)
 	require.NoError(t, err)
 	click(&target)
 	require.Equal(t, resistance-1, b.resistance(t, outbreak))
 	require.True(t, terrain.Holds(closing, "fr"))
 	require.Equal(t, 1, hands.Kept(holder).Enclosures)
-	after, err := b.WorldVoid(nil)
+	after, err := b.WorldVoid(t.Context(), nil)
 	require.NoError(t, err)
 	require.EqualValues(t, 1+len(inside), after.Strikes-before.Strikes)
 	require.EqualValues(t, 3, direct, "only the three direct hits count, including the one that closed the ring")
@@ -520,13 +515,13 @@ func testHeartBonuses(t *testing.T, b *battlefield) {
 	require.Equal(t, heart.HP-2, b.cell(t, outbreak).HP)
 	target := b.target(t, outbreak)
 	virus := clicks.NewVirus(clicks.VirusID(uuid.NewString()), b.flagHolder, "test", true, "fr", outbreak)
-	_, _, err = b.contagion().Start(ctx, virus.AtVoid(&target), 5, b.now)
+	_, _, err = b.contagion().Start(ctx, virus.AtOccupation(&target), 5, b.now)
 	require.NoError(t, err)
 	require.Equal(t, heart.HP-3, b.resistance(t, outbreak))
 	b.boot(t)
 	loaded := b.cell(t, outbreak)
 	require.Equal(t, heart.HP-3, loaded.HP)
-	require.Equal(t, heart.Capacity, loaded.Capacity)
+	require.Equal(t, world.Capacity(t, heart.Appearance), world.Capacity(t, loaded.Appearance))
 
 	// A wave that exactly covers the remaining energy must not also
 	// clear the flag under the heart, even on a previously infected tile.
@@ -556,7 +551,7 @@ func testIsolated(t *testing.T, b *battlefield) {
 	pocket := terrain.PocketClosedBy(closing, "fr", 1)
 	require.False(t, pocket.Empty())
 	require.Empty(t, pocket.Inside())
-	require.Equal(t, []clicks.VoidTarget{b.target(t, outbreak)}, pocket.Enclosure("fr", closing).Tissue)
+	require.Equal(t, []clicks.OccupationTarget{b.target(t, outbreak)}, pocket.Enclosure("fr", closing).Covered)
 	b.order(t, "pause", nil)
 	require.True(t, terrain.PocketClosedBy(closing, "fr", 1).Empty())
 	b.order(t, "resume", nil)
@@ -568,13 +563,13 @@ func testIsolated(t *testing.T, b *battlefield) {
 	pay := func() bool { paid++; return true }
 	left := c.HP
 	for remaining := left; remaining > 0; remaining-- {
-		require.True(t, b.StrikeVoid(target, b.flagHolder, pay))
+		require.True(t, b.StrikeOccupation(target, b.flagHolder, pay))
 		c = b.cell(t, outbreak)
 		require.Equal(t, remaining-1, c.HP)
 	}
-	require.False(t, b.StrikeVoid(target, b.flagHolder, pay))
+	require.False(t, b.StrikeOccupation(target, b.flagHolder, pay))
 	require.Equal(t, left, paid)
 	require.False(t, b.Covered(outbreak))
-	require.False(t, slices.ContainsFunc(b.view(t).Cells, func(c organism.Tissue) bool { return c.ID == outbreak }))
+	require.False(t, slices.ContainsFunc(b.view(t).Cells, func(c clicks.OccupiedTile) bool { return c.ID == outbreak }))
 	require.Equal(t, b.flagHolder, b.HoldsOf([]uint32{outbreak})[0].Holder)
 }

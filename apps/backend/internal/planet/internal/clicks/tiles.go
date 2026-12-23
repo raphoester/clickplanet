@@ -52,7 +52,7 @@ func (b Blast) Broke(i int) int {
 type Enclosure struct {
 	// Separate from the inside land claims. Consumed under the tile lock
 	// and omitted from the streamed fill and from the player ledger.
-	Tissue      []VoidTarget
+	Covered     []OccupationTarget
 	Country     string
 	ClosingTile uint32
 	Wall        []uint32
@@ -76,8 +76,8 @@ type Change struct {
 	Unlocking     *Unlocking
 	Transferred   *Transferred
 	// The rows the writes since the last tally changed, each whole: a flag at zero is listed.
-	Tally *Tally
-	Void  *VoidChange
+	Tally      *Tally
+	Occupation *OccupationChange
 }
 
 // Tiles holds two little-endian bytes per tile, each an index into Codes.
@@ -97,8 +97,8 @@ type DenseBatch struct {
 	Seats []Capital
 
 	// The tiles of the range a live virus infects.
-	Infected []InfectedTile
-	Void     *VoidChange
+	Infected   []InfectedTile
+	Occupation *OccupationChange
 }
 
 type TileShields struct {

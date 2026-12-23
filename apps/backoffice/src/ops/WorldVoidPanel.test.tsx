@@ -5,7 +5,7 @@ import {afterEach, describe, expect, it, vi} from "vitest"
 import * as places from "../boards/places.ts"
 import {FakeAdmin} from "../fakeAdmin.ts"
 import {patch} from "../graffiti/testPlaces.ts"
-import {WorldVoidStatus} from "../gen/grpc/planet/v1/admin_pb.ts"
+import {WorldVoidStatus} from "../gen/grpc/void/v1/admin_pb.ts"
 import {WorldVoidPanel} from "./WorldVoidPanel.tsx"
 
 afterEach(() => {
@@ -31,7 +31,7 @@ function combat() {
 describe("Void on the live map", () => {
     it("requires a preview and confirms its exact origin, board and held count before sending an order", async () => {
         const a = new FakeAdmin()
-        render(<WorldVoidPanel planet={a}/>)
+        render(<WorldVoidPanel invasion={a}/>)
         await screen.findByLabelText("Origin placement")
         change("Origin placement", "tile")
         const origin = screen.getByLabelText("Origin tile")
@@ -61,7 +61,7 @@ describe("Void on the live map", () => {
 
     it("resolves decimal coordinates before launch and retracts confirmation on every placement change", async () => {
         const a = new FakeAdmin()
-        render(<WorldVoidPanel planet={a}/>)
+        render(<WorldVoidPanel invasion={a}/>)
         await screen.findByLabelText("Starting fronts")
         change("Origin placement", "gps")
         change("Origin latitude", "48,85")
@@ -106,7 +106,7 @@ describe("Void on the live map", () => {
         const a = new FakeAdmin()
         const load = vi.spyOn(places, "loadPlaces").mockResolvedValue(patch(45, -90, 8).places)
         vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null)
-        render(<WorldVoidPanel planet={a}/>)
+        render(<WorldVoidPanel invasion={a}/>)
         const pick = await button("Pick on map for Spore landing")
         expect(load).not.toHaveBeenCalled()
         fireEvent.click(pick)
@@ -127,7 +127,7 @@ describe("Void on the live map", () => {
 
     it("previews five sites and launches only their confirmed IDs, including automatic and GPS landings", async () => {
         const a = new FakeAdmin()
-        render(<WorldVoidPanel planet={a}/>)
+        render(<WorldVoidPanel invasion={a}/>)
         await screen.findByLabelText("Starting fronts")
         change("Spore landing placement", "tile")
         change("Spore landing tile", "202")
@@ -170,7 +170,7 @@ describe("Void on the live map", () => {
             }
             return result
         })
-        render(<WorldVoidPanel planet={a}/>)
+        render(<WorldVoidPanel invasion={a}/>)
         await screen.findByLabelText("Starting fronts")
         change("Starting fronts", "5")
         change("Front 5 placement", "tile")
@@ -193,7 +193,7 @@ describe("Void on the live map", () => {
         const a = new FakeAdmin()
         const get = a.getWorldVoid.bind(a)
         vi.spyOn(a, "getWorldVoid").mockImplementation(req => get({...req, fronts: 2}))
-        render(<WorldVoidPanel planet={a}/>)
+        render(<WorldVoidPanel invasion={a}/>)
         await screen.findByLabelText("Starting fronts")
         change("Starting fronts", "1")
         fireEvent.click(await button("Preview eruption"))
@@ -204,7 +204,7 @@ describe("Void on the live map", () => {
 
     it("shows the temporary income boost and preserves other settings when intervening", async () => {
         const a = combat()
-        render(<WorldVoidPanel planet={a}/>)
+        render(<WorldVoidPanel invasion={a}/>)
         expect(await screen.findByText(/Contraction pauses expansion\. Energy income at 140% for 8s/)).toBeTruthy()
         expect(screen.getByText(/Sea links · 2 live · 8 pending/)).toBeTruthy()
         await confirm("Block growth")
@@ -231,7 +231,7 @@ describe("Void on the live map", () => {
         const a = combat()
         a.worldVoid.controls!.strength = 75
         a.worldVoid.controls!.contain = true
-        render(<WorldVoidPanel planet={a}/>)
+        render(<WorldVoidPanel invasion={a}/>)
         const label = "Target power (%)"
         await screen.findByLabelText(label)
         expect(screen.getByText(/100% is the baseline.*aid between hearts/)).toBeTruthy()
@@ -258,7 +258,7 @@ describe("Void on the live map", () => {
     it("uses the previous limits against an older game server during rollout", async () => {
         const a = combat()
         a.worldVoid.controls!.maxStrength = 0
-        render(<WorldVoidPanel planet={a}/>)
+        render(<WorldVoidPanel invasion={a}/>)
         await confirm("Max power")
         await screen.findByText("Base power · 200%")
         expect(screen.queryByText(/aid between hearts/)).toBeNull()
@@ -269,7 +269,7 @@ describe("Void on the live map", () => {
     it("does not resend an ambiguous order and refreshes the map", async () => {
         const a = combat()
         a.refuse("controlWorldVoid", Code.DeadlineExceeded)
-        render(<WorldVoidPanel planet={a}/>)
+        render(<WorldVoidPanel invasion={a}/>)
         await confirm("Stop live event")
         await screen.findByText(/server took too long/)
         await waitFor(() => expect(a.askedFor("getWorldVoid").length).toBeGreaterThan(1))
@@ -278,7 +278,7 @@ describe("Void on the live map", () => {
 
     it("rejects a stale confirmation and adopts the other operator's revision", async () => {
         const a = combat()
-        render(<WorldVoidPanel planet={a}/>)
+        render(<WorldVoidPanel invasion={a}/>)
         fireEvent.click(await button("Pause"))
         a.worldVoid.revision = "another"
         a.worldVoid.paused = true
@@ -291,12 +291,12 @@ describe("Void on the live map", () => {
     it("never offers a launch in the arena or while permission is missing", async () => {
         const a = new FakeAdmin()
         a.worldVoid.phase = "arena"
-        const view = render(<WorldVoidPanel planet={a}/>)
+        const view = render(<WorldVoidPanel invasion={a}/>)
         await screen.findByText(/Unavailable while an arena/)
         expect(screen.queryByText("Preview eruption")).toBeNull()
         view.unmount()
         a.refuse("getWorldVoid", Code.PermissionDenied)
-        render(<WorldVoidPanel planet={a}/>)
+        render(<WorldVoidPanel invasion={a}/>)
         await waitFor(() => expect(a.askedFor("getWorldVoid").length).toBe(2))
         expect(screen.queryByText("Start live event")).toBeNull()
     })

@@ -4,9 +4,6 @@ package clicks
 // its board by. A tile id means a place only on its board.
 type BoardID int16
 
-// BoardName names a board everywhere else: its directory in /map/boards, and the wire. "earth-1".
-type BoardName string
-
 // Stage is a map on the board it plays: where a write lands, and what each event of the ledger names.
 type Stage struct {
 	Map   MapID

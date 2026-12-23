@@ -219,7 +219,7 @@ type insideExplosion struct {
 
 var _ clicks.Exploding = (*insideExplosion)(nil)
 
-func (e *insideExplosion) HitVoid(tile uint32) { e.hits = append(e.hits, tile) }
+func (e *insideExplosion) HitOccupation(tile uint32) { e.hits = append(e.hits, tile) }
 
 func (e *insideExplosion) Tile(id uint32) (clicks.Tile, error) {
 	return e.storage.tileLocked(id)

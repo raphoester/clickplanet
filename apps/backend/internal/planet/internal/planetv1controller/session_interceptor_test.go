@@ -121,17 +121,6 @@ func TestSessionInterceptor(t *testing.T) {
 		require.InDelta(t, 1.0, sessionChecks(t, result.registry, "unattested"), 1e-9)
 	})
 
-	t.Run("the invited practice requires a click session to join and to strike", func(t *testing.T) {
-		for _, procedure := range []string{planetv1connect.ClickServiceGetVoidFrontProcedure, planetv1connect.ClickServiceStrikeVoidProcedure} {
-			for _, token := range []string{"", "identity-token", "forged"} {
-				result := checkSession(t, validVerifier(), procedure, token)
-				require.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(result.err))
-				require.False(t, result.ran)
-			}
-			require.True(t, checkSession(t, validVerifier(), procedure, "good-token").ran)
-		}
-	})
-
 	t.Run("refuses every procedure that spends a charge", func(t *testing.T) {
 		for _, procedure := range []string{
 			planetv1connect.ClickServiceDropBombProcedure,

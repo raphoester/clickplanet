@@ -103,14 +103,6 @@ service ClickService {
   rpc GetHeldTiles(GetHeldTilesRequest) returns (GetHeldTilesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-
-  // Land, hearts and the caller's independent practice bank in an invited Void rehearsal.
-  // Both rehearsal methods require a click session. Neither can change the world or its scoring.
-  rpc GetVoidFront(GetVoidFrontRequest) returns (GetVoidFrontResponse);
-
-  // Strike a specific growth on an invited practice map. The server checks its age and the next
-  // number in the caller's bank before spending one practice click. A miss never becomes a claim.
-  rpc StrikeVoid(StrikeVoidRequest) returns (StrikeVoidResponse);
 }
 
 message MoveOffer {
@@ -227,13 +219,13 @@ message ClickRequest {
   bool enclose = 4;
 
   // Present only for an intentional strike. A stale target can never become a PvP claim.
-  VoidTarget void_target = 5;
+  OccupationTarget occupation_target = 5;
 }
 
-message VoidTarget {
-  // Both values must match the tissue on the authoritative map when Click charges the strike.
+message OccupationTarget {
+  // Both values must match the occupation on the authoritative map when Click charges the strike.
   MapVersion opening = 1;
-  // Growth beat of this particular cell, including zero at the epicentre.
+  // Generation of this cell, including zero.
   uint32 born = 2;
 }
 
@@ -323,7 +315,7 @@ message GetMapResponse {
   repeated Seat seats = 10;
 
   // Occupied cells in this range. The first range carries sea links. Ownership stays in tiles.
-  WorldVoid world_void = 11;
+  Occupation occupation = 11;
 }
 
 message Seat {
@@ -459,32 +451,43 @@ message PlanetEvent {
 
     TilesTransferred tiles_transferred = 27;
 
-    WorldVoid world_void = 28;
+    Occupation occupation = 28;
   }
 }
 
-// On the live stream cells are upserts and freed are removals. Area zero clears the
-// overlay. Filaments replace the previous list when routes_changed is set.
-message WorldVoid {
+// A temporary occupation leaves each claim intact underneath. The owner of this
+// layer supplies its appearance. Planet carries it through without interpreting it.
+message Occupation {
   MapVersion version = 1;
   MapVersion opening = 2;
-  uint32 origin = 3;
+  reserved 3, 6, 13 to 16;
+  reserved "origin", "remaining_beats", "spore", "spore_in_beats", "counterattack_beats", "extra_spores";
   uint32 area = 4;
-  uint32 hearts = 5;
-  uint32 remaining_beats = 6;
+  uint32 anchors = 5;
   bool paused = 7;
-  repeated VoidCell cells = 8;
+  repeated OccupiedTile cells = 8;
   repeated uint32 freed = 9;
-  repeated VoidFilament filaments = 10;
+  repeated OccupationLink links = 10;
   bool routes_changed = 11;
-  // A defence stopped the advance without changing the owner. Drop its local trap and mine marks.
   repeated uint32 disarmed = 12;
-  // The airborne opening spore is never an attackable sea route.
-  uint32 spore = 13;
-  uint32 spore_in_beats = 14;
-  uint32 counterattack_beats = 15;
-  // Other opening spores fly from the same origin on the same beat.
-  repeated uint32 extra_spores = 16;
+  bytes appearance = 17;
+  string kind = 18;
+}
+
+message OccupiedTile {
+  reserved 4 to 8, 10, 11;
+  reserved "guard", "core", "source", "gestation", "dying", "energy_capacity", "contracting";
+  uint32 tile_id = 1;
+  uint32 born = 2;
+  uint32 hp = 3;
+  bool open = 9;
+  bytes appearance = 12;
+}
+
+message OccupationLink {
+  uint32 from_tile = 1;
+  uint32 to_tile = 2;
+  uint32 remaining = 3;
 }
 
 message TilesLocked {
@@ -1071,8 +1074,8 @@ message UseVirusRequest {
 
   string country_id = 2;
 
-  // A virus aimed at tissue must never fall back to infecting a player's flag.
-  VoidTarget void_target = 3;
+  // A virus aimed at an occupied tile must never fall back to infecting a player's flag.
+  OccupationTarget occupation_target = 3;
 }
 
 message UseVirusResponse {}
@@ -1171,92 +1174,4 @@ message TileUpdate {
   // The account whose click took the tile: only with clicked, and empty for a take that names no account. The page
   // reads its name and the title it wears from player's GetNameplates and progression's GetBadges.
   string by_account_id = 7;
-}
-
-message GetVoidFrontRequest {
-  string invitation = 1;
-  // Return only the clock and private budget when this view is still current.
-  uint32 seen = 2;
-}
-
-message GetVoidFrontResponse {
-  VoidFront front = 1;
-}
-
-message StrikeVoidRequest {
-  string invitation = 1;
-  string board = 2;
-  uint32 tile_id = 3;
-  uint32 born = 4;
-  // One more than the accepted strikes in the most recent budget.
-  uint32 number = 5;
-}
-
-message StrikeVoidResponse {
-  VoidFront front = 1;
-  bool accepted = 2;
-  bool liberated = 3;
-  bool killed = 4;
-}
-
-message VoidFront {
-  string board = 1;
-  uint32 version = 2;
-  uint32 ticks = 3;
-  string phase = 4;
-  bool paused = 5;
-  uint32 eruption_left = 6;
-  string response = 7;
-  uint32 response_left = 8;
-  bool contained = 9;
-  uint32 balance_tenths = 10;
-  uint32 strikes = 11;
-  uint32 saved = 12;
-  uint32 killed = 13;
-  repeated VoidCell cells = 14;
-  repeated VoidHeart hearts = 15;
-  repeated VoidTransfer transfers = 16;
-  repeated VoidFilament filaments = 17;
-  uint32 spore = 18;
-  uint32 spore_in_beats = 19;
-  uint32 counterattack_beats = 20;
-}
-
-message VoidFilament {
-  uint32 from_tile = 1;
-  uint32 to_tile = 2;
-  // 9 is a paid bud, 8 to 5 charging, 4 to 1 crossing, 0 connected.
-  uint32 remaining = 3;
-}
-
-message VoidCell {
-  uint32 tile_id = 1;
-  uint32 born = 2;
-  // Hits remaining. On a heart this is its current energy.
-  uint32 hp = 3;
-  reserved 4;
-  reserved "guard";
-  uint32 core = 5;
-  uint32 source = 6;
-  uint32 gestation = 7;
-  uint32 dying = 8;
-  bool open = 9;
-  // Positive only on a heart. Each hit drains one unit of energy.
-  uint32 energy_capacity = 10;
-  // This heart drew energy from connected tissue on the latest beat.
-  bool contracting = 11;
-}
-
-message VoidHeart {
-  uint32 tile_id = 1;
-  uint32 energy = 2;
-  uint32 capacity = 3;
-  reserved 4;
-  reserved "barrier";
-  bool mature = 5;
-}
-
-message VoidTransfer {
-  repeated uint32 path = 1;
-  uint32 energy = 2;
 }

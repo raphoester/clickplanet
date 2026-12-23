@@ -34,6 +34,7 @@ import (
 	_ "github.com/raphoester/clickplanet.lol-backend/generated/proto/shop/v1"
 	_ "github.com/raphoester/clickplanet.lol-backend/generated/proto/support/v1"
 	_ "github.com/raphoester/clickplanet.lol-backend/generated/proto/vandalsquad/v1"
+	_ "github.com/raphoester/clickplanet.lol-backend/generated/proto/void/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/mcp/internal/tools"
 )
 
@@ -95,7 +96,7 @@ func TestTheEmbeddedSetIsTheOneTheServerIsBuiltFrom(t *testing.T) {
 	for _, pkg := range []string{
 		"alerts.v1", "antibot.v1", "arbitration.v1", "auth.v1", "bonuses.v1", "boxes.v1", "chat.v1", "clashes.v1", "clips.v1", "coins.v1", "flagmissions.v1", "flags.v1", "gamemaster.v1", "missions.v1",
 		"planet.v1",
-		"player.v1", "progression.v1", "promo.v1", "publishing.v1", "quizzes.v1", "shop.v1", "support.v1", "vandalsquad.v1",
+		"player.v1", "progression.v1", "promo.v1", "publishing.v1", "quizzes.v1", "shop.v1", "support.v1", "vandalsquad.v1", "void.v1",
 	} {
 		service, err := protoregistry.GlobalFiles.FindDescriptorByName(protoreflect.FullName(pkg + ".AdminService"))
 		require.NoError(t, err)

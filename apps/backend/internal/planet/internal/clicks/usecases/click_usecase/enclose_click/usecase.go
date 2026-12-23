@@ -51,7 +51,7 @@ func (u *UseCase) Execute(ctx context.Context, in click_usecase.In) (click_useca
 
 	// Only the last hit can restore a wall, and only for the flag
 	// underneath. A liberation is never itself a PvP take.
-	if out.Outcome != clicks.Taken && (in.Void == nil || !u.terrain.Holds(in.TileID, in.CountryID)) {
+	if out.Outcome != clicks.Taken && (in.Occupation == nil || !u.terrain.Holds(in.TileID, in.CountryID)) {
 		return out, nil
 	}
 

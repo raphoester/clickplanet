@@ -20,14 +20,14 @@ import {PromoPage} from "../promo/PromoPage.tsx"
 type Props = {page: OperationsPage, item: string, setRoute: (route: Route) => void}
 
 export default function Operations({page, item, setRoute}: Props): ReactElement {
-    const {alerts, antibot, bonuses, boxes, coins, flags, flagMissions, gamemaster, missions, planet, progression, promo, quizzes} = CLIENTS
+    const {alerts, antibot, bonuses, boxes, coins, flags, flagMissions, gamemaster, missions, planet, invasion, progression, promo, quizzes} = CLIENTS
     const schedule = {gamemaster, planet, antibot, bonuses, boxes, quizzes, missions}
 
     switch (page) {
     case "worldVoid":
-        return <WorldVoidPanel planet={planet}/>
+        return <WorldVoidPanel invasion={invasion}/>
     case "void":
-        return <VoidPanel planet={planet}/>
+        return <VoidPanel invasion={invasion}/>
     case "commerce":
         return <CommercePage shop={CLIENTS.shop} item={item} open={month => setRoute({page, item: month})}/>
     case "promo":

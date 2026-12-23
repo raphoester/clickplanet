@@ -1,6 +1,6 @@
 import {Code, ConnectError} from "@connectrpc/connect"
 import {describe, expect, it, vi} from "vitest"
-import {GetVoidFrontResponse, StrikeVoidResponse, VoidCell, VoidFilament, VoidFront, VoidHeart} from "../src/gen/grpc/planet/v1/planet_pb"
+import {GetVoidFrontResponse, StrikeVoidResponse, VoidCell, VoidFilament, VoidFront, VoidHeart} from "../src/gen/grpc/void/v1/void_pb"
 import {type Link, Practice, type Update} from "./practice"
 
 const key = "invitation"

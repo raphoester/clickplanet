@@ -1,5 +1,5 @@
 import type {PartialMessage} from "@bufbuild/protobuf"
-import type {VoidControls} from "../gen/grpc/planet/v1/admin_pb.ts"
+import type {VoidControls} from "../gen/grpc/void/v1/admin_pb.ts"
 
 // The back office and the game server roll out independently. During a
 // rolling update an older server still speaks the original 50–200 scale.

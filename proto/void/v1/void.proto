@@ -1,0 +1,120 @@
+syntax = "proto3";
+
+package void.v1;
+
+service RehearsalService {
+  // Land, hearts and the caller's independent practice bank in an invited Void rehearsal.
+  // Both rehearsal methods require a click session. Neither can change the world or its scoring.
+  rpc GetVoidFront(GetVoidFrontRequest) returns (GetVoidFrontResponse);
+
+  // Strike a specific growth on an invited practice map. The server checks its age and the next
+  // number in the caller's bank before spending one practice click. A miss never becomes a claim.
+  rpc StrikeVoid(StrikeVoidRequest) returns (StrikeVoidResponse);
+}
+
+message GetVoidFrontRequest {
+  string invitation = 1;
+  // Return only the clock and private budget when this view is still current.
+  uint32 seen = 2;
+}
+
+message GetVoidFrontResponse {
+  VoidFront front = 1;
+}
+
+message StrikeVoidRequest {
+  string invitation = 1;
+  string board = 2;
+  uint32 tile_id = 3;
+  uint32 born = 4;
+  // One more than the accepted strikes in the most recent budget.
+  uint32 number = 5;
+}
+
+message StrikeVoidResponse {
+  VoidFront front = 1;
+  bool accepted = 2;
+  bool liberated = 3;
+  bool killed = 4;
+}
+
+message VoidFront {
+  string board = 1;
+  uint32 version = 2;
+  uint32 ticks = 3;
+  string phase = 4;
+  bool paused = 5;
+  uint32 eruption_left = 6;
+  string response = 7;
+  uint32 response_left = 8;
+  bool contained = 9;
+  uint32 balance_tenths = 10;
+  uint32 strikes = 11;
+  uint32 saved = 12;
+  uint32 killed = 13;
+  repeated VoidCell cells = 14;
+  repeated VoidHeart hearts = 15;
+  repeated VoidTransfer transfers = 16;
+  repeated VoidFilament filaments = 17;
+  uint32 spore = 18;
+  uint32 spore_in_beats = 19;
+  uint32 counterattack_beats = 20;
+}
+
+message VoidFilament {
+  uint32 from_tile = 1;
+  uint32 to_tile = 2;
+  // 9 is a paid bud, 8 to 5 charging, 4 to 1 crossing, 0 connected.
+  uint32 remaining = 3;
+}
+
+message VoidCell {
+  uint32 tile_id = 1;
+  uint32 born = 2;
+  // Hits remaining. On a heart this is its current energy.
+  uint32 hp = 3;
+  reserved 4;
+  reserved "guard";
+  uint32 core = 5;
+  uint32 source = 6;
+  uint32 gestation = 7;
+  uint32 dying = 8;
+  bool open = 9;
+  // Positive only on a heart. Each hit drains one unit of energy.
+  uint32 energy_capacity = 10;
+  // This heart drew energy from connected tissue on the latest beat.
+  bool contracting = 11;
+}
+
+message VoidHeart {
+  uint32 tile_id = 1;
+  uint32 energy = 2;
+  uint32 capacity = 3;
+  reserved 4;
+  reserved "barrier";
+  bool mature = 5;
+}
+
+message VoidTransfer {
+  repeated uint32 path = 1;
+  uint32 energy = 2;
+}
+
+// These are presentation details of an occupation. Planet transports them unchanged.
+message Outbreak {
+  uint32 origin = 1;
+  uint32 remaining_beats = 2;
+  uint32 spore = 3;
+  uint32 spore_in_beats = 4;
+  uint32 counterattack_beats = 5;
+  repeated uint32 extra_spores = 6;
+}
+
+message Tissue {
+  uint32 core = 1;
+  uint32 source = 2;
+  uint32 gestation = 3;
+  uint32 dying = 4;
+  uint32 energy_capacity = 5;
+  bool contracting = 6;
+}

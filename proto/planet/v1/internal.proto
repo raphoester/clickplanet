@@ -12,6 +12,11 @@ import "planet/v1/rules.proto";
 import "planet/v1/totals.proto";
 
 service InternalService {
+  // Read a consistent view of this world's defences and accepted impacts.
+  rpc ReadOccupation(ReadOccupationRequest) returns (ReadOccupationResponse);
+  // Atomically accept a batch against the view, or refuse it for replanning.
+  rpc ApplyOccupation(ApplyOccupationRequest) returns (ApplyOccupationResponse);
+
   rpc GetMoveOffer(GetMoveOfferRequest) returns (GetMoveOfferResponse);
   rpc MoveTiles(MoveTilesRequest) returns (MoveTilesResponse);
 
@@ -575,4 +580,94 @@ message GetHeldTilesOfRequest {
 message GetHeldTilesOfResponse {
   string board = 1;
   repeated uint32 tile_ids = 2;
+}
+
+// The low four bits describe each site. The remaining bits contain the
+// number of shields, shifted left four places. Never include player IDs.
+enum TerrainAttribute {
+  TERRAIN_ATTRIBUTE_UNSPECIFIED = 0;
+  TERRAIN_ATTRIBUTE_SETTLED = 1;
+  TERRAIN_ATTRIBUTE_BLOCKED = 2;
+  TERRAIN_ATTRIBUTE_MINE = 4;
+  TERRAIN_ATTRIBUTE_TRAP = 8;
+}
+
+// One consumer per active occupation. Losing a cursor requests a fresh terrain
+// snapshot. Tile indices and versions belong only to the epoch returned here.
+message ReadOccupationRequest {
+  uint32 epoch = 1;
+  string known_batch = 2;
+  uint64 cursor = 3;
+  bool terrain = 4;
+}
+
+message ReadOccupationResponse {
+  string board = 1;
+  MapVersion version = 2;
+  bool world = 3;
+  bool frozen = 4;
+  string batch = 5;
+  string revision = 6;
+  MapVersion opening = 7;
+  // The last committed private checkpoint, only when the caller's copy is stale.
+  bytes checkpoint = 8;
+  // Impacts since that checkpoint, in order. Paid includes ordinary clicks,
+  // excludes bonus damage, and is consumed only when advancing the clock.
+  repeated uint32 impacts = 9;
+  uint64 paid = 10;
+  uint64 cursor = 11;
+  // A full view includes the unused index zero. A delta names each changed
+  // index once and supplies its current value in the same position.
+  bool full = 12;
+  repeated uint32 changed = 13;
+  repeated uint32 terrain = 14;
+  uint32 trap_cost = 15;
+  bool recovering = 16;
+  bool active = 17;
+}
+
+message ApplyOccupationRequest {
+  uint32 epoch = 1;
+  string base = 2;
+  string batch = 3;
+  // Number of consecutive hits incorporated in the checkpoint.
+  uint32 impacts = 4;
+  uint64 consume_paid = 5;
+  bytes checkpoint = 6;
+  Occupation patch = 7;
+  repeated CoverRule rules = 8;
+  repeated Approach approaches = 9;
+  // A manual order invalidates the operator's previous revision and must
+  // be durable before replying. No other write changes it except extinction.
+  string order_revision = 10;
+  bool allow_frozen = 11;
+  bool recovery = 12;
+  bool persist = 13;
+  bool protected = 14;
+}
+
+message CoverRule {
+  uint32 tile_id = 1;
+  // Direct damage requires at most this many occupied land neighbours.
+  uint32 max_neighbours = 2;
+  // A hit on an anchor invalidates any proposal that did not observe it.
+  bool anchor = 3;
+  // A sealed pocket can damage this site independently of the direct limit.
+  bool enclosable = 4;
+}
+
+message Approach {
+  uint32 tile_id = 1;
+  uint32 expected = 2;
+  uint32 reserve = 3;
+  uint32 cost = 4;
+  bool intercepted = 5;
+  // Only a founding wave may cover the layers already present at launch.
+  bool overlay = 6;
+}
+
+message ApplyOccupationResponse {
+  bool accepted = 1;
+  string revision = 2;
+  MapVersion opening = 3;
 }

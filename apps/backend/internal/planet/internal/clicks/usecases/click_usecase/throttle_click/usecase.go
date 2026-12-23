@@ -53,7 +53,7 @@ func (u *UseCase) Execute(ctx context.Context, in click_usecase.In) (click_useca
 		}
 		return allowed
 	}
-	if in.Void != nil {
+	if in.Occupation != nil {
 		in.Debit = debit
 	} else if !debit() {
 		return click_usecase.Out{Budget: u.buckets.BudgetOf(payer, states, price), Limited: true}, clicks.ErrThrottled

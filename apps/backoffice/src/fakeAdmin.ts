@@ -147,14 +147,16 @@ import {
     SaveRuleSetResponse,
     SwitchBoardRequest,
     SwitchBoardResponse,
-    GetVoidRehearsalRequest, GetVoidRehearsalResponse, ControlVoidRehearsalRequest, ControlVoidRehearsalResponse,
-    VoidControls, VoidCoordinates, VoidRehearsal, VoidPlayers, VoidSite,
-    GetWorldVoidRequest, GetWorldVoidResponse, ControlWorldVoidRequest, ControlWorldVoidResponse, WorldVoidStatus,
     ArchiveLedgerRequest,
     ArchiveLedgerResponse,
     TopPlayersRequest,
     TopPlayersResponse,
 } from "./gen/grpc/planet/v1/admin_pb.ts"
+import {
+    GetVoidRehearsalRequest, GetVoidRehearsalResponse, ControlVoidRehearsalRequest, ControlVoidRehearsalResponse,
+    VoidControls, VoidCoordinates, VoidRehearsal, VoidPlayers, VoidSite,
+    GetWorldVoidRequest, GetWorldVoidResponse, ControlWorldVoidRequest, ControlWorldVoidResponse, WorldVoidStatus,
+} from "./gen/grpc/void/v1/admin_pb.ts"
 import {
     CreateVideoUploadRequest,
     CreateVideoUploadResponse,
@@ -328,7 +330,7 @@ import {
 import {Credit, CreditSource} from "./gen/grpc/flags/v1/credits_pb.ts"
 import {
     AlertsAdmin, AntibotAdmin, AuthAdmin, BonusesAdmin, BoxesAdmin, ChatAdmin, ClipsAdmin, Clients, CoinsAdmin, FlagsAdmin, GamemasterAdmin, FlagMissionsAdmin, MissionsAdmin,
-    PlanetAdmin, PlayerAdmin, ProgressionAdmin, PromoAdmin, QuizzesAdmin, ShopAdmin, SupportAdmin, VandalsquadAdmin,
+    PlanetAdmin, VoidAdmin, PlayerAdmin, ProgressionAdmin, PromoAdmin, QuizzesAdmin, ShopAdmin, SupportAdmin, VandalsquadAdmin,
 } from "./clients.ts"
 
 export const AT = new Date("2026-10-18T12:00:00Z")
@@ -345,7 +347,7 @@ function change(minutes: number, by: string, update: PartialMessage<TileUpdate>)
 }
 
 // What each fake was asked, and a refusal to answer with instead, by method.
-export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAdmin, ClipsAdmin, AuthAdmin, ShopAdmin {
+export class FakeAdmin implements ChatAdmin, PlanetAdmin, VoidAdmin, PlayerAdmin, SupportAdmin, ClipsAdmin, AuthAdmin, ShopAdmin {
     readonly kind = "fake admin"
     readonly antibot: FakeAntibot = new FakeAntibot(this)
     readonly decisions = new FakeDecisions(this)
@@ -692,7 +694,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, PlayerAdmin, SupportAd
     clients(): Clients {
         return {
             decisions: this.decisions,
-            alerts: this.alerts, antibot: this.antibot, bonuses: this.bonuses, boxes: this.boxes, chat: this, planet: this, player: this, progression: this.progression,
+            alerts: this.alerts, antibot: this.antibot, bonuses: this.bonuses, boxes: this.boxes, chat: this, planet: this, invasion: this, player: this, progression: this.progression,
             gamemaster: this.gamemaster, flagMissions: this.flagMissions, support: this, shop: this, clips: this, promo: this.promo,
             publishing: this, quizzes: this.quizzes, missions: this.missions, coins: this.coins, vandalsquad: this.vandalsquad, auth: this, flags: this.flags,
         }

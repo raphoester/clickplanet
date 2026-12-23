@@ -8,7 +8,7 @@ The platform's packages. Every module may import them, and none holds a module's
   "Shared" names the symptom: a directory admitted on a weaker reading becomes a dumping ground. Code that one module
   uses stays in that module (the Turnstile client is `auth/internal/attestation/turnstile`).
 - **A few packages are the game's own and still belong here**, because many modules read them and no module owns
-  them: `cpflags` (the flags the game ships with, and the shape of a flag opened since), `cpboards` (the boards) and
+  them: `cpflags` (the flags the game ships with, and the shape of a flag opened since), `cpboards` (the board assets), `cpterrain` (the immutable geometry shared by Planet and Void) and
   `cpletterhead` (the look of every mail). Reading `cpflags` is no dependency on the flags module, so it draws no arrow
   on the [context map](context-map.md).
 - **`cpsessionverifier` knows `auth.v1.InternalService`, against the bar.** `cpbootstrap` builds it once per process and
@@ -23,6 +23,9 @@ The platform's packages. Every module may import them, and none holds a module's
   `slog.New(slog.DiscardHandler)` is the no-op logger.
 
 ## Decisions inside the packages
+
+- **`cpcheckpoint` encodes trusted server snapshots.** Planet and Void each own their schema and version.
+  The codec pools the zlib working space and checks the end of each stream before accepting a save.
 
 - **`cpbootstrap` knows nothing about this game.** It builds each module, mounts what the modules claimed and serves.
   The one thing it builds for them is the click token's check, since every module verifies the token the same way (see

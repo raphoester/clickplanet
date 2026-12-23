@@ -102,11 +102,6 @@ const (
 	// ClickServiceGetHeldTilesProcedure is the fully-qualified name of the ClickService's GetHeldTiles
 	// RPC.
 	ClickServiceGetHeldTilesProcedure = "/planet.v1.ClickService/GetHeldTiles"
-	// ClickServiceGetVoidFrontProcedure is the fully-qualified name of the ClickService's GetVoidFront
-	// RPC.
-	ClickServiceGetVoidFrontProcedure = "/planet.v1.ClickService/GetVoidFront"
-	// ClickServiceStrikeVoidProcedure is the fully-qualified name of the ClickService's StrikeVoid RPC.
-	ClickServiceStrikeVoidProcedure = "/planet.v1.ClickService/StrikeVoid"
 )
 
 // ClickServiceClient is a client for the planet.v1.ClickService service.
@@ -161,12 +156,6 @@ type ClickServiceClient interface {
 	// Dismisses an acquisition prompt without changing the map, the move allowance or allegiance.
 	KeepTiles(context.Context, *connect.Request[v1.KeepTilesRequest]) (*connect.Response[v1.KeepTilesResponse], error)
 	GetHeldTiles(context.Context, *connect.Request[v1.GetHeldTilesRequest]) (*connect.Response[v1.GetHeldTilesResponse], error)
-	// Land, hearts and the caller's independent practice bank in an invited Void rehearsal.
-	// Both rehearsal methods require a click session. Neither can change the world or its scoring.
-	GetVoidFront(context.Context, *connect.Request[v1.GetVoidFrontRequest]) (*connect.Response[v1.GetVoidFrontResponse], error)
-	// Strike a specific growth on an invited practice map. The server checks its age and the next
-	// number in the caller's bank before spending one practice click. A miss never becomes a claim.
-	StrikeVoid(context.Context, *connect.Request[v1.StrikeVoidRequest]) (*connect.Response[v1.StrikeVoidResponse], error)
 }
 
 // NewClickServiceClient constructs a client for the planet.v1.ClickService service. By default, it
@@ -358,18 +347,6 @@ func NewClickServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
-		getVoidFront: connect.NewClient[v1.GetVoidFrontRequest, v1.GetVoidFrontResponse](
-			httpClient,
-			baseURL+ClickServiceGetVoidFrontProcedure,
-			connect.WithSchema(clickServiceMethods.ByName("GetVoidFront")),
-			connect.WithClientOptions(opts...),
-		),
-		strikeVoid: connect.NewClient[v1.StrikeVoidRequest, v1.StrikeVoidResponse](
-			httpClient,
-			baseURL+ClickServiceStrikeVoidProcedure,
-			connect.WithSchema(clickServiceMethods.ByName("StrikeVoid")),
-			connect.WithClientOptions(opts...),
-		),
 	}
 }
 
@@ -403,8 +380,6 @@ type clickServiceClient struct {
 	pledgeAllegiance    *connect.Client[v1.PledgeAllegianceRequest, v1.PledgeAllegianceResponse]
 	keepTiles           *connect.Client[v1.KeepTilesRequest, v1.KeepTilesResponse]
 	getHeldTiles        *connect.Client[v1.GetHeldTilesRequest, v1.GetHeldTilesResponse]
-	getVoidFront        *connect.Client[v1.GetVoidFrontRequest, v1.GetVoidFrontResponse]
-	strikeVoid          *connect.Client[v1.StrikeVoidRequest, v1.StrikeVoidResponse]
 }
 
 // Click calls planet.v1.ClickService.Click.
@@ -547,16 +522,6 @@ func (c *clickServiceClient) GetHeldTiles(ctx context.Context, req *connect.Requ
 	return c.getHeldTiles.CallUnary(ctx, req)
 }
 
-// GetVoidFront calls planet.v1.ClickService.GetVoidFront.
-func (c *clickServiceClient) GetVoidFront(ctx context.Context, req *connect.Request[v1.GetVoidFrontRequest]) (*connect.Response[v1.GetVoidFrontResponse], error) {
-	return c.getVoidFront.CallUnary(ctx, req)
-}
-
-// StrikeVoid calls planet.v1.ClickService.StrikeVoid.
-func (c *clickServiceClient) StrikeVoid(ctx context.Context, req *connect.Request[v1.StrikeVoidRequest]) (*connect.Response[v1.StrikeVoidResponse], error) {
-	return c.strikeVoid.CallUnary(ctx, req)
-}
-
 // ClickServiceHandler is an implementation of the planet.v1.ClickService service.
 type ClickServiceHandler interface {
 	Click(context.Context, *connect.Request[v1.ClickRequest]) (*connect.Response[v1.ClickResponse], error)
@@ -609,12 +574,6 @@ type ClickServiceHandler interface {
 	// Dismisses an acquisition prompt without changing the map, the move allowance or allegiance.
 	KeepTiles(context.Context, *connect.Request[v1.KeepTilesRequest]) (*connect.Response[v1.KeepTilesResponse], error)
 	GetHeldTiles(context.Context, *connect.Request[v1.GetHeldTilesRequest]) (*connect.Response[v1.GetHeldTilesResponse], error)
-	// Land, hearts and the caller's independent practice bank in an invited Void rehearsal.
-	// Both rehearsal methods require a click session. Neither can change the world or its scoring.
-	GetVoidFront(context.Context, *connect.Request[v1.GetVoidFrontRequest]) (*connect.Response[v1.GetVoidFrontResponse], error)
-	// Strike a specific growth on an invited practice map. The server checks its age and the next
-	// number in the caller's bank before spending one practice click. A miss never becomes a claim.
-	StrikeVoid(context.Context, *connect.Request[v1.StrikeVoidRequest]) (*connect.Response[v1.StrikeVoidResponse], error)
 }
 
 // NewClickServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -802,18 +761,6 @@ func NewClickServiceHandler(svc ClickServiceHandler, opts ...connect.HandlerOpti
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
-	clickServiceGetVoidFrontHandler := connect.NewUnaryHandler(
-		ClickServiceGetVoidFrontProcedure,
-		svc.GetVoidFront,
-		connect.WithSchema(clickServiceMethods.ByName("GetVoidFront")),
-		connect.WithHandlerOptions(opts...),
-	)
-	clickServiceStrikeVoidHandler := connect.NewUnaryHandler(
-		ClickServiceStrikeVoidProcedure,
-		svc.StrikeVoid,
-		connect.WithSchema(clickServiceMethods.ByName("StrikeVoid")),
-		connect.WithHandlerOptions(opts...),
-	)
 	return "/planet.v1.ClickService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ClickServiceClickProcedure:
@@ -872,10 +819,6 @@ func NewClickServiceHandler(svc ClickServiceHandler, opts ...connect.HandlerOpti
 			clickServiceKeepTilesHandler.ServeHTTP(w, r)
 		case ClickServiceGetHeldTilesProcedure:
 			clickServiceGetHeldTilesHandler.ServeHTTP(w, r)
-		case ClickServiceGetVoidFrontProcedure:
-			clickServiceGetVoidFrontHandler.ServeHTTP(w, r)
-		case ClickServiceStrikeVoidProcedure:
-			clickServiceStrikeVoidHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -995,12 +938,4 @@ func (UnimplementedClickServiceHandler) KeepTiles(context.Context, *connect.Requ
 
 func (UnimplementedClickServiceHandler) GetHeldTiles(context.Context, *connect.Request[v1.GetHeldTilesRequest]) (*connect.Response[v1.GetHeldTilesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.ClickService.GetHeldTiles is not implemented"))
-}
-
-func (UnimplementedClickServiceHandler) GetVoidFront(context.Context, *connect.Request[v1.GetVoidFrontRequest]) (*connect.Response[v1.GetVoidFrontResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.ClickService.GetVoidFront is not implemented"))
-}
-
-func (UnimplementedClickServiceHandler) StrikeVoid(context.Context, *connect.Request[v1.StrikeVoidRequest]) (*connect.Response[v1.StrikeVoidResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.ClickService.StrikeVoid is not implemented"))
 }

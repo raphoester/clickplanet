@@ -17,6 +17,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/embedded_board"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/eras"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpboards"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpterrain/embedded"
 )
 
 // loadedRegistry is a registry of the boards in files, their manifests read.
@@ -182,4 +183,28 @@ func earth1Board() cpboards.Board {
 		panic(err)
 	}
 	return board
+}
+
+// The map registry and the controller receive one immutable ground even
+// when the controller asks for it before Planet has selected the board.
+func TestBuiltInGroundIsShared(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full board")
+	}
+	g, err := embedded.Shipped("earth-2")
+	require.NoError(t, err)
+	r := embedded_board.BuiltIn(fstest.MapFS{}, slog.New(slog.DiscardHandler))
+	require.NoError(t, r.Load())
+	selected, err := r.Ground("earth-2")
+	require.NoError(t, err)
+	require.Same(t, g, selected)
+	played := clicks.NewPlayed()
+	played.Play(selected)
+	tile := uint32(1)
+	for g.Capitals().Is(tile) {
+		tile++
+	}
+	played.Seat([]clicks.Capital{{Country: "fixture", Tile: tile}})
+	require.True(t, played.Capitals().Is(tile))
+	require.False(t, g.Capitals().Is(tile))
 }

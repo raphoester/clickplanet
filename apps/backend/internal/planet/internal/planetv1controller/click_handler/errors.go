@@ -10,7 +10,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/allegiancemessage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/clickbudget"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/planetrefusal"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void/world"
 )
 
 var callerErrors = []error{
@@ -20,8 +19,8 @@ var callerErrors = []error{
 }
 
 func toConnect(err error, out click_usecase.Out) error {
-	if errors.Is(err, world.ErrTarget) {
-		return connect.NewError(connect.CodeAborted, world.ErrTarget)
+	if errors.Is(err, clicks.ErrOccupationTarget) {
+		return connect.NewError(connect.CodeAborted, clicks.ErrOccupationTarget)
 	}
 	if errors.Is(err, clicks.ErrThrottled) {
 		return throttled(err, out)

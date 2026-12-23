@@ -119,3 +119,4 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `support → player` | event (Redis Streams) | `PlayerForgotten` |
 | `vandalsquad → planet` | call (sync Connect) | `InternalService/GetLedger`, `InternalService/GetTiles` |
 | `vandalsquad → player` | event (Redis Streams) | `PlayerForgotten` |
+| `void → planet` | call (sync Connect) | `InternalService/ApplyOccupation`, `InternalService/ReadOccupation` |
