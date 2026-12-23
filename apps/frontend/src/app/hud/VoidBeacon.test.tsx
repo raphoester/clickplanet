@@ -121,6 +121,47 @@ describe("heart inspection", () => {
         expect(tip.textContent).toMatch(/XP 45\s%/)
     })
 
+    it("separates the Canadian heart's credited tiles, neighbours and XP floor", () => {
+        speak(new Translator("fr", fr, "fr-FR"))
+        const status = {...combat, pressedHeart, hits: 72, energyCapacity: 144, sealedHeart: true,
+            level: 1, supplied: 106, creditedElsewhere: 16, nextLevelTiles: 105, levelProgress: 55}
+        const view = render(<VoidHeartTip status={status}/>)
+        expect(screen.getByText("106 cases")).toBeTruthy()
+        expect(screen.getByText("16 cases pour d’autres cœurs")).toBeTruthy()
+        expect(screen.getByText("XP dès 105 cases")).toBeTruthy()
+        expect(screen.getByText(/XP 55\s%/)).toBeTruthy()
+        view.rerender(<VoidHeartTip status={{...status, creditedElsewhere: 0, creditedRemotely: 1, supplied: 104}}/>)
+        expect(screen.getByText("Dont 1 case à distance")).toBeTruthy()
+        expect(screen.getByText("Encore 1 case pour gagner de l’XP")).toBeTruthy()
+        expect(screen.queryByText(/autres cœurs/)).toBeNull()
+        expect(screen.getByText(/XP 55\s%/)).toBeTruthy()
+    })
+
+    it("distinguishes a selected parent, a committed arrival and the global wait in French", () => {
+        speak(new Translator("fr", fr, "fr-FR"))
+        const status = {...combat, pressedHeart, hits: 111, energyCapacity: 144, sealedHeart: true,
+            level: 5, supplied: 188, seedMinimum: 182, seeding: true}
+        const view = render(<VoidHeartTip status={status}/>)
+        const tip = screen.getByRole("tooltip")
+        expect(tip.textContent).toContain("Min. 182")
+        expect(tip.textContent).toContain("En charge · encore 33 d’énergie")
+        expect(tip.textContent).not.toMatch(/XP|prévu|%|essai/)
+        const transit = {...status, hits: 144, arrivalBeats: 18}
+        view.rerender(<VoidHeartTip status={transit}/>)
+        expect(tip.textContent).toContain("Nouveau foyer prévu dans 27 s")
+        view.rerender(<VoidHeartTip status={{...transit, arrivalBeats: 5, migrating: true}}/>)
+        expect(tip.textContent).toContain("Nouveau foyer prévu dans 8 s")
+        view.rerender(<VoidHeartTip status={{...transit, arrivalBeats: 1, seedHeld: true}}/>)
+        expect(tip.textContent).toContain("Métastase en attente")
+        expect(tip.textContent).not.toMatch(/prévu|dans/)
+        view.rerender(<VoidHeartTip status={{...status, seeding: false, seedWait: 120}}/>)
+        expect(tip.textContent).toContain("Nouvel essai possible dans 180 s")
+        expect(tip.textContent).not.toMatch(/prévu|En charge/)
+        view.rerender(<VoidHeartTip status={{...status, seeding: false, supplied: 181}}/>)
+        expect(tip.textContent).toContain("Encore 1 case pour essaimer")
+        expect(tip.textContent).not.toMatch(/XP|%/)
+    })
+
     it("keeps a touch tip above the finger and flips a mouse tip at the edge", () => {
         vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 140, 50))
         const view = render(<VoidHeartTip status={{...combat, pressedHeart, hits: 3, energyCapacity: 36}}/>)

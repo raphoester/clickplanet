@@ -1759,6 +1759,29 @@ describe("ChatPanel's flag room", () => {
         expect(onLeftRoom).toHaveBeenCalledOnce()
     })
 
+    it("switches the room, emblem, author and unsent draft when joining an event", async () => {
+        const {world, flag} = rooms()
+        const event = stubBackend([{...message("v", "hold this coast", T), countryCode: "void"}], [], T)
+        const {user, rerender} = show(world, flag)
+        await user.click(await screen.findByRole("tab", {name: "France"}))
+        await screen.findByText("push from the east")
+        await user.type(screen.getByRole("textbox"), "a message for France")
+        const country = {code: "void"}
+        rerender(<ChatPanel backend={world.backend} reporter={SUPPORT} country={country}
+                            flagRoom={{country, backend: event.backend}}/>)
+        expect(screen.queryByText("push from the east")).toBeNull()
+        expect(screen.queryByRole("tab", {name: /France/})).toBeNull()
+        expect(await screen.findByText("hold this coast")).toBeDefined()
+        expect(screen.getByRole("tab", {name: "Void"}).querySelector(".country-flag--void")).not.toBeNull()
+        expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("")
+        await send(user, "keep growing")
+        expect(event.backend.sendMessage).toHaveBeenCalledWith(expect.objectContaining({countryCode: "void"}))
+        await user.click(screen.getByRole("tab", {name: "World"}))
+        await send(user, "hi world")
+        expect(world.backend.sendMessage).toHaveBeenCalledWith(expect.objectContaining({countryCode: "void"}))
+        expect(flag.backend.sendMessage).not.toHaveBeenCalled()
+    })
+
     it("follows the flag to its new room", async () => {
         const {world, flag} = rooms()
         const germany = stubBackend([message("g", "wir halten", T)], [], T)

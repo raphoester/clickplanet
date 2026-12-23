@@ -56,6 +56,7 @@ var ErrOccupationTarget = errors.New("the occupied tile is gone or protected")
 // deadline, but no special powers or price. The country pledge never moves.
 type Support struct {
 	Opening      MapVersion
+	Flag         string
 	Supporting   bool
 	ChangeableAt time.Time
 	Cost         int

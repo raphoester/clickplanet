@@ -38,6 +38,7 @@ func (g Guard) Execute(ctx context.Context, in click_usecase.In) (click_usecase.
 			return click_usecase.Out{}, clicks.ErrOccupationTarget
 		}
 		in.AdvanceCost = side.Cost
+		in.CountryID = side.Flag
 		return g.Next.Execute(ctx, in)
 	}
 	if in.Spread && in.Enclose {

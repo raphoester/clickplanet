@@ -3,6 +3,7 @@ import type {MapVersion} from "../backends/backend.ts";
 
 export type Allegiance = {
     countryId: string
+    policy?: FlagPolicy
     occupation?: {opening: MapVersion, supporting: boolean, changeableAt: number}
 
     // Milliseconds since the epoch; undefined for a flag never changed.
@@ -13,6 +14,15 @@ export type Allegiance = {
 
     // The flag held is closed and no lock holds it: the account picks another at once.
     closed?: boolean
+}
+
+// Optional, additive restrictions. The server already includes the refill
+// multiplier in the quoted budget, so a client never multiplies twice.
+export type FlagPolicy = {
+    noBonuses: boolean
+    noMissions: boolean
+    noStakes: boolean
+    refillMultiplier: number
 }
 
 // Why the flag held cannot change now: the rules in force, or the wait after a change.

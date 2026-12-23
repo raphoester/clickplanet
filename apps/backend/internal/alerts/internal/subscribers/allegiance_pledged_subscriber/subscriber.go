@@ -38,6 +38,9 @@ type Subscriber struct {
 var _ cpredis.Handler[*planetv1.AllegiancePledged] = Subscriber{}
 
 func (s Subscriber) Handle(ctx context.Context, event *planetv1.AllegiancePledged) error {
+	if event.GetTemporary() {
+		return nil
+	}
 	account, err := links.AccountIDOf(event.GetAccountId())
 	if err != nil {
 		return err //nolint:wrapcheck // the rule named it.

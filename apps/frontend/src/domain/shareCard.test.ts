@@ -66,6 +66,13 @@ describe("the share link", () => {
         expect(recruiterNameOf(opened)).toBe("Émile Zola")
     })
 
+    it("shows a temporary flag's area on the card without recruiting for a permanent flag", () => {
+        expect(shareStats([], {code: "void"}, 321)).toEqual({country: {code: "void"}, rank: null, tiles: 321})
+        expect(shareUrl({code: "void", name: "Ada"})).toBe("https://clickplanet.lol/r?r=Ada")
+        expect(shareLabel({code: "void"})).toBe("clickplanet.lol/r")
+        expect(sharedFlagCode(new URL("https://clickplanet.lol/r?f=void"))).toBeUndefined()
+    })
+
     it("names the file after the country, so a folder of them is readable", () => {
         expect(shareFileName("fr")).toBe("clickplanet-fr.png")
     })

@@ -42,6 +42,15 @@ func TestTheFlagIsThePledgedOne(t *testing.T) {
 	assert.Equal(t, []string{account.String()}, planet.asked)
 }
 
+func TestAFlagCanDisableMissionsWithoutChangingItsIdentity(t *testing.T) {
+	planet := &stubPlanet{answer: &planetv1.GetAllegianceOfResponse{Allegiance: &planetv1.Allegiance{
+		CountryId: "fr", Policy: &planetv1.FlagPolicy{NoMissions: true},
+	}}}
+	flag, err := rpc_planet_allegiance.New(planet).FlagOf(t.Context(), account)
+	require.NoError(t, err)
+	assert.Empty(t, flag)
+}
+
 func TestAnAccountThatNeverPledgedHasNoFlag(t *testing.T) {
 	flag, err := rpc_planet_allegiance.New(&stubPlanet{answer: &planetv1.GetAllegianceOfResponse{}}).FlagOf(t.Context(), account)
 

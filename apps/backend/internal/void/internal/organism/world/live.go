@@ -184,6 +184,7 @@ func (f *Front) Header() Change {
 		d.Spore, d.SporeIn, d.Counter = r.Spore, r.SporeIn, r.Counter
 		d.ExtraSpores = r.ExtraSpores
 		d.Migration = f.invasion.Migration()
+		d.SeedWindow = f.invasion.SeedWindow()
 		for _, c := range f.invasion.Colonies() {
 			d.Colonies = append(d.Colonies, c.Site)
 		}

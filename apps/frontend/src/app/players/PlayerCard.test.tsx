@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import {afterEach, describe, expect, it, vi} from "vitest"
-import {cleanup, render, screen, within} from "@testing-library/react"
+import {act, cleanup, render, screen, within} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import {NameColor, PlayerInfo, PlayerInfoBackend, PlayerLine} from "../../backends/player.ts"
 import {useBadges} from "../badges/badgesStore.ts"
@@ -102,6 +102,20 @@ describe("PlayerCard", () => {
         expect(await seen(now - 30 * 3_600_000)).toBe("Last active: Yesterday")
         expect(await seen(now - 4 * 86_400_000)).toBe("Last active: 4 days ago")
         vi.useRealTimers()
+    })
+
+    it("immediately changes the emblem on a card opened from an earlier message", () => {
+        const announce = (countryCode: string) => act(() => {
+            useRoster.getState().hear({kind: "entry", entry: {...bo, key: "2", countryCode}})
+        })
+        useRoster.getState().hear({kind: "roster", entries: [{...bo, key: "2"}]})
+        render(<PlayerCard player={bo} backend={backendAnswering(vi.fn())} onClose={() => {}}/>)
+        expect(screen.getByRole("img", {name: "Germany"})).toBeDefined()
+        announce("void")
+        expect(screen.getByRole("img", {name: "Void"}).querySelector(".country-flag--void")).not.toBeNull()
+        expect(screen.queryByRole("img", {name: "Germany"})).toBeNull()
+        announce("de")
+        expect(screen.getByRole("img", {name: "Germany"})).toBeDefined()
     })
 
     it("says the player is online while it is on the roster, in place of the day it was last active", async () => {

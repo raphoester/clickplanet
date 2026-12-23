@@ -16,6 +16,13 @@ describe("the invite sent while the map is frozen", () => {
 })
 
 describe("what the card says", () => {
+    it("shows the area of a temporary flag without inventing a rank or an empty territory", () => {
+        const stats = {country: {code: "void"}, rank: null, tiles: 321}
+        expect(statsLine(stats)).toBe("321 TILES")
+        expect(pictureAlt(stats)).toBe("Void · 321 tiles")
+        expect(shareText(stats, {code: "void"})).toBe("ClickPlanet · Void · 321 tiles https://clickplanet.lol/r")
+    })
+
     it("gives the rank and the count the leaderboard is showing", () => {
         expect(statsLine({country: france, rank: 3, tiles: 12345})).toBe("RANK #3 · 12,345 TILES")
     })

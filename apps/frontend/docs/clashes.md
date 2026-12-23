@@ -11,6 +11,9 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
 ## The server opens the door, and out of the main bundle
 
 - **The server controls availability with `clashes.enabled`.** The page asks `GetClashRules` once after it loads.
+- **A flag without stake rights cannot play.** Its [policy](flag.md) closes the Clash UI,
+  drops pending invitations, stops spectating and disconnects the stream. Switching back
+  loads the current rooms and outstanding results afresh.
 - **During a map freeze or a Battle, the page hides Clash controls and matches.** It stops spectating and keeps
   the stream open for cancellations and results. Controls return once the click budget reports an unfrozen map
   and the gamemaster reports no active Battle.

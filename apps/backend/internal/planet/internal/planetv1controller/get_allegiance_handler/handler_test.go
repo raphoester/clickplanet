@@ -36,16 +36,19 @@ func (s supports) SupportOf(account string) clicks.Support {
 	if account != string(s) {
 		return clicks.Support{}
 	}
-	return clicks.Support{Opening: clicks.MapVersion{Epoch: 20, Seq: 37}, Supporting: true, ChangeableAt: time.Unix(60, 0)}
+	return clicks.Support{Opening: clicks.MapVersion{Epoch: 20, Seq: 37}, Flag: "void", Supporting: true, ChangeableAt: time.Unix(60, 0)}
 }
 
-func TestActiveSideIsPrivateToThePledgedAccountAndKeepsItsFlag(t *testing.T) {
+func TestActiveSideReplacesOnlyThePledgedAccountsFlag(t *testing.T) {
 	h := get_allegiance_handler.New(&stubQuery{flag: "fr"})
 	h.Support = supports("one")
 	req := connect.NewRequest(&planetv1.GetAllegianceRequest{})
 	res, err := h.GetAllegiance(cpctx.AddAccountToContext(t.Context(), "one"), req)
 	require.NoError(t, err)
-	require.Equal(t, "fr", res.Msg.GetAllegiance().GetCountryId())
+	require.Equal(t, "void", res.Msg.GetAllegiance().GetCountryId())
+	require.True(t, res.Msg.GetAllegiance().GetPolicy().GetNoBonuses())
+	require.True(t, res.Msg.GetAllegiance().GetPolicy().GetNoMissions())
+	require.True(t, res.Msg.GetAllegiance().GetPolicy().GetNoStakes())
 	side := res.Msg.GetAllegiance().GetOccupation()
 	require.True(t, side.GetSupporting())
 	require.EqualValues(t, 20, side.GetOpening().GetEpoch())
@@ -54,6 +57,8 @@ func TestActiveSideIsPrivateToThePledgedAccountAndKeepsItsFlag(t *testing.T) {
 	other, err := h.GetAllegiance(cpctx.AddAccountToContext(t.Context(), "two"), req)
 	require.NoError(t, err)
 	require.Nil(t, other.Msg.GetAllegiance().GetOccupation())
+	require.Equal(t, "fr", other.Msg.GetAllegiance().GetCountryId())
+	require.Nil(t, other.Msg.GetAllegiance().GetPolicy())
 }
 
 func TestARejectedSessionDoesNotReadAsNoFlag(t *testing.T) {

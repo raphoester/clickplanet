@@ -21,6 +21,67 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type SeedBlock int32
+
+const (
+	SeedBlock_SEED_BLOCK_UNSPECIFIED SeedBlock = 0
+	SeedBlock_SEED_BLOCK_MATURITY    SeedBlock = 1
+	SeedBlock_SEED_BLOCK_COMPANION   SeedBlock = 2
+	SeedBlock_SEED_BLOCK_LOCAL_BIRTH SeedBlock = 3
+	SeedBlock_SEED_BLOCK_RECOVERY    SeedBlock = 4
+	SeedBlock_SEED_BLOCK_COVER       SeedBlock = 5
+	SeedBlock_SEED_BLOCK_HELPERS     SeedBlock = 6
+)
+
+// Enum value maps for SeedBlock.
+var (
+	SeedBlock_name = map[int32]string{
+		0: "SEED_BLOCK_UNSPECIFIED",
+		1: "SEED_BLOCK_MATURITY",
+		2: "SEED_BLOCK_COMPANION",
+		3: "SEED_BLOCK_LOCAL_BIRTH",
+		4: "SEED_BLOCK_RECOVERY",
+		5: "SEED_BLOCK_COVER",
+		6: "SEED_BLOCK_HELPERS",
+	}
+	SeedBlock_value = map[string]int32{
+		"SEED_BLOCK_UNSPECIFIED": 0,
+		"SEED_BLOCK_MATURITY":    1,
+		"SEED_BLOCK_COMPANION":   2,
+		"SEED_BLOCK_LOCAL_BIRTH": 3,
+		"SEED_BLOCK_RECOVERY":    4,
+		"SEED_BLOCK_COVER":       5,
+		"SEED_BLOCK_HELPERS":     6,
+	}
+)
+
+func (x SeedBlock) Enum() *SeedBlock {
+	p := new(SeedBlock)
+	*p = x
+	return p
+}
+
+func (x SeedBlock) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SeedBlock) Descriptor() protoreflect.EnumDescriptor {
+	return file_void_v1_void_proto_enumTypes[0].Descriptor()
+}
+
+func (SeedBlock) Type() protoreflect.EnumType {
+	return &file_void_v1_void_proto_enumTypes[0]
+}
+
+func (x SeedBlock) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SeedBlock.Descriptor instead.
+func (SeedBlock) EnumDescriptor() ([]byte, []int) {
+	return file_void_v1_void_proto_rawDescGZIP(), []int{0}
+}
+
 type GetVoidFrontRequest struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
 	Invitation string                 `protobuf:"bytes,1,opt,name=invitation,proto3" json:"invitation,omitempty"`
@@ -796,7 +857,9 @@ type Outbreak struct {
 	// Independent of the protected opening. All combat targets stay live during a flight.
 	Migration *Migration `protobuf:"bytes,7,opt,name=migration,proto3" json:"migration,omitempty"`
 	// Current landing sites, including later generations on other continents.
-	Colonies      []uint32 `protobuf:"varint,8,rep,packed,name=colonies,proto3" json:"colonies,omitempty"`
+	Colonies []uint32 `protobuf:"varint,8,rep,packed,name=colonies,proto3" json:"colonies,omitempty"`
+	// Shared by all level-five hearts. Only a Migration has a known arrival.
+	SeedWindow    *SeedWindow `protobuf:"bytes,9,opt,name=seed_window,json=seedWindow,proto3" json:"seed_window,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -887,6 +950,81 @@ func (x *Outbreak) GetColonies() []uint32 {
 	return nil
 }
 
+func (x *Outbreak) GetSeedWindow() *SeedWindow {
+	if x != nil {
+		return x.SeedWindow
+	}
+	return nil
+}
+
+type SeedWindow struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MinimumTiles  uint32                 `protobuf:"varint,1,opt,name=minimum_tiles,json=minimumTiles,proto3" json:"minimum_tiles,omitempty"`
+	WaitBeats     uint32                 `protobuf:"varint,2,opt,name=wait_beats,json=waitBeats,proto3" json:"wait_beats,omitempty"`
+	Suspended     bool                   `protobuf:"varint,3,opt,name=suspended,proto3" json:"suspended,omitempty"`
+	ChargingTile  uint32                 `protobuf:"varint,4,opt,name=charging_tile,json=chargingTile,proto3" json:"charging_tile,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SeedWindow) Reset() {
+	*x = SeedWindow{}
+	mi := &file_void_v1_void_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SeedWindow) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SeedWindow) ProtoMessage() {}
+
+func (x *SeedWindow) ProtoReflect() protoreflect.Message {
+	mi := &file_void_v1_void_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SeedWindow.ProtoReflect.Descriptor instead.
+func (*SeedWindow) Descriptor() ([]byte, []int) {
+	return file_void_v1_void_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *SeedWindow) GetMinimumTiles() uint32 {
+	if x != nil {
+		return x.MinimumTiles
+	}
+	return 0
+}
+
+func (x *SeedWindow) GetWaitBeats() uint32 {
+	if x != nil {
+		return x.WaitBeats
+	}
+	return 0
+}
+
+func (x *SeedWindow) GetSuspended() bool {
+	if x != nil {
+		return x.Suspended
+	}
+	return false
+}
+
+func (x *SeedWindow) GetChargingTile() uint32 {
+	if x != nil {
+		return x.ChargingTile
+	}
+	return 0
+}
+
 type Migration struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	FromTile uint32                 `protobuf:"varint,1,opt,name=from_tile,json=fromTile,proto3" json:"from_tile,omitempty"`
@@ -901,7 +1039,7 @@ type Migration struct {
 
 func (x *Migration) Reset() {
 	*x = Migration{}
-	mi := &file_void_v1_void_proto_msgTypes[10]
+	mi := &file_void_v1_void_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -913,7 +1051,7 @@ func (x *Migration) String() string {
 func (*Migration) ProtoMessage() {}
 
 func (x *Migration) ProtoReflect() protoreflect.Message {
-	mi := &file_void_v1_void_proto_msgTypes[10]
+	mi := &file_void_v1_void_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -926,7 +1064,7 @@ func (x *Migration) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Migration.ProtoReflect.Descriptor instead.
 func (*Migration) Descriptor() ([]byte, []int) {
-	return file_void_v1_void_proto_rawDescGZIP(), []int{10}
+	return file_void_v1_void_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *Migration) GetFromTile() uint32 {
@@ -984,13 +1122,17 @@ type Tissue struct {
 	Level          uint32 `protobuf:"varint,11,opt,name=level,proto3" json:"level,omitempty"`
 	LevelProgress  uint32 `protobuf:"varint,12,opt,name=level_progress,json=levelProgress,proto3" json:"level_progress,omitempty"`
 	NextLevelTiles uint32 `protobuf:"varint,13,opt,name=next_level_tiles,json=nextLevelTiles,proto3" json:"next_level_tiles,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Only for a sponsored tile. Source receives its territory credit.
+	LocalSource uint32 `protobuf:"varint,14,opt,name=local_source,json=localSource,proto3" json:"local_source,omitempty"`
+	// The latest parent selection can rule out an otherwise large enough heart.
+	SeedBlock     SeedBlock `protobuf:"varint,15,opt,name=seed_block,json=seedBlock,proto3,enum=void.v1.SeedBlock" json:"seed_block,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Tissue) Reset() {
 	*x = Tissue{}
-	mi := &file_void_v1_void_proto_msgTypes[11]
+	mi := &file_void_v1_void_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1002,7 +1144,7 @@ func (x *Tissue) String() string {
 func (*Tissue) ProtoMessage() {}
 
 func (x *Tissue) ProtoReflect() protoreflect.Message {
-	mi := &file_void_v1_void_proto_msgTypes[11]
+	mi := &file_void_v1_void_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1015,7 +1157,7 @@ func (x *Tissue) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Tissue.ProtoReflect.Descriptor instead.
 func (*Tissue) Descriptor() ([]byte, []int) {
-	return file_void_v1_void_proto_rawDescGZIP(), []int{11}
+	return file_void_v1_void_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Tissue) GetCore() uint32 {
@@ -1109,6 +1251,20 @@ func (x *Tissue) GetNextLevelTiles() uint32 {
 	return 0
 }
 
+func (x *Tissue) GetLocalSource() uint32 {
+	if x != nil {
+		return x.LocalSource
+	}
+	return 0
+}
+
+func (x *Tissue) GetSeedBlock() SeedBlock {
+	if x != nil {
+		return x.SeedBlock
+	}
+	return SeedBlock_SEED_BLOCK_UNSPECIFIED
+}
+
 var File_void_v1_void_proto protoreflect.FileDescriptor
 
 const file_void_v1_void_proto_rawDesc = "" +
@@ -1182,7 +1338,7 @@ const file_void_v1_void_proto_rawDesc = "" +
 	"\x10next_level_tiles\x18\b \x01(\rR\x0enextLevelTilesJ\x04\b\x04\x10\x05R\abarrier\":\n" +
 	"\fVoidTransfer\x12\x12\n" +
 	"\x04path\x18\x01 \x03(\rR\x04path\x12\x16\n" +
-	"\x06energy\x18\x02 \x01(\rR\x06energy\"\xa9\x02\n" +
+	"\x06energy\x18\x02 \x01(\rR\x06energy\"\xdf\x02\n" +
 	"\bOutbreak\x12\x16\n" +
 	"\x06origin\x18\x01 \x01(\rR\x06origin\x12'\n" +
 	"\x0fremaining_beats\x18\x02 \x01(\rR\x0eremainingBeats\x12\x14\n" +
@@ -1191,13 +1347,22 @@ const file_void_v1_void_proto_rawDesc = "" +
 	"\x13counterattack_beats\x18\x05 \x01(\rR\x12counterattackBeats\x12!\n" +
 	"\fextra_spores\x18\x06 \x03(\rR\vextraSpores\x120\n" +
 	"\tmigration\x18\a \x01(\v2\x12.void.v1.MigrationR\tmigration\x12\x1a\n" +
-	"\bcolonies\x18\b \x03(\rR\bcolonies\"\xa1\x01\n" +
+	"\bcolonies\x18\b \x03(\rR\bcolonies\x124\n" +
+	"\vseed_window\x18\t \x01(\v2\x13.void.v1.SeedWindowR\n" +
+	"seedWindow\"\x93\x01\n" +
+	"\n" +
+	"SeedWindow\x12#\n" +
+	"\rminimum_tiles\x18\x01 \x01(\rR\fminimumTiles\x12\x1d\n" +
+	"\n" +
+	"wait_beats\x18\x02 \x01(\rR\twaitBeats\x12\x1c\n" +
+	"\tsuspended\x18\x03 \x01(\bR\tsuspended\x12#\n" +
+	"\rcharging_tile\x18\x04 \x01(\rR\fchargingTile\"\xa1\x01\n" +
 	"\tMigration\x12\x1b\n" +
 	"\tfrom_tile\x18\x01 \x01(\rR\bfromTile\x12\x17\n" +
 	"\ato_tile\x18\x02 \x01(\rR\x06toTile\x12'\n" +
 	"\x0fremaining_beats\x18\x03 \x01(\rR\x0eremainingBeats\x12!\n" +
 	"\fflight_beats\x18\x04 \x01(\rR\vflightBeats\x12\x12\n" +
-	"\x04held\x18\x05 \x01(\bR\x04held\"\xfe\x02\n" +
+	"\x04held\x18\x05 \x01(\bR\x04held\"\xd4\x03\n" +
 	"\x06Tissue\x12\x12\n" +
 	"\x04core\x18\x01 \x01(\rR\x04core\x12\x16\n" +
 	"\x06source\x18\x02 \x01(\rR\x06source\x12\x1c\n" +
@@ -1212,7 +1377,18 @@ const file_void_v1_void_proto_rawDesc = "" +
 	" \x01(\bR\x05aided\x12\x14\n" +
 	"\x05level\x18\v \x01(\rR\x05level\x12%\n" +
 	"\x0elevel_progress\x18\f \x01(\rR\rlevelProgress\x12(\n" +
-	"\x10next_level_tiles\x18\r \x01(\rR\x0enextLevelTiles2\xa6\x01\n" +
+	"\x10next_level_tiles\x18\r \x01(\rR\x0enextLevelTiles\x12!\n" +
+	"\flocal_source\x18\x0e \x01(\rR\vlocalSource\x121\n" +
+	"\n" +
+	"seed_block\x18\x0f \x01(\x0e2\x12.void.v1.SeedBlockR\tseedBlock*\xbd\x01\n" +
+	"\tSeedBlock\x12\x1a\n" +
+	"\x16SEED_BLOCK_UNSPECIFIED\x10\x00\x12\x17\n" +
+	"\x13SEED_BLOCK_MATURITY\x10\x01\x12\x18\n" +
+	"\x14SEED_BLOCK_COMPANION\x10\x02\x12\x1a\n" +
+	"\x16SEED_BLOCK_LOCAL_BIRTH\x10\x03\x12\x17\n" +
+	"\x13SEED_BLOCK_RECOVERY\x10\x04\x12\x14\n" +
+	"\x10SEED_BLOCK_COVER\x10\x05\x12\x16\n" +
+	"\x12SEED_BLOCK_HELPERS\x10\x062\xa6\x01\n" +
 	"\x10RehearsalService\x12K\n" +
 	"\fGetVoidFront\x12\x1c.void.v1.GetVoidFrontRequest\x1a\x1d.void.v1.GetVoidFrontResponse\x12E\n" +
 	"\n" +
@@ -1231,38 +1407,43 @@ func file_void_v1_void_proto_rawDescGZIP() []byte {
 	return file_void_v1_void_proto_rawDescData
 }
 
-var file_void_v1_void_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_void_v1_void_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_void_v1_void_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_void_v1_void_proto_goTypes = []any{
-	(*GetVoidFrontRequest)(nil),  // 0: void.v1.GetVoidFrontRequest
-	(*GetVoidFrontResponse)(nil), // 1: void.v1.GetVoidFrontResponse
-	(*StrikeVoidRequest)(nil),    // 2: void.v1.StrikeVoidRequest
-	(*StrikeVoidResponse)(nil),   // 3: void.v1.StrikeVoidResponse
-	(*VoidFront)(nil),            // 4: void.v1.VoidFront
-	(*VoidFilament)(nil),         // 5: void.v1.VoidFilament
-	(*VoidCell)(nil),             // 6: void.v1.VoidCell
-	(*VoidHeart)(nil),            // 7: void.v1.VoidHeart
-	(*VoidTransfer)(nil),         // 8: void.v1.VoidTransfer
-	(*Outbreak)(nil),             // 9: void.v1.Outbreak
-	(*Migration)(nil),            // 10: void.v1.Migration
-	(*Tissue)(nil),               // 11: void.v1.Tissue
+	(SeedBlock)(0),               // 0: void.v1.SeedBlock
+	(*GetVoidFrontRequest)(nil),  // 1: void.v1.GetVoidFrontRequest
+	(*GetVoidFrontResponse)(nil), // 2: void.v1.GetVoidFrontResponse
+	(*StrikeVoidRequest)(nil),    // 3: void.v1.StrikeVoidRequest
+	(*StrikeVoidResponse)(nil),   // 4: void.v1.StrikeVoidResponse
+	(*VoidFront)(nil),            // 5: void.v1.VoidFront
+	(*VoidFilament)(nil),         // 6: void.v1.VoidFilament
+	(*VoidCell)(nil),             // 7: void.v1.VoidCell
+	(*VoidHeart)(nil),            // 8: void.v1.VoidHeart
+	(*VoidTransfer)(nil),         // 9: void.v1.VoidTransfer
+	(*Outbreak)(nil),             // 10: void.v1.Outbreak
+	(*SeedWindow)(nil),           // 11: void.v1.SeedWindow
+	(*Migration)(nil),            // 12: void.v1.Migration
+	(*Tissue)(nil),               // 13: void.v1.Tissue
 }
 var file_void_v1_void_proto_depIdxs = []int32{
-	4,  // 0: void.v1.GetVoidFrontResponse.front:type_name -> void.v1.VoidFront
-	4,  // 1: void.v1.StrikeVoidResponse.front:type_name -> void.v1.VoidFront
-	6,  // 2: void.v1.VoidFront.cells:type_name -> void.v1.VoidCell
-	7,  // 3: void.v1.VoidFront.hearts:type_name -> void.v1.VoidHeart
-	8,  // 4: void.v1.VoidFront.transfers:type_name -> void.v1.VoidTransfer
-	5,  // 5: void.v1.VoidFront.filaments:type_name -> void.v1.VoidFilament
-	10, // 6: void.v1.Outbreak.migration:type_name -> void.v1.Migration
-	0,  // 7: void.v1.RehearsalService.GetVoidFront:input_type -> void.v1.GetVoidFrontRequest
-	2,  // 8: void.v1.RehearsalService.StrikeVoid:input_type -> void.v1.StrikeVoidRequest
-	1,  // 9: void.v1.RehearsalService.GetVoidFront:output_type -> void.v1.GetVoidFrontResponse
-	3,  // 10: void.v1.RehearsalService.StrikeVoid:output_type -> void.v1.StrikeVoidResponse
-	9,  // [9:11] is the sub-list for method output_type
-	7,  // [7:9] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	5,  // 0: void.v1.GetVoidFrontResponse.front:type_name -> void.v1.VoidFront
+	5,  // 1: void.v1.StrikeVoidResponse.front:type_name -> void.v1.VoidFront
+	7,  // 2: void.v1.VoidFront.cells:type_name -> void.v1.VoidCell
+	8,  // 3: void.v1.VoidFront.hearts:type_name -> void.v1.VoidHeart
+	9,  // 4: void.v1.VoidFront.transfers:type_name -> void.v1.VoidTransfer
+	6,  // 5: void.v1.VoidFront.filaments:type_name -> void.v1.VoidFilament
+	12, // 6: void.v1.Outbreak.migration:type_name -> void.v1.Migration
+	11, // 7: void.v1.Outbreak.seed_window:type_name -> void.v1.SeedWindow
+	0,  // 8: void.v1.Tissue.seed_block:type_name -> void.v1.SeedBlock
+	1,  // 9: void.v1.RehearsalService.GetVoidFront:input_type -> void.v1.GetVoidFrontRequest
+	3,  // 10: void.v1.RehearsalService.StrikeVoid:input_type -> void.v1.StrikeVoidRequest
+	2,  // 11: void.v1.RehearsalService.GetVoidFront:output_type -> void.v1.GetVoidFrontResponse
+	4,  // 12: void.v1.RehearsalService.StrikeVoid:output_type -> void.v1.StrikeVoidResponse
+	11, // [11:13] is the sub-list for method output_type
+	9,  // [9:11] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_void_v1_void_proto_init() }
@@ -1275,13 +1456,14 @@ func file_void_v1_void_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_void_v1_void_proto_rawDesc), len(file_void_v1_void_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   12,
+			NumEnums:      1,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_void_v1_void_proto_goTypes,
 		DependencyIndexes: file_void_v1_void_proto_depIdxs,
+		EnumInfos:         file_void_v1_void_proto_enumTypes,
 		MessageInfos:      file_void_v1_void_proto_msgTypes,
 	}.Build()
 	File_void_v1_void_proto = out.File

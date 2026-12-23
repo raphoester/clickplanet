@@ -1751,8 +1751,10 @@ func (x *CountrySize) GetTiles() uint32 {
 }
 
 type GetAllegianceOfRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	AccountId string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	// Read just the temporary allegiance in memory, without a country lookup.
+	TemporaryOnly bool `protobuf:"varint,2,opt,name=temporary_only,json=temporaryOnly,proto3" json:"temporary_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1792,6 +1794,13 @@ func (x *GetAllegianceOfRequest) GetAccountId() string {
 		return x.AccountId
 	}
 	return ""
+}
+
+func (x *GetAllegianceOfRequest) GetTemporaryOnly() bool {
+	if x != nil {
+		return x.TemporaryOnly
+	}
+	return false
 }
 
 // Unset for an account that never pledged a flag.
@@ -4627,10 +4636,11 @@ const file_planet_v1_internal_proto_rawDesc = "" +
 	"\vCountrySize\x12\x1d\n" +
 	"\n" +
 	"country_id\x18\x01 \x01(\tR\tcountryId\x12\x14\n" +
-	"\x05tiles\x18\x02 \x01(\rR\x05tiles\"7\n" +
+	"\x05tiles\x18\x02 \x01(\rR\x05tiles\"^\n" +
 	"\x16GetAllegianceOfRequest\x12\x1d\n" +
 	"\n" +
-	"account_id\x18\x01 \x01(\tR\taccountId\"P\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\x12%\n" +
+	"\x0etemporary_only\x18\x02 \x01(\bR\rtemporaryOnly\"P\n" +
 	"\x17GetAllegianceOfResponse\x125\n" +
 	"\n" +
 	"allegiance\x18\x01 \x01(\v2\x15.planet.v1.AllegianceR\n" +

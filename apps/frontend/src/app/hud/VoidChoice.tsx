@@ -4,7 +4,7 @@ import {minutesLeftOf} from "../../domain/allegiance.ts"
 import type {VoidStatus} from "../../domain/worldVoid.ts"
 import {t} from "../../i18n/page.ts"
 import {useNow} from "../season/useNow.ts"
-import mark from "../titles/art/small/void_reaper.svg"
+import mark from "../components/void-flag.svg"
 import "./VoidChoice.css"
 
 export function VoidMark() {

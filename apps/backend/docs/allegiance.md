@@ -52,6 +52,22 @@ An operator pause permits an early return. The end of the occupation clears both
 its deadline. The world saves them with its surface. Each tab reads its own choice and deadline
 from `GetAllegiance` after the existing private allegiance notification.
 
-The country row stays unchanged. A supporter cannot switch countries, move territory, use flag
-bonuses, inspect the flag's mines or traps, strike the occupation or send a normal flag click.
+The permanent country row stays unchanged. Both `GetAllegiance` and `GetAllegianceOf` return
+the **active flag**. Chat uses it for the player's room and new messages. The roster reflects
+the change without another announcement. A switch revokes access to the previous room, including
+on other tabs. Expiry revokes the temporary room too. Temporary changes leave Discord roles alone.
+
+## Rules per flag
+
+The [flag registry](../internal/shared/cpflags/play.go) lists exceptions. An unlisted flag has
+the usual refill, bonuses, missions and stakes. The server applies the rules of the flag the
+account plays for and sends its policy with the allegiance. A client cannot set these rules.
+
+- A flag can disable bonuses, including spread, enclosures, rally discounts and private defences.
+- A flag can disable missions. Existing assignments stay in storage and resume on return if still current.
+- A flag can prohibit staking territory. This disables [clashes](clashes.md) for its players.
+- A [refill multiplier](rate-limiting.md#supporting-an-occupation) changes the account's own pace.
+
+A temporary flag can have a room and an emblem without owning territory. Its players cannot
+switch countries, move territory, strike the occupation or send a normal country click.
 The [occupation rules](void.md#supporting-the-void) determine the price and available land.

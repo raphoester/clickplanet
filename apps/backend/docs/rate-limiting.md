@@ -78,8 +78,13 @@ missing header gives a bucket per connection, not one bucket for the whole game.
 
 ## Supporting an occupation
 
+Every flag may set a [refill multiplier](allegiance.md#rules-per-flag). For example, `0.1` or
+`10` applies a tenth or ten times the usual pace to the account's own bucket. A new pace takes
+effect on the next click. It cannot change a shared network ceiling, reset a balance or apply
+retroactively. A faster pace also informs the click watchdog.
+
 `GetBudget` and `Click` express the same account, guest and network balances in whole actions
-using the price set by the occupation. At four clicks per action, a 60-click reserve refilling at
+using the price set by the occupation. The Void uses the usual refill multiplier. At four clicks per action, a 60-click reserve refilling at
 0.4 per second becomes 15 actions at 0.1 per second. A switch preserves credit and debt.
 The occupation sets a single price independent of the flag toll and rally discounts. The map
 checks the side, opening, live allowance, defences and land adjacency before invoking the debit

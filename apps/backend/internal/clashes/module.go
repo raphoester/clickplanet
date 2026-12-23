@@ -178,7 +178,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return clashesv1connect.NewClashServiceHandler(service, options...)
 	}, clashesv1controller.NewSessionInterceptor(props.Sessions, clock, props.Metrics),
-		clashesv1controller.NewLimitInterceptor(limiter), clashesv1controller.NewPauseGate(playPaused)); err != nil {
+		clashesv1controller.NewLimitInterceptor(limiter), clashesv1controller.NewPauseGate(playPaused, allegiances)); err != nil {
 		return fmt.Errorf("failed to mount clashes.v1.ClashService: %w", err)
 	}
 

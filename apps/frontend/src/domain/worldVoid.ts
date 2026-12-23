@@ -10,6 +10,14 @@ export type VoidStatus = Pick<Head, "area" | "hearts" | "remainingBeats" | "paus
     levelProgress?: number
     nextLevelTiles?: number
     supplied?: number
+    creditedElsewhere?: number
+    creditedRemotely?: number
+    seedMinimum?: number
+    seedWait?: number
+    seedHeld?: boolean
+    seedBlock?: VoidCell["seedBlock"]
+    otherSeeding?: boolean
+    arrivalBeats?: number
     sealedHeart?: boolean
     contracting?: boolean
     migrating?: boolean
@@ -29,6 +37,9 @@ export function sameVoidStatus(a?: VoidStatus, b?: VoidStatus) {
         a.support?.opening.epoch !== b.support?.opening.epoch || a.support?.opening.seq !== b.support?.opening.seq) return false
     return !a.pressedHeart || (a.hits === b.hits && a.energyCapacity === b.energyCapacity &&
         a.level === b.level && a.levelProgress === b.levelProgress && a.nextLevelTiles === b.nextLevelTiles &&
+        a.creditedElsewhere === b.creditedElsewhere && a.creditedRemotely === b.creditedRemotely &&
+        a.seedMinimum === b.seedMinimum && a.seedWait === b.seedWait && a.seedHeld === b.seedHeld &&
+        a.seedBlock === b.seedBlock && a.otherSeeding === b.otherSeeding && a.arrivalBeats === b.arrivalBeats &&
         a.supplied === b.supplied && a.sealedHeart === b.sealedHeart && a.contracting === b.contracting &&
         a.migrating === b.migrating && a.budding === b.budding && a.seeding === b.seeding && a.aided === b.aided)
 }
@@ -135,6 +146,8 @@ export class WorldVoid {
         const {area, hearts, remainingBeats, paused, migration} = this.state
         const cell = tile === undefined ? undefined : this.tissue.get(tile)
         const heart = !!cell && cell.core === tile
+        const seed = heart && cell.level === 5 ? this.state.seedWindow : undefined
+        const flight = heart && (seed || migration?.fromTile === tile) ? migration : undefined
         return {
             area, hearts, remainingBeats, paused, support: this.state.support,
             sealedHeart: heart && !cell.open,
@@ -142,7 +155,13 @@ export class WorldVoid {
             budding: heart && cell.budding,
             seeding: heart && cell.seeding,
             aided: heart && cell.aided,
-            migrating: heart && !!migration && migration.fromTile === tile && migration.remainingBeats <= migration.flightBeats,
+            migrating: !!flight && flight.fromTile === tile && flight.remainingBeats <= flight.flightBeats,
+            arrivalBeats: flight?.remainingBeats,
+            seedMinimum: seed?.minimumTiles,
+            seedWait: seed?.waitBeats,
+            seedHeld: flight?.held ?? seed?.suspended,
+            seedBlock: heart ? cell.seedBlock : undefined,
+            otherSeeding: !!seed?.chargingTile && seed.chargingTile !== tile,
             hits: cell && (heart || cell.open) ? cell.hp : undefined,
             energyCapacity: heart ? cell.energyCapacity : undefined,
             level: heart ? cell.level : undefined,
@@ -186,11 +205,11 @@ export class WorldVoid {
             this.latest = seq
             const {version, opening, area, hearts, origin, remainingBeats, paused} = patch
             const {spore, extraSpores, sporeInBeats, counterattackBeats} = patch
-            const {migration, colonies, support} = patch
+            const {migration, colonies, support, seedWindow} = patch
             const destination = this.state?.migration?.toTile
             if (destination && !migration && colonies?.includes(destination)) this.nextFront = colonies.indexOf(destination)
             this.state = {version, opening, area, hearts, origin, remainingBeats, paused, spore, extraSpores,
-                sporeInBeats, counterattackBeats, migration, colonies, support}
+                sporeInBeats, counterattackBeats, migration, colonies, support, seedWindow}
         }
         // Only the first range includes the route list. The others can arrive later
         // or earlier, and a strike without route changes leaves the list alone.

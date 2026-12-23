@@ -66,7 +66,7 @@ export type UseGlobeOptions = {
     // Must keep its identity: a new one rebuilds the globe.
     onClickAccepted?: (click: AcceptedClick) => void
     country: Country
-    supportingVoid?: boolean
+    noBonuses?: boolean
     // The players online, when known: the ghosts of a first visit raid only while few play.
     crowd?: number
     // A battle runs: its rules are the game, and no ghost raids.
@@ -268,17 +268,9 @@ export function useGlobe(options: UseGlobeOptions) {
     }, [country])
 
     useEffect(() => {
-        const globe = globeRef.current
-        if (!globe || !options.supportingVoid) return
-        globe.setArmed(false)
-        globe.setVirusAimed(false)
-        globe.setMineAimed(false)
-        globe.setTrapAimed(false)
-        globe.setRallyAimed(false)
-        globe.setSwitch("spread", false)
-        globe.setSwitch("enclose", false)
-        globe.setSwitch("shield", false)
-    }, [options.supportingVoid, status.state])
+        globeRef.current?.setBonusesAllowed(!options.noBonuses)
+        if (options.noBonuses) useBonus.getState().dismissAward()
+    }, [options.noBonuses, status.state])
 
     useEffect(() => {
         latestCrowd.current = crowd

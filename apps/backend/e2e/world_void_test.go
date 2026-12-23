@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	chatv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1"
+	playerv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/player/v1"
 	voidv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/void/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/void/v1/voidv1connect"
 	"github.com/stretchr/testify/assert"
@@ -21,7 +23,7 @@ import (
 // listeners. An invitation to a rehearsal is never involved.
 func (s *testSuite) TestWorldVoid() {
 	t := s.T()
-	ctx, cancel := context.WithTimeout(t.Context(), 45*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 80*time.Second)
 	defer cancel()
 	operator := s.game.newPlayer(t)
 	operator.link("void-operator")
@@ -218,9 +220,14 @@ func (s *testSuite) TestWorldVoid() {
 		require.NoError(t, err)
 	})
 
+	// Enlistment opens once the defenders have had their counterattack.
+	for next().GetAdvanceCost() == 0 {
+	}
+	checkReturn := s.playForVoid(ctx, head.GetOpening())
 	stopped, err := command("stop", resumed)
 	require.NoError(t, err)
 	require.Zero(t, stopped.GetArea())
+	checkReturn()
 	require.Nil(t, snapshot().GetOccupation())
 	_, err = strike(origin, 0)
 	require.Equal(t, connect.CodeAborted, connect.CodeOf(err))
@@ -258,6 +265,66 @@ func (s *testSuite) TestWorldVoid() {
 	require.NoError(t, err)
 	require.Nil(t, snapshot().GetOccupation())
 	require.EqualValues(t, 2, held())
+}
+
+// A spectator sees the pledge and the automatic return on the same roster
+// line. The supporter never has to announce a new flag or reload the page.
+func (s *testSuite) playForVoid(ctx context.Context, opening *planetv1.MapVersion) func() {
+	t := s.T()
+	supporter := s.game.namedPlayer(t, "void-supporter", "Nightfall")
+	supporter.pledge("ie")
+	account := supporter.account()
+	require.NotEmpty(t, supporter.missions())
+	req := connect.NewRequest(&playerv1.AnnounceRequest{CountryId: "ie"})
+	supporter.send(req.Header())
+	_, err := supporter.players().Announce(ctx, req)
+	require.NoError(t, err)
+	stream, err := supporter.players().ListenForEvents(ctx, connect.NewRequest(&playerv1.ListenForEventsRequest{}))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = stream.Close() })
+	require.True(t, stream.Receive())
+	var key string
+	for _, entry := range stream.Msg().GetRoster().GetEntries() {
+		if entry.GetAccountId() == account {
+			key = entry.GetKey()
+			require.Equal(t, "ie", entry.GetCountryId())
+		}
+	}
+	require.NotEmpty(t, key)
+	check := func(flag string) *planetv1.Allegiance {
+		t.Helper()
+		get := connect.NewRequest(&planetv1.GetAllegianceRequest{})
+		supporter.send(get.Header())
+		current, err := supporter.clicks().GetAllegiance(ctx, get)
+		require.NoError(t, err)
+		require.Equal(t, flag, current.Msg.GetAllegiance().GetCountryId())
+		for stream.Receive() {
+			if entry := stream.Msg().GetEntry(); entry.GetAccountId() == account {
+				require.Equal(t, key, entry.GetKey())
+				require.Equal(t, flag, entry.GetCountryId())
+				return current.Msg.GetAllegiance()
+			}
+		}
+		t.Fatalf("no roster change to %q: %v", flag, stream.Err())
+		return nil
+	}
+	join := connect.NewRequest(&planetv1.PledgeAllegianceRequest{Occupation: &planetv1.OccupationPledge{Opening: opening, Supporting: true}})
+	supporter.send(join.Header())
+	_, err = supporter.clicks().PledgeAllegiance(ctx, join)
+	require.NoError(t, err)
+	require.True(t, check("void").GetPolicy().GetNoBonuses())
+	require.Empty(t, supporter.missions())
+	say := connect.NewRequest(&chatv1.SendMessageRequest{
+		FlagRoom: "void", CountryId: "void", Body: &chatv1.SendMessageRequest_Text{Text: "Protect the heart"},
+	})
+	supporter.send(say.Header())
+	sent, err := supporter.chat().SendMessage(ctx, say)
+	require.NoError(t, err)
+	require.Equal(t, "void", sent.Msg.GetMessage().GetCountryId())
+	return func() {
+		require.Nil(t, check("ie").GetPolicy())
+		require.NotEmpty(t, supporter.missions())
+	}
 }
 
 func (s *testSuite) exerciseVoidBonuses(ctx context.Context, helper *gamer, origin uint32, head *planetv1.Occupation, resume func()) {

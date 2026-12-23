@@ -8,7 +8,7 @@ import (
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/allegiances"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/planetmessage"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/allegiancemessage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpconnect"
 )
 
@@ -39,13 +39,8 @@ func (h GetAllegianceHandler) GetAllegiance(
 	if err != nil {
 		return nil, err //nolint:wrapcheck // the error net answers what is not the caller's fault.
 	}
-	if h.Support != nil && allegiance.GetAllegiance() != nil {
-		side := h.Support.SupportOf(string(account))
-		if side.Opening.Epoch != 0 {
-			allegiance.Allegiance.Occupation = &planetv1.OccupationPledge{
-				Opening: planetmessage.Version(side.Opening), Supporting: side.Supporting, ChangeableAtUnixMs: side.ChangeableAt.UnixMilli(),
-			}
-		}
+	if h.Support != nil && account != allegiances.NoAccount {
+		allegiance.Allegiance = allegiancemessage.Active(allegiance.GetAllegiance(), h.Support.SupportOf(string(account)))
 	}
 	return connect.NewResponse(allegiance), nil
 }

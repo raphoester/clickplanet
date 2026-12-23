@@ -32,7 +32,7 @@ func (a Allegiances) CountryOf(ctx context.Context, account clash.AccountID) (cl
 		return "", fmt.Errorf("failed to ask planet for account %s's flag: %w", account, err)
 	}
 	allegiance := res.Msg.GetAllegiance()
-	if allegiance.GetClosed() {
+	if allegiance.GetClosed() || allegiance.GetPolicy().GetNoStakes() {
 		return "", nil
 	}
 	return clash.Country(allegiance.GetCountryId()), nil

@@ -10,7 +10,10 @@ export function useFlagMissionDone(state: MissionsState, onDone: (mission: FlagM
     latest.current = onDone
 
     useEffect(() => {
-        if (state.kind !== "ready") return
+        if (state.kind !== "ready") {
+            last.current = undefined
+            return
+        }
         const before = last.current
         last.current = state.day
         if (!before) return

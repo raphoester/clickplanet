@@ -289,7 +289,9 @@ while it was away.
 **Each flag has a room beside the world chat, and only the accounts that play for that flag read and write there.**
 
 - **Who plays for which flag is planet's, asked on each call to a room** (`GetAllegianceOf`, one second). The chat keeps
-  no copy, so a new flag counts at once. A call to the world asks nothing.
+  no copy, so a new flag counts at once. A temporary allegiance has its own room.
+  World and clash posts check the current temporary flag in memory. An old tab cannot keep
+  sending under the original flag or claim an event badge after leaving.
 - **Every call to a room checks it**, the stream too once it has subscribed, so a pledge in between is caught. Not in
   the room is `FailedPrecondition`, and the client reads its flag again.
 - **A closed flag's room is read-only** until its players pick another flag (see [The flags module](flags.md)).

@@ -28,16 +28,11 @@ import (
 
 type readFlag func() string
 
-type supportFor string
-
-func (s supportFor) SupportOf(account string) clicks.Support {
-	return clicks.Support{Supporting: account == string(s)}
-}
-
-func TestOnlySupportersLoseFlagPowersAndPrivateDefenceReads(t *testing.T) {
+func TestBonusRestrictionsCoverAllFlagPowersAndPrivateDefenceReads(t *testing.T) {
 	const supporter = "holder"
 	ran := false
-	call := NewSupportInterceptor(supportFor(supporter)).WrapUnary(func(context.Context, connect.AnyRequest) (connect.AnyResponse, error) {
+	allowed := func(_ context.Context, payer clicks.Payer) (bool, error) { return payer.Account != supporter, nil }
+	call := NewBonusInterceptor(allowed).WrapUnary(func(context.Context, connect.AnyRequest) (connect.AnyResponse, error) {
 		ran = true
 		return connect.NewResponse(&planetv1.ClickResponse{}), nil
 	})

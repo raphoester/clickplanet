@@ -66,6 +66,10 @@ type Storage struct {
 	// The proposed cost is checked before consuming any defences.
 	TrapCost       func() int
 	OccupationTrap func(trap clicks.TrapSnapshot, cost int)
+	// Record a change under the map lock, in the same order as the writes.
+	// Only append to the local fact log here.
+	SupportChanged  func(account, flag, previous string)
+	SupportRestored func()
 	// Saves the players' direct strikes in the checkpoint transaction.
 	RecordOccupationStrikes func(context.Context, clicks.OccupationStrikes) error
 

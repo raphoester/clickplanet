@@ -1486,8 +1486,10 @@ type AllegiancePledged struct {
 	AccountId string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
 	Country   string                 `protobuf:"bytes,2,opt,name=country,proto3" json:"country,omitempty"`
 	// Empty for the account's first flag.
-	Previous      string                 `protobuf:"bytes,3,opt,name=previous,proto3" json:"previous,omitempty"`
-	PledgedAt     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=pledged_at,json=pledgedAt,proto3" json:"pledged_at,omitempty"`
+	Previous  string                 `protobuf:"bytes,3,opt,name=previous,proto3" json:"previous,omitempty"`
+	PledgedAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=pledged_at,json=pledgedAt,proto3" json:"pledged_at,omitempty"`
+	// A change of playing side leaves the permanent country's subscriptions intact.
+	Temporary     bool `protobuf:"varint,5,opt,name=temporary,proto3" json:"temporary,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1548,6 +1550,13 @@ func (x *AllegiancePledged) GetPledgedAt() *timestamppb.Timestamp {
 		return x.PledgedAt
 	}
 	return nil
+}
+
+func (x *AllegiancePledged) GetTemporary() bool {
+	if x != nil {
+		return x.Temporary
+	}
+	return false
 }
 
 // A rally a player called for its flag, around a point of the globe: the chat tells the flag's room.
@@ -1831,14 +1840,15 @@ const file_planet_v1_events_proto_rawDesc = "" +
 	"\aread_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x06readAt\"]\n" +
 	"\fStreamOpened\x12\x14\n" +
 	"\x05scope\x18\x01 \x01(\tR\x05scope\x127\n" +
-	"\topened_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\bopenedAt\"\xa3\x01\n" +
+	"\topened_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\bopenedAt\"\xc1\x01\n" +
 	"\x11AllegiancePledged\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x01 \x01(\tR\taccountId\x12\x18\n" +
 	"\acountry\x18\x02 \x01(\tR\acountry\x12\x1a\n" +
 	"\bprevious\x18\x03 \x01(\tR\bprevious\x129\n" +
 	"\n" +
-	"pledged_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tpledgedAt\"\x80\x02\n" +
+	"pledged_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tpledgedAt\x12\x1c\n" +
+	"\ttemporary\x18\x05 \x01(\bR\ttemporary\"\x80\x02\n" +
 	"\vRallyCalled\x12\x19\n" +
 	"\brally_id\x18\x01 \x01(\tR\arallyId\x12\x1d\n" +
 	"\n" +

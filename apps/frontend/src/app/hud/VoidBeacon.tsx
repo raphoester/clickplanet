@@ -30,17 +30,42 @@ const abilities = [
     "worldVoid.growth", "worldVoid.brood", "worldVoid.bridges", "worldVoid.supply", "worldVoid.metastasis",
 ] as const
 
+const seedBlocks = {
+    maturity: "worldVoid.seedMaturity", companion: "worldVoid.seedCompanion", birth: "worldVoid.seedBirth",
+    recovery: "worldVoid.seedRecovery", cover: "worldVoid.seedCover", helpers: "worldVoid.seedSupport",
+} as const
+
+// The shared rest only gates the next attempt. An arrival countdown
+// starts once the server locks in a destination and stops on a hold.
+function seedHint(status: VoidStatus) {
+    const {arrivalBeats, seedWait, seedBlock, seedMinimum, supplied, hits, energyCapacity} = status
+    if (status.seedHeld) return t("worldVoid.seedHeld")
+    if (arrivalBeats) return t(status.otherSeeding ? "worldVoid.seedOtherArrival" : "worldVoid.seedArrival",
+        {seconds: Math.ceil(arrivalBeats * 1.5)})
+    if (seedWait) return t("worldVoid.seedWait", {seconds: Math.ceil(seedWait * 1.5)})
+    if (status.otherSeeding) return t("worldVoid.seedOther")
+    if (seedMinimum && supplied !== undefined && supplied < seedMinimum) {
+        return t("worldVoid.seedTiles", {tiles: t("common.tiles", {count: seedMinimum - supplied})})
+    }
+    if (status.budding) return t("worldVoid.seedBirth")
+    if (seedBlock) return t(seedBlocks[seedBlock])
+    if (!status.seeding) return t("worldVoid.seedSupport")
+    if (hits && energyCapacity && hits < energyCapacity) return t("worldVoid.seedEnergy", {energy: energyCapacity - hits})
+    return t("worldVoid.seeding")
+}
+
 // A tap still strikes an exposed heart. The tip follows server acknowledgments
 // and is transparent to the next click, including a fast second touch.
 export function VoidHeartTip({status}: {status: VoidStatus}) {
     const {pressedHeart, paused, remainingBeats, sealedHeart, hits: energy, energyCapacity: capacity} = status
-    const {level, supplied, nextLevelTiles, levelProgress} = status
+    const {level, supplied, nextLevelTiles, levelProgress, creditedElsewhere, creditedRemotely, seedMinimum} = status
     const unlocked = level ? abilities[level - 1] : undefined
     const next = level ? abilities[level] : undefined
     const missing = next && nextLevelTiles && supplied !== undefined ? Math.max(0, nextLevelTiles - supplied) : 0
     const tip = useRef<HTMLDivElement>(null)
     const hint = paused ? t("worldVoid.paused")
         : remainingBeats ? t("worldVoid.eruption", {seconds: Math.ceil(remainingBeats * 1.5)})
+        : seedMinimum || status.arrivalBeats ? seedHint(status)
         : status.migrating ? t("worldVoid.spore")
         : !sealedHeart ? undefined
         : status.contracting ? t("worldVoid.contracting")
@@ -56,7 +81,8 @@ export function VoidHeartTip({status}: {status: VoidStatus}) {
             {width: window.innerWidth, height: window.innerHeight}, touch)
         node.style.left = `${x}px`
         node.style.top = `${y}px`
-    }, [pressedHeart, hint, energy, capacity, aided, level, supplied, missing, levelProgress])
+    }, [pressedHeart, hint, energy, capacity, aided, level, supplied, missing, levelProgress, nextLevelTiles,
+        creditedElsewhere, creditedRemotely, seedMinimum])
     if (!pressedHeart || !energy || !capacity) return null
     const label = t("worldVoid.energy")
     return <div ref={tip} role="tooltip" className="void-heart-tip">
@@ -77,12 +103,20 @@ export function VoidHeartTip({status}: {status: VoidStatus}) {
         </div>}
         {supplied !== undefined && supplied > 0 && <span className="void-heart-area">
             {t("common.tiles", {count: supplied})}
+            {!!seedMinimum && <bdi>{t("worldVoid.minimum", {count: seedMinimum})}</bdi>}
             {next && !!levelProgress && <bdi>{t("worldVoid.progress", {
                 percent: translator().number(levelProgress / 100, {style: "percent"}),
             })}</bdi>}
         </span>}
-        {missing > 0 && <span className="void-heart-hint">
-            {t("worldVoid.missing", {tiles: t("common.tiles", {count: missing})})}
+        {!!creditedRemotely && <span className="void-heart-detail">
+            {t("worldVoid.remote", {tiles: t("common.tiles", {count: creditedRemotely})})}
+        </span>}
+        {!!creditedElsewhere && <span className="void-heart-detail void-heart-elsewhere">
+            {t("worldVoid.elsewhere", {tiles: t("common.tiles", {count: creditedElsewhere})})}
+        </span>}
+        {next && !!nextLevelTiles && supplied !== undefined && <span className="void-heart-hint">
+            {missing > 0 ? t("worldVoid.missing", {tiles: t("common.tiles", {count: missing})})
+                : t("worldVoid.xpFloor", {tiles: t("common.tiles", {count: nextLevelTiles})})}
         </span>}
         {hint && <span className="void-heart-hint">{hint}</span>}
         {aided && <span className="void-heart-aid">{t("worldVoid.aided")}</span>}

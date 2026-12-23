@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpflags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpratelimit"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
@@ -25,6 +26,37 @@ func bucketsAt(clock cptime.Clock, change func(*clicks.Throttle)) clicks.Buckets
 
 func plainBuckets() clicks.Buckets {
 	return bucketsWith(func(*clicks.Throttle) {})
+}
+
+func TestFlagPaceKeepsTheSameBankAndLeavesSharedCeilingsAlone(t *testing.T) {
+	player := clicks.Payer{Account: "player", Scope: "192.0.2.1"}
+	clock := cptime.NewFixedClock(made)
+	bank := cpratelimit.New("flags", cpratelimit.Config{Burst: 60, PerSecond: 1}, clock)
+	buckets := bucketsAt(clock, func(t *clicks.Throttle) {
+		t.LinkedMultiplier, t.GuestScopeMultiplier, t.ScopeMultiplier = 2, 15, 20
+	})
+	keys := func(rate float64) []cpratelimit.Key {
+		return buckets.Keys(player, clicks.Price{Rules: cpflags.PlayRules{RefillMultiplier: rate}})
+	}
+	normal, fast, slow := keys(0), keys(10), keys(.1)
+	assert.Equal(t, normal[1:], fast[1:])
+	assert.Equal(t, normal[1:], slow[1:])
+	assert.Equal(t, normal[0].Name, fast[0].Name)
+	assert.Equal(t, normal[0].Name, slow[0].Name)
+	ok, state := bank.TakeAll(60, fast...)
+	assert.True(t, ok)
+	assert.InDelta(t, 10, state[0].PerSecond, 1e-8)
+	clock.Advance(time.Second)
+	ok, state = bank.TakeAll(1, slow...)
+	assert.True(t, ok)
+	assert.InDelta(t, 9, state[0].Tokens, 1e-8)
+	assert.InDelta(t, .1, state[0].PerSecond, 1e-8)
+	clock.Advance(time.Second)
+	assert.InDelta(t, 9.1, bank.Peek(slow[0]).Tokens, 1e-8)
+	player.Linked = true
+	assert.InDelta(t, 20, keys(10)[0].Pace, 1e-8)
+	assert.InDelta(t, .2, keys(.1)[0].Pace, 1e-8)
+	assert.InDelta(t, 1, keys(0)[0].Pace/2, 1e-8)
 }
 
 func TestTheBucketsFollowTheRulesInForce(t *testing.T) {

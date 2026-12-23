@@ -24,6 +24,7 @@ type Change struct {
 	Origin, Spore           uint32
 	ExtraSpores             []uint32
 	Migration               organism.Flight
+	SeedWindow              organism.SeedWindow
 	Colonies                []uint32
 	SporeIn, Counter        int
 	Area, Hearts, Remaining int

@@ -7,6 +7,8 @@ import (
 
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/allegiances"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/allegiancemessage"
 )
 
 type Query interface {
@@ -18,7 +20,8 @@ func New(query Query) GetAllegianceOfHandler {
 }
 
 type GetAllegianceOfHandler struct {
-	query Query
+	query   Query
+	Support clicks.SupportReader
 }
 
 func (h GetAllegianceOfHandler) GetAllegianceOf(
@@ -29,9 +32,23 @@ func (h GetAllegianceOfHandler) GetAllegianceOf(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
+	if h.Support != nil {
+		if side := h.Support.SupportOf(string(account)); side.Supporting {
+			return connect.NewResponse(&planetv1.GetAllegianceOfResponse{Allegiance: allegiancemessage.Active(nil, side)}), nil
+		}
+	}
+	if req.Msg.GetTemporaryOnly() {
+		return connect.NewResponse(&planetv1.GetAllegianceOfResponse{}), nil
+	}
 	held, err := h.query.Allegiance(ctx, account)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // the error net answers what is not the caller's fault.
 	}
-	return connect.NewResponse(&planetv1.GetAllegianceOfResponse{Allegiance: held.GetAllegiance()}), nil
+	// A pledge may have changed while the database was answering, after
+	// an already-open room's revocation was broadcast.
+	flag := held.GetAllegiance()
+	if h.Support != nil {
+		flag = allegiancemessage.Active(flag, h.Support.SupportOf(string(account)))
+	}
+	return connect.NewResponse(&planetv1.GetAllegianceOfResponse{Allegiance: flag}), nil
 }

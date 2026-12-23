@@ -2,6 +2,7 @@ package messages_test
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -25,6 +26,37 @@ func (failingIDs) NewID() (messages.MessageID, error) { return "", errors.New("n
 func drafts(ids messages.IDProvider) messages.Drafts {
 	return messages.NewDrafts(ids, cptime.NewFixedClock(draftedAt), limits, cpflags.Codes{},
 		messages.NewRooms(messages.FakeFlags{ada: "fr"}, messages.FakeWriters{}))
+}
+
+func TestAnActiveFlagSignsEveryPostAndIsTheOnlyRoomAvailable(t *testing.T) {
+	flags := messages.FakeFlags{ada: "fr"}
+	rooms := messages.NewRooms(flags, messages.FakeWriters{})
+	writer := messages.NewDrafts(&messages.SequentialIDs{}, cptime.NewFixedClock(draftedAt), limits, cpflags.Codes{}, rooms)
+	post := func(room messages.Room, asked string) (string, error) {
+		msg, err := writer.Draft(t.Context(), ada, room, asked, "hello", messages.Gif{})
+		if err != nil {
+			return "", fmt.Errorf("draft: %w", err)
+		}
+		return msg.TakeSnapshot().Country, nil
+	}
+	_, err := post(messages.World, "void")
+	require.ErrorIs(t, err, messages.ErrInvalidMessage)
+	flags[ada] = "void"
+	require.ErrorIs(t, rooms.EntryError(t.Context(), ada, messages.FlagRoom("fr")), messages.ErrNotInRoom)
+	_, err = post(messages.FlagRoom("fr"), "fr")
+	require.ErrorIs(t, err, messages.ErrNotInRoom)
+	for _, room := range []messages.Room{messages.World, messages.FlagRoom("void")} {
+		for _, code := range []string{"fr", "void"} {
+			got, err := post(room, code)
+			require.NoError(t, err)
+			require.Equal(t, "void", got)
+		}
+	}
+	flags[ada] = "fr"
+	require.ErrorIs(t, rooms.EntryError(t.Context(), ada, messages.FlagRoom("void")), messages.ErrNotInRoom)
+	flag, err := post(messages.FlagRoom("fr"), "fr")
+	require.NoError(t, err)
+	require.Equal(t, "fr", flag)
 }
 
 func TestADraftIsCleanedAndStampedWithAnIDAndTheTime(t *testing.T) {

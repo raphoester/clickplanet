@@ -1,4 +1,4 @@
-import {Countries, Country} from "./countries.ts";
+import {Countries, Country, eventFlags} from "./countries.ts";
 import {LeaderboardEntry} from "./leaderboard.ts";
 import {RECRUITER_PARAM, Source, SOURCES} from "./landing.ts";
 
@@ -17,7 +17,8 @@ export type ShareStats = {
     tiles: number
 }
 
-export function shareStats(leaderboard: readonly LeaderboardEntry[], country: Country): ShareStats {
+export function shareStats(leaderboard: readonly LeaderboardEntry[], country: Country, eventArea = 0): ShareStats {
+    if (eventFlags.has(country.code)) return {country, rank: null, tiles: eventArea}
     const index = leaderboard.findIndex((entry) => entry.country.code === country.code)
     if (index === -1) return {country, rank: null, tiles: 0}
 
@@ -34,17 +35,21 @@ export function shareAddress(code: string, username: string | undefined, shown: 
 // types. The flag and the name ride in the query, which nobody has to type short.
 export function shareUrl(address: ShareAddress, source: Source = SOURCES.recruitLink): string {
     const query = queryOf(address).map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join("&")
-    return `${SHARE_ORIGIN}/${source}?${query}`
+    return `${SHARE_ORIGIN}/${source}${query ? "?" + query : ""}`
 }
 
 function queryOf({code, name}: ShareAddress): [string, string][] {
+    // A temporary allegiance needs a live event and the player's consent.
+    const query: [string, string][] = eventFlags.has(code) ? [] : [[SHARE_FLAG_PARAM, code]]
     // A username holds no "-": each of its spaces is one, since a space would end the link in a message.
-    return name ? [[SHARE_FLAG_PARAM, code], [RECRUITER_PARAM, name.replaceAll(" ", "-")]] : [[SHARE_FLAG_PARAM, code]]
+    if (name) query.push([RECRUITER_PARAM, name.replaceAll(" ", "-")])
+    return query
 }
 
 // The flag a link names, as typed. One opened since the build is known only once the page reads the list.
 export function sharedFlagCode(url: URL): string | undefined {
-    return url.searchParams.get(SHARE_FLAG_PARAM)?.trim().toLowerCase() || undefined
+    const code = url.searchParams.get(SHARE_FLAG_PARAM)?.trim().toLowerCase()
+    return code && !eventFlags.has(code) ? code : undefined
 }
 
 export function sharedCountry(url: URL): Country | undefined {
@@ -55,7 +60,7 @@ export function sharedCountry(url: URL): Country | undefined {
 // As a person reads and retypes it: no scheme, and the name in its own letters.
 export function shareLabel(address: ShareAddress, source: Source = SOURCES.recruitLink): string {
     const query = queryOf(address).map(([key, value]) => `${key}=${value}`).join("&")
-    return `${SHARE_ORIGIN.replace(/^https?:\/\//, "")}/${source}?${query}`
+    return `${SHARE_ORIGIN.replace(/^https?:\/\//, "")}/${source}${query ? "?" + query : ""}`
 }
 
 export type LinkPlacement = {beside: boolean, scale: number}

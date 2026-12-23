@@ -6,9 +6,14 @@ The server holds each account to one flag, changed once an hour at most (the bac
 - **A country pledge and a successful territory move set the flag.** Ordinary clicks use the flag held.
   An account that pledged none is refused.
 - A live invasion may offer [temporary support](../../backend/docs/void.md#supporting-the-void).
-  The leaderboard and picker share a confirmation. A supporter sees the Void mark, a budget in
-  placements and a shortcut to the front in the inventory slot. The original flag stays on the account.
-  When the occupation ends, the client restores that flag and reads the ordinary budget and defences.
+  The leaderboard and picker share a confirmation. The active flag appears in the HUD, chat and
+  online list. Supporters see the Void room, a budget in placements and a shortcut to the front.
+  Their country stays private for the return. The temporary flag never replaces the saved country.
+  The [flag policy](../../backend/docs/allegiance.md#rules-per-flag) controls availability of
+  bonuses, missions and stakes. Changing flags closes the previous room and clears stale controls.
+  When support ends the client reads the active country, budget, missions and defences again.
+  Shared pictures use the event emblem and occupied area. A referral credits the recruiter
+  without pledging a temporary flag for the recipient.
 - **The lock is planet's, not the battle's.** The page reads it from `GetAllegiance` and never guesses it from the
   turn. It reads the flag again on `rules_changed`, so a lock comes and goes with no reload.
 - **The page pledges before the first click of an account with no flag**, once per click token. A new guest gets its

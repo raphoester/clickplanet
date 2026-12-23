@@ -91,9 +91,26 @@ func rule(c organism.Tissue) *planetv1.CoverRule {
 	return r
 }
 
+var seedBlocks = [...]voidv1.SeedBlock{
+	organism.SeedReady:      voidv1.SeedBlock_SEED_BLOCK_UNSPECIFIED,
+	organism.SeedMaturity:   voidv1.SeedBlock_SEED_BLOCK_MATURITY,
+	organism.SeedCompanion:  voidv1.SeedBlock_SEED_BLOCK_COMPANION,
+	organism.SeedLocalBirth: voidv1.SeedBlock_SEED_BLOCK_LOCAL_BIRTH,
+	organism.SeedRecovery:   voidv1.SeedBlock_SEED_BLOCK_RECOVERY,
+	organism.SeedCover:      voidv1.SeedBlock_SEED_BLOCK_COVER,
+	organism.SeedHelpers:    voidv1.SeedBlock_SEED_BLOCK_HELPERS,
+}
+
 func (l *Loop) proposal(d world.Change, recovery bool) (*planetv1.ApplyOccupationRequest, error) {
+	var window *voidv1.SeedWindow
+	if w := d.SeedWindow; w.MinimumTiles > 0 {
+		window = &voidv1.SeedWindow{
+			MinimumTiles: uint32(w.MinimumTiles), WaitBeats: uint32(w.Wait),
+			Suspended: w.Suspended, ChargingTile: w.Charging,
+		}
+	}
 	appearance, err := proto.Marshal(&voidv1.Outbreak{
-		Migration: voidmessage.Migration(d.Migration), Colonies: d.Colonies,
+		Migration: voidmessage.Migration(d.Migration), Colonies: d.Colonies, SeedWindow: window,
 		Origin: d.Origin, RemainingBeats: uint32(d.Remaining), Spore: d.Spore,
 		SporeInBeats: uint32(d.SporeIn), CounterattackBeats: uint32(d.Counter), ExtraSpores: d.ExtraSpores,
 	})
@@ -113,6 +130,7 @@ func (l *Loop) proposal(d world.Change, recovery bool) (*planetv1.ApplyOccupatio
 	for i, c := range d.Cells {
 		body, err := proto.Marshal(&voidv1.Tissue{
 			Core: c.Core, Source: c.Source, Gestation: uint32(c.Gestation),
+			LocalSource: c.LocalSource, SeedBlock: seedBlocks[c.SeedBlock],
 			Dying: uint32(c.Dying), EnergyCapacity: uint32(c.Capacity), Contracting: c.Contracting,
 			Nursery: c.Nursery, Budding: c.Budding, Seeding: c.Seeding, Aided: c.Aided,
 			Level: uint32(c.Level), LevelProgress: uint32(c.LevelProgress), NextLevelTiles: uint32(c.NextLevelTiles),

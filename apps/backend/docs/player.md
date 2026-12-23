@@ -112,6 +112,10 @@ Act on the id, never the name: a rename frees a name, and another account can ta
 
 ## Who is playing
 
+- **A temporary allegiance overrides the country on the same roster line.** Planet sends the
+  active assignments at startup and after changes. Updates run outside the map lock. They can
+  be combined and retried. They never extend a visit. An announcement cannot grant an event flag.
+
 - **The roster lives in memory only.** A visit counts for 90 s (`presence.TTL`), so a hidden tab whose timers fire
   once a minute stays on; the page announces every 30 s. A restart empties it, and the pages fill it again within one
   interval.

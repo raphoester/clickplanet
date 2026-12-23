@@ -4,7 +4,8 @@ import {act, cleanup, render, waitFor} from "@testing-library/react"
 import type {ClashesBackend, ClashRules} from "../../backends/clashes.ts"
 import {PLAIN_TURN} from "../../backends/turn.ts"
 import ClashesRuntime from "./ClashesRuntime.tsx"
-import {pauseClashes, useClashDoor} from "./clashDoor.ts"
+import {pauseClashes, useClashAccess, useClashDoor} from "./clashDoor.ts"
+import {useScreen} from "../hud/screenStore.ts"
 
 function refusing() {
     return {
@@ -44,6 +45,32 @@ describe("ClashesRuntime", () => {
     it("keeps clashes paused if the map thaws during a visible or hidden Battle", () => {
         expect(pauseClashes({...PLAIN_TURN, kind: "battle", endsAt: 1}, false)).toBe(true)
         expect(pauseClashes({...PLAIN_TURN, battleActive: true}, false)).toBe(true)
+    })
+
+    it("disconnects a flag with no stakes and drops the open invitation before restoring access", async () => {
+        const stop = vi.fn()
+        const backend = {...refusing(), rules: vi.fn(async () => ({} as ClashRules)), follow: vi.fn(() => stop)}
+        const loading = Promise.resolve(backend as unknown as ClashesBackend)
+        function Page({blocked}: {blocked: boolean}) {
+            const allowed = useClashAccess(blocked)
+            return allowed && <ClashesRuntime backend={loading} country="fr" ground={() => undefined}/>
+        }
+        const {rerender} = render(<Page blocked={false}/>)
+        await waitFor(() => expect(useClashDoor.getState().on).toBe(true))
+        act(() => {
+            useClashDoor.getState().watch({clashId: "pending", live: true})
+            useClashDoor.getState().show("pending")
+            useScreen.getState().openSheet("clashes")
+        })
+        rerender(<Page blocked/>)
+        expect(stop).toHaveBeenCalledOnce()
+        expect(useScreen.getState().sheet).not.toBe("clashes")
+        expect(useScreen.getState().menuTab).not.toBe("clashes")
+        expect(useClashDoor.getState()).toMatchObject({on: false, shown: undefined, watching: undefined})
+        rerender(<Page blocked={false}/>)
+        await waitFor(() => expect(backend.follow).toHaveBeenCalledTimes(2))
+        expect(useClashDoor.getState().shown).toBeUndefined()
+        useScreen.setState(useScreen.getInitialState(), true)
     })
 
     it("stops spectating when the map freezes and reopens clashes on the same connection", async () => {

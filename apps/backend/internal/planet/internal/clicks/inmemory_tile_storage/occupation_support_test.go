@@ -30,9 +30,15 @@ const supporterID = "01926c6e-7a4b-7c3d-8e9f-0a1b2c3d4e5f"
 
 func supportSurface(t *testing.T, rows *storage.MemoryPersistence) (*storage.Storage, clicks.MapVersion) {
 	t.Helper()
+	return supportFlag(t, rows, "fixture")
+}
+
+func supportFlag(t *testing.T, rows *storage.MemoryPersistence, flag string) (*storage.Storage, clicks.MapVersion) {
+	t.Helper()
 	s, _ := testSurface(t, rows, 100)
 	v := s.ReadOccupation(0, "", 0, true)
 	p := proposal(v, 1)
+	p.Patch.Kind = flag
 	p.OrderRevision = v.Revision
 	p.Patch.Anchors = 1
 	p.Patch.AdvanceCost, p.Patch.AdvancesLeft, p.Patch.AdvanceGeneration = 4, 3, 10
@@ -42,6 +48,47 @@ func supportSurface(t *testing.T, rows *storage.MemoryPersistence) (*storage.Sto
 	require.NoError(t, err)
 	require.True(t, res.Accepted)
 	return s, res.Opening
+}
+
+func TestOccupationWithdrawalOnAccountDeletionAlsoRevokesTheRoom(t *testing.T) {
+	s, opening := supportFlag(t, storage.NewMemoryPersistence(nil), "void")
+	require.NoError(t, s.SetSupport(holder.String(), "fr", opening, true, time.Time{}))
+	require.Equal(t, "void", s.TemporaryFlags()[holder.String()])
+	var changes [][3]string
+	s.SupportChanged = func(account, flag, previous string) {
+		changes = append(changes, [3]string{account, flag, previous})
+	}
+	for range 2 {
+		_, err := s.ForgetHolder(t.Context(), holder)
+		require.NoError(t, err)
+	}
+	require.Equal(t, [][3]string{{holder.String(), "", "void"}}, changes)
+	require.Empty(t, s.TemporaryFlags())
+}
+
+func TestOccupationWithoutStakesAndTileLocksAreMutuallyExclusive(t *testing.T) {
+	rows := heldBy(holder, "fr", 7, 8)
+	rows.Hold(8, other)
+	s, opening := supportFlag(t, rows, "void")
+	lock := func() error { return s.Lock(held, holder, testBoard, []uint32{7}) }
+	join := func() error { return s.SetSupport(holder.String(), "fr", opening, true, time.Time{}) }
+	require.NoError(t, lock())
+	require.ErrorIs(t, join(), clicks.ErrOccupationTarget)
+	require.False(t, s.SupportOf(holder.String()).Supporting)
+	_, err := s.Unlock(held)
+	require.NoError(t, err)
+	require.NoError(t, s.Lock(otherHeld, other, testBoard, []uint32{8}))
+	require.NoError(t, join())
+	require.ErrorIs(t, lock(), clicks.ErrNotHeld)
+	book, payer := allegiances.Book{}.WithOccupation(s, nil), clicks.Payer{Account: holder.String()}
+	ok, err := book.BonusesAllowed(t.Context(), payer)
+	require.NoError(t, err)
+	require.False(t, ok)
+	require.NoError(t, s.SetSupport(holder.String(), "fr", opening, false, time.Time{}))
+	ok, err = book.BonusesAllowed(t.Context(), payer)
+	require.NoError(t, err)
+	require.True(t, ok)
+	require.NoError(t, lock())
 }
 
 func TestOccupationAdvanceChecksTheEdgeAndSharesTheRealBank(t *testing.T) {
@@ -68,9 +115,9 @@ func TestOccupationAdvanceChecksTheEdgeAndSharesTheRealBank(t *testing.T) {
 	}
 	refuse(click)
 	stop := s.BeginPlay(supporterID)
-	require.ErrorIs(t, s.SetSupport(supporterID, opening, true, clock.Now().Add(time.Hour)), clicks.ErrOccupationTarget)
+	require.ErrorIs(t, s.SetSupport(supporterID, "fr", opening, true, clock.Now().Add(time.Hour)), clicks.ErrOccupationTarget)
 	stop()
-	require.NoError(t, s.SetSupport(supporterID, opening, true, clock.Now().Add(time.Hour)))
+	require.NoError(t, s.SetSupport(supporterID, "fr", opening, true, clock.Now().Add(time.Hour)))
 	for _, id := range []uint32{0, 1, 8, 9, 10, 11} {
 		refuse(click_usecase.In{TileID: id, Advance: &opening})
 	}
@@ -106,7 +153,7 @@ func TestOccupationAdvanceChecksTheEdgeAndSharesTheRealBank(t *testing.T) {
 	side := restart.SupportOf(supporterID)
 	require.True(t, side.Supporting)
 	require.NotEqual(t, opening, side.Opening)
-	require.ErrorIs(t, restart.SetSupport(supporterID, side.Opening, false, time.Time{}), clicks.ErrOccupationTarget)
+	require.ErrorIs(t, restart.SetSupport(supporterID, "fr", side.Opening, false, time.Time{}), clicks.ErrOccupationTarget)
 	require.True(t, restart.StrikeOccupation(clicks.OccupationTarget{Opening: side.Opening, Tile: 8, Born: 10}, cpsession.NoAccount, func() bool { return true }))
 	require.False(t, restart.Covered(8))
 	_, accepted := restart.AdvanceOccupation(8, side.Opening, clicks.Payer{Account: supporterID}, 4, func() bool { t.Fatal("same beat reoccupation charged"); return true }, nil)
@@ -137,9 +184,16 @@ func TestOccupationSupportWaitsAcrossReloadsWithoutChangingCountry(t *testing.T)
 	s, _ = testSurface(t, rows, 3699)
 	side := s.SupportOf(supporterID)
 	require.Equal(t, time.Unix(3700, 0).Unix(), side.ChangeableAt.Unix())
+	require.Equal(t, map[string]string{supporterID: "fixture"}, s.TemporaryFlags())
 	require.ErrorIs(t, at(3699).PledgeSupport(ctx, payer, side.Opening, false), clicks.ErrOccupationTarget)
 	s, _ = testSurface(t, rows, 3700)
+	var left [][3]string
+	s.SupportChanged = func(account, flag, previous string) {
+		left = append(left, [3]string{account, flag, previous})
+	}
 	require.NoError(t, at(3700).PledgeSupport(ctx, payer, s.SupportOf(supporterID).Opening, false))
+	require.Empty(t, s.TemporaryFlags())
+	require.Equal(t, [][3]string{{supporterID, "fr", "fixture"}}, left)
 	require.NoError(t, s.Flush(ctx))
 	s, _ = testSurface(t, rows, 7299)
 	side = s.SupportOf(supporterID)
@@ -154,6 +208,10 @@ func TestOccupationConcurrentAdvanceAndPledgeExpiry(t *testing.T) {
 	ctx := t.Context()
 	rows := storage.NewMemoryPersistence(nil)
 	s, opening := supportSurface(t, rows)
+	var switches [][3]string
+	s.SupportChanged = func(account, flag, previous string) {
+		switches = append(switches, [3]string{account, flag, previous})
+	}
 	clock := cptime.NewFixedClock(time.Unix(100, 0))
 	store := allegiances.NewMemoryStore()
 	book := allegiances.NewBook(store, catalog.NewOpenCatalog(), func() allegiances.Lock { return false }, s, clock, allegiances.Tellers{}).WithOccupation(s, nil)
@@ -162,6 +220,10 @@ func TestOccupationConcurrentAdvanceAndPledgeExpiry(t *testing.T) {
 	require.NoError(t, book.Pledge(ctx, payer, "fr"))
 	require.NoError(t, book.PledgeSupport(ctx, payer, opening, true))
 	require.NoError(t, book.PledgeSupport(ctx, payer, opening, true))
+	effective, err := book.Played(ctx, payer, "fr")
+	require.NoError(t, err)
+	require.Equal(t, "fixture", effective)
+	require.Equal(t, [][3]string{{supporterID, "fixture", "fr"}}, switches)
 	require.ErrorIs(t, book.Pledge(ctx, payer, "de"), clicks.ErrOccupationTarget)
 	require.ErrorIs(t, book.PledgeSupport(ctx, payer, opening, false), clicks.ErrOccupationTarget)
 	var paid atomic.Int32
@@ -180,6 +242,10 @@ func TestOccupationConcurrentAdvanceAndPledgeExpiry(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, res.Accepted)
 	require.Zero(t, s.SupportOf(supporterID))
+	require.Equal(t, [][3]string{{supporterID, "fixture", "fr"}, {supporterID, "", "fixture"}}, switches)
+	effective, err = book.Played(ctx, payer, "fixture")
+	require.NoError(t, err)
+	require.Equal(t, "fr", effective)
 	require.Equal(t, "fr", store.Kept(allegiances.Account(supporterID)).Flag)
 	require.ErrorIs(t, book.PledgeSupport(ctx, payer, opening, true), clicks.ErrOccupationTarget)
 }
@@ -191,7 +257,7 @@ func TestOccupationAdvanceHonoursTrapsWindowPauseAndSameAccountWait(t *testing.T
 	require.NoError(t, err)
 	payer := clicks.Payer{Account: supporterID}
 	until := time.Unix(3700, 0)
-	require.NoError(t, s.SetSupport(supporterID, opening, true, until))
+	require.NoError(t, s.SetSupport(supporterID, "fr", opening, true, until))
 	snare := clicks.NewSnareLog()
 	var paid int
 	advance := func(id uint32) bool {
@@ -223,9 +289,9 @@ func TestOccupationAdvanceHonoursTrapsWindowPauseAndSameAccountWait(t *testing.T
 	require.NoError(t, err)
 	require.True(t, result.Accepted)
 	require.False(t, advance(5))
-	require.NoError(t, s.SetSupport(supporterID, opening, false, until))
+	require.NoError(t, s.SetSupport(supporterID, "fr", opening, false, until))
 	require.False(t, s.SupportOf(supporterID).Supporting)
-	require.ErrorIs(t, s.SetSupport(supporterID, opening, true, until), clicks.ErrOccupationTarget)
+	require.ErrorIs(t, s.SetSupport(supporterID, "fr", opening, true, until), clicks.ErrOccupationTarget)
 	require.Equal(t, 4, paid)
 }
 
@@ -247,7 +313,7 @@ func TestOccupationGrowthRestoresIntoLiveOrganismAndReplaysOnce(t *testing.T) {
 	require.NoError(t, err)
 	d := snapshot.Occupation
 	require.Positive(t, d.AdvancesLeft)
-	require.NoError(t, s.SetSupport(supporterID, d.Opening, true, time.Unix(3700, 0)))
+	require.NoError(t, s.SetSupport(supporterID, "fr", d.Opening, true, time.Unix(3700, 0)))
 	payer := clicks.Payer{Account: supporterID}
 	var places []uint32
 	for _, cell := range seed.Snapshot().Cells {

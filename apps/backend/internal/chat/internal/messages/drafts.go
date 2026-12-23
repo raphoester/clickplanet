@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpflags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -35,11 +36,27 @@ func (d Drafts) Draft(
 	if err != nil {
 		return Message{}, fmt.Errorf("failed to check the message: %w", err)
 	}
-	if !d.countries.CheckCountry(country) {
+	if !d.countries.CheckCountry(country) && !cpflags.RulesFor(country).Temporary {
 		return Message{}, fmt.Errorf("%w: invalid country code %q", ErrInvalidMessage, country)
 	}
 	if err := d.rooms.SpeakError(ctx, account, room); err != nil {
 		return Message{}, err
+	}
+	// A flag room has just authenticated its writer. World and clash posts
+	// only need a memory lookup to overwrite a stale tab's country or deny
+	// an attempt to impersonate a temporary flag.
+	if flag, _ := room.Wire(); flag != "" {
+		country = flag
+	} else {
+		active, err := d.rooms.flags.TemporaryFlag(ctx, account)
+		if err != nil {
+			return Message{}, fmt.Errorf("read the sender's active flag: %w", err)
+		}
+		if active != "" {
+			country = active
+		} else if cpflags.RulesFor(country).Temporary {
+			return Message{}, fmt.Errorf("%w: inactive flag %q", ErrInvalidMessage, country)
+		}
 	}
 
 	id, err := d.ids.NewID()

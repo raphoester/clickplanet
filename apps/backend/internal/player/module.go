@@ -76,6 +76,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/set_color_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/set_language_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/set_name_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/set_presence_flags_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/presence/inmemory_visit_storage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/presence/usecases/announce_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/presence/usecases/forget_visit_usecase"
@@ -275,7 +276,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 		SetColorHandler:    set_color_handler.New(set_color_usecase.New(store)),
 		SetLanguageHandler: set_language_handler.New(set_language_usecase.New(languageStore, clock)),
 		AnnounceHandler: announce_handler.New(
-			announce_usecase.New(introducer, visits, lastSeen, cpflags.Codes{}, clock, tagSalt),
+			announce_usecase.New(introducer, visits, lastSeen, cpflags.DisplayCodes{}, clock, tagSalt),
 		),
 		LeaveHandler: leave_handler.New(leave_usecase.New(visits, lastSeen, clock)),
 		ListenForEventsHandler: listen_for_events_handler.New(
@@ -293,13 +294,14 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 	getPlayers := get_players_handler.New(playersQuery)
 	internalService := playerv1controller.InternalService{
-		IntroducePlayerHandler: introduce_player_handler.New(introducer),
-		GetPlayersHandler:      getPlayers,
-		GetAccountsHandler:     get_accounts_handler.New(accounts),
-		GetEmailHandler:        get_email_handler.New(email_query.New(auth)),
-		GetLanguagesHandler:    get_languages_handler.New(languages_query.NewPostgresQuery(db)),
-		GetLeavingHandler:      get_leaving_handler.New(leaving_query.NewPostgresQuery(db)),
-		GetLastSeenHandler:     get_last_seen_handler.New(visits, lastSeen),
+		SetPresenceFlagsHandler: set_presence_flags_handler.SetPresenceFlagsHandler{Roster: visits},
+		IntroducePlayerHandler:  introduce_player_handler.New(introducer),
+		GetPlayersHandler:       getPlayers,
+		GetAccountsHandler:      get_accounts_handler.New(accounts),
+		GetEmailHandler:         get_email_handler.New(email_query.New(auth)),
+		GetLanguagesHandler:     get_languages_handler.New(languages_query.NewPostgresQuery(db)),
+		GetLeavingHandler:       get_leaving_handler.New(leaving_query.NewPostgresQuery(db)),
+		GetLastSeenHandler:      get_last_seen_handler.New(visits, lastSeen),
 	}
 	if err := props.InternalRPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return playerv1connect.NewInternalServiceHandler(internalService, options...)

@@ -62,6 +62,31 @@ describe("world invasion on a map assembled from separate batches", () => {
         expect(sameVoidStatus(initial, undefined)).toBe(false)
     })
 
+    it("updates the inspected heart on header-only changes without refreshing the closed HUD", () => {
+        const v = new WorldVoid(new MapClock(), 10)
+        const press = {spot: 1, touch: true, point: {x: 100, y: 120}}
+        const seedWindow = {minimumTiles: 182, waitBeats: 0, suspended: false, chargingTile: 1}
+        const migration = {fromTile: 1, toTile: 8, remainingBeats: 18, flightBeats: 6, held: false}
+        v.apply(patch(4, {seedWindow, cells: [{...cell(1), core: 1, level: 5}, {...cell(2), core: 2, level: 5}]}))
+        const selected = v.inspect(press)
+        const closed = v.inspect()
+        expect(selected).toMatchObject({seedMinimum: 182, otherSeeding: false})
+        expect(v.status(2)?.otherSeeding).toBe(true)
+        v.apply(patch(5, {seedWindow, migration}))
+        expect(sameVoidStatus(selected, v.inspect(press))).toBe(false)
+        expect(sameVoidStatus(closed, v.inspect())).toBe(true)
+        expect(v.status(2)).toMatchObject({arrivalBeats: 18, migrating: false, otherSeeding: true})
+        const flight = v.inspect(press)
+        v.apply(patch(6, {seedWindow, migration: {...migration, remainingBeats: 17}}))
+        expect(sameVoidStatus(flight, v.inspect(press))).toBe(false)
+        v.apply(patch(7, {seedWindow, migration: {...migration, held: true}}))
+        expect(v.inspect(press)?.seedHeld).toBe(true)
+        v.apply(patch(8, {seedWindow: {...seedWindow, chargingTile: 0, waitBeats: 40}}))
+        expect(v.inspect(press)?.arrivalBeats).toBeUndefined()
+        expect(v.inspect(press)?.seedWait).toBe(40)
+        expect(sameVoidStatus(closed, v.inspect())).toBe(true)
+    })
+
     it("tracks a migration from a single front without stopping play or resurrecting a stale flight", () => {
         const v = new WorldVoid(new MapClock(), 10)
         const positions = new Float32Array([1,0,0, 0,1,0, -1,0,0, -1,0.01,0])

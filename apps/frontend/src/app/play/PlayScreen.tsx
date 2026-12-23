@@ -8,7 +8,7 @@ import type {LoopLayerProps} from "../minigames/loop/LoopLayer.tsx";
 import {isLobby, type ClashesBackend} from "../../backends/clashes.ts";
 import type {ClashesPlaceProps} from "../clashes/ClashesPlace.tsx";
 import type {ClashesRuntimeProps} from "../clashes/ClashesRuntime.tsx";
-import {pauseClashes, regionName, useClashDoor} from "../clashes/clashDoor.ts";
+import {pauseClashes, regionName, useClashAccess, useClashDoor} from "../clashes/clashDoor.ts";
 import {myClash, useClashes} from "../clashes/clashesStore.ts";
 import LobbyChatHint from "../clashes/LobbyChatHint.tsx";
 import {useLobbyChatHint} from "../clashes/useLobbyChatHint.ts"
@@ -74,7 +74,7 @@ import {useAllegiance} from "../useAllegiance.ts";
 import {ClickBudgetSource, now as budgetNow, tokensAt} from "../../backends/clickBudget.ts";
 import {useClickBudget} from '../clicks/clickBudgetStore.ts';
 import {useClickBudgetFeed} from '../clicks/useClickBudgetFeed.ts';
-import {useCountry, useKeepCountry} from '../countryStore.ts';
+import {useCountry, useKeepCountry, usePlayingCountry} from '../countryStore.ts';
 import {GlobeStatus, useGlobe} from '../viewer/useGlobe.ts';
 import {screenRoomOf} from '../viewer/screenRoom.ts';
 import {useSound} from '../sound/useSound.ts';
@@ -127,7 +127,7 @@ import {VoidChoice, VoidDock} from "../hud/VoidChoice.tsx";
 import TabBar from "../hud/TabBar.tsx";
 import {useScreen} from "../hud/screenStore.ts";
 import MissionsPlace, {MissionsPlaceProps} from "../missions/MissionsPlace.tsx";
-import {useMissions} from "../missions/missionsStore.ts";
+import {NO_MISSIONS, useMissions} from "../missions/missionsStore.ts";
 import {useMissionsFeed} from "../missions/useMissionsFeed.ts";
 import {MissionsBackend} from "../../backends/missions.ts";
 import {unseen} from "../../domain/missions.ts";
@@ -311,13 +311,12 @@ export default function PlayScreen(props: PlayScreenProps) {
     const {backends} = props
     const container = useRef<HTMLDivElement>(null)
     useKeepCountry()
-    const countryState = useCountry((store) => store.country)
     const handleSetCountry = useCountry((store) => store.choose)
     const allegiance = useAllegiance(backends.allegiance)
+    const countryState = usePlayingCountry(allegiance?.countryId)
     const supportingVoid = !!allegiance?.occupation?.supporting
-    useEffect(() => {
-        if (allegiance && allegiance.countryId !== countryState.code) handleSetCountry({code: allegiance.countryId})
-    }, [allegiance, countryState.code, handleSetCountry])
+    const {noBonuses = false, noMissions = false, noStakes = false} = allegiance?.policy ?? {}
+    const canClash = useClashAccess(noStakes)
     const {chatBackend} = backends
     const heldFlag = allegiance?.countryId
     const flagRoom = useMemo(() => {
@@ -348,7 +347,7 @@ export default function PlayScreen(props: PlayScreenProps) {
 
     usePresence(backends.presence, {countryCode: countryState.code, username, color})
 
-    useQuizMaster(backends.quizMaster, countryState.code, sound.play)
+    useQuizMaster(backends.quizMaster, countryState.code, sound.play, noBonuses)
     const announce = useAnnouncements((announcements) => announcements.announce)
     useBadgesFeed(backends.badges)
     useNameplatesFeed(backends.nameplates)
@@ -382,7 +381,7 @@ export default function PlayScreen(props: PlayScreenProps) {
     const flagSignIn = props.afterSignIn && !props.walletVisit && !props.shopReturn?.fromAddress && !props.cosmeticVisit
     useShopReturn(props.shopReturn, backends.shop, backends.account, flagSignIn)
     useMailVisit(props.mailOpens, undefined, flagSignIn)
-    useHeldFlagClosings(backends.allegiance, allegiance?.countryId)
+    useHeldFlagClosings(backends.allegiance, supportingVoid ? undefined : heldFlag)
     const turn = useSchedule((schedule) => schedule.turn)
     const battle = useSchedule((schedule) => schedule.battle)
     const seasons = useSchedule((schedule) => schedule.seasons)
@@ -422,7 +421,10 @@ export default function PlayScreen(props: PlayScreenProps) {
         closeAll()
     }, [compact, closeAll])
 
-    const missionsState = useMissions((missions) => missions.state)
+    useEffect(() => {
+        if (noMissions && sheet === "missions") closeSheet()
+    }, [noMissions, sheet, closeSheet])
+    const missionsState = useMissions((missions) => noMissions ? NO_MISSIONS.state : missions.state)
     // Until the front is known the page holds what a first visit holds back.
     const guided = front?.guided ?? true
     const missionTargets = useMissionTargets(missionsState, guided)
@@ -467,7 +469,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         linkedShot: props.linkedShot,
         front: props.front,
         tileClicker: backends.tileClicker,
-        supportingVoid,
+        noBonuses,
         ownershipsGetter: backends.ownershipsGetter,
         updatesListener: backends.updatesListener,
         clickBudget: backends.clickBudgetSource,
@@ -496,7 +498,7 @@ export default function PlayScreen(props: PlayScreenProps) {
     useScheduleFeed(backends.turn, backends.standings, asleep)
     useRosterFeed(backends.presence, asleep)
     useRaceFeed(backends.standings, asleep ? undefined : bookId, seasons.today?.roundId, battle?.roundId)
-    useMissionsFeed(backends.missions, ownAccountId, allegiance?.countryId, accepted.listenForClicks, asleep)
+    useMissionsFeed(backends.missions, ownAccountId, heldFlag, accepted.listenForClicks, asleep, noMissions)
 
     // An upright phone's chat sheet hides the whole globe: it draws nothing under it while the player reads and types.
     const sideways = useLandscape()
@@ -510,7 +512,7 @@ export default function PlayScreen(props: PlayScreenProps) {
     useUnderAttack(countryState.code, tileDeltas, accepted.listenForClicks)
     useWebPush(backends.push, ownAccountId)
     usePushAsk(backends.pushAsks)
-    useLossRecap(backends.lossRecaps, status.state === 'ready', countryState.code, backends.board)
+    useLossRecap(backends.lossRecaps, status.state === 'ready' && !supportingVoid, countryState.code, backends.board)
     const answerPush = useCallback((yes: boolean) => backends.pushAsks.answer(yes, PUSH_DEVICE), [backends.pushAsks])
     const turnOnPush = useCallback((answered: Promise<void>) => turnPushOn(backends.push, answered), [backends.push])
     // The page cannot tell an arena's map from the world's: a battle that plays the knock-out is taken for one.
@@ -519,7 +521,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         source: backends.recentHistory,
         ready: status.state === 'ready',
         flag: countryState.code,
-        allowed: !arena,
+        allowed: !arena && !supportingVoid,
         listenForClicks: accepted.listenForClicks,
     })
     const videoOpen = useVideo((store) => store.open)
@@ -534,7 +536,7 @@ export default function PlayScreen(props: PlayScreenProps) {
     const dryTaps = useRefusedClicks((refused) => refused.dryTaps)
 
     const spendRefill = () => {
-        if (supportingVoid || useBonus.getState().rules?.refillsOff) return false
+        if (noBonuses || useBonus.getState().rules?.refillsOff) return false
         const budget = useClickBudget.getState().budget
         if (budget && tokensAt(budget, budgetNow()) >= budget.capacity) return false
         backends.refiller.useRefill(countryState.code).catch((e) => {
@@ -544,9 +546,9 @@ export default function PlayScreen(props: PlayScreenProps) {
         return true
     }
 
-    const signInRefill = !supportingVoid && rules?.signInRefill === true && !rules.refillsOff
+    const signInRefill = !noBonuses && rules?.signInRefill === true && !rules.refillsOff
     const nudge = useSignInNudge(
-        guest && !supportingVoid && linkedMultiplier !== undefined && !frozen && charges.refills === 0 && !pitchOpen,
+        guest && !noBonuses && linkedMultiplier !== undefined && !frozen && charges.refills === 0 && !pitchOpen,
         dryTaps, fastStart)
     useSignInRefill(account.kind === 'ready' && account.guestLinked === true && signInRefill, charges.refills > 0,
         () => void backends.chargesRefresher.refreshCharges().catch((e) => console.error("could not read the charges held", e)),
@@ -556,7 +558,7 @@ export default function PlayScreen(props: PlayScreenProps) {
     const lines = countryLines(leaderboard, race, order)
     const anthem = useAnthem(status.state === 'ready' ? lines : NO_LEADERBOARD, order)
 
-    const stats = shareStats(lines, countryState)
+    const stats = shareStats(lines, countryState, worldVoid?.area)
     const ownShown = useShownName(backends.shownNames, ownAccountId, username)
     const address = shareAddress(countryState.code, username, ownShown)
     const {shot, taking, take, discard} = useSharePicture(capture, stats, address)
@@ -584,7 +586,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         ? {teased, ended: seasons.ended, standings: backends.standings, turn: backends.turn}
         : undefined
 
-    const clashSeated = useClashDoor((door) => door.seated)
+    const clashSeated = useClashDoor((door) => canClash && door.seated)
     const locateVoid = () => {
         closeSheet()
         flyToVoid()
@@ -666,7 +668,7 @@ export default function PlayScreen(props: PlayScreenProps) {
                                 onSignIn={openPitch}/>
 
     const ready = status.state === 'ready'
-    const clashesPaused = pauseClashes(turn, frozen)
+    const clashesPaused = !canClash || pauseClashes(turn, frozen)
     const clashesOn = useClashDoor((door) => door.on) && !clashesPaused
     const lobby = useClashes((state) => {
         const clash = myClash(state)
@@ -735,13 +737,14 @@ export default function PlayScreen(props: PlayScreenProps) {
         {ready && tilesLoading !== undefined &&<StatusCard status={{state: 'loading', territories: tilesLoading}}/>}
 
         {ready && !compact && <Menu {...board} {...you} {...share} {...settings}
-                                    missions={missions}
+                                    eventArea={worldVoid?.area}
+                                    missions={noMissions ? undefined : missions}
                                     missionsNews={missionsNews}
                                     clashes={clashes}/>}
 
         {ready && !compact && <ScheduleChip compact={false}/>}
 
-        {ready && compact && <StatusBar rank={supportingVoid ? null : rankOf(lines, countryState)} supportingVoid={supportingVoid}
+        {ready && compact && <StatusBar rank={supportingVoid ? null : rankOf(lines, countryState)}
                                         trailing={<ScheduleChip compact/>}/>}
 
         {ready && <ClickBudgetMeter frozen={mood === "frozen" ? {nextSeason: seasons.next, country: countryState, address} : undefined}
@@ -750,7 +753,7 @@ export default function PlayScreen(props: PlayScreenProps) {
                                     compact={compact}
                                     popover={clicks}
                                     footer={<><LevelLine/><CoinBalance/></>}>
-            {supportingVoid ? <VoidDock status={worldVoid} go={locateVoid}/> : <Inventory onToggle={toggleSwitch}
+            {supportingVoid ? <VoidDock status={worldVoid} go={locateVoid}/> : !noBonuses && <Inventory onToggle={toggleSwitch}
                        onToggleBomb={toggleBomb}
                        onToggleVirus={toggleVirus}
                        onToggleMine={toggleMine}
@@ -783,7 +786,7 @@ export default function PlayScreen(props: PlayScreenProps) {
 
         {ready && compact && <>
             {sheet === "board" && <BoardSheet {...board} onClose={closeSheet}/>}
-            {sheet === "missions" && <Sheet title={t("play.missions")} onClose={closeSheet}>
+            {!noMissions && sheet === "missions" && <Sheet title={t("play.missions")} onClose={closeSheet}>
                 <MissionsPlace {...missions}/>
             </Sheet>}
             {sheet === "you" && account.kind === 'ready' && <Sheet title={youLabel(linked)} onClose={closeSheet}>
@@ -803,7 +806,7 @@ export default function PlayScreen(props: PlayScreenProps) {
                                                      onClose={closeSheet}>{clashes}</Sheet>}
 
             <TabBar you={account.kind === 'ready' ? (linked ? "player" : "guest") : undefined}
-                    missions={missionsNews}
+                    missions={noMissions ? undefined : missionsNews}
                     videoDot={video.dot}
                     clashes={clashesOn}
                     lobbyChatHint={lobbyChatHint}/>
@@ -880,9 +883,9 @@ export default function PlayScreen(props: PlayScreenProps) {
                  video={video.offered ? {onMake: showVideo, onMoment: onVideoMoment} : undefined}
                  board={backends.board}/>
 
-        <MissionsDone/>
+        {!noMissions && <MissionsDone/>}
 
-        <BonusAward/>
+        {!noBonuses && <BonusAward/>}
 
         {ready && worldVoid?.pressedHeart && connection !== "down" && !asleep && !sheet &&
             <VoidHeartTip status={worldVoid}/>}
@@ -903,7 +906,7 @@ export default function PlayScreen(props: PlayScreenProps) {
                                             awaiting={battleOver.awaiting}
                                             onDone={battleOver.dismiss}/>}
 
-            <Quiz/>
+            {!noBonuses && <Quiz/>}
         </div>
 
         <VPNBlockedModal/>
@@ -915,12 +918,12 @@ export default function PlayScreen(props: PlayScreenProps) {
 
         <SessionUnavailableModal/>
 
-        {ready && backends.clashes && <Suspense fallback={null}>
+        {ready && canClash && backends.clashes && <Suspense fallback={null}>
             <ClashesRuntime backend={backends.clashes} accountId={ownAccountId} country={countryState.code} ground={ground} play={sound.play}
                             paused={clashesPaused} onWatch={clashSeated ? undefined : watchClash}/>
         </Suspense>}
 
-        {ready && backends.minigames && (!backends.clashes || (clashSeated && !clashesPaused)) && <Suspense fallback={null}>
+        {ready && canClash && backends.minigames && (!backends.clashes || (clashSeated && !clashesPaused)) && <Suspense fallback={null}>
             <MinigameLayer backend={backends.minigames}
                            board={backends.board}
                            country={countryState.code}
@@ -936,11 +939,11 @@ export default function PlayScreen(props: PlayScreenProps) {
                            })}/>
         </Suspense>}
 
-        {ready && backends.flagTest && !clashSeated && !watched && <Suspense fallback={null}>
+        {ready && canClash && backends.flagTest && !clashSeated && !watched && <Suspense fallback={null}>
             <FlagLayer country={countryState.code} sleep={sleep}/>
         </Suspense>}
 
-        {ready && backends.loopTest && <Suspense fallback={null}>
+        {ready && canClash && backends.loopTest && <Suspense fallback={null}>
             <LoopLayer country={countryState.code} sleep={sleep}/>
         </Suspense>}
 

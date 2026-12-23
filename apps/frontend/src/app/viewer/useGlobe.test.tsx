@@ -37,12 +37,12 @@ function fakeGlobe(): Globe & {
     graphics: ReturnType<typeof vi.fn>,
     dispose: ReturnType<typeof vi.fn>,
 } {
-    return {tilesCount: 257_948, tilesRead: Promise.resolve(), setCountry: vi.fn(), setCrowd: vi.fn(), setBattle: vi.fn(), takeReward: vi.fn(), setArmed: vi.fn(), setVirusAimed: vi.fn(), setMineAimed: vi.fn(), setTrapAimed: vi.fn(), setRallyAimed: vi.fn(), setPinAimed: vi.fn(), setSwitch: vi.fn(), setClickHue: vi.fn(), setMapView: vi.fn(), setHalo: vi.fn(), territoryOf: vi.fn(), showTerritory: vi.fn(), flyToLastLoss: vi.fn(), flyToTile: vi.fn(), flyToVoid: vi.fn(), flyToPoint: vi.fn(), sleep: vi.fn(), cover: vi.fn(), ground: vi.fn(), setMissions: vi.fn(), setClashStage: vi.fn(), peekStake: vi.fn(), setClashPins: vi.fn(), playPayoff: vi.fn(), flyToMission: vi.fn(), capture: vi.fn(), previewFlag: vi.fn(), graphics: vi.fn(), dispose: vi.fn()}
+    return {tilesCount: 257_948, tilesRead: Promise.resolve(), setCountry: vi.fn(), setBonusesAllowed: vi.fn(), setCrowd: vi.fn(), setBattle: vi.fn(), takeReward: vi.fn(), setArmed: vi.fn(), setVirusAimed: vi.fn(), setMineAimed: vi.fn(), setTrapAimed: vi.fn(), setRallyAimed: vi.fn(), setPinAimed: vi.fn(), setSwitch: vi.fn(), setClickHue: vi.fn(), setMapView: vi.fn(), setHalo: vi.fn(), territoryOf: vi.fn(), showTerritory: vi.fn(), flyToLastLoss: vi.fn(), flyToTile: vi.fn(), flyToVoid: vi.fn(), flyToPoint: vi.fn(), sleep: vi.fn(), cover: vi.fn(), ground: vi.fn(), setMissions: vi.fn(), setClashStage: vi.fn(), peekStake: vi.fn(), setClashPins: vi.fn(), playPayoff: vi.fn(), flyToMission: vi.fn(), capture: vi.fn(), previewFlag: vi.fn(), graphics: vi.fn(), dispose: vi.fn()}
 }
 
-function Harness(props: {country: typeof FRANCE, backends: ReturnType<typeof backends>, onResult: (r: unknown) => void}) {
+function Harness(props: {country: typeof FRANCE, noBonuses?: boolean, backends: ReturnType<typeof backends>, onResult: (r: unknown) => void}) {
     const container = useRef<HTMLDivElement>(null)
-    props.onResult(useGlobe({container, ...props.backends, country: props.country, battle: false, clickHue: undefined, mapView: "split", halo: "calm", missions: [], rendering: "sharp"}))
+    props.onResult(useGlobe({container, ...props.backends, country: props.country, noBonuses: props.noBonuses, battle: false, clickHue: undefined, mapView: "split", halo: "calm", missions: [], rendering: "sharp"}))
     return <div ref={container}/>
 }
 
@@ -481,6 +481,20 @@ describe("useGlobe refused clicks", () => {
 
 describe("useGlobe bonus state", () => {
     afterEach(() => useBonus.setState(useBonus.getInitialState(), true))
+
+    it("applies a flag's bonus policy to the running globe and restores it on exit", async () => {
+        const globe = fakeGlobe()
+        createGlobe.mockResolvedValue(globe)
+        const deps = backends()
+        const flag = (disabled: boolean) => <Harness country={FRANCE} noBonuses={disabled} backends={deps} onResult={() => {}}/>
+        const {rerender} = render(flag(false))
+        await waitFor(() => expect(globe.setBonusesAllowed).toHaveBeenLastCalledWith(true))
+        rerender(flag(true))
+        expect(globe.setBonusesAllowed).toHaveBeenLastCalledWith(false)
+        rerender(flag(false))
+        expect(globe.setBonusesAllowed).toHaveBeenLastCalledWith(true)
+        expect(createGlobe).toHaveBeenCalledOnce()
+    })
 
     it("puts the charges, the rules, the switches and the armed bomb the globe tells in the bonus store", async () => {
         createGlobe.mockReturnValue(Promise.resolve(fakeGlobe()))

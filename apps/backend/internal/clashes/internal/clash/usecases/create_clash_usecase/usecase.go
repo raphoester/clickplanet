@@ -84,6 +84,9 @@ func (u *UseCase) Execute(ctx context.Context, in Request) (clash.ID, error) {
 	if err != nil {
 		return clash.ID{}, err //nolint:wrapcheck // the port names the account.
 	}
+	if country == "" {
+		return clash.ID{}, clash.ErrNoFlag
+	}
 	region, err := u.ports.Regions.RegionOf(ctx, in.Organiser, in.Province)
 	if err != nil {
 		return clash.ID{}, err //nolint:wrapcheck // the port names the province.

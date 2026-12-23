@@ -28,6 +28,13 @@ const names = (region: HTMLElement) =>
     within(region).getAllByRole("listitem").map((li) => li.querySelector(".players-entry-name")!.textContent)
 
 describe("PlayersPanel", () => {
+    it("shows a real temporary flag beside players and guests", () => {
+        show([entry("ana", false, "void"), entry("guest_Bo", true, "void")])
+        const flags = screen.getAllByRole("img", {name: "Void"})
+        expect(flags).toHaveLength(2)
+        for (const flag of flags) expect(flag.querySelector(".country-flag--void")).not.toBeNull()
+    })
+
     it("lists players with a username above the guests", () => {
         show([entry("ana", false), entry("guest_Bo", true), entry("kiran_07", false)])
 

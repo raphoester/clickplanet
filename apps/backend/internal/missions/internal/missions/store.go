@@ -43,12 +43,23 @@ type Briefing struct {
 }
 
 func (b Briefing) Of(ctx context.Context, account AccountID, at time.Time) (Slate, error) {
+	return b.of(ctx, account, at, false)
+}
+
+// OfPlayer must also authorize an already complete slate. Do not clear the
+// stored missions or reroll them on return. A historical fact already in
+// flight still counts at its original time, without an extra RPC per click.
+func (b Briefing) OfPlayer(ctx context.Context, account AccountID, at time.Time) (Slate, error) {
+	return b.of(ctx, account, at, true)
+}
+
+func (b Briefing) of(ctx context.Context, account AccountID, at time.Time, forPlayer bool) (Slate, error) {
 	slate, err := b.store.Slate(ctx, account, Since(at))
 	if err != nil {
 		return Slate{}, err //nolint:wrapcheck // the store named it.
 	}
 	due := slate.Due(at, b.rules())
-	if due == 0 {
+	if due == 0 && !forPlayer {
 		return slate, nil
 	}
 
@@ -57,6 +68,9 @@ func (b Briefing) Of(ctx context.Context, account AccountID, at time.Time) (Slat
 		return Slate{}, fmt.Errorf("failed to read the flag the account plays for: %w", err)
 	}
 	if flag == "" {
+		return Slate{}, nil
+	}
+	if due == 0 {
 		return slate, nil
 	}
 	world, err := b.planet.World(ctx)

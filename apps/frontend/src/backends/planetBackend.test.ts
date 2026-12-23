@@ -1,4 +1,4 @@
-import {Outbreak, Tissue} from "../gen/grpc/void/v1/void_pb.ts"
+import {Outbreak, SeedBlock, Tissue} from "../gen/grpc/void/v1/void_pb.ts"
 import {GetMoveOfferResponse, MoveTilesResponse} from "../gen/grpc/gamemaster/v1/gamemaster_pb.ts"
 import {describe, expect, it, vi} from "vitest"
 import {
@@ -355,6 +355,26 @@ describe("PlanetBackend.getOwnerships", () => {
                 migration: {fromTile: 1, toTile: 42, remainingBeats: 8, flightBeats: 6, held: true},
                 cells: [{tileId: 1, core: 1, hp: 123, energyCapacity: 144, open: false, contracting: true, aided: true,
                     seeding: true, budding: false, nursery: false, born: 2, level: 5, levelProgress: 0, nextLevelTiles: 0}], routes: []},
+        })
+        backend.close()
+    })
+
+    it("keeps physical supply and the cause of a blocked departure on separate cells", async () => {
+        const getMap = getMapMock(async () => new GetMapResponse({
+            startTileId: 1, codes: ["", "fr"], tiles: tileBytes([1, 0]), version: versionAt(21),
+            occupation: {kind: "void", version: versionAt(21), opening: versionAt(15), area: 2, anchors: 1,
+                appearance: new Outbreak({origin: 1, seedWindow: {minimumTiles: 182}}).toBinary(),
+                cells: [
+                    {tileId: 1, hp: 144, appearance: new Tissue({core: 1, level: 5, seedBlock: SeedBlock.COVER}).toBinary()},
+                    {tileId: 2, hp: 3, appearance: new Tissue({source: 4, localSource: 1}).toBinary()},
+                ]},
+        }))
+        const backend = backendWith(getMap)
+        const seen = vi.fn()
+        await backend.getOwnerships([{start: 1, end: 2}], seen)
+        expect(seen.mock.calls[0][0].worldVoid).toMatchObject({
+            seedWindow: {minimumTiles: 182, waitBeats: 0, chargingTile: 0, suspended: false},
+            cells: [{seedBlock: "cover"}, {source: 4, localSource: 1}],
         })
         backend.close()
     })
@@ -2483,6 +2503,17 @@ describe("the refill", () => {
 })
 
 describe("allegianceOfMessage", () => {
+    it("keeps independent capabilities and quoted pace for any flag", () => {
+        const policy = {noMissions: false, noBonuses: true, noStakes: false, refillMultiplier: 10}
+        expect(allegianceOfMessage(new AllegianceMessage({countryId: "fr", policy}))).toEqual({countryId: "fr", policy})
+    })
+
+    it("recognises the earlier occupation format during an upgrade", () => {
+        expect(allegianceOfMessage(new AllegianceMessage({countryId: "fr", closed: true,
+            occupation: {opening: versionAt(47), supporting: true, changeableAtUnixMs: 2000n}}))).toMatchObject({
+            countryId: "void", changeableAt: 2000, policy: {noMissions: true, noBonuses: true, noStakes: true},
+        })
+    })
     it("says a flag held is closed, as GetAllegiance answers it when no lock holds it", () => {
         expect(allegianceOfMessage(new AllegianceMessage({countryId: "r-k3p9x2ma0b", closed: true})))
             .toEqual({countryId: "r-k3p9x2ma0b", closed: true})
@@ -2509,10 +2540,12 @@ describe("PlanetBackend allegiance", () => {
 
     const opening = {epoch: 1_790_000_000, seq: 47}
     const pledged = (supporting: boolean) => new GetAllegianceResponse({
-        allegiance: {countryId: "fr", occupation: {opening: versionAt(47), supporting, changeableAtUnixMs: 2000n}},
+        allegiance: {countryId: supporting ? "void" : "fr",
+            policy: supporting ? {noMissions: true, noBonuses: true, noStakes: true} : undefined,
+            occupation: {opening: versionAt(47), supporting, changeableAtUnixMs: 2000n}},
     })
 
-    it("keeps the flag, switches budget units and ignores a late budget from the old side", async () => {
+    it("switches the active flag and budget, ignoring a late budget from the old side", async () => {
         let isVoid = false
         let release!: () => void
         const first = new Promise<void>(resolve => { release = resolve })
@@ -2535,14 +2568,15 @@ describe("PlanetBackend allegiance", () => {
         await vi.waitFor(() => expect(seen.at(-1)?.countryId).toBe("fr"))
         await backend.pledgeVoid("fr", opening, true)
         expect(pledgeAllegiance.mock.calls[0][0]).toEqual({occupation: {opening: {...opening, seq: 47n}, supporting: true}})
-        expect(seen.at(-1)).toEqual({countryId: "fr", occupation: {opening, supporting: true, changeableAt: 2000}})
+        expect(seen.at(-1)).toEqual({countryId: "void", occupation: {opening, supporting: true, changeableAt: 2000},
+            policy: {noBonuses: true, noMissions: true, noStakes: true, refillMultiplier: 0}})
         expect(backend.supportingVoid()).toEqual(opening)
         await vi.waitFor(() => expect(budgets.at(-1)).toMatchObject({capacity: 15, perSecond: 0.1}))
         release()
         await first
         await Promise.resolve()
         expect(budgets.at(-1)?.capacity).toBe(15)
-        await backend.pledgeVoid("fr", opening, false)
+        await backend.pledgeVoid("void", opening, false)
         expect(backend.supportingVoid()).toBeUndefined()
         expect(seen.at(-1)?.countryId).toBe("fr")
         await vi.waitFor(() => expect(budgets.at(-1)).toMatchObject({capacity: 60, perSecond: 0.4}))

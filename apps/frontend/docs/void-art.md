@@ -18,7 +18,11 @@ on an empty world. All addresses are local and the ports change each run. Keep t
    energy and capacity. The tip identifies the earned ability, then the next ability and progress
    towards it. A shortage says how many more tiles the heart needs to earn XP. The first 5% of
    earned XP makes the percentage visible. No attack instructions appear in the tip. At level 5
-   the next line disappears. While the tip is open, a plum wash picks out the territory that heart supplies.
+   the tip shows the minimum area and the current barrier to seeding. A shared wait counts down to the
+   next possible attempt. Only a committed spore gets an arrival estimate, which stops during a hold.
+   While the tip is open, solid plum marks the territory credited to this heart. Hatching marks nearby
+   tiles that count for another heart. Branches still follow the physical supplier. The existing
+   incremental territory tally counts both directions of remote funding without a second map scan.
    The tile count appears once the map read is complete and follows changes of supplier. It shares the
    tendrils' counter and the membrane pass, so a press needs no map scan or server request.
    The energy meter tracks each gain and expense, even under cover. An inward violet

@@ -336,6 +336,43 @@ func TestMigrationCountsThreeActiveMinutes(t *testing.T) {
 	}
 }
 
+func TestSeedInspectionFollowsTheParentDecision(t *testing.T) {
+	for _, tc := range []struct {
+		want SeedBlock
+		stop func(*Invasion, *basin)
+	}{
+		{SeedMaturity, func(_ *Invasion, g *basin) { g.heart.Mature = false }},
+		{SeedCompanion, func(_ *Invasion, g *basin) { g.colony.hearts = 1 }},
+		{SeedLocalBirth, func(_ *Invasion, g *basin) { g.heart.Nest = at(4, 0) }},
+		{SeedLocalBirth, func(_ *Invasion, g *basin) { g.buds = []uint32{at(4, 0)} }},
+		{SeedRecovery, func(v *Invasion, g *basin) { v.Cells[g.heart.Tile].Hit = v.Beat }},
+		{SeedCover, func(v *Invasion, _ *basin) { delete(v.Cells, at(2, 0)) }},
+		{SeedHelpers, func(v *Invasion, _ *basin) { v.Hearts[at(9, 0)].Wounded = v.Beat }},
+	} {
+		v, _ := flightFixture(t)
+		v.Power, v.motion.Wait = 5, 0
+		groups, _ := v.partition()
+		v.prepareColonies(groups)
+		id := at(0, 0)
+		for _, g := range groups {
+			if g.heart.Tile == id {
+				tc.stop(v, g)
+			} else {
+				g.heart.Level = firstLevel
+			}
+		}
+		v.seed(groups)
+		if got := v.Tissue(id).SeedBlock; got != tc.want || v.SeedWindow().Charging != 0 || v.Migration().From != 0 {
+			t.Fatalf("reported block %v, want %v", got, tc.want)
+		}
+		v.motion.Wait = retryRest
+		v.seed(groups)
+		if v.Tissue(id).SeedBlock != SeedReady || v.SeedWindow().Wait != retryRest {
+			t.Fatal("shared wait retained a stale reason")
+		}
+	}
+}
+
 func TestMigrationRequiresMaximumMassAndCollectiveProtection(t *testing.T) {
 	for _, tc := range []struct {
 		name       string

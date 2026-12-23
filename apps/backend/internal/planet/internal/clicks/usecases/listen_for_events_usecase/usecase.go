@@ -14,6 +14,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/facts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/notices"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpflags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cprules"
 )
 
@@ -196,8 +197,21 @@ func (u *UseCase) Execute(ctx context.Context, sink Sink) error {
 			}
 
 		case notice := <-news:
-			if (notice.MineLaid != nil || notice.TrapLaid != nil) && u.Support != nil && u.Support.SupportOf(payer.Account).Supporting {
-				continue
+			if notice.Pledged != nil {
+				flag = notice.Pledged.Flag
+			}
+			if notice.Pledged != nil || notice.MineLaid != nil || notice.TrapLaid != nil {
+				active := flag
+				if u.Support != nil {
+					if side := u.Support.SupportOf(payer.Account); side.Supporting {
+						active = side.Flag
+					}
+				}
+				if notice.Pledged != nil {
+					notice.Pledged = &notices.Pledged{Flag: active}
+				} else if active != flag || cpflags.RulesFor(active).NoBonuses {
+					continue
+				}
 			}
 			if err := sink.Send(Event{
 				Spread: notice.Spread, Granted: notice.Granted, MineLaid: notice.MineLaid, Rally: notice.Rally,

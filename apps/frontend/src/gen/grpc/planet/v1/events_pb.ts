@@ -1271,6 +1271,13 @@ export class AllegiancePledged extends Message<AllegiancePledged> {
    */
   pledgedAt?: Timestamp;
 
+  /**
+   * A change of playing side leaves the permanent country's subscriptions intact.
+   *
+   * @generated from field: bool temporary = 5;
+   */
+  temporary = false;
+
   constructor(data?: PartialMessage<AllegiancePledged>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1283,6 +1290,7 @@ export class AllegiancePledged extends Message<AllegiancePledged> {
     { no: 2, name: "country", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "previous", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 4, name: "pledged_at", kind: "message", T: Timestamp },
+    { no: 5, name: "temporary", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AllegiancePledged {

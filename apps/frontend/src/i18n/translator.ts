@@ -4,6 +4,7 @@ import {Language, SOURCE_LANGUAGE} from "./languages.ts"
 import {formatMessage, MissingValueError, Node, parseMessage, Speech, Value} from "./message.ts"
 import type {Countdown} from "../domain/seasonClock.ts"
 import {isOpenedCode} from "../domain/flags.ts"
+import {eventFlags} from "../domain/countries.ts"
 
 export type Key = keyof typeof en
 
@@ -139,6 +140,8 @@ export class Translator {
     }
 
     private countryNameOf(code: string): string {
+        const eventName = eventFlags.get(code)
+        if (eventName) return eventName
         if (OWN_COUNTRY_NAMES.has(code)) return this.t(`country.${code}` as Key)
         return this.regionNameOf(code) ?? code.toUpperCase()
     }

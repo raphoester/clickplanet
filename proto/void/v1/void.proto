@@ -116,6 +116,25 @@ message Outbreak {
   Migration migration = 7;
   // Current landing sites, including later generations on other continents.
   repeated uint32 colonies = 8;
+  // Shared by all level-five hearts. Only a Migration has a known arrival.
+  SeedWindow seed_window = 9;
+}
+
+message SeedWindow {
+  uint32 minimum_tiles = 1;
+  uint32 wait_beats = 2;
+  bool suspended = 3;
+  uint32 charging_tile = 4;
+}
+
+enum SeedBlock {
+  SEED_BLOCK_UNSPECIFIED = 0;
+  SEED_BLOCK_MATURITY = 1;
+  SEED_BLOCK_COMPANION = 2;
+  SEED_BLOCK_LOCAL_BIRTH = 3;
+  SEED_BLOCK_RECOVERY = 4;
+  SEED_BLOCK_COVER = 5;
+  SEED_BLOCK_HELPERS = 6;
 }
 
 message Migration {
@@ -146,4 +165,8 @@ message Tissue {
   uint32 level = 11;
   uint32 level_progress = 12;
   uint32 next_level_tiles = 13;
+  // Only for a sponsored tile. Source receives its territory credit.
+  uint32 local_source = 14;
+  // The latest parent selection can rule out an otherwise large enough heart.
+  SeedBlock seed_block = 15;
 }

@@ -164,6 +164,9 @@ func (s *Storage) loadOccupationLocked(ctx context.Context) error {
 	s.applyOccupationLocked(d)
 	if d.Area > 0 {
 		a.sides = save.Sides
+		if len(a.sides) > 0 && s.SupportRestored != nil {
+			s.SupportRestored()
+		}
 		if len(save.Cleared) > 0 {
 			a.cleared = cpcolls.NewSet(save.Cleared...)
 		}

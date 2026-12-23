@@ -8,6 +8,7 @@ import (
 
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/quizzes/internal/quizzes"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpflags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
 )
@@ -37,7 +38,7 @@ var played = map[planetv1.ClickOutcome]bool{
 }
 
 func (s Subscriber) Handle(_ context.Context, event *planetv1.ClickTried) error {
-	if !played[event.GetOutcome()] {
+	if !played[event.GetOutcome()] || cpflags.RulesFor(event.GetCountry()).NoBonuses {
 		return nil
 	}
 

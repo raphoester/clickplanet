@@ -54,6 +54,9 @@ const (
 	// InternalServiceGetLastSeenProcedure is the fully-qualified name of the InternalService's
 	// GetLastSeen RPC.
 	InternalServiceGetLastSeenProcedure = "/player.v1.InternalService/GetLastSeen"
+	// InternalServiceSetPresenceFlagsProcedure is the fully-qualified name of the InternalService's
+	// SetPresenceFlags RPC.
+	InternalServiceSetPresenceFlagsProcedure = "/player.v1.InternalService/SetPresenceFlags"
 )
 
 // InternalServiceClient is a client for the player.v1.InternalService service.
@@ -78,6 +81,9 @@ type InternalServiceClient interface {
 	GetLeaving(context.Context, *connect.Request[v1.GetLeavingRequest]) (*connect.Response[v1.GetLeavingResponse], error)
 	// When the account's presence was last recorded, including after a server restart.
 	GetLastSeen(context.Context, *connect.Request[v1.GetLastSeenRequest]) (*connect.Response[v1.GetLastSeenResponse], error)
+	// Replace the temporary flags shown on the roster. A browser cannot grant
+	// itself one. No visit is created or extended by this call.
+	SetPresenceFlags(context.Context, *connect.Request[v1.SetPresenceFlagsRequest]) (*connect.Response[v1.SetPresenceFlagsResponse], error)
 }
 
 // NewInternalServiceClient constructs a client for the player.v1.InternalService service. By
@@ -139,18 +145,26 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		setPresenceFlags: connect.NewClient[v1.SetPresenceFlagsRequest, v1.SetPresenceFlagsResponse](
+			httpClient,
+			baseURL+InternalServiceSetPresenceFlagsProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("SetPresenceFlags")),
+			connect.WithIdempotency(connect.IdempotencyIdempotent),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // internalServiceClient implements InternalServiceClient.
 type internalServiceClient struct {
-	introducePlayer *connect.Client[v1.IntroducePlayerRequest, v1.IntroducePlayerResponse]
-	getPlayers      *connect.Client[v1.GetPlayersRequest, v1.GetPlayersResponse]
-	getAccounts     *connect.Client[v1.GetAccountsRequest, v1.GetAccountsResponse]
-	getEmail        *connect.Client[v1.GetEmailRequest, v1.GetEmailResponse]
-	getLanguages    *connect.Client[v1.GetLanguagesRequest, v1.GetLanguagesResponse]
-	getLeaving      *connect.Client[v1.GetLeavingRequest, v1.GetLeavingResponse]
-	getLastSeen     *connect.Client[v1.GetLastSeenRequest, v1.GetLastSeenResponse]
+	introducePlayer  *connect.Client[v1.IntroducePlayerRequest, v1.IntroducePlayerResponse]
+	getPlayers       *connect.Client[v1.GetPlayersRequest, v1.GetPlayersResponse]
+	getAccounts      *connect.Client[v1.GetAccountsRequest, v1.GetAccountsResponse]
+	getEmail         *connect.Client[v1.GetEmailRequest, v1.GetEmailResponse]
+	getLanguages     *connect.Client[v1.GetLanguagesRequest, v1.GetLanguagesResponse]
+	getLeaving       *connect.Client[v1.GetLeavingRequest, v1.GetLeavingResponse]
+	getLastSeen      *connect.Client[v1.GetLastSeenRequest, v1.GetLastSeenResponse]
+	setPresenceFlags *connect.Client[v1.SetPresenceFlagsRequest, v1.SetPresenceFlagsResponse]
 }
 
 // IntroducePlayer calls player.v1.InternalService.IntroducePlayer.
@@ -188,6 +202,11 @@ func (c *internalServiceClient) GetLastSeen(ctx context.Context, req *connect.Re
 	return c.getLastSeen.CallUnary(ctx, req)
 }
 
+// SetPresenceFlags calls player.v1.InternalService.SetPresenceFlags.
+func (c *internalServiceClient) SetPresenceFlags(ctx context.Context, req *connect.Request[v1.SetPresenceFlagsRequest]) (*connect.Response[v1.SetPresenceFlagsResponse], error) {
+	return c.setPresenceFlags.CallUnary(ctx, req)
+}
+
 // InternalServiceHandler is an implementation of the player.v1.InternalService service.
 type InternalServiceHandler interface {
 	// The player an account is, for the chat about to show who posts. Not a pure read: a guest is given its code the
@@ -210,6 +229,9 @@ type InternalServiceHandler interface {
 	GetLeaving(context.Context, *connect.Request[v1.GetLeavingRequest]) (*connect.Response[v1.GetLeavingResponse], error)
 	// When the account's presence was last recorded, including after a server restart.
 	GetLastSeen(context.Context, *connect.Request[v1.GetLastSeenRequest]) (*connect.Response[v1.GetLastSeenResponse], error)
+	// Replace the temporary flags shown on the roster. A browser cannot grant
+	// itself one. No visit is created or extended by this call.
+	SetPresenceFlags(context.Context, *connect.Request[v1.SetPresenceFlagsRequest]) (*connect.Response[v1.SetPresenceFlagsResponse], error)
 }
 
 // NewInternalServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -267,6 +289,13 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	internalServiceSetPresenceFlagsHandler := connect.NewUnaryHandler(
+		InternalServiceSetPresenceFlagsProcedure,
+		svc.SetPresenceFlags,
+		connect.WithSchema(internalServiceMethods.ByName("SetPresenceFlags")),
+		connect.WithIdempotency(connect.IdempotencyIdempotent),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/player.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InternalServiceIntroducePlayerProcedure:
@@ -283,6 +312,8 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 			internalServiceGetLeavingHandler.ServeHTTP(w, r)
 		case InternalServiceGetLastSeenProcedure:
 			internalServiceGetLastSeenHandler.ServeHTTP(w, r)
+		case InternalServiceSetPresenceFlagsProcedure:
+			internalServiceSetPresenceFlagsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -318,4 +349,8 @@ func (UnimplementedInternalServiceHandler) GetLeaving(context.Context, *connect.
 
 func (UnimplementedInternalServiceHandler) GetLastSeen(context.Context, *connect.Request[v1.GetLastSeenRequest]) (*connect.Response[v1.GetLastSeenResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("player.v1.InternalService.GetLastSeen is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) SetPresenceFlags(context.Context, *connect.Request[v1.SetPresenceFlagsRequest]) (*connect.Response[v1.SetPresenceFlagsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("player.v1.InternalService.SetPresenceFlags is not implemented"))
 }
