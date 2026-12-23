@@ -163,6 +163,17 @@ an arch of thick vessels above it. Smaller veins fork across the wet surface. Th
 the tendrils, so the heart looks grown into the infestation. Keep the muscle nearly black, with sparse plum
 reflections where it stretches. Avoid a central slit, paired folds, hard facets and metal plating.
 
+On the live globe, capacity distinguishes a young heart (36) from an adult (144) even after a heavy hit.
+The [local tissue count](../src/app/viewer/voidTendrils.ts) follows each tile's server-assigned supplier.
+An adult grows a second network of branching vessels between the 37 tiles needed for maturity and the
+182 that can support a brood. A cut or a change of supplier draws those roots back. “Massive” is the
+upper end of that visual range, with no extra game rule. Energy controls how full and wet the muscle looks.
+
+The [three reliefs](../src/app/viewer/voidAnatomy.ts) share one texture. The globe draws all hearts in a
+single batch of screen-facing quads because a close-up can exceed a phone GPU's maximum point size.
+The tissue still uses points. Exposed hearts fit their own tile at every stage, and the armour slashes
+of adjacent targets draw over the roots. No part of the drawing changes which tile a tap hits.
+
 Repairs and reconnections draw on the energy that keeps the heart alive. Let players see that cost before they cut an artery.
 The upper chambers tighten first. The ventricle then squeezes and twists, pulling the tip upward. The outgoing
 vessels swell and a wave runs down the tendrils. As the reserve drains, the muscle fills less between beats

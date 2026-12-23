@@ -1,13 +1,14 @@
 type Vessel = [x: number, y: number, z: number, radius: number]
 type Vein = [x: number, y: number, radius: number]
 type Warp = (x: number, y: number) => [number, number]
+type Anatomy = "young" | "mature" | "massive"
+const span = 196
 
 // The muscle is a height field. Each contraction changes the volumes, then
 // the vessels and surface normals are rebuilt in the new pose.
 export function heartAnatomy(d = 2) {
     const {abs, sqrt, sin, cos, exp, min, max, floor, ceil, hypot} = Math
-    const span = 196,
-        w = Math.round(span * d),
+    const w = Math.round(span * d),
         c = w / 2,
         N = w * w
     const canvas = document.createElement("canvas")
@@ -190,9 +191,9 @@ export function heartAnatomy(d = 2) {
         [70.5, 29, 6, 5],
         [72, 30, 0, 0],
     ]
-    function muscle(pressure: number, energy: number) {
+    function muscle(pressure: number, energy: number, girth = 1) {
         const shrink = 1 - 0.142 * pressure - 0.18 * (1 - energy)
-        const width = 1 - 0.153 * pressure - 0.26 * (1 - energy)
+        const width = girth * (1 - 0.153 * pressure - 0.26 * (1 - energy))
         const move = (y: number) => y * shrink - 4 * pressure + 2 * (1 - energy)
         const bend = (y: number) => pressure * (0.049 * y + 2.5 * sin(y * 0.051))
         const warp: Warp = (x, y) => [x * width + bend(y), move(y)]
@@ -230,7 +231,56 @@ export function heartAnatomy(d = 2) {
         }
         return warp
     }
-    function pose(phase: number, energy: number) {
+    // A single twisted arch feeds a narrow, still smooth ventricle.
+    // Leave the long tip and the fork in the feeding tube legible at a glance.
+    function young(pressure: number, energy: number) {
+        vessel([[-19, -12, 6, 12], [-32, -38, 4, 10], [-31, -53, 3, 5], [-45, -69, -2, 2], [-46, -80, -7, 0]])
+        vessel([[19, -8, 7, 10], [14, -37, 15, 12], [-6, -49, 19, 10], [-13, -66, 2, 5], [-5, -82, -6, 0]])
+        vessel([[-8, -53, 9, 5], [-19, -58, 7, 4], [-21, -74, -4, 1], [-29, -79, -8, 0]])
+        vessel([[-14, 4, 6, 12], [-40, -2, 6, 7], [-51, 8, 2, 4], [-67, 16, -7, 0]], 4)
+        lobe(-23, -16, 13, 16, 19, 18, -0.28, 2, 4)
+        lobe(17, -18, 14, 15, 15, 15, 0.3, 2, 3)
+        const warp = muscle(pressure, energy, 0.83)
+        vessel([[-20, -9, 30, 7], [-10, -28, 34, 10], [11, -37, 29, 8], [26, -48, 11, 5], [44, -50, -2, 2], [57, -63, -8, 0]], 4)
+        coronary([[-17, -12, 1], [-8, -5, 2.4], [-4, 9, 1.9], [9, 20, 1.5], [15, 37, 1.1], [27, 50, 0.1]], warp)
+        coronary([[-3, 8, 1.6], [-17, 16, 1.1], [-22, 30, 0.1]], warp)
+        coronary([[-6, -4, 1.6], [9, -9, 1.3], [26, -3, 0.2]], warp)
+    }
+
+    // The outer roots curl behind the chambers. A much finer strand
+    // winds over each large trunk, then splits away from its tip.
+    function mantle(warp: Warp) {
+        function root(route: Vessel[]) {
+            vessel(route, 4)
+            vessel(route.map<Vessel>(([x, y, z, radius], i) => {
+                const twist = 1.94 * i + route[0][0]
+                const reach = 0.63 * radius + i
+                return [x + reach * cos(twist), y + reach * sin(twist), z + radius * 0.77, radius * 0.28]
+            }))
+        }
+        root([[-32, -11, 6, 15], [-55, -21, 8, 10], [-61, -45, 6, 6], [-76, -53, 1, 3], [-81, -69, -7, 0]])
+        vessel([[-56, -32, 7, 6], [-72, -28, 5, 4], [-85, -37, 1, 2], [-92, -36, -8, 0]], 4)
+        root([[11, -42, 10, 14], [31, -60, 18, 9], [31, -76, 11, 5], [47, -88, 0, 2], [62, -88, -8, 0]])
+        vessel([[31, -65, 11, 6], [46, -63, 12, 5], [60, -72, 5, 3], [78, -70, -7, 0]])
+        root([[35, -18, 8, 15], [55, -26, 13, 9], [72, -25, 6, 5], [89, -41, -5, 1], [95, -44, -8, 0]])
+        vessel([[61, -25, 5, 6], [72, -12, 7, 4], [88, -9, 2, 2], [96, 1, -7, 0]], 4)
+        root([[-26, 4, 12, 13], [-53, 20, 13, 9], [-63, 42, 6, 5], [-81, 50, -1, 2], [-89, 63, -7, 0]])
+        vessel([[-58, 28, 8, 6], [-76, 26, 4, 3], [-91, 42, -7, 0]], 4)
+        root([[29, 9, 12, 16], [53, 13, 9, 9], [68, 34, 5, 5], [84, 40, 1, 3], [92, 53, -7, 0]])
+        vessel([[61, 22, 6, 6], [75, 16, 7, 4], [83, 4, -1, 2], [95, 0, -8, 0]])
+        root([[28, 48, 7, 8], [51, 54, 9, 6], [55, 69, 2, 4], [71, 80, -7, 0]])
+        root([[1, 34, 12, 10], [-24, 46, 8, 7], [-30, 63, 5, 4], [-49, 71, -2, 2], [-56, 87, -8, 0]])
+        vessel([[-27, 51, 7, 5], [-16, 71, 4, 3], [-23, 87, -6, 0]], 4)
+        root([[-4, -48, 13, 12], [-21, -59, 18, 9], [-39, -61, 14, 7], [-47, -77, 6, 4], [-64, -86, -7, 0]])
+        vessel([[-23, -60, 16, 7], [-26, -77, 9, 4], [-16, -94, -5, 1], [-17, -97, -8, 0]])
+        root([[-35, -16, 19, 9], [-46, -2, 21, 8], [-56, 2, 12, 6], [-74, -6, 5, 4], [-91, 1, -6, 0]])
+        root([[12, -19, 20, 10], [31, -33, 26, 9], [48, -34, 19, 6], [61, -49, 12, 4], [77, -51, 2, 2], [92, -62, -8, 0]])
+        coronary([[36, -19, 0.3], [25, -10, 3.2], [15, 11, 4.2], [0, 20, 3.7], [-18, 23, 2.8], [-30, 39, 0.3]], warp)
+        coronary([[-17, 23, 2.8], [-5, 37, 2.6], [12, 42, 2.2], [25, 58, 0.2]], warp)
+        coronary([[17, 8, 2.8], [26, 19, 2.1], [37, 31, 1.7], [39, 45, 0.4]], warp)
+        coronary([[-35, -6, 0.4], [-30, 2, 3.1], [-16, 6, 2.6], [-5, 16, 2], [7, 21, 0.4]], warp)
+    }
+    function pose(phase: number, energy: number, anatomy: Anatomy) {
         depth.fill(-20)
         kind.fill(0)
         veins.fill(0)
@@ -239,6 +289,7 @@ export function heartAnatomy(d = 2) {
         const beat = (c: number, w: number) => exp(-(((F - c) / w) ** 2))
         const A = (beat(0.062, 0.052) + beat(1.062, 0.052)) * (0.46 + 0.54 * energy)
         const V = (beat(0.2, 0.104) + 0.24 * beat(0.36, 0.091)) * (0.24 + 0.76 * energy * energy)
+        if (anatomy === "young") return young(V, energy)
         const surge = beat(0.268, 0.099) * energy
         const H = 1 + 0.1 * surge - 0.04 * V
         const lift = 2.9 * V - 1.6 * A
@@ -622,9 +673,10 @@ export function heartAnatomy(d = 2) {
             [16, 8, 0.61],
             [21, 13, 0.08],
         ])
+        if (anatomy === "massive") mantle(warp)
     }
-    function paint(phase: number, energy: number) {
-        pose(phase, energy)
+    function paint(phase: number, energy: number, anatomy: Anatomy = "mature") {
+        pose(phase, energy, anatomy)
         rgba.fill(0)
         for (let i = 0; i < N; i++) {
             const k = kind[i]
@@ -691,6 +743,21 @@ export function heartAnatomy(d = 2) {
         return canvas
     }
     return {paint, span}
+}
+
+// Bake three reliefs once per layer. The same painter reuses its scratch
+// buffers, and the atlas is shared by every heart, including during a beat.
+export function heartAtlas() {
+    const {paint} = heartAnatomy(224 / span)
+    const atlas = document.createElement("canvas")
+    const young = paint(0.5, 1, "young")
+    atlas.width = young.width * 3
+    atlas.height = young.height
+    const context = atlas.getContext("2d")!
+    context.drawImage(young, 0, 0)
+    context.drawImage(paint(0.5, 1), young.width, 0)
+    context.drawImage(paint(0.5, 1, "massive"), 2 * young.width, 0)
+    return atlas
 }
 
 // One shared strip, even when many hearts are exposed. Draw digits once

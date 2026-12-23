@@ -1,15 +1,75 @@
 import {describe, expect, it, vi} from "vitest"
 import * as THREE from "three"
-import {retractionSeconds, tendrils} from "./voidTendrils.ts"
+import {heartGrowth, retractionSeconds, tendrils} from "./voidTendrils.ts"
 import {createVoidLayer, strands} from "./voidLayer.ts"
 import type {VoidCell} from "../../backends/backend.ts"
 
-vi.mock("./voidAnatomy.ts", () => ({heartDigits: () => ({}), heartAnatomy: () => ({paint: () => ({})})}))
+vi.mock("./voidAnatomy.ts", () => ({heartDigits: () => ({}), heartAtlas: () => ({})}))
 
 const link = {fromTile: 1, toTile: 2, remaining: 0}
 const positions = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1])
+type Layers = [THREE.Mesh, THREE.Points, THREE.Mesh<THREE.InstancedBufferGeometry>, THREE.Group]
 
 describe("the Void layer", () => {
+    it("keeps the capacity bands distinct and grows adult roots up to a nursery's worth of tissue", () => {
+        expect(heartGrowth(36, 1)).toBeLessThan(heartGrowth(36, 19))
+        expect(heartGrowth(36, 182)).toBeLessThan(heartGrowth(144, 1))
+        expect(heartGrowth(144, 1)).toBe(heartGrowth(144, 37))
+        expect(heartGrowth(144, 37)).toBeLessThan(heartGrowth(144, 91))
+        expect(heartGrowth(144, 91)).toBeLessThan(heartGrowth(144, 182))
+        expect(heartGrowth(144, 182)).toBe(heartGrowth(144, 1000))
+    })
+
+    it("follows a change of supplier without a heart patch, including cuts, regrowth and packed slots", () => {
+        const heart = (tileId: number): VoidCell => ({
+            tileId, core: tileId, source: tileId, born: 1, hp: 18, energyCapacity: 36,
+            open: false, contracting: false, dying: 0, gestation: 0,
+        })
+        const lobe = {...heart(1), tileId: 2, hp: 3, energyCapacity: 0}
+        const cells = new Map([[1, heart(1)], [2, lobe], [3, heart(3)]])
+        const one = {value: 1}
+        const layer = createVoidLayer({cells, routes: []}, positions, 0.1, {
+            pointSize: one, pixelsPerRadian: one, pixelRatio: one, motion: {value: 0},
+        }, id => id === 2 ? [1, 3] : [2], () => 10)
+        layer.sync()
+        const [, marks, hearts] = layer.object.children as Layers
+        const geometry = hearts.geometry
+        const mass = geometry.getAttribute("maturity") as THREE.InstancedBufferAttribute
+        const update = (cell: VoidCell) => {
+            cells.set(cell.tileId, cell)
+            layer.sync({cells: [cell], freed: []})
+        }
+        expect(geometry.instanceCount).toBe(2)
+        expect(geometry.index?.count).toBe(6)
+        expect(marks.geometry.hasAttribute("maturity")).toBe(false)
+        expect(marks.renderOrder).toBeGreaterThan(hearts.renderOrder)
+        expect(mass.getX(0)).toBeCloseTo(heartGrowth(36, 2))
+        expect(mass.getX(1)).toBeCloseTo(heartGrowth(36, 1))
+        const tissue = geometry.getAttribute("tissue") as THREE.InstancedBufferAttribute
+        const initial = tissue.version
+        const moved = {...lobe, source: 3, core: 3}
+        update(moved)
+        update(moved)
+        expect(tissue.version).toBe(initial)
+        expect(mass.getX(0)).toBeCloseTo(heartGrowth(36, 1))
+        expect(mass.getX(1)).toBeCloseTo(heartGrowth(36, 2))
+        update({...moved, source: 0, core: 0, dying: 12})
+        expect(mass.getX(1)).toBeCloseTo(heartGrowth(36, 1))
+        update({...moved, born: 2})
+        const adult = {...heart(3), hp: 15, energyCapacity: 144}
+        update(adult)
+        const version = mass.version
+        update({...adult, hp: 1})
+        expect(mass.version).toBe(version)
+        cells.delete(1)
+        cells.delete(2)
+        layer.sync({cells: [], freed: [1, 2]})
+        expect(geometry.instanceCount).toBe(1)
+        expect(geometry.getAttribute("centre").getZ(0)).toBe(1)
+        expect(mass.getX(0)).toBe(heartGrowth(144, 1))
+        layer.dispose()
+    })
+
     it("uses the curved surface and reaches the opposite bank only at landfall", () => {
         const stage = (remaining: number) => strands([{...link, remaining}], positions, 0.1).xyz
         expect(stage(5)).toEqual([])
@@ -33,11 +93,13 @@ describe("the Void layer", () => {
         const arms = tendrils(scene, material, positions, 0.1, id => id === 2 ? [1, 3] : [2])
         const cells = new Map([[1, cell(1)]])
         arms.sync(cells, 1)
+        expect(arms.supplied(1)).toBe(1)
         expect(arms.growth(1)?.start).toBeLessThan(0)
         // The leading tip arrives first on the wire, on the same beat as its base.
         cells.set(3, cell(3))
         cells.set(2, cell(2))
         arms.sync(cells, 3, {cells: [cell(3), cell(2)], freed: []})
+        expect(arms.supplied(1)).toBe(3)
         expect(arms.growth(2)?.from.toArray()).toEqual([1, 0, 0])
         expect(arms.growth(3)?.from.toArray()).toEqual([0, 1, 0])
         expect(arms.growth(3)!.start).toBeGreaterThan(arms.growth(2)!.start)
@@ -49,6 +111,7 @@ describe("the Void layer", () => {
         drawn.forEach((mesh, index) => expect(scene.children[index]).toBe(mesh))
         cells.delete(2)
         arms.sync(cells, 5, {cells: [], freed: [2]})
+        expect(arms.supplied(1)).toBe(2)
         expect(arms.growth(2)).toBeUndefined()
         arms.expire(5.2)
         const during = scene.children.length
@@ -92,7 +155,7 @@ describe("the Void layer", () => {
         layer.sync()
         cells.set(2, bud)
         layer.sync({cells: [bud], freed: []})
-        const [, body] = layer.object.children as THREE.Points[]
+        const [, body] = layer.object.children as Layers
         const growth = body.geometry.getAttribute("growth")
         const birth = growth.getW(1)
         expect(birth).toBeGreaterThanOrEqual(time)
@@ -115,7 +178,7 @@ describe("the Void layer", () => {
             pointSize: one, pixelsPerRadian: one, pixelRatio: one, motion,
         }, id => [id === 3 ? 2 : 3], () => 6)
         layer.sync()
-        const [, marks, hearts] = layer.object.children as THREE.Points[]
+        const [, marks, hearts] = layer.object.children as Layers
         const tissue = hearts.geometry.getAttribute("tissue")
         expect(tissue.getX(0)).toBe(-3)
         expect(tissue.getY(0)).toBeCloseTo(-3 / 144)
@@ -144,7 +207,7 @@ describe("the Void layer", () => {
         cells.clear()
         layer.sync({cells: [], freed: [3]})
         expect(layer.empty).toBe(true)
-        expect(hearts.geometry.drawRange.count).toBe(0)
+        expect(hearts.geometry.instanceCount).toBe(0)
         layer.dispose()
     })
 
@@ -158,7 +221,7 @@ describe("the Void layer", () => {
             pointSize: one, pixelsPerRadian: one, pixelRatio: one, motion: one,
         }, id => [1, 2, 3].filter(n => n !== id), () => time)
         layer.sync()
-        const [, body, hearts] = layer.object.children as THREE.Points[]
+        const [, body, hearts] = layer.object.children as Layers
         const freed = [...cells.keys()]
         cells.clear()
         layer.sync({cells: [], freed})
@@ -168,7 +231,7 @@ describe("the Void layer", () => {
         time += retractionSeconds
         layer.sync({cells: [], freed: []})
         expect(layer.empty).toBe(true)
-        expect(hearts.geometry.drawRange.count).toBe(0)
+        expect(hearts.geometry.instanceCount).toBe(0)
         layer.dispose()
     })
 
@@ -198,8 +261,8 @@ describe("the Void layer", () => {
             pointSize: one, pixelsPerRadian: one, pixelRatio: one, motion: one,
         }, id => [1, 2, 3].filter(n => n !== id), () => time)
         layer.sync()
-        const [, body, hearts] = layer.object.children as THREE.Points[]
-        expect(hearts.geometry.drawRange.count).toBe(1)
+        const [, body, hearts] = layer.object.children as Layers
+        expect(hearts.geometry.instanceCount).toBe(1)
         const data = body.geometry.getAttribute("tissue") as THREE.BufferAttribute
         expect(data.updateRanges).toEqual([{start: 0, count: 12}])
         data.onUploadCallback()
@@ -233,20 +296,20 @@ describe("the Void layer", () => {
         expect(hearts.geometry.getAttribute("wound").getX(0)).toBeCloseTo(time)
         cells.delete(2)
         layer.sync({freed: [2], cells: []})
-        expect(hearts.geometry.drawRange.count).toBe(1)
+        expect(hearts.geometry.instanceCount).toBe(1)
         expect(health.getX(0)).toBe(0)
         cells.set(2, cell(2))
         layer.sync({freed: [], cells: [cell(2)]})
         expect(wound.getX(1)).toBeLessThan(0)
         time += 1
         layer.sync({freed: [], cells: []})
-        expect(hearts.geometry.drawRange.count).toBe(1)
+        expect(hearts.geometry.instanceCount).toBe(1)
         expect(health.getX(0)).toBe(3)
         cells.delete(2)
         layer.sync({freed: [2], cells: []})
         time += 1
         layer.sync({freed: [], cells: []})
-        expect(hearts.geometry.drawRange.count).toBe(0)
+        expect(hearts.geometry.instanceCount).toBe(0)
         layer.dispose()
     })
 })

@@ -10,24 +10,55 @@ varying float vDamage;
 varying float vGrowth;
 varying vec2 vFacing;
 varying vec2 vPull;
+#ifdef ORGAN
+varying vec2 vPoint;
+varying vec2 vHeart;
+#endif
 
 void main() {
-    vec2 p = (gl_PointCoord - 0.5) * 2.0;
+    #ifdef ORGAN
+        vec2 p = vPoint;
+    #else
+        vec2 p = (gl_PointCoord - 0.5) * 2.0;
+    #endif
     float r = length(p);
-    if (r > 1.0) discard;
-
+    #ifndef ORGAN
+        if (r > 1.0) discard;
+    #endif
     #ifdef ORGAN
         // A heart shows its remaining energy once exposed.
         bool exposed = vCell.x >= 0.0;
-        vec2 uv = exposed ? (p + vec2(0.0, 0.10)) / (0.78 + 0.09 * vBeat) : p;
-        uv.x += 0.045 * vBeat * uv.y;
-        uv.y *= 1.0 + 0.12 * vBeat;
-        uv *= vec2(1.0 + 0.09 * vDamage, 1.0 + 0.16 * vDamage);
-        vec4 muscle = texture2D(organ, uv * vec2(0.5, -0.5) + 0.5);
-        if (max(abs(uv.x), abs(uv.y)) > 1.0) muscle = vec4(0.0);
         float energy = clamp(-vCell.y, 0.0, 1.0);
-        vec3 blood = vec3(0.63, 0.09, 0.38) * (0.14 + 0.42 * energy + vBeat);
-        vec3 colour = muscle.rgb * (1.09 + 0.2 * energy + vBeat * 0.42) + blood * (1.0 - r) * 0.28;
+        vec2 uv = exposed ? (p + vec2(0.0, 0.10)) / 0.82 : p;
+        // Keep the roots anchored. The chambers empty in sequence and
+        // the long, off-axis tip twists upwards on the second squeeze.
+        float ventricle = smoothstep(-0.37, 0.12, uv.y);
+        float muscleWeight = 1.0 - smoothstep(0.52, 0.96, length(uv));
+        float contraction = mix(vHeart.y, vBeat, ventricle) * muscleWeight;
+        float drained = (1.0 - energy) * ventricle * muscleWeight;
+        uv.x *= 1.0 + 0.16 * contraction + 0.23 * drained;
+        uv.x -= 0.09 * uv.y * contraction;
+        uv.y += (0.15 * uv.y + 0.045) * contraction + 0.12 * drained * uv.y;
+        uv *= vec2(1.0 + 0.09 * vDamage, 1.0 + 0.16 * vDamage);
+        // The adult and its outer vessels share a relief. Uncover the
+        // forks from the muscle outwards as the supplied area grows.
+        float maturity = vHeart.x;
+        vec2 atlas = uv * vec2(0.5, -0.5) + 0.5;
+        atlas.x = (atlas.x + step(1.0, maturity)) / 3.0;
+        vec4 muscle = texture2D(organ, atlas);
+        if (maturity > 1.0) {
+            float front = 1.5 * (maturity - 1.0) - 0.13;
+            float mantle = smoothstep(-0.26, 0.26, front - length(uv) + 0.13 * uv.x);
+            muscle = mix(muscle, texture2D(organ, atlas + vec2(1.0 / 3.0, 0.0)), mantle);
+        }
+        if (max(abs(uv.x), abs(uv.y)) > 1.0) muscle = vec4(0.0);
+        float distant = 1.0 - smoothstep(8.0, 36.0, vSize / pixelRatio);
+        // Keep the valleys ink black. Only raised wet ridges pick up
+        // the violet flash, with a lift for highlights lost to mipmaps.
+        float gloss = smoothstep(0.04, 0.38, muscle.b);
+        float sheen = 0.74 + 0.45 * energy + 0.36 * gloss + 0.57 * distant;
+        vec3 colour = muscle.rgb * vec3(0.91, 0.95, 1.04) * sheen;
+        colour += vec3(0.15, 0.06, 0.24) * (0.33 * energy + contraction) * gloss * muscleWeight;
         if (vCell.z < 0.0 && !exposed) {
             // Light travels from the rim towards the contracting muscle.
             float phase = fract(motion * time / 1.5 - vCell.w / 6.28318);
