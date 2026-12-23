@@ -236,6 +236,18 @@ func (f *Front) Replay(id uint32) organism.Impact {
 
 func (f *Front) Protected() bool { return f.Active() && f.invasion.Erupting() }
 
+func (f *Front) Advances() (int, int, int) {
+	if !f.Active() {
+		return 0, 0, 0
+	}
+	cost, left := f.invasion.Advances()
+	return cost, left, f.invasion.Beat
+}
+
+func (f *Front) ReplayAdvance(id uint32) bool {
+	return f.Active() && id <= f.board.Ground.Tiles() && f.invasion.ReplayAdvance(id)
+}
+
 func (f *Front) Published(opening MapVersion) { f.opening = opening }
 
 // The host supplies the ordinary click bucket after session and refusal

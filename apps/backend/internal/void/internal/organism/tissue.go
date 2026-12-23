@@ -65,7 +65,10 @@ func (v *Invasion) partition() ([]*basin, []fragment) {
 		if c.Sponsor != 0 {
 			funded = append(funded, id)
 		}
-		if id != h.Tile && c.HP < Armor {
+		if c.Core != 0 {
+			c.Thin = false
+		}
+		if id != h.Tile && c.HP < Armor && !c.Thin {
 			g.injured = append(g.injured, id)
 		}
 		if c.Investment > 0 {

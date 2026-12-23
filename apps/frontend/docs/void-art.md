@@ -35,7 +35,11 @@ on an empty world. All addresses are local and the ports change each run. Keep t
    With **Enclose** on, close a ring of visible tiles of one flag around a pocket within the size limit.
    All enclosed Void tiles take a hit, even the ones behind the front line. See
    [how all nine bonuses work](../../backend/docs/charges.md#fighting-the-world-void).
-6. Ctrl+C stops the local services and removes their disposable data. Restarting creates a new world.
+6. After the opening and counterattack, choose **Join the Void** from the leaderboard or flag picker.
+   Confirm the temporary allegiance. Check that the locator still works, an isolated tap costs
+   nothing and a neighbouring land tile takes one action. Tapping a friendly heart only inspects it.
+   Pause to test an early exit, or stop the invasion to restore everyone's flag.
+7. Ctrl+C stops the local services and removes their disposable data. Restarting creates a new world.
 
 The normal deployed game uses its existing API, authentication and backoffice. The development launcher
 supplies a local operator and a local session configuration solely for this test.

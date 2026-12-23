@@ -86,7 +86,8 @@ func (t *terrain) restore(f *world.Front, v *planetv1.ReadOccupationResponse) er
 		committed = data
 	}
 	current := make(map[uint32]uint32)
-	for _, id := range v.GetImpacts() {
+	for _, entry := range v.GetImpacts() {
+		id := entry &^ advanceBit
 		if id == 0 || id > t.ground.Tiles() {
 			return fmt.Errorf("invalid impact tile %d", id)
 		}

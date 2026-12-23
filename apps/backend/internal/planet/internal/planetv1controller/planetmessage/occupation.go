@@ -13,6 +13,7 @@ func Occupation(d *clicks.OccupationChange, version clicks.MapVersion) *planetv1
 	msg := &planetv1.Occupation{
 		Version: Version(version), Opening: Version(d.Opening), Kind: d.Kind, Appearance: []byte(d.Appearance),
 		Area: uint32(d.Area), Anchors: uint32(d.Anchors), Paused: d.Paused, Freed: d.Freed, RoutesChanged: d.RoutesChanged, Disarmed: d.Disarmed,
+		AdvanceCost: uint32(d.AdvanceCost), AdvancesLeft: uint32(d.AdvancesLeft),
 		Cells: make([]*planetv1.OccupiedTile, len(d.Cells)),
 	}
 	for i, c := range d.Cells {

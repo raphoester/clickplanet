@@ -3,8 +3,12 @@
 The server holds each account to one flag, changed once an hour at most (the backend's
 [Allegiance](../../backend/docs/allegiance.md)).
 
-- **`PledgeAllegiance` and a successful territory move set the flag.** Every play is for the flag held, whatever flag the page sends.
+- **A country pledge and a successful territory move set the flag.** Ordinary clicks use the flag held.
   An account that pledged none is refused.
+- A live invasion may offer [temporary support](../../backend/docs/void.md#supporting-the-void).
+  The leaderboard and picker share a confirmation. A supporter sees the Void mark, a budget in
+  placements and a shortcut to the front in the inventory slot. The original flag stays on the account.
+  When the occupation ends, the client restores that flag and reads the ordinary budget and defences.
 - **The lock is planet's, not the battle's.** The page reads it from `GetAllegiance` and never guesses it from the
   turn. It reads the flag again on `rules_changed`, so a lock comes and goes with no reload.
 - **The page pledges before the first click of an account with no flag**, once per click token. A new guest gets its

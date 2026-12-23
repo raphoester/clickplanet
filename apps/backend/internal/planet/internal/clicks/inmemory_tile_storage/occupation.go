@@ -21,6 +21,8 @@ type occupation struct {
 	impacts                    []uint32
 	paid                       uint64
 	strikes                    clicks.OccupationStrikes
+	sides                      map[string]side
+	cleared                    *cpcolls.Set[uint32]
 	cursor                     uint64
 	lastAnchor                 int
 	receipt                    clicks.OccupationResult
@@ -144,6 +146,12 @@ func (s *Storage) applyHitsLocked(ids []uint32) {
 			continue
 		}
 		delete(cells, id)
+		if a.header.AdvanceCost > 0 {
+			if a.cleared == nil {
+				a.cleared = cpcolls.NewSet[uint32]()
+			}
+			a.cleared.Add(id)
+		}
 		s.countOccupationLocked(id, false)
 		freed = append(freed, id)
 		if c.Anchor {
@@ -160,6 +168,7 @@ func (s *Storage) applyHitsLocked(ids []uint32) {
 	a.header.Area = len(cells)
 	if len(cells) == 0 {
 		a.revision = uuid.NewString()
+		a.endSupport()
 	}
 	d := a.header
 	d.Freed = freed

@@ -23,11 +23,47 @@ through [two internal operations](../../../proto/planet/v1/internal.proto). A pl
 | Game and backoffice | The globe renders the affected sites. The operator reads a preview, chooses the origin, tunes the event, pauses or releases the land. |
 | Gamemaster and Progression | Season awards run as usual. Progression uses each player's lifetime direct strikes for XP and the Void title track. |
 
-The Void has no flag, player account, allegiance, stake or donation path. Anyone may strike any exposed tile
-regardless of their own position or country. There is no minigame. The experiment ends when all tissue is gone.
+The Void has no country code, player account, stake or donation path. Players on the side of a flag
+may strike any exposed tile anywhere. A player can also choose to [support the invasion](#supporting-the-void).
+The event ends when all tissue is gone.
 A new invasion requires a fresh manual start. There is no fixed territory cap. An ignored invasion can keep
 growing into reachable land while other players spend clicks. The rehearsal only has its local board. Filling
 it has no effect on a season.
+
+### Supporting the Void
+
+After the 45-second opening and counterattack, the world offers **Join the Void**. The account
+keeps its flag. Its [temporary choice](allegiance.md#temporary-support-for-an-occupation) applies
+to one invasion and lasts across tabs and restarts. The player gets their flag back when the
+event ends. Only the operator can start an invasion.
+
+- A supporter can extend the existing front by one neighbouring land tile per tap. Any front
+  works. A sea route never counts as a land edge. A heart tap inspects it. Heart decisions,
+  offshoots and sea crossings remain autonomous.
+- The [normal bank](rate-limiting.md#supporting-an-occupation) buys one action for four ordinary
+  clicks. A shield absorbs one action. A mine or trap also stops the attempt and triggers its
+  normal defence. A refused, out-of-date or duplicate placement on covered land costs nothing.
+  The flag underneath remains in place. Support grants neither a country conquest nor strike XP.
+- Player tissue begins with **one hit**. The AI spends no energy repairing it unless a heart
+  absorbs it into its core. The first pulse assigns its supply. A liberated tile stays unavailable
+  to supporters for the rest of the same pulse. No flag bonuses or friendly fire are available.
+- The [organism](../internal/void/internal/organism/support.go) offers at most six new tiles per
+  1.5-second pulse across all supporters. Its rolling growth allowance and the space reserved
+  for a spore also apply. Pausing, containment, braking and losing the last heart close the offer.
+- Completed placements never feed the ordinary activity estimate. Their rate uses a five-second
+  half-life. The autonomous income multiplier falls by 0.25 times that rate in placements per
+  second, capped at 12%. The effective strength still respects the operator minimum. Merely
+  changing sides, breaking a shield or keeping a tab open has no effect on the multiplier.
+
+Run the [support simulation](../internal/void/internal/organism/world/support_simulation_test.go)
+from `apps/backend` on Earth 2. Compare adding supporters to a fixed group with moving some of
+the same players to the other side. Each spends at the base refill rate. The scripted supporters
+prefer sheltered sites, and the scripted attackers focus the highest-level heart. The model omits
+player bonuses, hidden defences and opening reserves.
+
+```sh
+go test -count=1 -tags 'testing voidsim' -timeout=40m ./internal/void/internal/organism/world -run '^TestSupportBalance$' -v
+```
 
 ### What the front can reach
 
@@ -553,6 +589,8 @@ for one board epoch. A frozen map or an arena suspends its 1.5-second clock. The
 Returning restores the world and its stored organism together. A wipe or carry clears the event.
 
 1. `ReadOccupation` reads the epoch, accepted batch, operator revision, paid activity and ordered impacts.
+   The advance bit marks player placements in the same journal as hits. The adapter replays each
+   paid action once in order. A purchase invalidates a speculative pulse that missed the new land.
    A new controller loads its private checkpoint. The first active read or preview gets one packed array
    of site facts. A cursor then limits updates to changed sites, including armed and disarmed hazards.
    No account data crosses this interface.

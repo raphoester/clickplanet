@@ -43,8 +43,21 @@ func (p *projection) apply(d world.Change) {
 	}
 }
 
+const advanceBit = uint32(planetv1.OccupationImpact_OCCUPATION_IMPACT_ADVANCE)
+
 func (p *projection) replay(f *world.Front, ids []uint32) error {
-	for _, id := range ids {
+	for _, entry := range ids {
+		id := entry &^ advanceBit
+		if entry&advanceBit != 0 {
+			if !f.ReplayAdvance(id) {
+				return fmt.Errorf("checkpoint refused committed advance at %d", id)
+			}
+			// The board already published a plain one-layer cell. Send its
+			// assigned source and any other changes on the next proposal.
+			_, _, born := f.Advances()
+			p.cells[id] = organism.Tissue{ID: id, HP: 1, Born: born}
+			continue
+		}
 		r := f.Replay(id)
 		if !r.Hit {
 			return fmt.Errorf("checkpoint refused committed impact at %d", id)
@@ -95,6 +108,8 @@ func (l *Loop) proposal(d world.Change, recovery bool) (*planetv1.ApplyOccupatio
 		Patch: p, Protected: l.front.Protected(), Recovery: recovery,
 		Rules: make([]*planetv1.CoverRule, len(d.Cells)), Approaches: l.board.attempts,
 	}
+	cost, left, generation := l.front.Advances()
+	p.AdvanceCost, p.AdvancesLeft, msg.AdvanceGeneration = uint32(cost), uint32(left), uint32(generation)
 	for i, c := range d.Cells {
 		body, err := proto.Marshal(&voidv1.Tissue{
 			Core: c.Core, Source: c.Source, Gestation: uint32(c.Gestation),

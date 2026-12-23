@@ -79,6 +79,7 @@ import {
     VPNBlockedError,
     FrozenError,
     OutOfReachError,
+    OccupationChangedError,
     Infector,
     VirusRefusedError,
     Miner,
@@ -2115,13 +2116,45 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
         if (invasion.cells.get(tile)?.core === tile) {
             showVoid({spot: tile, point: {x: spot.clientX, y: spot.clientY}, touch: isTouch(event)})
-            if (!invasion.target(tile)) return
+            if (tileClicker.supportingVoid?.() || !invasion.target(tile)) return
         }
 
         if (budget?.frozen) {
             onFrozen()
             playSound("refused")
             juice.break()
+            return
+        }
+
+        // Never paint a flag or attack friendly tissue while supporting
+        // an occupation. Use physical neighbours only, without sea links.
+        const supporting = tileClicker.supportingVoid?.()
+        if (supporting) {
+            endTap()
+            if (!tileClicker.advanceWorldVoid || !invasion.canAdvance(tile, supporting, neighbourhood().of(tile))) {
+                playSound("refused")
+                juice.break()
+                return
+            }
+            if (!canClick(budget, monotonicNow(), WHOLE_CLICK)) {
+                onRateLimited()
+                playSound("refused")
+                juice.break()
+                return
+            }
+            const touch = isTouch(event)
+            tileClicker.advanceWorldVoid(tile, country.code, supporting).then(() => {
+                if (lifetime.signal.aborted) return
+                buzz("tick", touch)
+                playSound("click")
+                if (useDisplaySettings.getState().clickEffects) juice.hit(pointAt(tile), camera, false)
+                invalidate()
+            }, e => {
+                if (lifetime.signal.aborted) return
+                reportClickFailure(e, {onRateLimited, onFrozen, onVPNBlocked, onBanned, onSessionUnavailable, onAllegianceLocked, onOutOfReach})
+                playSound("refused")
+                juice.break()
+            })
             return
         }
 
@@ -3322,6 +3355,7 @@ export function reportClickFailure(
         onOutOfReach: () => void,
     },
 ): boolean {
+    if (error instanceof OccupationChangedError) return true
     if (error instanceof RateLimitedError) handlers.onRateLimited()
     else if (error instanceof FrozenError) handlers.onFrozen()
     else if (error instanceof VPNBlockedError) handlers.onVPNBlocked()

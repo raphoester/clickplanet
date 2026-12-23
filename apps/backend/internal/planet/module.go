@@ -520,7 +520,8 @@ func NewModule(config Config) cpbootstrap.Module {
 
 			allegianceStore := postgres_allegiance_store.New(db)
 			pledges := allegiances.Tellers{allegiance_facts.New(told), allegiance_streams.New(board)}
-			book := allegiances.NewBook(allegianceStore, flagCatalog, lock, tilesStorage, clock, pledges)
+			book := allegiances.NewBook(allegianceStore, flagCatalog, lock, tilesStorage, clock, pledges).
+				WithOccupation(tilesStorage, allegiance_streams.New(board))
 			flags := log_allegiances.New(book, props.Logger)
 
 			writer := ledger.NewRecording(tilesStorage,
@@ -533,7 +534,9 @@ func NewModule(config Config) cpbootstrap.Module {
 			discount := log_discount.New(rallies.NewDiscount(rallyStore, played, chargeRules, clock), props.Logger)
 
 			var clickUseCase click_usecase.IUseCase = click_usecase.New(played, writer, flagCatalog)
-			clickUseCase = occupation_click.New(clickUseCase, tilesStorage, flagCatalog)
+			occupationPlay := occupation_click.New(clickUseCase, tilesStorage, flagCatalog)
+			occupationPlay.Snare = snare
+			clickUseCase = occupationPlay
 			spread := occupation_click.Prepare(tilesStorage, writer, func() int { return chargeRules().Spread.Rings })
 			clickUseCase = spread_click.New(clickUseCase, hands, reach, spread, board)
 
@@ -691,7 +694,8 @@ func NewModule(config Config) cpbootstrap.Module {
 					planetv1controller.NewSessionInterceptor(props.Sessions, clock, props.Metrics),
 					planetv1controller.NewSessionReaderInterceptor(props.Sessions, clock),
 					planetv1controller.NewHeldTilesLimitInterceptor(heldTilesLimiter),
-					planetv1controller.NewPlayInterceptor(tilesStorage.BeginPlay))
+					planetv1controller.NewPlayInterceptor(tilesStorage.BeginPlay),
+					planetv1controller.NewSupportInterceptor(tilesStorage))
 			}
 
 			dropBomb := prom_drop_bomb.New(
@@ -699,17 +703,22 @@ func NewModule(config Config) cpbootstrap.Module {
 				props.Metrics,
 			)
 
+			budget := get_budget_usecase.New(limiter, pricer, buckets, freeze)
+			budget.Support = tilesStorage
+			pledge := get_allegiance_handler.New(allegiance_query.NewPostgresQuery(db, lock, flagCatalog))
+			pledge.Support = tilesStorage
+			stream := listen_for_events_usecase.New(tilesStorage, boards, props.Server.StreamHeartbeat, board, book, inForce, told)
+			stream.Support = tilesStorage
 			service := planetv1controller.ClickService{
-				ClickHandler:       click_handler.New(clickUseCase),
-				GetBudgetHandler:   get_budget_handler.New(get_budget_usecase.New(limiter, pricer, buckets, freeze)),
-				MapDensityHandler:  map_density_handler.New(map_density_usecase.New(played)),
-				GetMapHandler:      get_map_handler.New(get_map_usecase.New(played, tilesStorage, told), boards),
-				GetHoldingsHandler: get_holdings_handler.New(holdings_query.NewMemoryQuery(tilesStorage)),
-				ListenForEventsHandler: listen_for_events_handler.New(
-					listen_for_events_usecase.New(tilesStorage, boards, props.Server.StreamHeartbeat, board, book, inForce, told)),
-				DropBombHandler:   drop_bomb_handler.New(dropBomb),
-				UseRefillHandler:  use_refill_handler.New(use_refill_usecase.New(hands, limiter, pricer, buckets)),
-				GetChargesHandler: get_charges_handler.New(get_charges_usecase.New(hands)),
+				ClickHandler:           click_handler.New(clickUseCase),
+				GetBudgetHandler:       get_budget_handler.New(budget),
+				MapDensityHandler:      map_density_handler.New(map_density_usecase.New(played)),
+				GetMapHandler:          get_map_handler.New(get_map_usecase.New(played, tilesStorage, told), boards),
+				GetHoldingsHandler:     get_holdings_handler.New(holdings_query.NewMemoryQuery(tilesStorage)),
+				ListenForEventsHandler: listen_for_events_handler.New(stream),
+				DropBombHandler:        drop_bomb_handler.New(dropBomb),
+				UseRefillHandler:       use_refill_handler.New(use_refill_usecase.New(hands, limiter, pricer, buckets)),
+				GetChargesHandler:      get_charges_handler.New(get_charges_usecase.New(hands)),
 				GetChargeRulesHandler: get_charge_rules_handler.New(chargeRules, bombing, muster, pricer,
 					cprules.Reader(inForce, clicks.ReachPart), cprules.Reader(inForce, clicks.CapitalsPart)),
 				PlaceShieldHandler: place_shield_handler.New(refusal_place_shield.New(
@@ -742,7 +751,7 @@ func NewModule(config Config) cpbootstrap.Module {
 				GetRecentMapHistoryHandler: get_recent_map_history_handler.New(recent, clock),
 				GetLossRecapHandler: get_loss_recap_handler.New(
 					loss_recap_query.NewPostgresQuery(db, tilesStorage, takings, played, eraStore, resetStore, clock)),
-				GetAllegianceHandler:    get_allegiance_handler.New(allegiance_query.NewPostgresQuery(db, lock, flagCatalog)),
+				GetAllegianceHandler:    pledge,
 				PledgeAllegianceHandler: pledge_allegiance_handler.New(book),
 				KeepTilesHandler:        keep_tiles_handler.New(keep_tiles_usecase.New(moveStore, clock, moveTeller)),
 				GetHeldTilesHandler:     get_held_tiles_handler.New(tilesStorage, grounds),

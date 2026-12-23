@@ -626,11 +626,18 @@ message ReadOccupationResponse {
   bool active = 17;
 }
 
+// An ordered journal entry is a tile id. The controller replays an advance
+// instead of a hit when this bit is set. No account data leaves the board.
+enum OccupationImpact {
+  OCCUPATION_IMPACT_UNSPECIFIED = 0;
+  OCCUPATION_IMPACT_ADVANCE = 1073741824;
+}
+
 message ApplyOccupationRequest {
   uint32 epoch = 1;
   string base = 2;
   string batch = 3;
-  // Number of consecutive hits incorporated in the checkpoint.
+  // Number of consecutive hits and advances incorporated in the checkpoint.
   uint32 impacts = 4;
   uint64 consume_paid = 5;
   bytes checkpoint = 6;
@@ -644,6 +651,8 @@ message ApplyOccupationRequest {
   bool recovery = 12;
   bool persist = 13;
   bool protected = 14;
+  // Generation for player-grown cells, also bounds repeat growth on a cleared tile.
+  uint32 advance_generation = 15;
 }
 
 message CoverRule {

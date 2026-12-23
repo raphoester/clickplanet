@@ -37,6 +37,19 @@ func (b Budget) Empty() bool {
 	return b.Tokens < 1
 }
 
+// Show the shared bank in actions, including any debt. Changing sides
+// neither mints a fresh bank nor changes a guest's network allowance.
+func (b Budget) InActions(cost int) Budget {
+	if cost <= 1 {
+		return b
+	}
+	b.Capacity /= cost
+	b.Tokens = min(float64(b.Capacity), b.Tokens/float64(cost))
+	b.PerSecond /= float64(cost)
+	b.Spent /= float64(cost)
+	return b
+}
+
 type ShareReader interface {
 	Share(country string) float64
 }

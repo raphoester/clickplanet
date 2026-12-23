@@ -148,6 +148,15 @@ message GetAllegianceResponse {
 
 message PledgeAllegianceRequest {
   string country_id = 1;
+  // Temporary service in the current occupation. Mutually exclusive with country_id.
+  OccupationPledge occupation = 2;
+}
+
+message OccupationPledge {
+  MapVersion opening = 1;
+  bool supporting = 2;
+  // Set by the server, including the wait after returning to the flag.
+  int64 changeable_at_unix_ms = 3;
 }
 
 message PledgeAllegianceResponse {}
@@ -166,6 +175,8 @@ message Allegiance {
   // The flag is closed, and no lock holds it: nobody may click for it, its land stays, and the account picks another
   // flag at once, with no wait.
   bool closed = 4;
+  // The country's claims and allegiance remain intact while supporting the occupation.
+  OccupationPledge occupation = 5;
 }
 
 message ClickBudget {
@@ -220,6 +231,8 @@ message ClickRequest {
 
   // Present only for an intentional strike. A stale target can never become a PvP claim.
   OccupationTarget occupation_target = 5;
+  // Explicit intent to extend this occupation. Never falls back to a normal claim.
+  MapVersion advance_occupation = 6;
 }
 
 message OccupationTarget {
@@ -472,6 +485,9 @@ message Occupation {
   repeated uint32 disarmed = 12;
   bytes appearance = 17;
   string kind = 18;
+  // A nonzero cost permits players to pledge. Each advance spends this many ordinary clicks.
+  uint32 advance_cost = 19;
+  uint32 advances_left = 20;
 }
 
 message OccupiedTile {

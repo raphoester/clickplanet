@@ -14,6 +14,31 @@ const patch = (seq: number, data: Partial<VoidPatch> = {}): VoidPatch => ({
 const range = {start: 1, end: 10}
 
 describe("world invasion on a map assembled from separate batches", () => {
+    it("allows only new adjacent land for the pledged opening while the server offers room", () => {
+        const v = new WorldVoid(new MapClock(), 10)
+        const opening = version(3)
+        const support = {opening, cost: 4, left: 2}
+        const advance = () => v.canAdvance(3, opening, [1, 2])
+        expect(advance()).toBe(false)
+        v.apply(patch(3, {support, cells: [cell(2)]}))
+        const live = v.inspect()
+        expect(live?.support).toEqual(support)
+        expect(advance()).toBe(true)
+        expect(v.canAdvance(2, opening, [2])).toBe(false)
+        expect(v.canAdvance(4, opening, [5, 6])).toBe(false)
+        expect(v.canAdvance(3, version(1), [2])).toBe(false)
+        expect(v.canAdvance(3, {...opening, epoch: 5}, [2])).toBe(false)
+        let seq = 3
+        for (const change of [{paused: true}, {remainingBeats: 10}, {hearts: 0}, {support: undefined},
+            {support: {...support, left: 0}}]) {
+            v.apply(patch(++seq, {support, ...change}))
+            expect(advance()).toBe(false)
+            expect(sameVoidStatus(live, v.inspect())).toBe(false)
+        }
+        v.apply(patch(++seq, {support, freed: [2]}))
+        expect(advance()).toBe(false)
+    })
+
     it("refreshes a held tooltip when only its intent, incoming aid or supplied area changes", () => {
         const v = new WorldVoid(new MapClock(), 10)
         const heart = {...cell(2, 144), core: 2, open: false, energyCapacity: 144}
@@ -42,11 +67,12 @@ describe("world invasion on a map assembled from separate batches", () => {
         const positions = new Float32Array([1,0,0, 0,1,0, -1,0,0, -1,0.01,0])
         const migration = {fromTile: 1, toTile: 3, remainingBeats: 18, flightBeats: 6, held: false}
         v.apply(patch(4, {migration, cells: [{...cell(1), core: 1, open: false}, cell(2)]}))
-        expect(v.status(1)?.migrating).toBe(true)
+        expect(v.status(1)?.migrating).toBe(false)
         expect(v.status(2)?.migrating).toBe(false)
         expect(v.visit(positions)).toEqual({tile: 1, across: 3})
         const flying = patch(5, {migration: {...migration, remainingBeats: 5}})
         v.apply(flying)
+        expect(v.status(1)?.migrating).toBe(true)
         expect(v.visit(positions)).toEqual({tile: 1, across: 3})
         expect(v.target(2)).toEqual({opening: version(3), born: 3})
         expect(v.target(3)).toBeUndefined()

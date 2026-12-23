@@ -14,6 +14,8 @@ import (
 )
 
 type World interface {
+	clicks.SupportReader
+	AdvanceOccupation(id uint32, opening clicks.MapVersion, payer clicks.Payer, cost int, debit func() bool, snare clicks.Snare) (clicks.Impact, bool)
 	Covered(id uint32) bool
 	PaidWorldClick()
 	StrikeOccupation(target clicks.OccupationTarget, by cpsession.AccountID, debit func() bool) bool
@@ -27,6 +29,17 @@ type Guard struct {
 }
 
 func (g Guard) Execute(ctx context.Context, in click_usecase.In) (click_usecase.Out, error) {
+	side := g.Board.SupportOf(clicks.PayerOf(ctx).Account)
+	if side.Supporting != (in.Advance != nil) {
+		return click_usecase.Out{}, clicks.ErrOccupationTarget
+	}
+	if in.Advance != nil {
+		if side.Opening != *in.Advance || side.Cost < 1 || in.Occupation != nil || in.Spread || in.Enclose {
+			return click_usecase.Out{}, clicks.ErrOccupationTarget
+		}
+		in.AdvanceCost = side.Cost
+		return g.Next.Execute(ctx, in)
+	}
 	if in.Spread && in.Enclose {
 		return click_usecase.Out{}, clicks.ErrBonusesTogether
 	}
@@ -41,6 +54,7 @@ func (g Guard) Execute(ctx context.Context, in click_usecase.In) (click_usecase.
 }
 
 type UseCase struct {
+	Snare clicks.Snare
 	plain click_usecase.IUseCase
 	board World
 	flags clicks.Flags
@@ -51,6 +65,23 @@ func New(plain click_usecase.IUseCase, board World, flags clicks.Flags) *UseCase
 }
 
 func (u *UseCase) Execute(ctx context.Context, in click_usecase.In) (click_usecase.Out, error) {
+	if in.Advance != nil {
+		if in.Debit == nil || in.AdvanceCost < 1 || in.Spread || in.Enclose || in.Occupation != nil {
+			return click_usecase.Out{}, clicks.ErrOccupationTarget
+		}
+		checked := false
+		impact, accepted := u.board.AdvanceOccupation(in.TileID, *in.Advance, clicks.PayerOf(ctx), in.AdvanceCost, func() bool {
+			checked = true
+			return in.Debit()
+		}, u.Snare)
+		if !checked {
+			return click_usecase.Out{}, clicks.ErrOccupationTarget
+		}
+		if !accepted {
+			return click_usecase.Out{}, clicks.ErrThrottled
+		}
+		return click_usecase.Out{Outcome: impact.Outcome, Sprung: clicks.Sprung([]clicks.Impact{impact})}, nil
+	}
 	if in.Occupation == nil {
 		return u.plain.Execute(ctx, in)
 	}

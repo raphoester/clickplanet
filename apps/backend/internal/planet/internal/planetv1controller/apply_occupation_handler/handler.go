@@ -31,6 +31,7 @@ func (h ApplyOccupationHandler) ApplyOccupation(ctx context.Context, req *connec
 		Checkpoint: m.GetCheckpoint(), OrderRevision: m.GetOrderRevision(), AllowFrozen: m.GetAllowFrozen(), Recovery: m.GetRecovery(), Persist: m.GetPersist(),
 		Patch: clicks.OccupationChange{
 			Kind: d.GetKind(), Appearance: string(d.GetAppearance()), Area: int(d.GetArea()), Anchors: int(d.GetAnchors()),
+			AdvanceCost: int(d.GetAdvanceCost()), AdvancesLeft: int(d.GetAdvancesLeft()), AdvanceGeneration: int(m.GetAdvanceGeneration()),
 			Paused: d.GetPaused(), Protected: m.GetProtected(), Freed: d.GetFreed(), RoutesChanged: d.GetRoutesChanged(),
 			Cells: make([]clicks.OccupiedTile, len(d.GetCells())),
 		},

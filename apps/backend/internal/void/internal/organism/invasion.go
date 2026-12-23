@@ -59,6 +59,7 @@ func (r Rules) Income(power float64) float64 {
 type Cell struct {
 	HP   int // ordinary tissue only. A heart lives on its reserve.
 	Core uint32
+	Thin bool // player-grown land has no missing armour to repair
 	// A positive investment is an embryo, including when gestation is paused.
 	Investment int
 	Hit        int // last strike on this tile, including a heart's lobes

@@ -30,9 +30,12 @@
   one use case is invisible to the others. `inmemory_tile_storage` meets several of these ports at once, which is why
   `module.go` hands it over several times.
 - **`click_usecase` is the only use case with an interface (`IUseCase`)**, because the click chain decorates it. From
-  the inside out: `spread_click`, `enclose_click`, `prom_click`, `throttle_click`, `reach_click`, `allegiance_click`,
+  the inside out: `occupation_click`, `spread_click`, `enclose_click`, `prom_click`, `throttle_click`, `reach_click`, `occupation_click.Guard`, `allegiance_click`,
   `refusal_click`, `try_click`. A concern is a wrapper and not a line inside the rule, so a process that does not want
   it leaves it out and the rule does not change.
+- A world occupation may supply a price and a shared allowance for adjacent placements. Planet
+  owns [temporary support](allegiance.md#temporary-support-for-an-occupation), payment, site validation
+  and the ordered impact log. The occupying module owns growth policy and interprets those impacts.
 - **`try_click` is outside every gate**, so a try that the refusal, the allegiance or the throttle stopped is told too
   (`ClickTried.outcome`), with the bank the click left (`dry`). It changes nothing and refuses nothing. A gate inside the
   chain would have to tell its own refusals, and three gates would tell one try.

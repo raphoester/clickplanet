@@ -123,6 +123,7 @@ import Sheet from "../hud/Sheet.tsx";
 import {useMomentsEdge} from "../hud/useMomentsEdge.ts";
 import StatusBar from "../hud/StatusBar.tsx";
 import VoidBeacon, {VoidHeartTip} from "../hud/VoidBeacon.tsx";
+import {VoidChoice, VoidDock} from "../hud/VoidChoice.tsx";
 import TabBar from "../hud/TabBar.tsx";
 import {useScreen} from "../hud/screenStore.ts";
 import MissionsPlace, {MissionsPlaceProps} from "../missions/MissionsPlace.tsx";
@@ -313,6 +314,7 @@ export default function PlayScreen(props: PlayScreenProps) {
     const countryState = useCountry((store) => store.country)
     const handleSetCountry = useCountry((store) => store.choose)
     const allegiance = useAllegiance(backends.allegiance)
+    const supportingVoid = !!allegiance?.occupation?.supporting
     useEffect(() => {
         if (allegiance && allegiance.countryId !== countryState.code) handleSetCountry({code: allegiance.countryId})
     }, [allegiance, countryState.code, handleSetCountry])
@@ -465,6 +467,7 @@ export default function PlayScreen(props: PlayScreenProps) {
         linkedShot: props.linkedShot,
         front: props.front,
         tileClicker: backends.tileClicker,
+        supportingVoid,
         ownershipsGetter: backends.ownershipsGetter,
         updatesListener: backends.updatesListener,
         clickBudget: backends.clickBudgetSource,
@@ -531,7 +534,7 @@ export default function PlayScreen(props: PlayScreenProps) {
     const dryTaps = useRefusedClicks((refused) => refused.dryTaps)
 
     const spendRefill = () => {
-        if (useBonus.getState().rules?.refillsOff) return false
+        if (supportingVoid || useBonus.getState().rules?.refillsOff) return false
         const budget = useClickBudget.getState().budget
         if (budget && tokensAt(budget, budgetNow()) >= budget.capacity) return false
         backends.refiller.useRefill(countryState.code).catch((e) => {
@@ -541,9 +544,9 @@ export default function PlayScreen(props: PlayScreenProps) {
         return true
     }
 
-    const signInRefill = rules?.signInRefill === true && !rules.refillsOff
+    const signInRefill = !supportingVoid && rules?.signInRefill === true && !rules.refillsOff
     const nudge = useSignInNudge(
-        guest && linkedMultiplier !== undefined && !frozen && charges.refills === 0 && !pitchOpen,
+        guest && !supportingVoid && linkedMultiplier !== undefined && !frozen && charges.refills === 0 && !pitchOpen,
         dryTaps, fastStart)
     useSignInRefill(account.kind === 'ready' && account.guestLinked === true && signInRefill, charges.refills > 0,
         () => void backends.chargesRefresher.refreshCharges().catch((e) => console.error("could not read the charges held", e)),
@@ -581,6 +584,23 @@ export default function PlayScreen(props: PlayScreenProps) {
         ? {teased, ended: seasons.ended, standings: backends.standings, turn: backends.turn}
         : undefined
 
+    const clashSeated = useClashDoor((door) => door.seated)
+    const locateVoid = () => {
+        closeSheet()
+        flyToVoid()
+    }
+    const offer = worldVoid?.support
+    const enlist = backends.allegiance.pledgeVoid
+    const choice = (locator?: React.ReactNode) => {
+        if (!worldVoid || !offer || !enlist || connection === "down") return locator
+        const key = [offer.opening.epoch, offer.opening.seq, supportingVoid].join("-")
+        return <VoidChoice key={key} status={worldVoid} allegiance={allegiance} disabled={frozen || clashSeated}
+                           choose={async join => {
+                               await enlist.call(backends.allegiance, countryState.code, offer.opening, join)
+                               if (join) locateVoid()
+                               else closeSheet()
+                           }}>{locator}</VoidChoice>
+    }
     const board = {
         country: countryState,
         setCountry: pickCountry,
@@ -593,10 +613,8 @@ export default function PlayScreen(props: PlayScreenProps) {
         countryOrder,
         onCountryOrder: setCountryOrder,
         hallOfFame,
-        voidLocator: worldVoid && connection !== "down" && <VoidBeacon status={worldVoid} go={() => {
-            closeSheet()
-            flyToVoid()
-        }}/>,
+        voidChoice: choice(),
+        voidLocator: worldVoid && connection !== "down" && choice(<VoidBeacon status={worldVoid} go={locateVoid}/>),
     }
     const missionsPaid = useMissions((missions) => missions.paid !== undefined)
     useFlagMissionDone(missionsState, (mission) => {
@@ -644,6 +662,7 @@ export default function PlayScreen(props: PlayScreenProps) {
     }
     const clicks = <ClicksPanel share={tilesCount > 0 ? held / tilesCount : undefined}
                                 toll={toll}
+                                voidCost={supportingVoid ? offer?.cost : undefined}
                                 onSignIn={openPitch}/>
 
     const ready = status.state === 'ready'
@@ -664,7 +683,6 @@ export default function PlayScreen(props: PlayScreenProps) {
     } : undefined
     const lobbyHint = useLobbyChatHint(lobbyId)
     const lobbyChatHint = lobbyHint.show ? <LobbyChatHint onDismiss={lobbyHint.dismiss}/> : undefined
-    const clashSeated = useClashDoor((door) => door.seated)
     const matchEnd = useClashDoor((door) => door.matchEnd)
     const watching = useClashDoor((door) => door.watching)
     const watched = clashSeated || clashesPaused ? undefined : watching
@@ -723,7 +741,7 @@ export default function PlayScreen(props: PlayScreenProps) {
 
         {ready && !compact && <ScheduleChip compact={false}/>}
 
-        {ready && compact && <StatusBar rank={rankOf(lines, countryState)}
+        {ready && compact && <StatusBar rank={supportingVoid ? null : rankOf(lines, countryState)} supportingVoid={supportingVoid}
                                         trailing={<ScheduleChip compact/>}/>}
 
         {ready && <ClickBudgetMeter frozen={mood === "frozen" ? {nextSeason: seasons.next, country: countryState, address} : undefined}
@@ -732,14 +750,14 @@ export default function PlayScreen(props: PlayScreenProps) {
                                     compact={compact}
                                     popover={clicks}
                                     footer={<><LevelLine/><CoinBalance/></>}>
-            <Inventory onToggle={toggleSwitch}
+            {supportingVoid ? <VoidDock status={worldVoid} go={locateVoid}/> : <Inventory onToggle={toggleSwitch}
                        onToggleBomb={toggleBomb}
                        onToggleVirus={toggleVirus}
                        onToggleMine={toggleMine}
                        onToggleTrap={toggleTrap}
                        onToggleRally={toggleRally}
                        onUseRefill={spendRefill}
-                       onToggleShield={() => toggleSwitch("shield")}/>
+                       onToggleShield={() => toggleSwitch("shield")}/>}
         </ClickBudgetMeter>}
 
         {ready && <ChatPanel

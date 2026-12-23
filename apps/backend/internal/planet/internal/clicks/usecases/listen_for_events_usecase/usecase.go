@@ -108,6 +108,7 @@ func New(
 }
 
 type UseCase struct {
+	Support    clicks.SupportReader
 	subscriber UpdatesSubscriber
 	boards     Boards
 	heartbeat  time.Duration
@@ -195,6 +196,9 @@ func (u *UseCase) Execute(ctx context.Context, sink Sink) error {
 			}
 
 		case notice := <-news:
+			if (notice.MineLaid != nil || notice.TrapLaid != nil) && u.Support != nil && u.Support.SupportOf(payer.Account).Supporting {
+				continue
+			}
 			if err := sink.Send(Event{
 				Spread: notice.Spread, Granted: notice.Granted, MineLaid: notice.MineLaid, Rally: notice.Rally,
 				TrapLaid: notice.TrapLaid, Sprung: notice.TrapSprung, MoveOfferChanged: notice.MoveOfferChanged, Pledged: notice.Pledged,

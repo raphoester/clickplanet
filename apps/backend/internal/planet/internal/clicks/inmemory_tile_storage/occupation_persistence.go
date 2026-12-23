@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
@@ -22,6 +23,8 @@ type occupationSave struct {
 	Surface    clicks.OccupationChange
 	Impacts    []uint32
 	Paid       uint64
+	Sides      map[string]side
+	Cleared    []uint32
 }
 
 func (s *Storage) drainOccupationLocked() *occupationSave {
@@ -36,7 +39,12 @@ func (s *Storage) drainOccupationLocked() *occupationSave {
 		d.Cells = append(d.Cells, cell)
 	}
 	d.RoutesChanged, d.Links = true, a.routes
-	return &occupationSave{Checkpoint: a.checkpoint, Surface: d, Impacts: slices.Clone(a.impacts), Paid: a.paid}
+	cleared := make([]uint32, 0, a.cleared.Len())
+	a.cleared.ForEach(func(id uint32) { cleared = append(cleared, id) })
+	return &occupationSave{
+		Checkpoint: a.checkpoint, Surface: d, Impacts: slices.Clone(a.impacts), Paid: a.paid,
+		Sides: maps.Clone(a.sides), Cleared: cleared,
+	}
 }
 
 const occupationMagic = "CPOC1"
@@ -154,5 +162,11 @@ func (s *Storage) loadOccupationLocked(ctx context.Context) error {
 	a.checkpoint, a.paid, a.impacts = save.Checkpoint, save.Paid, save.Impacts
 	a.lastAnchor = len(a.impacts)
 	s.applyOccupationLocked(d)
+	if d.Area > 0 {
+		a.sides = save.Sides
+		if len(save.Cleared) > 0 {
+			a.cleared = cpcolls.NewSet(save.Cleared...)
+		}
+	}
 	return nil
 }

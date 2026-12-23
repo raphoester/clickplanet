@@ -1,4 +1,4 @@
-import {useEffect, useId, useMemo, useState} from "react";
+import {type ReactNode, useEffect, useId, useMemo, useState} from "react";
 import {Country} from "../domain/countries.ts";
 import {Allegiance, Lock, lockOf} from "../domain/allegiance.ts";
 import {describeEnd} from "./endTime.ts";
@@ -17,6 +17,7 @@ export type CountryPickerProps = {
     country: Country,
     setCountry: (country: Country) => Promise<void> | void,
     allegiance?: Allegiance,
+    voidChoice?: ReactNode,
 }
 
 export const LOCKED_LINE: Key = "picker.lockedNow"
@@ -40,7 +41,8 @@ export default function CountryPicker(props: CountryPickerProps) {
     const refresh = useMoveOffer(store => store.refresh)
     const choose = useMoveOffer(store => store.choose)
     const [moving, setMoving] = useState(false)
-    const canMove = status?.state === "available" && !locked
+    const supporting = props.allegiance?.occupation?.supporting
+    const canMove = status?.state === "available" && !locked && !supporting
     const moveLabel = useId()
     const moveLimit = useId()
 
@@ -78,7 +80,9 @@ export default function CountryPicker(props: CountryPickerProps) {
         }
     }
 
+    if (supporting) return <>{props.voidChoice ?? <p className="country-picker-rule">{t("worldVoid.paused")}</p>}</>
     return <>
+        {!moving && props.voidChoice}
         <p className="country-picker-rule" role="status">{ruleLineOf(locked, now)}</p>
         {canMove && <label className="country-picker-move panel-box">
             <input type="checkbox" className="check" checked={moving} onChange={event => setMoving(event.target.checked)}

@@ -53,6 +53,29 @@ proto3.util.setEnumType(TerrainAttribute, "planet.v1.TerrainAttribute", [
 ]);
 
 /**
+ * An ordered journal entry is a tile id. The controller replays an advance
+ * instead of a hit when this bit is set. No account data leaves the board.
+ *
+ * @generated from enum planet.v1.OccupationImpact
+ */
+export enum OccupationImpact {
+  /**
+   * @generated from enum value: OCCUPATION_IMPACT_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: OCCUPATION_IMPACT_ADVANCE = 1073741824;
+   */
+  ADVANCE = 1073741824,
+}
+// Retrieve enum metadata with: proto3.getEnumType(OccupationImpact)
+proto3.util.setEnumType(OccupationImpact, "planet.v1.OccupationImpact", [
+  { no: 0, name: "OCCUPATION_IMPACT_UNSPECIFIED" },
+  { no: 1073741824, name: "OCCUPATION_IMPACT_ADVANCE" },
+]);
+
+/**
  * @generated from message planet.v1.GetSharedScopeTakesRequest
  */
 export class GetSharedScopeTakesRequest extends Message<GetSharedScopeTakesRequest> {
@@ -3391,7 +3414,7 @@ export class ApplyOccupationRequest extends Message<ApplyOccupationRequest> {
   batch = "";
 
   /**
-   * Number of consecutive hits incorporated in the checkpoint.
+   * Number of consecutive hits and advances incorporated in the checkpoint.
    *
    * @generated from field: uint32 impacts = 4;
    */
@@ -3450,6 +3473,13 @@ export class ApplyOccupationRequest extends Message<ApplyOccupationRequest> {
    */
   protected = false;
 
+  /**
+   * Generation for player-grown cells, also bounds repeat growth on a cleared tile.
+   *
+   * @generated from field: uint32 advance_generation = 15;
+   */
+  advanceGeneration = 0;
+
   constructor(data?: PartialMessage<ApplyOccupationRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -3472,6 +3502,7 @@ export class ApplyOccupationRequest extends Message<ApplyOccupationRequest> {
     { no: 12, name: "recovery", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 13, name: "persist", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 14, name: "protected", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 15, name: "advance_generation", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ApplyOccupationRequest {

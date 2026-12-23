@@ -2,6 +2,7 @@ package clicks
 
 import (
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -51,6 +52,19 @@ type SpreadAim map[uint32]OccupationTarget
 
 var ErrOccupationTarget = errors.New("the occupied tile is gone or protected")
 
+// Support is local to this opening. A returned player still has a switching
+// deadline, but no special powers or price. The country pledge never moves.
+type Support struct {
+	Opening      MapVersion
+	Supporting   bool
+	ChangeableAt time.Time
+	Cost         int
+}
+
+type SupportReader interface {
+	SupportOf(account string) Support
+}
+
 // OccupiedTile hides an underlying claim. The occupant supplies resistance
 // and a local rule for direct hits. The server counts neighbours at impact.
 // Appearance is opaque to Planet and immutable across published patches.
@@ -69,12 +83,13 @@ type OccupationLink struct {
 // OccupationChange is either a map range or an ordered patch. Area zero
 // clears the overlay. No player or flag is attached to the overlay itself.
 type OccupationChange struct {
-	Opening           MapVersion
-	Kind, Appearance  string
-	Area, Anchors     int
-	Paused, Protected bool
-	Cells             []OccupiedTile
-	Freed, Disarmed   []uint32
-	RoutesChanged     bool
-	Links             []OccupationLink
+	Opening                                      MapVersion
+	Kind, Appearance                             string
+	Area, Anchors                                int
+	Paused, Protected                            bool
+	AdvanceCost, AdvancesLeft, AdvanceGeneration int
+	Cells                                        []OccupiedTile
+	Freed, Disarmed                              []uint32
+	RoutesChanged                                bool
+	Links                                        []OccupationLink
 }

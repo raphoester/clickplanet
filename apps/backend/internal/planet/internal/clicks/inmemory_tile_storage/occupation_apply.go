@@ -77,12 +77,16 @@ func (s *Storage) commitOccupationLocked(p clicks.OccupationBatch) clicks.Occupa
 	a.impacts = slices.Clone(a.impacts[p.Impacts:])
 	a.lastAnchor = 0
 	a.dirty = a.dirty || p.Persist || p.Impacts > 0 || len(p.Approaches) > 0
-	announce := manual || p.Recovery || before.Area != d.Area || before.Appearance != d.Appearance || before.Paused != d.Paused || before.Protected != d.Protected
+	announce := manual || p.Recovery || before.Area != d.Area || before.Appearance != d.Appearance || before.Paused != d.Paused || before.Protected != d.Protected ||
+		before.AdvanceCost != d.AdvanceCost || before.AdvancesLeft != d.AdvancesLeft
 	if announce || len(d.Cells) > 0 || len(d.Freed) > 0 || d.RoutesChanged || len(d.Disarmed) > 0 {
 		a.dirty = true
 		s.applyOccupationLocked(d)
 		s.refreshAccessLocked(&d, before.Paused != d.Paused || before.Protected != d.Protected)
 		s.publishLocked(clicks.Change{Occupation: &d})
+	} else if before.AdvanceGeneration != d.AdvanceGeneration {
+		// A quiet beat rolls the generation without broadcasting an empty patch.
+		a.header.AdvanceGeneration, a.cleared = d.AdvanceGeneration, nil
 	}
 	a.receipt = clicks.OccupationResult{Accepted: true, Revision: a.revision, Opening: a.header.Opening}
 	return a.receipt

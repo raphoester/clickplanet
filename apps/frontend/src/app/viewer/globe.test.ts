@@ -1,6 +1,6 @@
 import {describe, expect, it, vi} from "vitest"
 import {reportClaimFailure, reportClickFailure} from "./globe.ts"
-import {AllegianceLockedError, BannedError, BonusLostError, FrozenError, OutOfReachError, RateLimitedError, VPNBlockedError} from "../../backends/backend.ts"
+import {AllegianceLockedError, BannedError, BonusLostError, FrozenError, OccupationChangedError, OutOfReachError, RateLimitedError, VPNBlockedError} from "../../backends/backend.ts"
 import {SessionUnavailableError} from "../../backends/session.ts"
 
 function handlers() {
@@ -8,6 +8,16 @@ function handlers() {
 }
 
 describe("reportClickFailure", () => {
+    it("gives a stale frontier click normal refusal feedback without logging or opening a dialog", () => {
+        const h = handlers()
+        const logged = vi.spyOn(console, "error").mockImplementation(() => {})
+        expect(reportClickFailure(new OccupationChangedError(), h)).toBe(true)
+        expect(logged).not.toHaveBeenCalled()
+        expect(h.onRateLimited).not.toHaveBeenCalled()
+        expect(h.onOutOfReach).not.toHaveBeenCalled()
+        logged.mockRestore()
+    })
+
     it("sends the throttle's refusal to the meter, and to no dialog", () => {
         const h = handlers()
 
