@@ -29,6 +29,23 @@ function combat() {
 }
 
 describe("Void on the live map", () => {
+    it("keeps the original eruption separate from migrating hearts and current colonies", async () => {
+        const a = combat()
+        a.worldVoid = new WorldVoidStatus({board: "earth-2", phase: "combat", origin: 1, hearts: 3, area: 800,
+            migration: {fromTile: 70, toTile: 220, remainingBeats: 4, flightBeats: 6},
+            destination: {latitude: 30, longitude: 44},
+            colonies: [{site: {tile: 1}, hearts: 1, phase: "defending"},
+                {site: {tile: 80}, hearts: 2, phase: "advancing"}]})
+        render(<WorldVoidPanel invasion={a}/>)
+        expect(await screen.findByText("Spore in flight · #70 → #220")).toBeTruthy()
+        expect(screen.getByText("Landing in 6s")).toBeTruthy()
+        expect(screen.getByText("In combat · #1")).toBeTruthy()
+        fireEvent.click(screen.getByText("Living colonies · 2"))
+        expect(screen.getByText("#1 · defending · 1 heart")).toBeTruthy()
+        expect(screen.getByText("#80 · advancing · 2 hearts")).toBeTruthy()
+        expect(orders(a)).toEqual([])
+    })
+
     it("requires a preview and confirms its exact origin, board and held count before sending an order", async () => {
         const a = new FakeAdmin()
         render(<WorldVoidPanel invasion={a}/>)

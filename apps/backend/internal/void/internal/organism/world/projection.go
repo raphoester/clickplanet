@@ -23,6 +23,8 @@ type Change struct {
 	Opening                 MapVersion
 	Origin, Spore           uint32
 	ExtraSpores             []uint32
+	Migration               organism.Flight
+	Colonies                []uint32
 	SporeIn, Counter        int
 	Area, Hearts, Remaining int
 	Paused                  bool

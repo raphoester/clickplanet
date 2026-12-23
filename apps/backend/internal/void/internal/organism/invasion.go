@@ -69,7 +69,9 @@ type Cell struct {
 }
 
 type Heart struct {
-	Tile        uint32
+	Tile uint32
+	// Founding site shared with descendants, including after the founder dies.
+	Home        uint32
 	Reserve     int
 	Mature      bool
 	Wounded     int
@@ -124,6 +126,7 @@ type Invasion struct {
 	sea       sea
 	event     *event
 	supply    supplyGraph
+	motion    *migration
 }
 
 var (
@@ -157,6 +160,9 @@ func Start(ground Ground, r Rules, seeds ...uint32) (*Invasion, error) {
 // A newly formed heart replaces the tissue at its centre completely.
 func (v *Invasion) addHeart(id uint32, energy int) *Heart {
 	h := &Heart{Tile: id, Reserve: energy, Wounded: -4}
+	if parent := v.Hearts[v.Cells[id].Source]; parent != nil {
+		h.Home = parent.Home
+	}
 	v.Hearts[id] = h
 	c := v.Cells[id]
 	c.HP, c.Core, c.Source, c.Isolated = 0, id, id, 0
@@ -224,6 +230,7 @@ func (v *Invasion) Enclose(id uint32) Impact {
 }
 
 func (v *Invasion) hit(id uint32) Impact {
+	v.interrupt(id)
 	c := v.Cells[id]
 	h := v.Hearts[id]
 	if h != nil {
@@ -254,6 +261,7 @@ func (v *Invasion) hit(id uint32) Impact {
 // A hit or an intercepted advance can spend the final unit. Remove
 // the heart immediately, before any income, transfer or repair.
 func (v *Invasion) drain(h *Heart, loss int) {
+	v.recall(h)
 	h.Wounded = v.Beat
 	v.Cells[h.Tile].Hit = v.Beat
 	h.Reserve = max(0, h.Reserve-loss)
@@ -271,6 +279,9 @@ func (v *Invasion) discardSpentHearts() {
 }
 
 func (v *Invasion) release(id uint32) {
+	if v.motion != nil && v.motion.Flight.From == id {
+		v.motion.abort()
+	}
 	delete(v.Hearts, id)
 	v.sever(id)
 	delete(v.Cells, id)
@@ -285,6 +296,7 @@ func (v *Invasion) End() {
 	clear(v.Freed)
 	v.sea = sea{}
 	v.supply = supplyGraph{}
+	v.motion = nil
 	v.Transfers = nil
 	if e := v.event; e != nil {
 		e.clearPlans()
@@ -330,12 +342,14 @@ func (v *Invasion) Step(clicks int) {
 			delete(v.Freed, t)
 		}
 	}
+	v.advanceMigration()
 	groups, fragments := v.partition()
 	if v.advanceSea() || len(v.Hearts) != len(groups) {
 		// A landing can save an orphan, or a trap can kill the paying
 		// heart. Reassign tissue before feeding, transfers or necrosis.
 		groups, fragments = v.partition()
 	}
+	v.prepareColonies(groups)
 	v.feed(groups)
 	v.contract(groups)
 	v.support(groups)
@@ -362,7 +376,7 @@ func (v *Invasion) Step(clicks int) {
 		v.supply.unsupported = nil
 	}
 	for _, g := range groups {
-		if g.heart.Reserve > 0 {
+		if g.heart.Reserve > 0 && !v.inTransit(g.heart) {
 			v.tend(g)
 		}
 	}
@@ -414,6 +428,7 @@ func (v *Invasion) feed(groups []*basin) {
 			}
 		}
 		capacity := min(float64(g.body), factor*limit*float64(links)/6)
+		g.capacity = capacity
 		g.income = min(capacity, factor*share)
 		if !focus {
 			continue
@@ -440,12 +455,19 @@ func (v *Invasion) feed(groups []*basin) {
 		if g.body == 0 {
 			continue
 		}
-		h := g.heart
 		ratio := give
 		if g.shift > 0 {
 			ratio = take
 		}
-		h.Credit += g.income + g.shift*ratio
+		g.income += g.shift * ratio
+	}
+	v.redirectIncome(groups)
+	for _, g := range groups {
+		if g.body == 0 {
+			continue
+		}
+		h := g.heart
+		h.Credit += g.income
 		grant := int(h.Credit)
 		h.Credit -= float64(grant)
 		h.Reserve = min(h.Capacity(), h.Reserve+grant)

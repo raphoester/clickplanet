@@ -7,6 +7,7 @@
   "worldVoid.energy": "Energia",
   "worldVoid.exposed": "Cada golpe tira 1 ponto de energia",
   "worldVoid.contracting": "Absorvendo energia das casas externas",
+  "worldVoid.migrating": "Acerte uma das casas dele para impedir a migração",
   "worldVoid.paused": "Pausado",
   "format.ordinal": "{rank, selectordinal, other {#º}}",
   "country.xk": "Kosovo",

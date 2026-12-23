@@ -332,7 +332,7 @@ func (v *Invasion) rescueAt(f *fragment, to uint32) bool {
 			cost += Armor
 		}
 		sap := min(f.sap, Armor)
-		if h == nil || h.spendable() < cost-sap {
+		if h == nil || h.spendable() < cost-sap || v.inTransit(h) {
 			continue
 		}
 		v.spend(f, sap)

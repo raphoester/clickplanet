@@ -7,6 +7,7 @@
   "worldVoid.energy": "Năng lượng",
   "worldVoid.exposed": "Mỗi đòn đánh làm mất 1 năng lượng",
   "worldVoid.contracting": "Đang hút năng lượng từ các ô ngoài rìa",
+  "worldVoid.migrating": "Đánh vào một trong các ô của nó để chặn cuộc di cư",
   "worldVoid.paused": "Tạm dừng",
   "format.ordinal": "{rank, selectordinal, one {thứ #} other {thứ #}}",
   "country.xk": "Kosovo",

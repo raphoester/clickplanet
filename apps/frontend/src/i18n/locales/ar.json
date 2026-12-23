@@ -7,6 +7,7 @@
   "worldVoid.energy": "الطاقة",
   "worldVoid.exposed": "تستنزف كل ضربة نقطة طاقة واحدة",
   "worldVoid.contracting": "يسحب الطاقة من البلاطات الخارجية",
+  "worldVoid.migrating": "اضرب إحدى خاناته لإيقاف الهجرة",
   "worldVoid.paused": "متوقف مؤقتًا",
   "format.ordinal": "{rank, selectordinal, other {#.}}",
   "country.xk": "كوسوفو",

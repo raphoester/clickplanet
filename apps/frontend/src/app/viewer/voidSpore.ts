@@ -5,6 +5,8 @@ import fragmentShader from "./shaders/void/sporeFragment.glsl"
 
 type Head = WorldVoid["head"]
 type Projection = Record<"pixelRatio" | "pixelsPerRadian", THREE.IUniform<number>>
+const stopped = (head: Head) => head?.paused || head?.migration?.held
+const countdown = (head: Head) => head?.migration?.remainingBeats ?? head?.remainingBeats
 
 // The flights share geometry and a single clock. None creates a pickable
 // cell, sea link or supply path between the origin and its destination.
@@ -24,6 +26,9 @@ export function createSpores(positions: Float32Array, projection: Projection) {
     const object = new THREE.Group()
     object.visible = false
     const source = new THREE.Vector3()
+    // The donor stays on the board until arrival. A header change alone
+    // can start or cancel its contraction without touching the cell buffer.
+    const departure = {value: new THREE.Vector4(0, 0, 0, 0)}
     const travel = {value: 0}, opacity = {value: 1}
     const trails: THREE.ShaderMaterial[] = []
     function clear() {
@@ -60,42 +65,54 @@ export function createSpores(positions: Float32Array, projection: Projection) {
     }
     let at = 0, frozen = 0, prior: Head
     function sync(head: Head, now: number) {
-        if (!head?.remainingBeats || !head.spore || !head.origin || head.origin * 3 > positions.length) {
+        const trip = head?.migration
+        const from = trip?.fromTile ?? head?.origin
+        const to = trip?.toTile ?? head?.spore
+        if (!head || !countdown(head) || !to || !from || from * 3 > positions.length) {
             if (prior) clear()
+            departure.value.w = 0
             object.visible = false
             prior = undefined
             return
         }
         // The server fixes every destination at launch, including a spore
         // whose landing is subsequently blocked by a shield.
-        const changed = head.opening.seq !== prior?.opening.seq || head.opening.epoch !== prior.opening.epoch
+        const changed = head.opening.seq !== prior?.opening.seq || head.opening.epoch !== prior.opening.epoch ||
+            trip?.fromTile !== prior.migration?.fromTile || trip?.toTile !== prior.migration?.toTile
         if (changed) {
             clear()
-            source.fromArray(positions, (head.origin - 1) * 3).normalize()
-            add(head.spore)
-            for (const tile of head.extraSpores ?? []) add(tile)
+            source.fromArray(positions, (from - 1) * 3)
+            departure.value.set(source.x, source.y, source.z, 0)
+            source.normalize()
+            add(to)
+            if (!trip) for (const tile of head.extraSpores ?? []) add(tile)
         }
-        if (changed || head.remainingBeats !== prior?.remainingBeats) {
+        if (changed || countdown(head) !== countdown(prior)) {
             at = now
             frozen = 0
-        } else if (head.paused && !prior?.paused) {
+        } else if (stopped(head) && !stopped(prior)) {
             frozen = Math.max(0, now - at)
-        } else if (!head.paused && prior?.paused) {
+        } else if (!stopped(head) && stopped(prior)) {
             at = now - frozen
         }
         prior = head
-        object.visible = trails.length > 0 && (head.sporeInBeats ?? 0) <= 3 && head.remainingBeats >= 2
+        object.visible = trails.length > 0 && (trip ? trip.remainingBeats <= trip.flightBeats :
+            (head.sporeInBeats ?? 0) <= 3 && head.remainingBeats >= 2)
     }
     function frame(now: number, motion: boolean) {
-        if (!object.visible || !prior) return
-        const elapsed = prior.paused ? frozen : Math.max(0, now - at)
+        if (!prior) return
+        const elapsed = stopped(prior) ? frozen : Math.max(0, now - at)
         const part = motion ? Math.min(1, elapsed / 1.5) : 0
-        const left = prior.sporeInBeats ?? 0
-        const t = motion ? Math.min(1, (3 - left + part) / 3) : 1
+        const trip = prior.migration
+        if (trip) departure.value.w = motion ? Math.min(1, trip.flightBeats / Math.max(1, trip.remainingBeats - part)) : 1
+        if (!object.visible) return
+        const left = trip?.remainingBeats ?? prior.sporeInBeats ?? 0
+        const duration = trip?.flightBeats ?? 3
+        const t = motion ? Math.min(1, (duration - left + part) / duration) : 1
         travel.value = t * t * (3 - 2 * t)
         opacity.value = left ? 1 : Math.max(0, (prior.remainingBeats - part - 1) / 5)
     }
-    return {object, sync, frame, dispose() {
+    return {object, departure, sync, frame, dispose() {
         object.removeFromParent()
         clear()
         geometry.dispose()

@@ -198,6 +198,11 @@ func (v *Invasion) secure(groups []*basin) {
 	}
 }
 
+type bridgeFilter interface {
+	// A nil result keeps all components in the ordinary graph search.
+	BridgeCandidates(components [][]uint32, steps int) []bool
+}
+
 func (v *Invasion) reconnect(s *supplyGraph, owners map[uint32]*basin) {
 	// Plan before making contact: a trap can remove a paying heart, and
 	// fresh growth must not become a launch point for another rescue.
@@ -215,8 +220,14 @@ func (v *Invasion) reconnect(s *supplyGraph, owners map[uint32]*basin) {
 			largest = i
 		}
 	}
+	var possible []bool
+	if b, ok := v.ground.(bridgeFilter); ok && v.motion != nil && len(v.motion.colonies) > 1 {
+		// MaxBridge counts empty cells. Reaching the opposite bank takes
+		// one final edge after crossing those cells.
+		possible = b.BridgeCandidates(s.components, MaxBridge+1)
+	}
 	for i, cells := range s.components {
-		if i == largest {
+		if i == largest || possible != nil && !possible[i] {
 			continue
 		}
 		path := v.bridge(cells)
@@ -242,7 +253,7 @@ func (v *Invasion) reconnect(s *supplyGraph, owners map[uint32]*basin) {
 }
 
 func (v *Invasion) surplus(h *Heart) int {
-	if h.Reserve == 0 || v.defendingCore(h) {
+	if h.Reserve == 0 || v.defendingCore(h) || v.inTransit(h) {
 		return 0
 	}
 	return h.Reserve - h.emergency()

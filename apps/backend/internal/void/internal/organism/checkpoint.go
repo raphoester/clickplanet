@@ -38,6 +38,71 @@ type Checkpoint struct {
 	SeaClock                            int
 	Tides                               []savedTide
 	Lanes                               []savedLane
+	Motion                              *savedMigration
+}
+
+type savedMigration struct {
+	Flight   Flight
+	Wait     int
+	Colonies []colonyState
+}
+
+func (v *Invasion) restoreMigration(s *savedMigration, last uint32) bool {
+	if s == nil {
+		// Pre-migration saves start a fresh quiet period on their next beat.
+		return true
+	}
+	g, ok := v.ground.(migrationGround)
+	if !ok || !v.event.outbreak() || v.Beat <= OpeningBeats+CounterBeats || s.Wait < 0 || s.Wait > migrationRest {
+		return false
+	}
+	m := newMigration(g)
+	m.Flight, m.Wait = s.Flight, s.Wait
+	f := m.Flight
+	if f.From != 0 {
+		if f.To == 0 || f.To > last || f.To == f.From || v.Hearts[f.From] == nil || f.Remaining < 1 || f.Remaining > gatherBeats+FlightBeats || m.Wait != 0 {
+			return false
+		}
+		cargo, intact := v.disk(f.From)
+		if !intact {
+			return false
+		}
+		m.cargo = cargo
+	} else if f != (Flight{}) {
+		return false
+	}
+	for _, home := range s.Colonies {
+		if home.Site == 0 || home.Site > last || home.Line == 0 || home.Line > last || home.Arrived < 0 || home.Arrived > v.Beat ||
+			home.Attacked < 0 || home.Attacked > v.Beat || m.colonies[home.Site] != nil {
+			return false
+		}
+		p := home.Shoot
+		if p.Leader > last || p.Behind > last || p.Step < 0 || p.Step > p.Length || p.Share < 0 || p.Share >= 10 || p.Misses < 0 || p.Misses >= fullLeg ||
+			p.Length != 0 && (p.Length != firstLeg && p.Length != fullLeg || p.Leader == 0) {
+			return false
+		}
+		previous := p.Leader
+		for _, next := range p.Path[:p.Length] {
+			if next == 0 || next > last || !slices.Contains(v.ground.Neighbours(previous), next) {
+				return false
+			}
+			previous = next
+		}
+		m.colonies[home.Site] = &colony{colonyState: home}
+	}
+	for _, h := range v.Hearts {
+		if h.Home != 0 && m.colonies[h.Home] == nil {
+			return false
+		}
+	}
+	if f.From != 0 {
+		h := v.Hearts[f.From]
+		if c := m.colonies[h.Home]; c == nil || !h.Mature || !c.Established {
+			return false
+		}
+	}
+	v.motion = m
+	return true
 }
 
 // Keep the original spore fields on the wire for older checkpoints.
@@ -88,6 +153,12 @@ func (v *Invasion) Checkpoint() *Checkpoint {
 	for _, id := range v.Centres() {
 		h := v.Hearts[id]
 		s.Hearts = append(s.Hearts, savedHeart{Heart: *h})
+	}
+	if m := v.motion; m != nil {
+		s.Motion = &savedMigration{Flight: m.Flight, Wait: m.Wait, Colonies: make([]colonyState, 0, len(m.colonies))}
+		for _, site := range sorted(m.colonies) {
+			s.Motion.Colonies = append(s.Motion.Colonies, m.colonies[site].colonyState)
+		}
 	}
 	if w := e.wave; w != nil {
 		s.Roots, s.Order, s.Consumed = slices.Clone(w.roots), slices.Clone(w.order), w.consumed
@@ -268,6 +339,9 @@ func Restore(g Ground, last uint32, s *Checkpoint) (*Invasion, error) {
 		}
 	}
 	v.discardSpentHearts()
+	if !v.restoreMigration(s.Motion, last) {
+		return nil, ErrCheckpoint
+	}
 	if e.wave == nil {
 		// Reapply the current rate to the saved rolling lows. A checkpoint
 		// can predate the current allowance even at the same base power.

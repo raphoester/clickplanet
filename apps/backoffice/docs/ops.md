@@ -45,6 +45,15 @@ first. Check the board and the season calendar before launch. The controls are u
    Previously settled scores stay unchanged. A new event requires a new launch. Neither stopping nor losing
    the event ends the season.
 
+The heading keeps the original launch coordinates. Open **Living colonies** to see where the surviving
+hearts are now. A settling colony is growing its second heart. Once it succeeds, it advances and its
+predecessors defend. Other launch sites keep their own expansion.
+
+During a [migration](../../backend/docs/void.md#heart-migration), the live panel shows the source,
+destination link and active seconds until landing. **Block growth** holds the flight and lets players
+interrupt it. **Pause** also stops attacks. A successful landing moves 37 tiles in one operation
+and keeps the heart's energy. The area graph can stay flat while the threat changes continents.
+
 Read status again after a timeout, restart or conflicting order. A successful command can outlive its reply.
 [Release and recovery](../../backend/docs/void.md#release-and-recovery) covers rollbacks and older game clients.
 

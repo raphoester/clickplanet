@@ -14,7 +14,8 @@ type basin struct {
 
 	// Fresh income and the amount this heart could receive (+) or
 	// redirect (-) this beat. Neither is stored across beats.
-	income, shift float64
+	income, shift, capacity float64
+	colony                  *colony
 
 	guarding bool
 	bypass   bypass
@@ -42,6 +43,7 @@ func (v *Invasion) partition() ([]*basin, []fragment) {
 		c := v.Cells[id]
 		h := g.heart
 		if c.Sap > 0 {
+			v.recall(h)
 			h.Reserve = min(h.Capacity(), h.Reserve+c.Sap)
 		}
 		c.Source, c.Isolated, c.Sap = h.Tile, 0, 0
@@ -87,6 +89,7 @@ func (v *Invasion) partition() ([]*basin, []fragment) {
 				// The energy stranded in a fresh cut comes out of the donor's
 				// reserve once. Splitting a dying piece cannot mint more energy.
 				if h := v.Hearts[c.Source]; h != nil {
+					v.recall(h)
 					c.Sap = min(Armor, max(0, h.Reserve-h.emergency()), max(0, 9-f.sap))
 					h.Reserve -= c.Sap
 				}
@@ -205,7 +208,7 @@ func (v *Invasion) survive(f fragment) {
 		return
 	}
 	h := v.Hearts[v.Cells[path[0]].Source]
-	if h == nil {
+	if h == nil || v.inTransit(h) {
 		return
 	}
 	left, right := 1, len(path)-2

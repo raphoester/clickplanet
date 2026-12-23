@@ -5,6 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, protoInt64 } from "@bufbuild/protobuf";
+import { Migration } from "./void_pb.js";
 
 /**
  * @generated from message void.v1.VoidCoordinates
@@ -464,6 +465,21 @@ export class WorldVoidStatus extends Message<WorldVoidStatus> {
    */
   projectedShielded = 0;
 
+  /**
+   * @generated from field: void.v1.Migration migration = 31;
+   */
+  migration?: Migration;
+
+  /**
+   * @generated from field: void.v1.VoidCoordinates destination = 32;
+   */
+  destination?: VoidCoordinates;
+
+  /**
+   * @generated from field: repeated void.v1.WorldColony colonies = 33;
+   */
+  colonies: WorldColony[] = [];
+
   constructor(data?: PartialMessage<WorldVoidStatus>) {
     super();
     proto3.util.initPartial(data, this);
@@ -501,6 +517,9 @@ export class WorldVoidStatus extends Message<WorldVoidStatus> {
     { no: 28, name: "fronts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 29, name: "extra_sites", kind: "message", T: VoidSite, repeated: true },
     { no: 30, name: "projected_shielded", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 31, name: "migration", kind: "message", T: Migration },
+    { no: 32, name: "destination", kind: "message", T: VoidCoordinates },
+    { no: 33, name: "colonies", kind: "message", T: WorldColony, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorldVoidStatus {
@@ -517,6 +536,57 @@ export class WorldVoidStatus extends Message<WorldVoidStatus> {
 
   static equals(a: WorldVoidStatus | PlainMessage<WorldVoidStatus> | undefined, b: WorldVoidStatus | PlainMessage<WorldVoidStatus> | undefined): boolean {
     return proto3.util.equals(WorldVoidStatus, a, b);
+  }
+}
+
+/**
+ * @generated from message void.v1.WorldColony
+ */
+export class WorldColony extends Message<WorldColony> {
+  /**
+   * @generated from field: void.v1.VoidSite site = 1;
+   */
+  site?: VoidSite;
+
+  /**
+   * @generated from field: uint32 hearts = 2;
+   */
+  hearts = 0;
+
+  /**
+   * Establishing a second heart, advancing or defending the old territory.
+   *
+   * @generated from field: string phase = 3;
+   */
+  phase = "";
+
+  constructor(data?: PartialMessage<WorldColony>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "void.v1.WorldColony";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "site", kind: "message", T: VoidSite },
+    { no: 2, name: "hearts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorldColony {
+    return new WorldColony().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WorldColony {
+    return new WorldColony().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WorldColony {
+    return new WorldColony().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: WorldColony | PlainMessage<WorldColony> | undefined, b: WorldColony | PlainMessage<WorldColony> | undefined): boolean {
+    return proto3.util.equals(WorldColony, a, b);
   }
 }
 

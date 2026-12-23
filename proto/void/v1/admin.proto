@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package void.v1;
 
+import "void/v1/void.proto";
+
 service AdminService {
   // Reads the shared, isolated Void rehearsal, including the last two minutes of territory and the latest orders.
   // The simulation never affects player balances, claims, scores or seasons. Pass its revision to ControlVoidRehearsal.
@@ -110,6 +112,16 @@ message WorldVoidStatus {
   repeated VoidSite extra_sites = 29;
   // Tiles with existing shields that the opening will temporarily cover.
   uint32 projected_shielded = 30;
+  Migration migration = 31;
+  VoidCoordinates destination = 32;
+  repeated WorldColony colonies = 33;
+}
+
+message WorldColony {
+  VoidSite site = 1;
+  uint32 hearts = 2;
+  // Establishing a second heart, advancing or defending the old territory.
+  string phase = 3;
 }
 
 message GetVoidRehearsalRequest {}

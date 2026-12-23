@@ -26,6 +26,7 @@ type Board struct {
 	Armed  func(uint32) bool
 	Defend func(tile uint32, reserve int) (bool, int)
 	chart  []organism.Passage
+	land   func() landIndex
 }
 
 func (b Board) Neighbours(id uint32) []uint32 { return b.Ground.Geography().Neighbours(id) }
@@ -93,7 +94,6 @@ var (
 type Front struct {
 	board              Board
 	upgrade, rollback  organism.CrossingMap
-	continents         func() []uint32
 	rules              organism.Rules
 	history            organism.Activity
 	opening            MapVersion
@@ -107,11 +107,11 @@ func New(board Board, rules organism.Rules) (*Front, error) {
 		return nil, ErrBoard
 	}
 	board.chart = shoreline.Chart(board.Ground, nil)
+	board.land = sync.OnceValue(func() landIndex { return continents(board.Ground) })
 	upgrade, rollback := organism.CrossingMaps(shoreline.OriginalChart(board.Ground), board.chart)
 	return &Front{
 		upgrade: upgrade, rollback: rollback,
 		board: board, rules: rules, history: organism.Activity{Average: rules.Typical},
-		continents: sync.OnceValue(func() []uint32 { return continents(board.Ground) }),
 	}, nil
 }
 

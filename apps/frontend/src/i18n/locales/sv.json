@@ -7,6 +7,7 @@
   "worldVoid.energy": "Energi",
   "worldVoid.exposed": "Varje träff tar 1 energipoäng",
   "worldVoid.contracting": "Hämtar energi från de yttre rutorna",
+  "worldVoid.migrating": "Slå till en av dess rutor för att stoppa flytten",
   "worldVoid.paused": "Pausat",
   "format.ordinal": "{rank, selectordinal, one {#:a} other {#:e}}",
   "country.xk": "Kosovo",

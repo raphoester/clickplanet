@@ -145,17 +145,17 @@ func (v *Invasion) tend(g *basin) {
 			h.Reserve -= spend
 			v.incubate(id, spend)
 		}
-	} else if h.Mature && v.Beat-h.Wounded > 8 && len(g.cells) >= nurserySize && h.Reserve >= h.emergency()+Armor {
+	} else if !g.colony.resting() && h.Mature && v.Beat-h.Wounded > quietBeats && h.Reserve >= h.emergency()+Armor {
 		// Commit only after twelve seconds without losing ground or taking
 		// a direct hit. A short lull lets an existing egg resume first.
 		// At low activity a heart receives at most one unit per beat.
 		// A strict greater-than test would always buy a tile first.
-		if id := v.nursery(g); id != 0 {
+		if id := v.broodSite(g); id != 0 {
 			h.Reserve--
 			v.incubate(id, 1)
 		}
 	}
-	if threatened && len(g.injured) > 0 {
+	if g.colony.resting() || threatened && len(g.injured) > 0 {
 		return
 	}
 	reserve := v.growthReserve(h)
@@ -164,8 +164,9 @@ func (v *Invasion) tend(g *basin) {
 		if id == 0 {
 			break
 		}
+		id, source := v.steer(g, id)
 		h.Reserve -= Armor
-		if v.enter(id, &Cell{HP: Armor, Hit: -2, Born: v.Beat, Source: h.Tile}, h) {
+		if v.enter(id, &Cell{HP: Armor, Hit: -2, Born: v.Beat, Source: source}, h) && source == h.Tile {
 			g.edge = append(g.edge, id)
 		}
 	}
@@ -254,7 +255,19 @@ func (v *Invasion) incubate(id uint32, units int) {
 		return
 	}
 	c.Investment = 0
-	v.markCore(v.addHeart(id, Gestation/2))
+	child := v.addHeart(id, Gestation/2)
+	v.markCore(child)
+	if v.motion == nil {
+		return
+	}
+	if home := v.motion.colonies[child.Home]; home != nil {
+		// Record the birth immediately. A strike between this beat and the
+		// next partition can kill either heart but cannot undo the handover.
+		home.Established = true
+		if home.Shoot.tip() == id {
+			home.Shoot = shoot{Leader: id, Behind: home.Shoot.Leader}
+		}
+	}
 }
 
 // Prefer three complete layers of land tissue. Within each depth keep the
@@ -265,19 +278,7 @@ func (v *Invasion) nursery(g *basin) uint32 {
 	depth := 0
 	for i := len(g.cells) - 1; i >= 0; i-- {
 		id := g.cells[i]
-		c := v.Cells[id]
-		if c.Core != 0 || c.Investment > 0 || c.HP < Armor || len(v.ground.Neighbours(id)) < 6 {
-			continue
-		}
-		clear := true
-		for _, n := range v.ground.Neighbours(id) {
-			a := v.Cells[n]
-			if a == nil || a.Source != g.heart.Tile || a.Core != 0 || a.Investment > 0 {
-				clear = false
-				break
-			}
-		}
-		if clear {
+		if v.canIncubate(id, g.heart.Tile) {
 			cover := v.nurseryCover(id)
 			if cover == 3 {
 				return id
@@ -288,6 +289,20 @@ func (v *Invasion) nursery(g *basin) uint32 {
 		}
 	}
 	return best
+}
+
+func (v *Invasion) canIncubate(id, parent uint32) bool {
+	c := v.Cells[id]
+	if c == nil || c.Source != parent || c.Core != 0 || c.Investment > 0 || c.HP < Armor || len(v.ground.Neighbours(id)) < 6 {
+		return false
+	}
+	for _, n := range v.ground.Neighbours(id) {
+		a := v.Cells[n]
+		if a == nil || a.Source != parent || a.Core != 0 || a.Investment > 0 {
+			return false
+		}
+	}
+	return true
 }
 
 // The first ring has already passed the parent's ownership check. An
@@ -429,7 +444,7 @@ func (v *Invasion) donorPath(start uint32, busy *cpcolls.Set[uint32]) []uint32 {
 				continue
 			}
 			parent[next] = queue[at]
-			if h := v.Hearts[next]; h != nil && v.Beat-h.Wounded > 2 && h.Reserve > h.emergency() {
+			if h := v.Hearts[next]; h != nil && v.Beat-h.Wounded > 2 && h.Reserve > h.emergency() && !v.inTransit(h) {
 				path := []uint32{}
 				for t := next; t != 0; t = parent[t] {
 					path = append(path, t)

@@ -108,6 +108,19 @@ message Outbreak {
   uint32 spore_in_beats = 4;
   uint32 counterattack_beats = 5;
   repeated uint32 extra_spores = 6;
+  // Independent of the protected opening. All combat targets stay live during a flight.
+  Migration migration = 7;
+  // Current landing sites, including later generations on other continents.
+  repeated uint32 colonies = 8;
+}
+
+message Migration {
+  uint32 from_tile = 1;
+  uint32 to_tile = 2;
+  // The heart gathers its tissue until only the flight beats remain.
+  uint32 remaining_beats = 3;
+  uint32 flight_beats = 4;
+  bool held = 5;
 }
 
 message Tissue {

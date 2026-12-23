@@ -7,6 +7,7 @@
   "worldVoid.energy": "Énergie",
   "worldVoid.exposed": "Chaque coup retire 1 point d’énergie",
   "worldVoid.contracting": "Puise son énergie dans les cases du bord",
+  "worldVoid.migrating": "Frappe une de ses cases pour bloquer la migration",
   "worldVoid.paused": "En pause",
   "format.ordinal": "{rank, selectordinal, one {#er} other {#e}}",
   "country.xk": "Kosovo",

@@ -82,6 +82,14 @@ type Status struct {
 	ProjectedShielded            int
 	OriginPin, SporePin          *cpterrain.Pin
 	ExtraPins                    []*cpterrain.Pin
+	Migration                    organism.Flight
+	Destination                  *cpterrain.Pin
+	Colonies                     []LocatedColony
+}
+
+type LocatedColony struct {
+	organism.Colony
+	Pin *cpterrain.Pin
 }
 
 type Order struct {
@@ -104,6 +112,11 @@ func (f *Front) Status() Status {
 		}
 		s.Area, s.Hearts, s.Regulatory = len(v.Cells), len(v.Hearts), v.Regulation()
 		f.locate(&s)
+		s.Migration = v.Migration()
+		s.Destination = f.pin(s.Migration.To)
+		for _, c := range v.Colonies() {
+			s.Colonies = append(s.Colonies, LocatedColony{Colony: c, Pin: f.pin(c.Site)})
+		}
 		for _, l := range v.Filaments() {
 			if l.Remaining == 0 {
 				s.Live++
@@ -168,6 +181,10 @@ func (f *Front) Header() Change {
 		d.Origin, d.Remaining, d.Paused = r.Origin, r.Remaining, r.Paused
 		d.Spore, d.SporeIn, d.Counter = r.Spore, r.SporeIn, r.Counter
 		d.ExtraSpores = r.ExtraSpores
+		d.Migration = f.invasion.Migration()
+		for _, c := range f.invasion.Colonies() {
+			d.Colonies = append(d.Colonies, c.Site)
+		}
 		d.Area, d.Hearts = len(f.invasion.Cells), len(f.invasion.Hearts)
 	}
 	return d

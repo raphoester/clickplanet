@@ -10,6 +10,7 @@ import (
 	voidv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/void/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/void/internal/organism"
 	"github.com/raphoester/clickplanet.lol-backend/internal/void/internal/organism/world"
+	"github.com/raphoester/clickplanet.lol-backend/internal/void/internal/voidv1controller/voidmessage"
 )
 
 func version(v *planetv1.MapVersion) world.MapVersion {
@@ -79,6 +80,7 @@ func rule(c organism.Tissue) *planetv1.CoverRule {
 
 func (l *Loop) proposal(d world.Change, recovery bool) (*planetv1.ApplyOccupationRequest, error) {
 	appearance, err := proto.Marshal(&voidv1.Outbreak{
+		Migration: voidmessage.Migration(d.Migration), Colonies: d.Colonies,
 		Origin: d.Origin, RemainingBeats: uint32(d.Remaining), Spore: d.Spore,
 		SporeInBeats: uint32(d.SporeIn), CounterattackBeats: uint32(d.Counter), ExtraSpores: d.ExtraSpores,
 	})

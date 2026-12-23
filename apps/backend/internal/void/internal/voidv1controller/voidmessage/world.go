@@ -34,6 +34,13 @@ func coordinates(p *cpterrain.Pin) *voidv1.VoidCoordinates {
 	return &voidv1.VoidCoordinates{Latitude: &p.Latitude, Longitude: &p.Longitude}
 }
 
+func Migration(f organism.Flight) *voidv1.Migration {
+	if f.From == 0 {
+		return nil
+	}
+	return &voidv1.Migration{FromTile: f.From, ToTile: f.To, RemainingBeats: uint32(f.Remaining), FlightBeats: organism.FlightBeats, Held: f.Held}
+}
+
 func WorldStatus(s world.Status) *voidv1.WorldVoidStatus {
 	r := s.Regulatory
 	var fronts uint32
@@ -52,7 +59,15 @@ func WorldStatus(s world.Status) *voidv1.WorldVoidStatus {
 		extra = append(extra, site)
 		fronts++
 	}
+	colonies := make([]*voidv1.WorldColony, 0, len(s.Colonies))
+	for _, c := range s.Colonies {
+		colonies = append(colonies, &voidv1.WorldColony{
+			Site:   &voidv1.VoidSite{Tile: c.Site, Coordinates: coordinates(c.Pin)},
+			Hearts: uint32(c.Hearts), Phase: c.Phase,
+		})
+	}
 	return &voidv1.WorldVoidStatus{
+		Migration: Migration(s.Migration), Destination: coordinates(s.Destination), Colonies: colonies,
 		ExtraSites: extra,
 		Fronts:     fronts, OriginCoordinates: coordinates(s.OriginPin), SporeCoordinates: coordinates(s.SporePin),
 		Revision: s.Revision, Board: string(s.Board), Phase: s.Phase, Paused: r.Paused, Origin: r.Origin,

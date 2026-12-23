@@ -639,6 +639,20 @@ export class Outbreak extends Message<Outbreak> {
    */
   extraSpores: number[] = [];
 
+  /**
+   * Independent of the protected opening. All combat targets stay live during a flight.
+   *
+   * @generated from field: void.v1.Migration migration = 7;
+   */
+  migration?: Migration;
+
+  /**
+   * Current landing sites, including later generations on other continents.
+   *
+   * @generated from field: repeated uint32 colonies = 8;
+   */
+  colonies: number[] = [];
+
   constructor(data?: PartialMessage<Outbreak>) {
     super();
     proto3.util.initPartial(data, this);
@@ -653,6 +667,8 @@ export class Outbreak extends Message<Outbreak> {
     { no: 4, name: "spore_in_beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 5, name: "counterattack_beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 6, name: "extra_spores", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 7, name: "migration", kind: "message", T: Migration },
+    { no: 8, name: "colonies", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Outbreak {
@@ -669,6 +685,69 @@ export class Outbreak extends Message<Outbreak> {
 
   static equals(a: Outbreak | PlainMessage<Outbreak> | undefined, b: Outbreak | PlainMessage<Outbreak> | undefined): boolean {
     return proto3.util.equals(Outbreak, a, b);
+  }
+}
+
+/**
+ * @generated from message void.v1.Migration
+ */
+export class Migration extends Message<Migration> {
+  /**
+   * @generated from field: uint32 from_tile = 1;
+   */
+  fromTile = 0;
+
+  /**
+   * @generated from field: uint32 to_tile = 2;
+   */
+  toTile = 0;
+
+  /**
+   * The heart gathers its tissue until only the flight beats remain.
+   *
+   * @generated from field: uint32 remaining_beats = 3;
+   */
+  remainingBeats = 0;
+
+  /**
+   * @generated from field: uint32 flight_beats = 4;
+   */
+  flightBeats = 0;
+
+  /**
+   * @generated from field: bool held = 5;
+   */
+  held = false;
+
+  constructor(data?: PartialMessage<Migration>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "void.v1.Migration";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "from_tile", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "to_tile", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "remaining_beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "flight_beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "held", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Migration {
+    return new Migration().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): Migration {
+    return new Migration().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): Migration {
+    return new Migration().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: Migration | PlainMessage<Migration> | undefined, b: Migration | PlainMessage<Migration> | undefined): boolean {
+    return proto3.util.equals(Migration, a, b);
   }
 }
 

@@ -1757,6 +1757,7 @@ export function voidPatchOf(message: Occupation): VoidPatch {
         version: versionOf(message.version), opening: versionOf(message.opening),
         origin: outbreak.origin, area: message.area, hearts: message.anchors,
         spore: outbreak.spore, extraSpores: outbreak.extraSpores, sporeInBeats: outbreak.sporeInBeats,
+        migration: outbreak.migration, colonies: outbreak.colonies,
         counterattackBeats: outbreak.counterattackBeats, remainingBeats: outbreak.remainingBeats,
         paused: message.paused, freed: message.freed, disarmed: message.disarmed,
         cells: message.cells.map(({tileId, born, hp, open, appearance}) => {

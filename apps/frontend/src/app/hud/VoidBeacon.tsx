@@ -34,6 +34,7 @@ export function VoidHeartTip({status}: {status: VoidStatus}) {
     const hint = paused ? t("worldVoid.paused")
         : remainingBeats ? t("worldVoid.eruption", {seconds: Math.ceil(remainingBeats * 1.5)})
         : !sealedHeart ? t("worldVoid.exposed")
+        : status.migrating ? t("worldVoid.migrating")
         : status.contracting ? t("worldVoid.contracting") : t("worldVoid.sealed")
     useLayoutEffect(() => {
         const node = tip.current

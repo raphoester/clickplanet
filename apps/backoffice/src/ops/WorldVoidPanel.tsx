@@ -190,6 +190,25 @@ function description(s: WorldVoidStatus) {
     return s.controls?.automatic ? "Automatic responses enabled." : "Manual strength. The rolling growth allowance still applies."
 }
 
+function Colonies({status}: {status: WorldVoidStatus}) {
+    const {migration, destination, colonies} = status
+    return <>
+        {migration && <div className="void-row">
+            <strong>{migration.remainingBeats > migration.flightBeats ? "Heart gathering" : "Spore in flight"}
+                {" · #" + migration.fromTile + " → #" + migration.toTile}</strong>
+            <span>{migration.held ? "Migration on hold" : "Landing in " + seconds(migration.remainingBeats)}</span>
+            <ResolvedSite pin={destination}/>
+        </div>}
+        {colonies.length > 0 && <details>
+            <summary>Living colonies · {colonies.length}</summary>
+            {colonies.map(({site, hearts, phase}) => site && <div key={site.tile} className="void-row">
+                <span>#{site.tile} · {phase} · {hearts} {hearts === 1 ? "heart" : "hearts"}</span>
+                <ResolvedSite pin={site.coordinates}/>
+            </div>)}
+        </details>}
+    </>
+}
+
 function Live({status: s, pending, send, samples}: Controls & {samples: Sample[]}) {
     const c = s.controls
     const {min, max, step} = powerLimits(c)
@@ -224,6 +243,7 @@ function Live({status: s, pending, send, samples}: Controls & {samples: Sample[]
             </div>
         </div>
         <div className="void-explanation" data-response={s.response}>{description(s)}</div>
+        <Colonies status={s}/>
         <dl className="void-metrics">
             <div><dt>Occupied</dt><dd>{s.area}</dd></div>
             <div><dt>Change · up to 30s</dt><dd>{s.reference ? <>

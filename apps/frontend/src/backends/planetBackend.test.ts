@@ -338,7 +338,8 @@ describe("PlanetBackend.getOwnerships", () => {
         const getMap = getMapMock(async () => new GetMapResponse({
             startTileId: 1, codes: ["", "fr"], tiles: tileBytes([1, 0]), version: versionAt(21),
             occupation: {kind: "void", version: versionAt(21), opening: versionAt(15), area: 1, anchors: 1, routesChanged: true,
-                appearance: new Outbreak({origin: 1, spore: 12, extraSpores: [18, 19, 20]}).toBinary(),
+                appearance: new Outbreak({origin: 1, spore: 12, extraSpores: [18, 19, 20], colonies: [1, 21],
+                    migration: {fromTile: 1, toTile: 42, remainingBeats: 8, flightBeats: 6, held: true}}).toBinary(),
                 cells: [{tileId: 1, hp: 123, open: false, born: 2,
                     appearance: new Tissue({core: 1, energyCapacity: 144, contracting: true}).toBinary()}]},
         }))
@@ -347,7 +348,8 @@ describe("PlanetBackend.getOwnerships", () => {
         await backend.getOwnerships([{start: 1, end: 2}], seen)
         expect(seen.mock.calls[0][0]).toMatchObject({
             bindings: new Map([[1, "fr"]]), worldVoid: {opening: {seq: 15}, version: {seq: 21},
-                spore: 12, extraSpores: [18, 19, 20],
+                spore: 12, extraSpores: [18, 19, 20], colonies: [1, 21],
+                migration: {fromTile: 1, toTile: 42, remainingBeats: 8, flightBeats: 6, held: true},
                 cells: [{tileId: 1, core: 1, hp: 123, energyCapacity: 144, open: false, contracting: true, born: 2}], routes: []},
         })
         backend.close()

@@ -337,7 +337,11 @@ func (v *Invasion) spread(w *wave, age, duration int) {
 	}
 	w.consumed = target
 	for _, root := range w.roots {
-		if v.Hearts[root] != nil || v.Cells[root] == nil {
+		if h := v.Hearts[root]; h != nil {
+			h.Home = w.roots[0]
+			continue
+		}
+		if v.Cells[root] == nil {
 			continue
 		}
 		ready := true
@@ -348,7 +352,7 @@ func (v *Invasion) spread(w *wave, age, duration int) {
 			}
 		}
 		if ready {
-			v.addHeart(root, youngCapacity/2)
+			v.addHeart(root, youngCapacity/2).Home = w.roots[0]
 		}
 	}
 }
