@@ -25,6 +25,9 @@ type Ground struct {
 // Shore is the sea of a board, which holds no tile: near is the tile nearest the point.
 type Shore interface {
 	Sea(point Vec3, near uint32, reach float64) Sea
+	// Waters lists the connected bodies of water touching a tile, including both sides of an isthmus.
+	// Identifiers are local to this board. Read the slice without modifying it.
+	Waters(tile uint32) []int32
 }
 
 // NewGround refuses files of another size than the geography's: they are another board's. The spacing is measured once.

@@ -8,7 +8,9 @@ const board = readBoard(boardDir(boardAsked(process.argv.slice(2)).name))
 const {capitals} = readCapitals(board)
 const lattice = tileLattice(board)
 
-const {bridges, pieces, stones, lanes, seconds} = bridgesOf({positions: board.positions, ...lattice, capitals}, lanesOf(board.manifest.name), snapKmOf(board.manifest.spacing))
+const {bridges, pieces, stones, lanes, seconds} = bridgesOf({
+    boardName: board.manifest.name, positions: board.positions, ...lattice, capitals,
+}, lanesOf(board.manifest.name), snapKmOf(board.manifest.spacing))
 const apart = piecesApart(lattice, board.count, bridges)
 if (apart > 0) throw new Error(`${apart} pieces of land no bridge reaches`)
 

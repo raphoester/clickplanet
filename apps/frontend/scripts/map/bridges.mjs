@@ -67,18 +67,18 @@ export function lanesOf(board) {
  * - the sea lanes, placed by hand;
  * - the second ways: while one bridge alone holds some land to the rest, the shortest other crossing between its two
  *   sides is added, smallest side first, so no bridge's loss cuts any land off and every island group has two ways in.
- *   A second bridge between the same two pieces lands `APART_KM` from the first on one side at least: another beach.
+ *   A second beach normally lies `APART_KM` from the first. If that would jump between lakes, use a local beach.
  * A piece is land that touches, whatever its countries. A bridge lands on a coast tile, and on a capital only when its
  * piece has no other coast.
  * @param {{positions: ArrayLike<number>, at: Uint32Array, to: Uint32Array, tileOf: Int32Array,
- *   capitals: Record<string, number>}} map the tiles' positions (x, y, z per tile), the lattice's edges by vertex, each
+ *   capitals: Record<string, number>, boardName?: string}} map the tiles' positions (x, y, z per tile), the lattice's edges by vertex, each
  *   vertex's tile index or -1 at sea, and each country's capital as a wire id
  * @param {typeof LANES} lanes
  * @param {number} snapKm how far a lane's point may be from its coast: `snapKmOf` the board's spacing
  * @returns {{bridges: [number, number][], pieces: number, stones: number, lanes: number, seconds: number}} each
  *   bridge's ends as wire ids, the smaller first, in order
  */
-export function bridgesOf({positions, at, to, tileOf, capitals}, lanes = LANES, snapKm = SNAP_KM) {
+export function bridgesOf({positions, at, to, tileOf, capitals, boardName}, lanes = LANES, snapKm = SNAP_KM) {
     const tiles = positions.length / 3
     const {pieceOf, pieces, coast} = piecesOf(tiles, {at, to, tileOf})
     const capital = new Set(Object.values(capitals).map((id) => id - 1))
@@ -87,6 +87,8 @@ export function bridgesOf({positions, at, to, tileOf, capitals}, lanes = LANES, 
     for (let t = 0; t < tiles; t++) if (coast[t] && !capital.has(t)) shores[pieceOf[t]].push(t)
     for (let t = 0; t < tiles; t++) if (coast[t] && capital.has(t) && shores[pieceOf[t]].length === 0) shores[pieceOf[t]].push(t)
     const ends = shores.flat()
+    // Historical replays and their audit use the original Earth 1 asset.
+    const across = boardName === "earth-1" ? () => true : sharedWater({at, to, tileOf})
 
     const first = closestCrossings(positions, ends, pieceOf, pieces)
     const second = closestCrossings(positions, ends, pieceOf, pieces, first)
@@ -110,6 +112,7 @@ export function bridgesOf({positions, at, to, tileOf, capitals}, lanes = LANES, 
         const a = snap(positions, ends, start, name, snapKm)
         const b = snap(positions, ends, end, name, snapKm)
         if (a === b) throw new Error(`${name}: both ends snap to tile ${a + 1}`)
+        if (!across(a, b)) throw new Error(`${name}: the shores do not share any water`)
         graph.add(a, b)
     }
     const laid = graph.size
@@ -130,10 +133,68 @@ export function bridgesOf({positions, at, to, tileOf, capitals}, lanes = LANES, 
         if (best) graph.add(best.a, best.b)
     }
 
-    return {bridges: graph.sorted(), pieces, stones, lanes: laid - stones, seconds: graph.size - laid}
+    // Choose beaches after deciding which land masses to connect. Relaxing the distance during the cut search
+    // would change the graph elsewhere, even where every existing crossing is valid.
+    const resolved = new Crossings(pieceOf)
+    for (const [a, b] of graph.pairs.values()) {
+        if (across(a, b)) {
+            resolved.add(a, b)
+            continue
+        }
+        const p = Math.min(pieceOf[a], pieceOf[b]), q = Math.max(pieceOf[a], pieceOf[b])
+        const k = p * pieces + q
+        const beach = localBeach(positions, shores[p], shores[q], first.from[k], first.onto[k], across)
+        if (!beach || graph.has(beach.a, beach.b)) throw new Error(`no water crossing for ${a + 1} – ${b + 1}`)
+        resolved.add(beach.a, beach.b)
+    }
+    if (resolved.size !== graph.size) throw new Error("two bridges chose the same beach")
+    return {bridges: resolved.sorted(), pieces, stones, lanes: laid - stones, seconds: graph.size - laid}
 }
 
-// A second bridge between the same two pieces lands this far from the first on one side at least.
+// Flood water vertices only. A narrow isthmus can face several different bodies of water.
+function sharedWater({at, to, tileOf}) {
+    const seen = new Uint8Array(tileOf.length)
+    const queue = new Uint32Array(tileOf.length)
+    const waters = []
+    for (let start = 0; start < tileOf.length; start++) {
+        if (tileOf[start] >= 0 || seen[start]) continue
+        seen[start] = 1
+        queue[0] = start
+        let length = 1
+        for (let i = 0; i < length; i++) {
+            const v = queue[i]
+            for (let e = at[v]; e < at[v + 1]; e++) {
+                const next = to[e], tile = tileOf[next]
+                if (tile >= 0) {
+                    const touches = waters[tile] ??= []
+                    if (touches.at(-1) !== start) touches.push(start)
+                } else if (!seen[next]) {
+                    seen[next] = 1
+                    queue[length++] = next
+                }
+            }
+        }
+    }
+    return (a, b) => waters[a].some((water) => waters[b].includes(water))
+}
+
+// Keep two distinct landings wherever the island has room. A one-tile island can only change its mainland end.
+function localBeach(positions, left, right, from, onto, across) {
+    let best
+    for (const a of left) {
+        if (a === from && left.length > 1) continue
+        for (const b of right) {
+            if (b === onto && (right.length > 1 || a === from)) continue
+            if (!across(a, b)) continue
+            const along = positions[a * 3] * positions[b * 3] + positions[a * 3 + 1] * positions[b * 3 + 1]
+                + positions[a * 3 + 2] * positions[b * 3 + 2]
+            if (!best || along > best.along) best = {a, b, along}
+        }
+    }
+    return best
+}
+
+// Preferred separation on at least one shore.
 export const APART_KM = 250
 
 // Each pair of pieces' nearest coast tiles; with `besides`, its nearest pair landing APART_KM from that one.

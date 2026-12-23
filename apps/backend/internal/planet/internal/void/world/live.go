@@ -20,24 +20,37 @@ var (
 // State contains game data only. Neither player identities nor practice
 // wallets are part of the world invasion.
 type State struct {
-	Format             int
-	History            organism.Activity
-	Live               *organism.Checkpoint
+	Format  int
+	History organism.Activity
+	Live    *organism.Checkpoint
+	// Older readers ignore this field and use the original slots in Live.
+	Coastal            *organism.SavedCrossings
 	Pending            int
 	Strikes, Liberated uint64
 }
 
 func (f *Front) Save() State {
-	return State{Format: 1, History: f.history, Live: f.invasion.Checkpoint(), Pending: f.hits, Strikes: f.strikes, Liberated: f.liberated}
+	live := f.invasion.Checkpoint()
+	coastal := f.rollback.ForRollback(live)
+	return State{Format: 1, History: f.history, Live: live, Coastal: coastal, Pending: f.hits, Strikes: f.strikes, Liberated: f.liberated}
 }
 
 // A restored invasion belongs to a fresh map epoch. A strike from before
 // the restart must fail even when the target's growth beat matches.
 func (f *Front) Restore(s State, opening clicks.MapVersion) error {
-	if s.Format != 1 || s.History.Average <= 0 || s.Pending < 0 {
+	if s.Format != 1 || s.History.Average <= 0 || s.Pending < 0 || (s.Coastal != nil && s.Live == nil) {
 		return organism.ErrCheckpoint
 	}
 	if s.Live != nil {
+		if s.Coastal != nil {
+			s.Live = s.Coastal.On(s.Live)
+		} else if len(s.Live.Lanes) != 0 || len(s.Live.Tides) != 0 {
+			migrated, err := f.upgrade.Upgrade(s.Live)
+			if err != nil {
+				return fmt.Errorf("migrate world crossings: %w", err)
+			}
+			s.Live = migrated
+		}
 		restored, err := organism.Restore(openingBoard{f.board}, f.board.Ground.Tiles(), s.Live)
 		if err != nil {
 			return fmt.Errorf("restore invasion: %w", err)

@@ -75,9 +75,8 @@ points: tiles floating on open water with no border, and islands with nothing to
 
 ## Capitals and bridges
 
-Both are read only by the rules of an arena battle and the reach (see the backend's
-[Arena battles](../apps/backend/docs/arenas.md#seeds) and [The reach](../apps/backend/docs/reach.md)). Tiles are named
-by their wire id.
+The [arena](../apps/backend/docs/arenas.md#seeds), [reach](../apps/backend/docs/reach.md) and
+[Void](../apps/backend/docs/void.md#what-the-front-can-reach) use these files. Tiles are named by their wire id.
 
 - **Capitals are picked by rule, with no hand-kept list** (`scripts/map/capitals.mjs`, from Natural Earth's populated
   places): the country's main capital (not the alternate one), else a territory's or a claimed capital, else its
@@ -93,10 +92,14 @@ by their wire id.
     board), or the generator stops. The points are pinned:
     moving one moves a bridge.
   - **Second ways, generated after both**: while one bridge alone holds some land to the rest, the shortest other
-    crossing is added, landing 250 km from the first on one side at least. So no single bridge's loss cuts land off,
-    and each mainland has several fronts to defend.
-- **A single body of water was rejected.** The reach once crossed each body of water's coast; the ocean was one body,
-  so a flag on any coast reached every coast, and 130 of the 239 capitals were in reach of every flag at the start.
+    crossing is added, normally landing at least 250 km from the first on one shore. This gives each island group
+    two ways in.
+- **Both ends must touch a common body of water.** Flooding adjacent water points identifies the lakes and ocean.
+  A coast tile can face several of them. When the separation rule picks a different lake, the generator keeps
+  the two land masses and replaces the crossing with the nearest local alternative, using a distinct landing
+  on each side that has room. Doing this after the search preserves unrelated island chains. A misplaced
+  hand-pinned lane fails generation. The archived `earth-1` board retains its original bridges for replays.
+  Only the listed crossings grant reach. Sharing the same ocean alone grants none.
 - **The audit fails** on a country with ground and no capital, a capital off its ground, bridges that differ from a
   fresh run, and land no bridge reaches. The backend refuses to boot on a capital off its ground.
 
