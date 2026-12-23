@@ -2,10 +2,10 @@
     display: flex;
     flex-shrink: 0;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--space-2);
     min-height: 44px;
-    padding: var(--space-1) var(--space-3);
-    background: var(--panel-sunk);
+    padding: var(--space-2) var(--space-3);
+    background: radial-gradient(ellipse at left, color-mix(in srgb, var(--void-muscle) 20%, var(--panel-sunk)), var(--ink));
     color: var(--text);
     font-size: var(--text-s);
     font-weight: var(--weight-text);
@@ -13,7 +13,7 @@
     cursor: pointer;
 }
 
-.menu-body > .void-beacon {
+.menu-body > :is(.void-beacon, .void-choice-row) {
     margin-bottom: var(--space-2);
 }
 
@@ -22,14 +22,37 @@
     border-color: var(--void-glint);
 }
 
+.void-beacon-mark {
+    width: 32px;
+    flex: none;
+}
+
+.void-beacon-overview {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    column-gap: var(--space-3);
+}
+
 .void-beacon strong {
     padding-top: var(--space-1);
-    font: normal var(--display-s)/1 var(--font-display);
+    font: normal var(--display-m)/1 var(--font-display);
+}
+
+.void-beacon-counts {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    white-space: nowrap;
+}
+
+.void-beacon-counts .void-heart-mark {
+    margin-inline-start: var(--space-1);
 }
 
 .void-beacon svg {
     width: var(--text-s);
-    margin-inline-start: var(--space-2);
+    flex: none;
     color: var(--text-muted);
 }
 

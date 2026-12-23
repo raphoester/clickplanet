@@ -6,7 +6,10 @@ The server holds each account to one flag, changed once an hour at most (the bac
 - **A country pledge and a successful territory move set the flag.** Ordinary clicks use the flag held.
   An account that pledged none is refused.
 - A live invasion may offer [temporary support](../../backend/docs/void.md#supporting-the-void).
-  The leaderboard and picker share a confirmation. The active flag appears in the HUD, chat and
+  The leaderboard and picker share a confirmation. While supporting, the locator replaces the
+  normal flag row on the board. Leave opens a compact confirmation directly from that row,
+  the folded flag or another tab. The country picker returns with the permanent flag.
+  The active flag appears in the HUD, chat and
   online list. Supporters see the Void room, a budget in placements and a shortcut to the front.
   Their country stays private for the return. The temporary flag never replaces the saved country.
   The [flag policy](../../backend/docs/allegiance.md#rules-per-flag) controls availability of

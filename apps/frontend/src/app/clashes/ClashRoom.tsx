@@ -119,7 +119,7 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
                 {t("clashes.start")}
             </button>}
             <button type="button" className="button button-secondary display clash-leave"
-                    onClick={organising ? () => setLeaving(true) : onLeave}>{t("clashes.leave")}</button>
+                    onClick={organising ? () => setLeaving(true) : onLeave}>{t("common.leave")}</button>
         </div>}
         {open && organising && leaving && <Modal title={t("clashes.leaveTitle")}
                                                  footer={<div className="clash-confirm">
@@ -127,7 +127,7 @@ export function Room({clash, ground, accountId, play, onReady, onBet, onLeave, o
                                                      <button type="button" className="button button-action display" onClick={() => {
                                                          setLeaving(false)
                                                          onLeave()
-                                                     }}>{t("clashes.leave")}</button>
+                                                     }}>{t("common.leave")}</button>
                                                  </div>}
                                                  onClose={() => setLeaving(false)}>
             <p className="clash-confirm-text">{t("clashes.leaveFinal")}</p>

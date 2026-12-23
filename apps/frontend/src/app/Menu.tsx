@@ -212,6 +212,8 @@ export default function Menu(props: MenuProps) {
 
                         <PlayingFor country={props.country}
                                     allegiance={props.allegiance}
+                                    voidChoice={props.voidChoice}
+                                    voidLocator={shown.id === "board" && props.voidLocator}
                                     rank={rankShown(props, race)}
                                     changeRef={picker.opener}
                                     onChange={change}/>
@@ -234,6 +236,7 @@ export default function Menu(props: MenuProps) {
             </aside>
             : <PlayingFor country={props.country}
                           allegiance={props.allegiance}
+                          voidChoice={props.voidChoice}
                           rank={rankShown(props, race)}
                           changeRef={picker.opener}
                           onChange={change}
@@ -264,7 +267,7 @@ function usePicker(supporting: boolean) {
     }, [picking])
 
     return {
-        picking,
+        picking: picking && !supporting,
         opener,
         open: () => {
             cameFrom.current = true
@@ -274,9 +277,7 @@ function usePicker(supporting: boolean) {
     }
 }
 
-type PlayingForProps = {
-    country: Country,
-    allegiance?: Allegiance,
+type PlayingForProps = Pick<BoardPlaceProps, "country" | "allegiance" | "voidChoice" | "voidLocator"> & {
     rank: number | null,
     changeRef: React.Ref<HTMLButtonElement>,
     onChange: () => void,
@@ -287,25 +288,36 @@ type PlayingForProps = {
 
 const COUNTRY_STEPS = ["menu-playing-country--down"] as const
 
-function PlayingFor({country, allegiance, rank, changeRef, onChange, slim, pill}: PlayingForProps) {
-    const supporting = allegiance?.occupation?.supporting
+function PlayingCountry({country}: {country: Country}) {
     const name = useRef<HTMLSpanElement>(null)
     useFitText(name, COUNTRY_STEPS)
+    return <span className="menu-playing-country" ref={name}>{translator().country(country.code)}</span>
+}
+
+function PlayingFor({country, allegiance, rank, changeRef, onChange, slim, pill, voidChoice, voidLocator}: PlayingForProps) {
+    const supporting = allegiance?.occupation?.supporting
+    const label = slim || pill ? t("menu.playingFor") : t("menu.youArePlayingFor")
+    // On the board the live locator already names the flag and offers the
+    // return action. A supporter can't pick a different country directly.
+    if (supporting && voidLocator) return <div className="menu-playing-event">
+        <span className="menu-label">{label}</span>
+        {voidLocator}
+    </div>
     const className = slim ? "menu-playing menu-playing--slim"
         : pill ? "menu-playing menu-playing--pill panel"
             : "menu-playing panel-box"
     return <div className={className}>
         <div className="menu-playing-what">
-            <span className="menu-label">{slim || pill ? t("menu.playingFor") : t("menu.youArePlayingFor")}</span>
+            <span className="menu-label">{label}</span>
             <span className="menu-playing-name">
                 <CountryFlag code={country.code}/>
-                <span className="menu-playing-country" ref={name}>{translator().country(country.code)}</span>
+                <PlayingCountry country={country}/>
                 {!supporting && <span className="menu-rank-value" aria-label={rank === null ? t("menu.noRankYet") : t("menu.rank", {rank})}>
                     {rank === null ? "—" : t("board.rankNumber", {rank})}
                 </span>}
             </span>
         </div>
-        <ChangeButton allegiance={allegiance} changeRef={changeRef} onChange={onChange}/>
+        {supporting ? voidChoice : <ChangeButton allegiance={allegiance} changeRef={changeRef} onChange={onChange}/>}
     </div>
 }
 
@@ -356,11 +368,12 @@ export function BoardPlace(props: BoardPlaceProps & {headless?: boolean}) {
                                    onOrder={props.onCountryOrder}/>
 
     const hallOfFame = props.hallOfFame && <HallOfFameButton {...props.hallOfFame}/>
+    const locator = !props.allegiance?.occupation?.supporting && props.voidLocator
 
     if (props.standings) {
         return <>
             {hallOfFame}
-            {props.voidLocator}
+            {locator}
             <BoardViews {...props.standings}
                         country={props.country}
                         countries={countries}
@@ -369,7 +382,7 @@ export function BoardPlace(props: BoardPlaceProps & {headless?: boolean}) {
     }
     return <>
         {hallOfFame}
-        {props.voidLocator}
+        {locator}
         {countries}
     </>
 }
@@ -395,6 +408,8 @@ export function BoardSheet({onClose, ...props}: BoardPlaceProps & {onClose: () =
             : <>
                 <PlayingFor country={props.country}
                             allegiance={props.allegiance}
+                            voidChoice={props.voidChoice}
+                            voidLocator={props.voidLocator}
                             rank={rankShown(props, race)}
                             changeRef={picker.opener}
                             onChange={picker.open}
