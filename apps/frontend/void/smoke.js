@@ -196,7 +196,7 @@
     id("speed").value = 2
     id("apply").click()
     assert(!id("coast").hidden && id("phase").textContent === "24 filaments en mer", "no Channel departure")
-    // Keep the crossing at the former maximum, with a single volley in flight.
+    // Exercise a power cut while the first volley is still in flight.
     id("desk").click()
     id("weaken").click()
     assert(id("normal").textContent === "75 %", "Channel power")

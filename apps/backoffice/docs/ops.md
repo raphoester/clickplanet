@@ -25,12 +25,14 @@ first. Check the board and the season calendar before launch. The controls are u
    Normal expansion resumes afterwards if growth is allowed.
 3. Watch occupation, net change, hearts, clicks per second, effective power and sea links. **Strengthen** and
    **Weaken** adjust base power by 25 points. Use **Target power (%)** and confirm **Set power** for any
-   whole percentage from 10 to 300. **Reset power** returns to 100%. The old 200% income is now 75%.
-   **Max power** sets 300%, four times that income. Changes apply on the next beat without refilling hearts.
-   Below 75%, the 30-second growth allowance scales down too. At 10% a multi-front event can gain at most
-   eight tiles per 30 seconds. At 75% and above, the allowance stays at most 60 tiles.
-   In automatic mode connected cores under attack receive priority for bonus income. Mature hearts
-   save up to 72 energy before expanding and can finish a nearly ready embryo while under attack.
+   whole percentage from 10 to 300. **Reset power** returns to the 100% baseline. **Max power** sets 300%,
+   triple the baseline income. Power changes both income and how quickly connected hearts can send
+   stored energy to a wounded heart. Changes apply on the next beat and preserve every heart's balance.
+   For a full multi-front opening, the rolling 30-second growth allowance is six tiles at 10%, 30 at
+   50% and 60 at 100% and above. Restarting keeps the selected percentage and counts recent growth.
+   In automatic mode connected cores under attack receive priority for bonus income above 100% effective
+   power. Mature hearts save 72 energy before ordinary expansion at all power levels and can finish
+   a nearly ready embryo while under attack.
    During automatic defence, hearts stop expanding and mature hearts reclaim energy by removing
    shields from their connected outer tiles. Cutting the connection stops that supply. Breach repairs
    and rescues still cost energy. **Use manual** cancels the automatic response. The

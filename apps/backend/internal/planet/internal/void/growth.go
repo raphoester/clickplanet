@@ -1,14 +1,16 @@
 package void
 
 import (
+	"math"
 	"slices"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 )
 
 const (
-	shieldsPerBeat = 13
-	matureSize     = 37 // three rings around a centre
+	shieldsPerBeat  = 13
+	matureSize      = 37        // three rings around a centre
+	supplyPrecision = 1_000_000 // millionths of a unit, rounded once per beat
 	// Two five-ring territories (91 hexes each) can support a parent
 	// and a growing child. Sizes are local to the supplying heart.
 	nurserySize = 2 * 91
@@ -22,16 +24,14 @@ func (v *Invasion) defendingCore(h *Heart) bool {
 	return v.Beat-h.Wounded <= 2 && v.Beat-v.Cells[h.Tile].Hit <= 2
 }
 
-// Keep more energy on hand before buying land or launching a sea crossing.
-// Repairs, support and gestation can still draw on this buffer. A change of
-// power never refills a heart or changes the cost of a player's strike.
+// A power cut must not suddenly release savings for land or sea expansion.
+// Repairs, support and gestation can still draw on this buffer.
 func (v *Invasion) growthReserve(h *Heart) int {
 	e := v.event
 	if !h.Mature || e == nil || !e.outbreak() || !e.settings.Automatic {
 		return h.emergency()
 	}
-	reserve := int(matureReserve * incomeMultiplier(e.settings.Strength))
-	return min(2*matureReserve, max(matureReserve, reserve))
+	return 2 * matureReserve
 }
 
 // A large, threatened basin can lose its only heart before its replacement
@@ -67,8 +67,7 @@ func (v *Invasion) finishBud(g *basin, threatened bool) bool {
 // so work backwards to leave the core and its supply routes intact.
 // At least one hit remains on every tile. No territory changes hands.
 func (v *Invasion) contract(groups []*basin) {
-	// Power settings affect fresh income only. Existing tissue always
-	// gives up the same number of shields at most.
+	// Power never changes how many shields existing tissue can give up.
 	active := v.defending() && v.Power > 0
 	for _, g := range groups {
 		h := g.heart
@@ -366,10 +365,30 @@ func (v *Invasion) landSupport(id uint32) int {
 	return n
 }
 
+// A large network can send each wounded heart up to 60% of the current
+// world income rate. Only the fractional remainder carries across beats.
+// Multiplying the latest rate by the age of the event would reprice past
+// activity whenever players speed up or slow down.
+func (v *Invasion) nextSupplyLimit() int {
+	const maxSupply = 6
+	e := v.event
+	if e == nil {
+		return maxSupply
+	}
+	rate := min(maxSupply, v.Rules.Income(v.Power)*incomeMultiplier(e.strength())*0.60)
+	budget := e.supplyRemainder + int(math.Round(rate*supplyPrecision))
+	e.supplyRemainder = budget % supplyPrecision
+	return budget / supplyPrecision
+}
+
 // Supply uses up to three disjoint living routes each beat. Each carries at
 // most two units. No second donor gets to use a strand that's already full.
 func (v *Invasion) support(groups []*basin) {
 	if len(groups) < 2 {
+		return
+	}
+	limit := v.nextSupplyLimit()
+	if limit == 0 {
 		return
 	}
 	busy := cpcolls.NewSet[uint32]()
@@ -378,7 +397,7 @@ func (v *Invasion) support(groups []*basin) {
 		if v.Beat-h.Wounded > 2 {
 			continue
 		}
-		need := min(6, 2*h.Capacity()/3-h.Reserve)
+		need := min(limit, 2*h.Capacity()/3-h.Reserve)
 		for lane := 0; lane < 3 && need > 0; lane++ {
 			path := v.donorPath(h.Tile, busy)
 			if len(path) == 0 {

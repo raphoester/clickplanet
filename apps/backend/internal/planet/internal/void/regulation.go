@@ -30,11 +30,10 @@ func ValidStrength(percent int) bool {
 	return percent >= MinStrength && percent <= MaxStrength
 }
 
-// 75 on the operator's scale buys the old maximum (double ordinary income).
-// Apply this once, after automatic adjustments. The opening, idle cutoff,
-// amount of energy already stored and rolling growth bound do not scale.
+// At 100% the outbreak runs on its original share of world activity.
+// Temporary responses affect the rate, never energy already in a heart.
 func incomeMultiplier(percent int) float64 {
-	return float64(percent) * 2 / 75
+	return float64(percent) / 100
 }
 
 type Response string
@@ -69,6 +68,7 @@ type event struct {
 	settings               Settings
 	opening, initialHearts int
 	windowLimit            int
+	supplyRemainder        int // fraction of one transfer unit, shared cadence across all hearts
 	// Samples contain the post-beat surfaces before this beat. Low water
 	// marks also include losses between two beats, before any regrowth.
 	history, lows    [WindowBeats]int
@@ -156,14 +156,12 @@ func (e *event) strength() int {
 	}
 }
 
-// All colonies share one rolling budget. Below the former maximum, slow
-// expansion too. Otherwise a well-fed colony can spend its reserves at
-// full speed for minutes after the operator cuts power. A boost never
-// exceeds the original 60-tile window or caps total occupation.
+// Slow spending from stored energy below baseline, even before fresh
+// income runs out. Boosts never raise the original rolling ceiling.
 func (e *event) allowance() int {
 	limit := min(e.opening*maxRise/100, 60)
-	if e.outbreak() && e.settings.Strength < 75 {
-		return limit * e.settings.Strength / 75
+	if e.outbreak() && limit > 0 && e.settings.Strength < 100 {
+		return max(1, limit*e.settings.Strength/100)
 	}
 	return limit
 }

@@ -21,9 +21,10 @@ type Checkpoint struct {
 	Origin, Spore uint32
 	Single        bool
 	Settings      Settings
-	// Absent in original checkpoints, whose 200% corresponds to 75% today.
+	// Absent in original checkpoints, which allowed 50–200%.
 	MaxStrength                         int
 	Opening, InitialHearts, WindowLimit int
+	SupplyRemainder                     int
 	History, Lows                       [WindowBeats]int
 	Reference, Cursor                   int
 	Response                            Response
@@ -77,7 +78,8 @@ func (v *Invasion) Checkpoint() *Checkpoint {
 		Activity: v.Activity, Rules: v.Rules, Beat: v.Beat, Cells: make([]savedCell, 0, len(v.Cells)),
 		Freed: maps.Clone(v.Freed), Origin: e.origin, Single: e.single, Settings: e.settings, MaxStrength: MaxStrength,
 		Opening: e.opening, InitialHearts: e.initialHearts, WindowLimit: e.windowLimit,
-		History: e.history, Lows: e.lows, Reference: e.reference, Cursor: e.cursor, Response: e.response,
+		SupplyRemainder: e.supplyRemainder,
+		History:         e.history, Lows: e.lows, Reference: e.reference, Cursor: e.cursor, Response: e.response,
 		Hold: e.hold, Cooldown: e.cooldown, Defences: e.defences, Brakes: e.brakes, SeaClock: v.sea.clock,
 	}
 	for id, c := range v.Cells {
@@ -191,6 +193,7 @@ func (s *Checkpoint) restoreWaves(e *event, last uint32) bool {
 func Restore(g Ground, last uint32, s *Checkpoint) (*Invasion, error) {
 	if g == nil || s == nil || s.Origin == 0 || s.Origin > last || s.Beat < 0 || len(s.Cells) == 0 ||
 		s.Cursor < 0 || s.Cursor >= WindowBeats ||
+		s.SupplyRemainder < 0 || s.SupplyRemainder >= supplyPrecision ||
 		s.Rules.Typical <= 0 || s.Rules.Share <= 0 || s.Rules.Share > 1 || s.Activity.Average <= 0 ||
 		s.SeaClock < 0 || s.SeaClock > s.Beat {
 		return nil, ErrCheckpoint
@@ -201,9 +204,6 @@ func Restore(g Ground, last uint32, s *Checkpoint) (*Invasion, error) {
 		if settings.Strength < 50 || settings.Strength > 200 {
 			return nil, ErrCheckpoint
 		}
-		// Round to the nearest whole percentage once, without mutating the
-		// saved checkpoint. Old maximum power migrates exactly to 75%.
-		settings.Strength = (settings.Strength*3 + 4) / 8
 	case MaxStrength:
 		if !ValidStrength(settings.Strength) {
 			return nil, ErrCheckpoint
@@ -213,7 +213,7 @@ func Restore(g Ground, last uint32, s *Checkpoint) (*Invasion, error) {
 	}
 	e := &event{
 		origin: s.Origin, single: s.Single, settings: settings, opening: s.Opening, initialHearts: s.InitialHearts,
-		windowLimit: s.WindowLimit, history: s.History, lows: s.Lows, reference: s.Reference, cursor: s.Cursor,
+		supplyRemainder: s.SupplyRemainder, history: s.History, lows: s.Lows, reference: s.Reference, cursor: s.Cursor,
 		response: s.Response, hold: s.Hold, cooldown: s.Cooldown, defences: s.Defences, brakes: s.Brakes,
 	}
 	if !s.restoreWaves(e, last) {
@@ -268,5 +268,10 @@ func Restore(g Ground, last uint32, s *Checkpoint) (*Invasion, error) {
 		}
 	}
 	v.discardSpentHearts()
+	if e.wave == nil {
+		// Reapply the current rate to the saved rolling lows. A checkpoint
+		// can predate the current allowance even at the same base power.
+		e.bound(len(v.Cells))
+	}
 	return v, nil
 }

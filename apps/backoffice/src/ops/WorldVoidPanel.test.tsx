@@ -234,6 +234,7 @@ describe("Void on the live map", () => {
         render(<WorldVoidPanel planet={a}/>)
         const label = "Target power (%)"
         await screen.findByLabelText(label)
+        expect(screen.getByText(/100% is the baseline.*aid between hearts/)).toBeTruthy()
         const set = await button("Set power")
         for (const invalid of ["", "9", "110.5", "301", "75"]) {
             change(label, invalid)
@@ -260,6 +261,7 @@ describe("Void on the live map", () => {
         render(<WorldVoidPanel planet={a}/>)
         await confirm("Max power")
         await screen.findByText("Base power · 200%")
+        expect(screen.queryByText(/aid between hearts/)).toBeNull()
         expect(orders(a)).toEqual([{action: "tune", revision: "a", board: "earth-2",
             controls: {strength: 200, automatic: true, contain: false}}])
     })

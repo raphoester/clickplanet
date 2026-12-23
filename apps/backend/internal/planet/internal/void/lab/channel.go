@@ -23,10 +23,9 @@ func channel(a *Area, r organism.Rules) (*organism.Invasion, error) {
 		if err != nil {
 			return nil, fmt.Errorf("erupt near Calais: %w", err)
 		}
-		// Recreate the original drill's approach to Calais. Only the
-		// prelude uses the old income rate. Play starts on the live scale.
+		// Keep the prelude at baseline so every drill begins with the
+		// same fully paid volley, regardless of the requested income.
 		v.Rules = organism.OutbreakRules()
-		v.Rules.Share *= 3.0 / 8
 		for range 300 {
 			v.Step(3)
 			for _, l := range v.Filaments() {
