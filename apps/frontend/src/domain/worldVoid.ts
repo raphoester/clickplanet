@@ -6,11 +6,31 @@ type Head = Omit<VoidPatch, "cells" | "freed" | "routes">
 export type VoidStatus = Pick<Head, "area" | "hearts" | "remainingBeats" | "paused"> & {
     hits?: number
     energyCapacity?: number
+    level?: number
+    levelProgress?: number
+    nextLevelTiles?: number
+    supplied?: number
     sealedHeart?: boolean
     contracting?: boolean
     migrating?: boolean
+    budding?: boolean
+    seeding?: boolean
+    aided?: boolean
     pressedHeart?: Peeked
 }
+
+// Pulse updates can change the plan or move a boundary without changing
+// total area or energy. A closed tooltip only needs the global counters.
+export function sameVoidStatus(a?: VoidStatus, b?: VoidStatus) {
+    if (a === b) return true
+    if (!a || !b || a.area !== b.area || a.hearts !== b.hearts || a.paused !== b.paused ||
+        a.remainingBeats !== b.remainingBeats || a.pressedHeart !== b.pressedHeart) return false
+    return !a.pressedHeart || (a.hits === b.hits && a.energyCapacity === b.energyCapacity &&
+        a.level === b.level && a.levelProgress === b.levelProgress && a.nextLevelTiles === b.nextLevelTiles &&
+        a.supplied === b.supplied && a.sealedHeart === b.sealedHeart && a.contracting === b.contracting &&
+        a.migrating === b.migrating && a.budding === b.budding && a.seeding === b.seeding && a.aided === b.aided)
+}
+
 type Section = Pick<Ownerships, "version" | "range" | "worldVoid">
 
 // A wave fits within 18 land steps from the origin. Frame the whole
@@ -63,10 +83,7 @@ export class WorldVoid {
         const head = this.state
         if (!head) return
         const {origin, spore, remainingBeats, paused, migration, colonies} = head
-        if (migration) {
-            if (migration.remainingBeats > migration.flightBeats) return {tile: migration.fromTile}
-            return {tile: migration.fromTile, across: migration.toTile}
-        }
+        if (migration) return {tile: migration.fromTile, across: migration.toTile}
         const sites = colonies?.length ? colonies : spore ? [origin, spore, ...(head.extraSpores ?? [])] : []
         if (sites.length) {
             this.nextFront %= sites.length
@@ -112,9 +129,15 @@ export class WorldVoid {
             area, hearts, remainingBeats, paused,
             sealedHeart: heart && !cell.open,
             contracting: heart && cell.contracting,
+            budding: heart && cell.budding,
+            seeding: heart && cell.seeding,
+            aided: heart && cell.aided,
             migrating: heart && this.state.migration?.fromTile === tile,
             hits: cell && (heart || cell.open) ? cell.hp : undefined,
             energyCapacity: heart ? cell.energyCapacity : undefined,
+            level: heart ? cell.level : undefined,
+            levelProgress: heart ? cell.levelProgress : undefined,
+            nextLevelTiles: heart ? cell.nextLevelTiles : undefined,
         }
     }
 

@@ -15,7 +15,12 @@ on an empty world. All addresses are local and the ports change each run. Keep t
 3. Open the leaderboard and choose **Void** during the protected first 15 seconds to see the outbreak.
    In combat the same shortcut cycles through exposed tiles on surviving fronts. Up close a pale slash means one hit left on
    ordinary tissue. At a distance the slashes merge into a glint. Press a heart to see its current
-   energy and capacity. The meter tracks each gain and expense, even under cover. An inward violet
+   energy and capacity. The tip identifies the earned ability, then the next ability and progress
+   towards it. A shortage shows the local supply against the minimum needed to gain XP. At level 5
+   the next line disappears. While the tip is open, a plum wash picks out the territory that heart supplies.
+   The tile count appears once the map read is complete and follows changes of supplier. It shares the
+   tendrils' counter and the membrane pass, so a press needs no map scan or server request.
+   The energy meter tracks each gain and expense, even under cover. An inward violet
    pulse marks a heart drawing energy from connected outer tiles. Press it to see the explanation.
    Each shield it absorbs leaves that tile one hit closer to liberation. Ordinary tissue never
    opens this tooltip. A protected heart costs nothing to inspect. Clear every adjacent tile to expose it.
@@ -163,13 +168,23 @@ an arch of thick vessels above it. Smaller veins fork across the wet surface. Th
 the tendrils, so the heart looks grown into the infestation. Keep the muscle nearly black, with sparse plum
 reflections where it stretches. Avoid a central slit, paired folds, hard facets and metal plating.
 
-On the live globe, capacity distinguishes a young heart (36) from an adult (144) even after a heavy hit.
-The [local tissue count](../src/app/viewer/voidTendrils.ts) follows each tile's server-assigned supplier.
-An adult grows a second network of branching vessels between the 37 tiles needed for maturity and the
-182 that can support a brood. A cut or a change of supplier draws those roots back. “Massive” is the
-upper end of that visual range, with no extra game rule. Energy controls how full and wet the muscle looks.
+The live globe reads the earned level from the heart's own tile. All hearts follow
+[the same progression](../../backend/docs/void.md#heart-levels). The stages are recognisable in silhouette.
 
-The [three reliefs](../src/app/viewer/voidAnatomy.ts) share one texture. The globe draws all hearts in a
+| Level | Anatomy | New ability |
+| --- | --- | --- |
+| 1 | Narrow ventricle with a single twisted arch | Growth and defence |
+| 2 | Buds along the left atrium | Local births |
+| 3 | Long swept feelers on one side | Sea crossings |
+| 4 | Forked blue-violet arteries on both sides | Stronger aid |
+| 5 | A high crown of hooked spines | Distant seeding |
+
+The [local tissue count](../src/app/viewer/voidTendrils.ts) modulates each silhouette's size.
+A cut can shrink it. Energy controls how full and wet the muscle looks. Neither changes its level.
+A new heart starts at level 1 even when a distant founding gives it a full-sized energy reservoir.
+Replays from before levels use the two original capacity bands to select a fallback shape.
+
+The [five reliefs](../src/app/viewer/voidAnatomy.ts) share one texture. The globe draws all hearts in a
 single batch of screen-facing quads because a close-up can exceed a phone GPU's maximum point size.
 The tissue still uses points. Exposed hearts fit their own tile at every stage, and the armour slashes
 of adjacent targets draw over the roots. No part of the drawing changes which tile a tap hits.
@@ -184,17 +199,22 @@ Keep the occupied outline intact as the heart tires. A player should be able to 
 the width of the surviving artery independently. Check whether two hearts with the same footprint and different
 reserves are distinguishable on a phone, with motion paused and the numbers hidden.
 
-## Migrating hearts
+## Seeding new hearts
 
-On the world map, a migrating heart tightens and brightens violet for 18 seconds before sending a spore
-along a great circle for nine seconds. The heart and its tissue stay on the map throughout the flight.
-Tap that heart to learn how to interrupt it. One successful hit on tissue it supplies stops the move.
-On arrival the old footprint retracts and its 37 tiles take root together. The energy meter carries over.
+On the world map, a parent pulses violet for 18 seconds before sending a spore along a great circle
+for nine seconds. A broken line and a small hollow bud mark the destination during preparation. The parent and its
+territory stay in place after landing. A direct hit on the parent or either of its two inner rings
+interrupts the flight. The new heart and its protection appear together.
 
-The leaderboard's **Void** button finds the contracting heart, then frames the flight, then cycles
-through surviving fronts. A migration does not move the camera by itself. With motion reduced, the
-route appears in full. A spore cannot be clicked and creates no bridge. The
-[migration rules](../../backend/docs/void.md#heart-migration) apply on full worlds only.
+Inside a colony a hollow three-lobed mark shows the next nursery. Its centre fills with the paid
+gestation progress. On exposed tiles the hit marks take priority. The mark shares their draw pass
+and works without animation. Tapping the parent shows its energy, preparation and incoming support.
+No new screen elements appear during ordinary play.
+
+The leaderboard's **Void** button frames both ends of a planned flight and then cycles through surviving
+fronts. Seeding never moves the camera by itself. With motion reduced, the route appears in full.
+A spore cannot be clicked and creates no bridge. The
+[seeding rules](../../backend/docs/void.md#heart-migration) apply on full worlds only.
 
 ## Selective healing
 
@@ -212,15 +232,15 @@ strand vanishes on the authoritative cut even if its other endpoint is still occ
 
 ## Supply between hearts
 
-Connected hearts can share energy. The donor contracts and spends energy as the pulse leaves. Show a
+Connected hearts can send energy along a living path. The donor spends energy as the pulse leaves. Show a
 wave traveling along living tissue toward the besieged heart. A player tracing the wave back to its
 source should be able to find the heart paying for the defense.
 
 The narrowest surviving stretch limits how much the artery can carry per beat. Let the wave narrow with
-the tissue and keep the beat steady. When the last path breaks, stop showing transfers across the gap.
-If each side has a living heart, both keep beating and draw on their own reserves. Neither side starts
-dying just because it lost the connection. Keep an exhausted heart visible so players can tell it from
-a destroyed one.
+the tissue and keep the beat steady. When the last path breaks, stop drawing physical transfers across the gap.
+Separate hearts can still share spare energy through the common supply pool. A recipient needs collecting tissue
+and three live neighbours. Its tooltip reports incoming help without drawing a bridge. A heart that loses its
+last point of energy dies.
 
 ## Ideas to test
 

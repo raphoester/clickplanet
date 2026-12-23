@@ -71,11 +71,15 @@ type Cell struct {
 type Heart struct {
 	Tile uint32
 	// Founding site shared with descendants, including after the founder dies.
-	Home        uint32
-	Reserve     int
-	Mature      bool
-	Wounded     int
-	Credit      float64
+	Home              uint32
+	Reserve           int
+	Mature            bool
+	Level, Experience int
+	Wounded           int
+	Credit            float64
+	// Local birth site. A reservation is not an embryo and carries no energy.
+	Nest        uint32
+	Aided       bool
 	Contracting bool // drew energy from outer tissue on the latest beat
 }
 
@@ -159,7 +163,7 @@ func Start(ground Ground, r Rules, seeds ...uint32) (*Invasion, error) {
 
 // A newly formed heart replaces the tissue at its centre completely.
 func (v *Invasion) addHeart(id uint32, energy int) *Heart {
-	h := &Heart{Tile: id, Reserve: energy, Wounded: -4}
+	h := &Heart{Tile: id, Reserve: energy, Wounded: -4, Level: firstLevel}
 	if parent := v.Hearts[v.Cells[id].Source]; parent != nil {
 		h.Home = parent.Home
 	}
@@ -279,7 +283,7 @@ func (v *Invasion) discardSpentHearts() {
 }
 
 func (v *Invasion) release(id uint32) {
-	if v.motion != nil && v.motion.Flight.From == id {
+	if v.motion != nil && v.motion.Charge == id {
 		v.motion.abort()
 	}
 	delete(v.Hearts, id)
@@ -349,7 +353,15 @@ func (v *Invasion) Step(clicks int) {
 		// heart. Reassign tissue before feeding, transfers or necrosis.
 		groups, fragments = v.partition()
 	}
+	v.advanceLevels(groups)
 	v.prepareColonies(groups)
+	if v.seed(groups) {
+		// Only a successful landing changes the partition. No new heart
+		// collects or spends energy on its first beat.
+		groups, fragments = v.partition()
+		v.prepareColonies(groups)
+	}
+	v.planNurseries(groups)
 	v.feed(groups)
 	v.contract(groups)
 	v.support(groups)
@@ -395,6 +407,9 @@ func (v *Invasion) Step(clicks int) {
 }
 
 func (v *Invasion) feed(groups []*basin) {
+	for _, g := range groups {
+		g.heart.Aided = false
+	}
 	if len(groups) == 0 || v.Power == 0 {
 		return
 	}
@@ -430,7 +445,7 @@ func (v *Invasion) feed(groups []*basin) {
 		capacity := min(float64(g.body), factor*limit*float64(g.links)/6)
 		g.capacity = capacity
 		g.income = min(capacity, factor*share)
-		if !focus {
+		if !focus || v.motion != nil && (g.links < 3 || v.event.settings.Contain || v.event.response == Braking) {
 			continue
 		}
 		// Divert only fresh bonus income. Never drain a distant heart's
@@ -460,6 +475,7 @@ func (v *Invasion) feed(groups []*basin) {
 			ratio = take
 		}
 		g.income += g.shift * ratio
+		g.heart.Aided = g.shift > 0 && ratio > 0
 	}
 	v.redirectIncome(groups)
 	for _, g := range groups {

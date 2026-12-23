@@ -407,8 +407,10 @@ type WorldVoidStatus struct {
 	Migration         *Migration       `protobuf:"bytes,31,opt,name=migration,proto3" json:"migration,omitempty"`
 	Destination       *VoidCoordinates `protobuf:"bytes,32,opt,name=destination,proto3" json:"destination,omitempty"`
 	Colonies          []*WorldColony   `protobuf:"bytes,33,rep,name=colonies,proto3" json:"colonies,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Living hearts by earned level, starting with level one.
+	HeartsByLevel []uint32 `protobuf:"varint,34,rep,packed,name=hearts_by_level,json=heartsByLevel,proto3" json:"hearts_by_level,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *WorldVoidStatus) Reset() {
@@ -661,6 +663,13 @@ func (x *WorldVoidStatus) GetDestination() *VoidCoordinates {
 func (x *WorldVoidStatus) GetColonies() []*WorldColony {
 	if x != nil {
 		return x.Colonies
+	}
+	return nil
+}
+
+func (x *WorldVoidStatus) GetHeartsByLevel() []uint32 {
+	if x != nil {
+		return x.HeartsByLevel
 	}
 	return nil
 }
@@ -1611,7 +1620,7 @@ const file_void_v1_admin_proto_rawDesc = "" +
 	"\vextra_tiles\x18\b \x03(\rR\n" +
 	"extraTiles\"J\n" +
 	"\x18ControlWorldVoidResponse\x12.\n" +
-	"\x05event\x18\x01 \x01(\v2\x18.void.v1.WorldVoidStatusR\x05event\"\xc8\t\n" +
+	"\x05event\x18\x01 \x01(\v2\x18.void.v1.WorldVoidStatusR\x05event\"\xf0\t\n" +
 	"\x0fWorldVoidStatus\x12\x1a\n" +
 	"\brevision\x18\x01 \x01(\tR\brevision\x12\x14\n" +
 	"\x05board\x18\x02 \x01(\tR\x05board\x12\x14\n" +
@@ -1647,7 +1656,8 @@ const file_void_v1_admin_proto_rawDesc = "" +
 	"\x12projected_shielded\x18\x1e \x01(\rR\x11projectedShielded\x120\n" +
 	"\tmigration\x18\x1f \x01(\v2\x12.void.v1.MigrationR\tmigration\x12:\n" +
 	"\vdestination\x18  \x01(\v2\x18.void.v1.VoidCoordinatesR\vdestination\x120\n" +
-	"\bcolonies\x18! \x03(\v2\x14.void.v1.WorldColonyR\bcoloniesJ\x04\b\x16\x10\x17R\abarrier\"b\n" +
+	"\bcolonies\x18! \x03(\v2\x14.void.v1.WorldColonyR\bcolonies\x12&\n" +
+	"\x0fhearts_by_level\x18\" \x03(\rR\rheartsByLevelJ\x04\b\x16\x10\x17R\abarrier\"b\n" +
 	"\vWorldColony\x12%\n" +
 	"\x04site\x18\x01 \x01(\v2\x11.void.v1.VoidSiteR\x04site\x12\x16\n" +
 	"\x06hearts\x18\x02 \x01(\rR\x06hearts\x12\x14\n" +

@@ -21,7 +21,8 @@ import (
 )
 
 // Exercise the actual two-module protocol and both public views. Restart
-// while the spore is visible, then verify every released claim is restored.
+// while the spore is visible. The same parent must still cover its claims
+// after the new heart arrives.
 func TestOccupationMigrationAcrossRestart(t *testing.T) {
 	if testing.Short() {
 		t.Skip("full board")
@@ -79,12 +80,20 @@ func TestOccupationMigrationAcrossRestart(t *testing.T) {
 	require.Equal(t, origin, status.Origin)
 	require.NotNil(t, status.Destination)
 	require.Equal(t, trip, status.Migration)
+	require.Len(t, status.HeartsByLevel, 5)
+	var total uint32
+	for _, count := range status.HeartsByLevel {
+		total += count
+	}
+	require.Equal(t, status.Hearts, total)
+	require.Positive(t, status.HeartsByLevel[4])
 	require.False(t, tile(trip.FromTile).Protected)
 	require.Empty(t, tile(trip.ToTile).Cells)
 	from := tile(trip.FromTile)
 	require.Len(t, from.Cells, 1)
 	donor := from.Cells[0]
 	require.True(t, donor.Anchor)
+	require.Equal(t, uint32(5), world.Tissue(t, donor.Appearance).GetLevel())
 	require.NoError(t, s.Flush(ctx))
 	inFlight, err := rows.LoadOccupation(ctx, clicks.World)
 	require.NoError(t, err)
@@ -92,6 +101,7 @@ func TestOccupationMigrationAcrossRestart(t *testing.T) {
 	restored := read()
 	require.Equal(t, trip, restored.Migration)
 	require.Equal(t, status.Colonies, restored.Colonies)
+	require.Equal(t, status.HeartsByLevel, restored.HeartsByLevel)
 	for range trip.RemainingBeats {
 		step()
 	}
@@ -101,12 +111,21 @@ func TestOccupationMigrationAcrossRestart(t *testing.T) {
 	require.Equal(t, "settling", after.Colonies[1].Phase)
 	require.Equal(t, origin, after.Origin)
 	require.Equal(t, uint32(1), after.Fronts)
-	require.Empty(t, tile(trip.FromTile).Cells)
+	parent := tile(trip.FromTile)
+	require.Len(t, parent.Cells, 1)
+	require.Equal(t, donor.Born, parent.Cells[0].Born)
+	require.True(t, parent.Cells[0].Anchor)
+	require.Equal(t, uint32(5), world.Tissue(t, parent.Cells[0].Appearance).GetLevel())
+	require.Equal(t, 144, donor.HP)
 	landed := tile(trip.ToTile)
 	require.Len(t, landed.Cells, 1)
 	require.True(t, landed.Cells[0].Anchor)
 	require.False(t, landed.Protected)
-	require.Equal(t, donor.HP, landed.Cells[0].HP)
+	require.Equal(t, 108, landed.Cells[0].HP)
+	child := world.Tissue(t, landed.Cells[0].Appearance)
+	require.Equal(t, uint32(1), child.GetLevel())
+	require.Positive(t, child.GetNextLevelTiles())
+	require.Zero(t, child.GetLevelProgress())
 	require.Greater(t, landed.Cells[0].Born, donor.Born)
 	require.Equal(t, []uint32{origin, trip.ToTile}, world.Outbreak(t, landed.Appearance).GetColonies())
 	view, err := s.StateBatchDense(1, g.Tiles())
@@ -132,7 +151,7 @@ func TestOccupationMigrationAcrossRestart(t *testing.T) {
 		pilot := world.New(t, g, port)
 		raised := false
 		port.before = func(p *planetv1.ApplyOccupationRequest) {
-			if !slices.Contains(p.GetPatch().GetFreed(), trip.FromTile) || raised {
+			if raised || !slices.ContainsFunc(p.GetPatch().GetCells(), func(c *planetv1.OccupiedTile) bool { return c.TileId == trip.ToTile }) {
 				return
 			}
 			raised = true

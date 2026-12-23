@@ -70,11 +70,16 @@ func Outbreak(t testing.TB, appearance string) *voidv1.Outbreak {
 	return &info
 }
 
-func Capacity(t testing.TB, appearance string) int {
+func Tissue(t testing.TB, appearance string) *voidv1.Tissue {
 	t.Helper()
 	var info voidv1.Tissue
 	require.NoError(t, proto.Unmarshal([]byte(appearance), &info))
-	return int(info.GetEnergyCapacity())
+	return &info
+}
+
+func Capacity(t testing.TB, appearance string) int {
+	t.Helper()
+	return int(Tissue(t, appearance).GetEnergyCapacity())
 }
 
 func fresh(t testing.TB, g *cpterrain.Ground, claims map[uint32]string) *world.Front {

@@ -9,7 +9,10 @@ import (
 // Each line starts with a well supplied parent. Subsequent entries are
 // one-heart settlements, in arrival order, with two units of local income.
 func aidLine(v *Invasion, reserves ...int) []*basin {
-	start := len(v.motion.order)
+	if v.motion.colonies == nil {
+		v.motion.colonies = make(map[uint32]*colony)
+	}
+	start := len(v.motion.colonies)
 	groups := make([]*basin, 0, len(reserves))
 	for i, reserve := range reserves {
 		c := &colony{size: 57, hearts: 1}
@@ -17,181 +20,114 @@ func aidLine(v *Invasion, reserves ...int) []*basin {
 		c.Arrived = i
 		if i == 0 {
 			c.Established, c.size, c.hearts = true, 250, 2
-		} else {
-			groups[i-1].colony.next = c
 		}
-		h := &Heart{Tile: c.Site, Home: c.Site, Mature: true, Reserve: reserve}
+		h := &Heart{Tile: c.Site, Home: c.Site, Mature: true, Reserve: reserve, Level: aidLevel}
 		groups = append(groups, &basin{colony: c, heart: h, links: 6, body: 9, capacity: 9, income: 2})
-		v.motion.order = append(v.motion.order, c)
+		v.motion.colonies[c.Site] = c
 	}
 	return groups
 }
 
-func TestColonyAidSharesBetweenRecoveringChildrenAndNewest(t *testing.T) {
-	v, _ := flightFixture(t)
-	v.Power = 8
-	groups := aidLine(v, 120, 25, 30, 50)
-	v.redirectIncome(groups)
-	for i, want := range []float64{.5, 2.25, 2.25, 3} {
-		if got := groups[i].income; got != want {
-			t.Fatalf("group %d has %g, want %g", i, got, want)
+func TestColonyAidWorksBothWaysAcrossIndependentLandings(t *testing.T) {
+	for _, reverse := range []bool{false, true} {
+		v, _ := flightFixture(t)
+		v.Power = 8
+		home, away := aidLine(v, 144)[0], aidLine(v, 144)[0]
+		away.colony.Arrived = v.Beat - 10
+		donor, receiver := home, away
+		if reverse {
+			donor, receiver = away, home
 		}
-	}
-	// The poorest viable child gets the single stored unit.
-	for i, want := range []int{119, 26, 30, 50} {
-		if got := groups[i].heart.Reserve; got != want {
-			t.Fatalf("group %d kept %d stored energy, want %d", i, got, want)
+		receiver.heart.Reserve = 30
+		receiver.heart.Wounded = v.Beat
+		receiver.links = 3
+		v.redirectIncome([]*basin{home, away})
+		if donor.income != .5 || donor.heart.Reserve != 143 || receiver.income != 3.5 || receiver.heart.Reserve != 31 || !receiver.heart.Aided {
+			t.Fatalf("wrong transfer in reverse=%t: %g+%d, %g+%d", reverse, donor.income, donor.heart.Reserve, receiver.income, receiver.heart.Reserve)
 		}
 	}
 }
 
-func TestColonyAidCannotCrossCutsOrOpeningLines(t *testing.T) {
-	for _, block := range []string{"attack", "missing link", "lost body", "no activity", "pause", "contain", "defend", "brake", "underfunded", "repair", "gestation"} {
-		t.Run(block, func(t *testing.T) {
+func TestColonyAidPrioritisesWoundsThenFoundersThenBirths(t *testing.T) {
+	for _, injury := range []bool{true, false} {
+		v, _ := flightFixture(t)
+		v.Power = 8
+		g := aidLine(v, 144, 28, 30, 122)
+		g[3].heart.Nest = 99
+		if injury {
+			g[2].heart.Wounded = v.Beat
+		}
+		v.redirectIncome(g)
+		if g[0].heart.Reserve != 143 || g[0].income != .5 || g[3].heart.Aided || g[3].income != 2 || g[3].heart.Reserve != 122 {
+			t.Fatal("unnecessary or duplicate spending")
+		}
+		if injury {
+			if g[2].income != 3.5 || g[2].heart.Reserve != 31 || g[1].heart.Aided {
+				t.Fatal("birth starved an injured heart")
+			}
+		} else if g[1].income != 2.75 || g[2].income != 2.75 || g[1].heart.Reserve != 29 || g[2].heart.Reserve != 30 {
+			t.Fatal("founders did not share the pool or the single stored unit went to the wrong heart")
+		}
+	}
+}
+
+func TestColonyAidNeedsAFunctioningHeartAndSurplus(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		change func(*Invasion, *basin, *basin)
+	}{
+		{"cut", func(_ *Invasion, _, r *basin) { r.links = 2 }},
+		{"no outer tissue", func(_ *Invasion, _, r *basin) { r.body = 0 }},
+		{"spent", func(_ *Invasion, _, r *basin) { r.heart.Reserve = 0 }},
+		{"donor under attack", func(v *Invasion, d, _ *basin) { d.heart.Wounded = v.Beat }},
+		{"saving", func(_ *Invasion, d, _ *basin) { d.saving = true }},
+		{"promised", func(_ *Invasion, d, _ *basin) { d.pledge = 1 }},
+		{"brooding", func(_ *Invasion, d, _ *basin) { d.buds = []uint32{33} }},
+		{"idle", func(v *Invasion, _, _ *basin) { v.Power = 0 }},
+		{"paused", func(v *Invasion, _, _ *basin) { v.event.settings.Paused = true }},
+		{"contained", func(v *Invasion, _, _ *basin) { v.event.settings.Contain = true }},
+		{"braking", func(v *Invasion, _, _ *basin) { v.event.response = Braking }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
 			v, _ := flightFixture(t)
 			v.Power = 8
-			groups := aidLine(v, 144, 30, 20)
-			other := aidLine(v, 20, 15)
-			groups = append(groups, other...)
-			switch block {
-			case "attack":
-				groups[1].colony.pressured = true
-			case "missing link":
-				groups[1].links = 5
-			case "lost body":
-				groups[1].body = 0
-			case "no activity":
-				v.Power = 0
-			case "pause":
-				v.event.settings.Paused = true
-			case "contain":
-				v.event.settings.Contain = true
-			case "defend":
-				v.event.response = Defending
-			case "brake":
-				v.event.response = Braking
-			case "underfunded":
-				groups[0].heart.Reserve = 71
-			case "repair":
-				groups[0].injured = []uint32{7}
-			case "gestation":
-				groups[0].buds = []uint32{7}
-			}
-			before := groups[0].heart.Reserve
-			v.redirectIncome(groups)
-			for i, want := range []int{before, 30, 20, 20, 15} {
-				if g := groups[i]; g.income != 2 || g.heart.Reserve != want {
-					t.Fatalf("unexpected transfer at %d, income %g reserve %d", i, g.income, g.heart.Reserve)
-				}
+			g := aidLine(v, 144, 28)
+			tc.change(v, g[0], g[1])
+			v.redirectIncome(g)
+			if g[0].heart.Reserve != 144 || g[0].income != 2 || g[1].income != 2 || g[1].heart.Aided {
+				t.Fatal("support leaked through a cut or a control")
 			}
 		})
 	}
 }
 
-func TestColonySurplusHasOneGlobalBudgetAndRespectsReceiverLimits(t *testing.T) {
-	v, _ := flightFixture(t)
-	v.Power = 8
-	groups := aidLine(v, 144, 30)
-	groups = append(groups, aidLine(v, 120, 20)...)
-	groups = append(groups, aidLine(v, 144, 15)...)
-	groups[5].capacity = 3.75 // room for the fresh share, not another stored unit
-	groups = append(groups, aidLine(v, 108, 12)...)
-	v.redirectIncome(groups)
-	for i, want := range []int{144, 30, 119, 21, 144, 15, 108, 12} {
-		if got := groups[i].heart.Reserve; got != want {
-			t.Fatalf("group %d reserve %d, want %d", i, got, want)
-		}
-	}
-}
-
-func TestColonyAidFindsTheNextLivingDescendantAfterALoss(t *testing.T) {
-	v, _ := flightFixture(t)
-	v.Power = 8
-	groups := aidLine(v, 144, 30, 20)
-	groups = append(groups, aidLine(v, 20, 10)...)
-	for _, g := range groups {
-		v.motion.colonies[g.heart.Home] = g.colony
-	}
-	parent, middle, child := groups[0], groups[1], groups[2]
-	middle.colony.Attacked = v.Beat
-	v.prepareColonies(groups)
-	v.redirectIncome(groups)
-	if child.income != 2 || child.heart.Reserve != 20 {
-		t.Fatal("an attack on the intermediate colony did not cut the route")
-	}
-	// Repartition after the middle colony falls. Deliberately reverse the
-	// input order so the chain must follow arrival times and opening lines.
-	survivors := []*basin{groups[4], child, groups[3], parent}
-	v.Beat++
-	v.prepareColonies(survivors)
-	v.redirectIncome(survivors)
-	if parent.colony.next != child.colony || v.motion.colonies[middle.heart.Home] != nil ||
-		parent.income != .5 || parent.heart.Reserve != 143 || child.income != 3.5 || child.heart.Reserve != 21 {
-		t.Fatal("the living descendants failed to re-establish contact")
-	}
-	if groups[4].income != 2 || groups[4].heart.Reserve != 10 {
-		t.Fatal("a poorer child of another opening site intercepted aid")
-	}
-}
-
-func TestColonyAidProtectsItsOwnRecoveryAndRollingGrowthLimit(t *testing.T) {
-	v, _ := flightFixture(t)
-	v.Power = 8
-	groups := aidLine(v, 108, 20)
-	groups[0].colony.hearts = 1
-	v.redirectIncome(groups)
-	if groups[0].income != 2 || groups[0].heart.Reserve != 108 {
-		t.Fatal("single remaining heart gave away its recovery budget")
-	}
-	for _, g := range groups {
-		g.colony.aid = colonyAid{}
-	}
-	groups[0].heart.Reserve++
-	v.event.windowLimit = len(v.Cells)
-	v.redirectIncome(groups)
-	if groups[1].income != 3.5 || groups[0].heart.Reserve != 109 || groups[1].heart.Reserve != 20 {
-		t.Fatal("an exhausted growth allowance should allow fresh income but hold back stored energy")
-	}
-}
-
-func TestColonyAidRestoresContactOnlyAfterQuiet(t *testing.T) {
-	v, g := flightFixture(t)
-	f := takeOff(t, v)
-	for range f.Remaining {
+func TestColonyAidContinuesThroughAHitAndARestart(t *testing.T) {
+	v, ground := flightFixture(t)
+	// The reduced fixture starts with just one site. Exclude the automatic
+	// expansion brake so we only measure the effect of a strike here.
+	v.event.cooldown = WindowBeats + gatherBeats
+	flight := takeOff(t, v)
+	for range flight.Remaining {
 		v.Step(1)
 	}
-	v.Hearts[at(8, 0)].Reserve = matureCapacity
-	v.Hearts[f.To].Reserve = 26
-	if !v.Strike(f.To - 3).Hit {
-		t.Fatal("missing strike")
+	v.Hearts[flight.To].Reserve = 26
+	v.Hearts[at(9, 0)].Reserve = matureCapacity
+	if impact := v.Strike(flight.To - 3); !impact.Hit || impact.Liberated {
+		t.Fatal("expected a scratch")
 	}
-	for range quietBeats / 2 {
-		v.Step(3)
-	}
-	replay, err := Restore(g, 8000, v.Checkpoint())
+	replay, err := Restore(ground, 8000, v.Checkpoint())
 	if err != nil {
 		t.Fatal(err)
 	}
-	shared := false
-	for step := 1; step <= 100; step++ {
-		for _, sim := range []*Invasion{v, replay} {
-			sim.Step(8)
-			c := sim.motion.colonies[f.To]
-			if want := step > quietBeats/2; c.aid.open != want || !want && c.aid.received > 0 {
-				t.Fatalf("step %d after restart, received=%g, want contact=%t", step, c.aid.received, want)
-			}
-			shared = shared || c.aid.received > 0
-		}
-		if shared {
-			break
+	for _, run := range []*Invasion{v, replay} {
+		run.Step(8)
+		h := run.Hearts[flight.To]
+		if !h.Aided || h.Reserve <= 26 || run.Colonies()[1].Phase != "defending" {
+			t.Fatalf("support stopped on the first hit: %+v", h)
 		}
 	}
-	if !shared {
-		t.Fatal("no aid resumed when the donor finished its own brood")
-	}
-	if !reflect.DeepEqual(v.Cells, replay.Cells) || !reflect.DeepEqual(v.Hearts, replay.Hearts) ||
-		!reflect.DeepEqual(v.Checkpoint().Motion, replay.Checkpoint().Motion) {
-		t.Fatal("contact diverged across restart")
+	if !reflect.DeepEqual(v.Hearts, replay.Hearts) || !reflect.DeepEqual(v.Cells, replay.Cells) {
+		t.Fatal("restarting changed the transfer")
 	}
 }
 
@@ -206,7 +142,9 @@ func TestColonyAidConservesIncomeAndReserves(t *testing.T) {
 			g.capacity = 1 + float64((seed*19+5*i)%37)/4
 			g.income = min(g.capacity, float64((seed+i*3)%29)/7)
 			g.heart.Credit = float64((seed+11*i)%10) / 10
-			g.colony.pressured = (i+seed)%7 == 0
+			if (i+seed)%7 == 0 {
+				g.heart.Wounded = v.Beat
+			}
 			before += g.income + float64(g.heart.Reserve)
 		}
 		v.redirectIncome(groups)

@@ -12,7 +12,7 @@ export type Cell = {
     Dying: number
     Gestation: number
 }
-export type Heart = {ID: number; Energy: number; Max: number; Mature: boolean}
+export type Heart = {ID: number; Energy: number; Max: number; Mature: boolean; Level?: number}
 export type Regulation = {
     Origin: number
     Spore: number

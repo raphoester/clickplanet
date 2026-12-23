@@ -42,7 +42,10 @@ type Checkpoint struct {
 }
 
 type savedMigration struct {
+	Charge, Attempts uint32
+	// Legacy readers must not turn a seed into a relocation on rollback.
 	Flight   Flight
+	Seed     Flight
 	Wait     int
 	Colonies []colonyState
 	// Older readers reject six-step paths. On rollback they can re-aim
@@ -63,19 +66,31 @@ func (v *Invasion) restoreMigration(s *savedMigration, last uint32) bool {
 		return false
 	}
 	m := newMigration(g)
-	m.Flight, m.Wait = s.Flight, min(s.Wait, migrationRest)
-	f := m.Flight
-	if f.From != 0 {
-		if f.To == 0 || f.To > last || f.To == f.From || v.Hearts[f.From] == nil || f.Remaining < 1 || f.Remaining > gatherBeats+FlightBeats || m.Wait != 0 {
-			return false
-		}
-		cargo, intact := v.disk(f.From)
-		if !intact {
-			return false
-		}
-		m.cargo = cargo
-	} else if f != (Flight{}) {
+	m.Flight, m.Wait = s.Seed, min(s.Wait, migrationRest)
+	m.Charge, m.Attempts = s.Charge, s.Attempts
+	if h := v.Hearts[m.Charge]; m.Charge != 0 && (m.Wait != 0 || h == nil || !h.Mature || !v.canUse(h, seedLevel) || h.Nest != 0) {
 		return false
+	}
+	validFlight := func(f Flight) bool {
+		return m.Wait == 0 && !f.Held && f.From != 0 && v.Hearts[f.From] != nil &&
+			f.To != 0 && f.To <= last && f.To != f.From && f.Remaining >= 1 && f.Remaining <= gatherBeats+FlightBeats
+	}
+	// A move from the previous engine never took anything off the map.
+	// Retire that order with no cost. New flights have a separate field.
+	if old := s.Flight; old != (Flight{}) {
+		if !validFlight(old) || m.Charge != 0 || m.Flight != (Flight{}) {
+			return false
+		}
+		m.abort()
+	}
+	f := m.Flight
+	if f != (Flight{}) {
+		if !validFlight(f) || m.Charge != f.From || v.Hearts[f.From].Reserve != matureCapacity {
+			return false
+		}
+		if _, ok := v.disk(f.To); !ok {
+			return false
+		}
 	}
 	const oldFirstLeg = 5
 	for _, home := range s.Colonies {
@@ -178,7 +193,7 @@ func (v *Invasion) Checkpoint() *Checkpoint {
 		s.Hearts = append(s.Hearts, savedHeart{Heart: *h})
 	}
 	if m := v.motion; m != nil {
-		s.Motion = &savedMigration{Flight: m.Flight, Wait: m.Wait, Colonies: make([]colonyState, 0, len(m.colonies))}
+		s.Motion = &savedMigration{Charge: m.Charge, Attempts: m.Attempts, Seed: m.Flight, Wait: m.Wait, Colonies: make([]colonyState, 0, len(m.colonies))}
 		for _, site := range sorted(m.colonies) {
 			home := m.colonies[site].colonyState
 			if home.Shoot.Length == firstLeg {
@@ -335,8 +350,22 @@ func Restore(g Ground, last uint32, s *Checkpoint) (*Invasion, error) {
 		v.Cells[id] = &c
 	}
 	for _, h := range s.Hearts {
+		// Before progression, adult hearts could already breed. Preserve
+		// that capability and honour a spore that was already announced.
+		if h.Level == 0 && h.Experience == 0 {
+			h.Level = firstLevel
+			if h.Mature && s.Beat > OpeningBeats+CounterBeats {
+				h.Level = broodLevel
+			}
+			if s.Motion != nil && s.Motion.Charge == h.Tile {
+				h.Level = seedLevel
+			}
+		}
+		if !h.validLevel() || h.Nest != 0 && !v.canUse(&h.Heart, broodLevel) {
+			return nil, ErrCheckpoint
+		}
 		cell := v.Cells[h.Tile]
-		if cell == nil || cell.Core != h.Tile || v.Hearts[h.Tile] != nil || h.Reserve < 0 || h.Reserve > h.Capacity() {
+		if cell == nil || cell.Core != h.Tile || v.Hearts[h.Tile] != nil || h.Reserve < 0 || h.Reserve > h.Capacity() || h.Nest > last || h.Nest != 0 && (!h.Mature || h.Nest == h.Tile) {
 			return nil, ErrCheckpoint
 		}
 		// Old saves kept ordinary tile HP on a heart. Do not convert it

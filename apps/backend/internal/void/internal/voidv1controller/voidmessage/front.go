@@ -25,7 +25,10 @@ func Front(s rehearsal.PlayerView) *voidv1.VoidFront {
 		}
 	}
 	for _, h := range s.Tissue.Hearts {
-		out.Hearts = append(out.Hearts, &voidv1.VoidHeart{TileId: h.ID, Energy: uint32(h.Energy), Capacity: uint32(h.Max), Mature: h.Mature})
+		out.Hearts = append(out.Hearts, &voidv1.VoidHeart{
+			TileId: h.ID, Energy: uint32(h.Energy), Capacity: uint32(h.Max), Mature: h.Mature,
+			Level: uint32(h.Level), LevelProgress: uint32(h.LevelProgress), NextLevelTiles: uint32(h.NextLevelTiles),
+		})
 	}
 	for _, l := range s.Tissue.Filaments {
 		out.Filaments = append(out.Filaments, &voidv1.VoidFilament{FromTile: l.From, ToTile: l.To, Remaining: uint32(l.Remaining)})

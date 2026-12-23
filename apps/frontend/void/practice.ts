@@ -173,6 +173,7 @@ export class Practice {
                     Energy: h.energy,
                     Max: h.capacity,
                     Mature: h.mature,
+                    Level: h.level,
                 })),
                 Transfers: s.transfers.map(t => ({Path: t.path, Energy: t.energy})),
                 Filaments: s.filaments.map(l => ({From: l.fromTile, To: l.toTile, Remaining: l.remaining})),

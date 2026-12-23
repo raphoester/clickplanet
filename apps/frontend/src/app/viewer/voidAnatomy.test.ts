@@ -1,7 +1,7 @@
 import {expect, it, vi} from "vitest"
 import {heartAtlas} from "./voidAnatomy.ts"
 
-it("bakes three increasingly broad silhouettes with clear margins in one strip", () => {
+it("bakes five increasingly broad silhouettes with clear margins in one strip", () => {
     // Capture the painter's real pixels without a DOM or a WebGL context.
     const frames: {x: number, pixels: Uint8ClampedArray}[] = []
     let rgba: Uint8ClampedArray
@@ -14,14 +14,14 @@ it("bakes three increasingly broad silhouettes with clear margins in one strip",
     try {
         const atlas = heartAtlas()
         const side = atlas.height
-        expect(atlas.width).toBe(3 * side)
-        expect(frames.map(f => f.x)).toEqual([0, side, 2 * side])
+        expect(atlas.width).toBe(5 * side)
+        expect(frames.map(f => f.x)).toEqual([0, side, 2 * side, 3 * side, 4 * side])
         let previous = 0
         for (const {pixels} of frames) {
             let area = 0, border = 0
             for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
                 const alpha = pixels[4 * (y * side + x) + 3]
-                if (!x || !y || x === side - 1 || y === side - 1) border += alpha
+                if (x < 4 || y < 4 || x >= side - 4 || y >= side - 4) border += alpha
                 area += alpha
             }
             expect(border).toBe(0)

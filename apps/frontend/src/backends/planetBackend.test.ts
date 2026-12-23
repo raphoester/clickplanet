@@ -341,7 +341,8 @@ describe("PlanetBackend.getOwnerships", () => {
                 appearance: new Outbreak({origin: 1, spore: 12, extraSpores: [18, 19, 20], colonies: [1, 21],
                     migration: {fromTile: 1, toTile: 42, remainingBeats: 8, flightBeats: 6, held: true}}).toBinary(),
                 cells: [{tileId: 1, hp: 123, open: false, born: 2,
-                    appearance: new Tissue({core: 1, energyCapacity: 144, contracting: true}).toBinary()}]},
+                    appearance: new Tissue({core: 1, energyCapacity: 144, contracting: true, aided: true, seeding: true,
+                        level: 5, levelProgress: 0, nextLevelTiles: 0}).toBinary()}]},
         }))
         const backend = backendWith(getMap)
         const seen = vi.fn()
@@ -350,7 +351,8 @@ describe("PlanetBackend.getOwnerships", () => {
             bindings: new Map([[1, "fr"]]), worldVoid: {opening: {seq: 15}, version: {seq: 21},
                 spore: 12, extraSpores: [18, 19, 20], colonies: [1, 21],
                 migration: {fromTile: 1, toTile: 42, remainingBeats: 8, flightBeats: 6, held: true},
-                cells: [{tileId: 1, core: 1, hp: 123, energyCapacity: 144, open: false, contracting: true, born: 2}], routes: []},
+                cells: [{tileId: 1, core: 1, hp: 123, energyCapacity: 144, open: false, contracting: true, aided: true,
+                    seeding: true, budding: false, nursery: false, born: 2, level: 5, levelProgress: 0, nextLevelTiles: 0}], routes: []},
         })
         backend.close()
     })

@@ -28,6 +28,8 @@ export type VoidCell = {
     // A heart's hp is its current energy. Ordinary tiles have no energy capacity.
     tileId: number, born: number, hp: number, energyCapacity: number, core: number,
     source: number, gestation: number, dying: number, open: boolean, contracting: boolean,
+    nursery?: boolean, budding?: boolean, seeding?: boolean, aided?: boolean,
+    level?: number, levelProgress?: number, nextLevelTiles?: number,
 }
 export type VoidLink = {fromTile: number, toTile: number, remaining: number}
 export type VoidMigration = {

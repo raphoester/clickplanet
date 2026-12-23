@@ -254,7 +254,8 @@ export class Front {
             const center = this.screen(h.ID)
             const strength = h.Energy / h.Max
             const tissue = Math.sqrt((lobes.get(h.ID) ?? 1) / (h.Mature ? 19 : 7))
-            const r = z * (h.Mature ? 2.92 : 1.8) * tissue * (0.78 + 0.22 * strength)
+            const level = h.Level || (h.Mature ? 2 : 1)
+            const r = z * (h.Mature ? 3.04 + 0.24 * level : 2.16) * tissue * (0.78 + 0.22 * strength)
             if (center.x + r < 0 || center.x - r > v.width || center.y + r < 0 || center.y - r > v.height) continue
             g.save()
             g.translate(center.x, center.y)
@@ -267,7 +268,7 @@ export class Front {
             g.shadowColor = drawing ? "rgba(161,80,209,.88)" : "rgba(0,0,0,.92)"
             g.shadowBlur = z * 0.39
             g.shadowOffsetY = z * 0.19
-            g.drawImage(this.heart.paint(phase, 0.39 + 0.61 * strength), -r, -r, r * 2, r * 2)
+            g.drawImage(this.heart.paint(phase, 0.39 + 0.61 * strength, level), -r, -r, r * 2, r * 2)
             g.restore()
         }
         for (const c of this.frame.Cells) {

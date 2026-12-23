@@ -73,7 +73,7 @@ func TestMigrationRangesOnEarth(t *testing.T) {
 	}
 }
 
-func TestWorldMigrationOnlyHandsOverItsOwnLine(t *testing.T) {
+func TestWorldSeedPreservesTheParentAndReplaysTheDaughter(t *testing.T) {
 	if testing.Short() {
 		t.Skip("full board")
 	}
@@ -138,6 +138,7 @@ func TestWorldMigrationOnlyHandsOverItsOwnLine(t *testing.T) {
 	// A late protection anywhere on the footprint wins. A rejected
 	// destination cannot cause a second draw on the same beat.
 	before := f.Save()
+	t.Logf("seeding beat=%d, parent=%+v", f.invasion.Beat, f.invasion.Hearts[trip.From])
 	neighbour := f.board.Neighbours(trip.To)[0]
 	for _, barrier := range []*uint32{&shield, &armed, &locked} {
 		blocked := *f
@@ -152,9 +153,54 @@ func TestWorldMigrationOnlyHandsOverItsOwnLine(t *testing.T) {
 		*barrier = 0
 	}
 	f.Beat(15)
-	if f.Covered(trip.From) || !f.Covered(trip.To) || len(f.Header().Colonies) != 3 {
-		t.Fatal("failed to transplant on clear ground")
+	if !f.Covered(trip.From) || !f.Covered(trip.To) || len(f.Header().Colonies) != 3 || f.invasion.Hearts[trip.To].Reserve != 108 {
+		t.Fatal("failed to seed on clear ground")
 	}
+	// Use the very same landing and the public targeting rules for these
+	// branches. Each impact consumes one click before the next pulse.
+	landed := f.Save()
+	t.Run("two full banks and an isolation", func(t *testing.T) {
+		run := *f
+		if err := run.Rewind(landed, opening); err != nil {
+			t.Fatal(err)
+		}
+		// Breadth first from the heart, always hitting the closest open
+		// site. No shields, bonuses, manual damage or simulated pauses.
+		targets := []uint32{trip.To}
+		for i := 0; i < len(targets); i++ {
+			for _, near := range run.board.Neighbours(targets[i]) {
+				if run.Covered(near) && !slices.Contains(targets, near) {
+					targets = append(targets, near)
+				}
+			}
+		}
+		strike := func() {
+			t.Helper()
+			for _, id := range targets {
+				if target, ok := run.Target(id); ok && run.Strike(target, func() bool { return true }).Hit {
+					return
+				}
+			}
+			t.Fatal("no exposed target")
+		}
+		for range 120 {
+			strike()
+		}
+		child := run.invasion.Hearts[trip.To]
+		if child == nil || child.Reserve != 12 || !run.invasion.Exposed(trip.To) {
+			t.Fatalf("wrong remainder after two full banks: %+v", child)
+		}
+		run.Beat(0)
+		if child.Reserve != 12 || child.Aided {
+			t.Fatalf("remote aid reached a severed heart: %+v", child)
+		}
+		for range 12 {
+			strike()
+		}
+		if run.Covered(trip.To) || !run.Covered(trip.From) {
+			t.Fatal("killing the independent heart also affected its parent")
+		}
+	})
 	// Save with a paid, partly assembled shoot. The next purchases and
 	// eventual second birth must agree even after a new process loads it.
 	for range 10 {
@@ -177,16 +223,17 @@ func TestWorldMigrationOnlyHandsOverItsOwnLine(t *testing.T) {
 		f.Beat(15)
 		replay.Beat(15)
 		status := f.Status()
-		if len(status.Colonies) != 3 {
+		if len(status.Colonies) < 3 {
 			t.Fatalf("unexpected colony count: %+v", status.Colonies)
 		}
 		if status.Colonies[2].Hearts < 2 {
 			continue
 		}
+		t.Logf("daughter's second heart after %d beats", i+11)
 		if !reflect.DeepEqual(f.Snapshot(), replay.Snapshot()) || !reflect.DeepEqual(f.Header(), replay.Header()) {
 			t.Fatal("resumed shoot diverged")
 		}
-		for _, c := range status.Colonies {
+		for _, c := range status.Colonies[:3] {
 			phase := "advancing"
 			if c.Site == parent {
 				phase = "growing"

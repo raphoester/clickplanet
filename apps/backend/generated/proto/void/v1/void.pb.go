@@ -640,13 +640,17 @@ func (x *VoidCell) GetContracting() bool {
 }
 
 type VoidHeart struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	TileId        uint32                 `protobuf:"varint,1,opt,name=tile_id,json=tileId,proto3" json:"tile_id,omitempty"`
-	Energy        uint32                 `protobuf:"varint,2,opt,name=energy,proto3" json:"energy,omitempty"`
-	Capacity      uint32                 `protobuf:"varint,3,opt,name=capacity,proto3" json:"capacity,omitempty"`
-	Mature        bool                   `protobuf:"varint,5,opt,name=mature,proto3" json:"mature,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	TileId   uint32                 `protobuf:"varint,1,opt,name=tile_id,json=tileId,proto3" json:"tile_id,omitempty"`
+	Energy   uint32                 `protobuf:"varint,2,opt,name=energy,proto3" json:"energy,omitempty"`
+	Capacity uint32                 `protobuf:"varint,3,opt,name=capacity,proto3" json:"capacity,omitempty"`
+	Mature   bool                   `protobuf:"varint,5,opt,name=mature,proto3" json:"mature,omitempty"`
+	// Development is independent of energy capacity. Zero on older worlds.
+	Level          uint32 `protobuf:"varint,6,opt,name=level,proto3" json:"level,omitempty"`
+	LevelProgress  uint32 `protobuf:"varint,7,opt,name=level_progress,json=levelProgress,proto3" json:"level_progress,omitempty"`
+	NextLevelTiles uint32 `protobuf:"varint,8,opt,name=next_level_tiles,json=nextLevelTiles,proto3" json:"next_level_tiles,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *VoidHeart) Reset() {
@@ -705,6 +709,27 @@ func (x *VoidHeart) GetMature() bool {
 		return x.Mature
 	}
 	return false
+}
+
+func (x *VoidHeart) GetLevel() uint32 {
+	if x != nil {
+		return x.Level
+	}
+	return 0
+}
+
+func (x *VoidHeart) GetLevelProgress() uint32 {
+	if x != nil {
+		return x.LevelProgress
+	}
+	return 0
+}
+
+func (x *VoidHeart) GetNextLevelTiles() uint32 {
+	if x != nil {
+		return x.NextLevelTiles
+	}
+	return 0
 }
 
 type VoidTransfer struct {
@@ -866,7 +891,7 @@ type Migration struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	FromTile uint32                 `protobuf:"varint,1,opt,name=from_tile,json=fromTile,proto3" json:"from_tile,omitempty"`
 	ToTile   uint32                 `protobuf:"varint,2,opt,name=to_tile,json=toTile,proto3" json:"to_tile,omitempty"`
-	// The heart gathers its tissue until only the flight beats remain.
+	// The parent stays put while a new spore gathers and flies.
 	RemainingBeats uint32 `protobuf:"varint,3,opt,name=remaining_beats,json=remainingBeats,proto3" json:"remaining_beats,omitempty"`
 	FlightBeats    uint32 `protobuf:"varint,4,opt,name=flight_beats,json=flightBeats,proto3" json:"flight_beats,omitempty"`
 	Held           bool   `protobuf:"varint,5,opt,name=held,proto3" json:"held,omitempty"`
@@ -947,6 +972,18 @@ type Tissue struct {
 	Dying          uint32                 `protobuf:"varint,4,opt,name=dying,proto3" json:"dying,omitempty"`
 	EnergyCapacity uint32                 `protobuf:"varint,5,opt,name=energy_capacity,json=energyCapacity,proto3" json:"energy_capacity,omitempty"`
 	Contracting    bool                   `protobuf:"varint,6,opt,name=contracting,proto3" json:"contracting,omitempty"`
+	// A reserved nursery is still ordinary, attackable tissue until gestation.
+	Nursery bool `protobuf:"varint,7,opt,name=nursery,proto3" json:"nursery,omitempty"`
+	// A heart saving for a local birth or a distant spore, respectively.
+	Budding bool `protobuf:"varint,8,opt,name=budding,proto3" json:"budding,omitempty"`
+	Seeding bool `protobuf:"varint,9,opt,name=seeding,proto3" json:"seeding,omitempty"`
+	// This heart received shared energy on the latest beat.
+	Aided bool `protobuf:"varint,10,opt,name=aided,proto3" json:"aided,omitempty"`
+	// Heart only. Level 1–5, progress in 5% steps and the minimum local
+	// supply to keep progressing. The latter two are zero at level 5.
+	Level          uint32 `protobuf:"varint,11,opt,name=level,proto3" json:"level,omitempty"`
+	LevelProgress  uint32 `protobuf:"varint,12,opt,name=level_progress,json=levelProgress,proto3" json:"level_progress,omitempty"`
+	NextLevelTiles uint32 `protobuf:"varint,13,opt,name=next_level_tiles,json=nextLevelTiles,proto3" json:"next_level_tiles,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -1023,6 +1060,55 @@ func (x *Tissue) GetContracting() bool {
 	return false
 }
 
+func (x *Tissue) GetNursery() bool {
+	if x != nil {
+		return x.Nursery
+	}
+	return false
+}
+
+func (x *Tissue) GetBudding() bool {
+	if x != nil {
+		return x.Budding
+	}
+	return false
+}
+
+func (x *Tissue) GetSeeding() bool {
+	if x != nil {
+		return x.Seeding
+	}
+	return false
+}
+
+func (x *Tissue) GetAided() bool {
+	if x != nil {
+		return x.Aided
+	}
+	return false
+}
+
+func (x *Tissue) GetLevel() uint32 {
+	if x != nil {
+		return x.Level
+	}
+	return 0
+}
+
+func (x *Tissue) GetLevelProgress() uint32 {
+	if x != nil {
+		return x.LevelProgress
+	}
+	return 0
+}
+
+func (x *Tissue) GetNextLevelTiles() uint32 {
+	if x != nil {
+		return x.NextLevelTiles
+	}
+	return 0
+}
+
 var File_void_v1_void_proto protoreflect.FileDescriptor
 
 const file_void_v1_void_proto_rawDesc = "" +
@@ -1085,12 +1171,15 @@ const file_void_v1_void_proto_rawDesc = "" +
 	"\x04open\x18\t \x01(\bR\x04open\x12'\n" +
 	"\x0fenergy_capacity\x18\n" +
 	" \x01(\rR\x0eenergyCapacity\x12 \n" +
-	"\vcontracting\x18\v \x01(\bR\vcontractingJ\x04\b\x04\x10\x05R\x05guard\"\x7f\n" +
+	"\vcontracting\x18\v \x01(\bR\vcontractingJ\x04\b\x04\x10\x05R\x05guard\"\xe6\x01\n" +
 	"\tVoidHeart\x12\x17\n" +
 	"\atile_id\x18\x01 \x01(\rR\x06tileId\x12\x16\n" +
 	"\x06energy\x18\x02 \x01(\rR\x06energy\x12\x1a\n" +
 	"\bcapacity\x18\x03 \x01(\rR\bcapacity\x12\x16\n" +
-	"\x06mature\x18\x05 \x01(\bR\x06matureJ\x04\b\x04\x10\x05R\abarrier\":\n" +
+	"\x06mature\x18\x05 \x01(\bR\x06mature\x12\x14\n" +
+	"\x05level\x18\x06 \x01(\rR\x05level\x12%\n" +
+	"\x0elevel_progress\x18\a \x01(\rR\rlevelProgress\x12(\n" +
+	"\x10next_level_tiles\x18\b \x01(\rR\x0enextLevelTilesJ\x04\b\x04\x10\x05R\abarrier\":\n" +
 	"\fVoidTransfer\x12\x12\n" +
 	"\x04path\x18\x01 \x03(\rR\x04path\x12\x16\n" +
 	"\x06energy\x18\x02 \x01(\rR\x06energy\"\xa9\x02\n" +
@@ -1108,14 +1197,22 @@ const file_void_v1_void_proto_rawDesc = "" +
 	"\ato_tile\x18\x02 \x01(\rR\x06toTile\x12'\n" +
 	"\x0fremaining_beats\x18\x03 \x01(\rR\x0eremainingBeats\x12!\n" +
 	"\fflight_beats\x18\x04 \x01(\rR\vflightBeats\x12\x12\n" +
-	"\x04held\x18\x05 \x01(\bR\x04held\"\xb3\x01\n" +
+	"\x04held\x18\x05 \x01(\bR\x04held\"\xfe\x02\n" +
 	"\x06Tissue\x12\x12\n" +
 	"\x04core\x18\x01 \x01(\rR\x04core\x12\x16\n" +
 	"\x06source\x18\x02 \x01(\rR\x06source\x12\x1c\n" +
 	"\tgestation\x18\x03 \x01(\rR\tgestation\x12\x14\n" +
 	"\x05dying\x18\x04 \x01(\rR\x05dying\x12'\n" +
 	"\x0fenergy_capacity\x18\x05 \x01(\rR\x0eenergyCapacity\x12 \n" +
-	"\vcontracting\x18\x06 \x01(\bR\vcontracting2\xa6\x01\n" +
+	"\vcontracting\x18\x06 \x01(\bR\vcontracting\x12\x18\n" +
+	"\anursery\x18\a \x01(\bR\anursery\x12\x18\n" +
+	"\abudding\x18\b \x01(\bR\abudding\x12\x18\n" +
+	"\aseeding\x18\t \x01(\bR\aseeding\x12\x14\n" +
+	"\x05aided\x18\n" +
+	" \x01(\bR\x05aided\x12\x14\n" +
+	"\x05level\x18\v \x01(\rR\x05level\x12%\n" +
+	"\x0elevel_progress\x18\f \x01(\rR\rlevelProgress\x12(\n" +
+	"\x10next_level_tiles\x18\r \x01(\rR\x0enextLevelTiles2\xa6\x01\n" +
 	"\x10RehearsalService\x12K\n" +
 	"\fGetVoidFront\x12\x1c.void.v1.GetVoidFrontRequest\x1a\x1d.void.v1.GetVoidFrontResponse\x12E\n" +
 	"\n" +

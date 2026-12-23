@@ -114,7 +114,7 @@ import {LeaderboardEntry, rankCountries} from "../../domain/leaderboard.ts";
 import type {OwnerChange} from "@clickplanet/globe/domain/tileChanges.ts";
 import {MapTiles, noTileChanges, TileChanges} from "../../domain/mapTiles.ts";
 import {MapClock} from "../../domain/mapClock.ts";
-import {eruptionZoom, WorldVoid, type VoidStatus} from "../../domain/worldVoid.ts";
+import {eruptionZoom, sameVoidStatus, WorldVoid, type VoidStatus} from "../../domain/worldVoid.ts";
 import {createVoidLayer} from "./voidLayer.ts";
 import {Holdings, Recount} from "../../domain/holdings.ts";
 import {layoutViewport} from "@clickplanet/globe/viewport.ts";
@@ -613,15 +613,18 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     let heartTimer: ReturnType<typeof setTimeout> | undefined
     const showVoid = (press?: Peeked) => {
         const status = invasion.inspect(press)
+        // The tendril pass already maintains the exact supplied areas. Never
+        // report a partial count while a range read is still catching up.
+        if (status?.pressedHeart && !redrawVoid && invasion.cells.size === status.area) {
+            status.supplied = voidLayer?.supplied(status.pressedHeart.spot)
+        }
         if (announced?.pressedHeart !== status?.pressedHeart) {
+            voidLayer?.inspect(status?.pressedHeart?.spot)
+            invalidate()
             clearTimeout(heartTimer)
             if (status?.pressedHeart) heartTimer = setTimeout(() => showVoid(), 3200)
         }
-        if (announced?.area === status?.area && announced?.hearts === status?.hearts &&
-            announced?.paused === status?.paused && announced?.remainingBeats === status?.remainingBeats &&
-            announced?.hits === status?.hits && announced?.energyCapacity === status?.energyCapacity &&
-            announced?.sealedHeart === status?.sealedHeart && announced?.contracting === status?.contracting &&
-            announced?.migrating === status?.migrating && announced?.pressedHeart === status?.pressedHeart) return
+        if (sameVoidStatus(announced, status)) return
         announced = status
         onVoidChange(status)
     }
@@ -2673,6 +2676,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         if (redrawVoid) {
             voidLayer?.sync()
             redrawVoid = false
+            if (announced?.pressedHeart) showVoid(announced.pressedHeart)
         }
         sharpness.tick(seconds * 1000)
         const motion = settling.tick(seconds * 1000, viewpointOf(camera, renderer.domElement))

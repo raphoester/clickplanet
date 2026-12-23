@@ -99,6 +99,8 @@ func (l *Loop) proposal(d world.Change, recovery bool) (*planetv1.ApplyOccupatio
 		body, err := proto.Marshal(&voidv1.Tissue{
 			Core: c.Core, Source: c.Source, Gestation: uint32(c.Gestation),
 			Dying: uint32(c.Dying), EnergyCapacity: uint32(c.Capacity), Contracting: c.Contracting,
+			Nursery: c.Nursery, Budding: c.Budding, Seeding: c.Seeding, Aided: c.Aided,
+			Level: uint32(c.Level), LevelProgress: uint32(c.LevelProgress), NextLevelTiles: uint32(c.NextLevelTiles),
 		})
 		if err != nil {
 			return nil, fmt.Errorf("encode tissue: %w", err)

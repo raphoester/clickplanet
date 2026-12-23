@@ -93,6 +93,10 @@ message VoidHeart {
   reserved 4;
   reserved "barrier";
   bool mature = 5;
+  // Development is independent of energy capacity. Zero on older worlds.
+  uint32 level = 6;
+  uint32 level_progress = 7;
+  uint32 next_level_tiles = 8;
 }
 
 message VoidTransfer {
@@ -117,7 +121,7 @@ message Outbreak {
 message Migration {
   uint32 from_tile = 1;
   uint32 to_tile = 2;
-  // The heart gathers its tissue until only the flight beats remain.
+  // The parent stays put while a new spore gathers and flies.
   uint32 remaining_beats = 3;
   uint32 flight_beats = 4;
   bool held = 5;
@@ -130,4 +134,16 @@ message Tissue {
   uint32 dying = 4;
   uint32 energy_capacity = 5;
   bool contracting = 6;
+  // A reserved nursery is still ordinary, attackable tissue until gestation.
+  bool nursery = 7;
+  // A heart saving for a local birth or a distant spore, respectively.
+  bool budding = 8;
+  bool seeding = 9;
+  // This heart received shared energy on the latest beat.
+  bool aided = 10;
+  // Heart only. Level 1–5, progress in 5% steps and the minimum local
+  // supply to keep progressing. The latter two are zero at level 5.
+  uint32 level = 11;
+  uint32 level_progress = 12;
+  uint32 next_level_tiles = 13;
 }

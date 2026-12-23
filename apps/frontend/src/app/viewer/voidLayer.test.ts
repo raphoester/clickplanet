@@ -20,6 +20,17 @@ describe("the Void layer", () => {
         expect(heartGrowth(144, 182)).toBe(heartGrowth(144, 1000))
     })
 
+    it("keeps all five earned silhouettes distinct regardless of age, energy capacity or local cuts", () => {
+        for (let level = 1; level <= 5; level++) {
+            for (const capacity of [36, 144]) for (const tiles of [0, 1, 37, 91, 182, 500]) {
+                expect(Math.floor(heartGrowth(capacity, tiles, level))).toBe(level - 1)
+            }
+        }
+        expect(heartGrowth(36, 36, 1)).toBeLessThan(heartGrowth(144, 37, 1))
+        expect(heartGrowth(36, 37, 1)).toBe(heartGrowth(144, 37, 1))
+        expect(heartGrowth(144, 182, 0)).toBe(heartGrowth(144, 182))
+    })
+
     it("follows a change of supplier without a heart patch, including cuts, regrowth and packed slots", () => {
         const heart = (tileId: number): VoidCell => ({
             tileId, core: tileId, source: tileId, born: 1, hp: 18, energyCapacity: 36,
@@ -47,13 +58,28 @@ describe("the Void layer", () => {
         expect(mass.getX(1)).toBeCloseTo(heartGrowth(36, 1))
         const tissue = geometry.getAttribute("tissue") as THREE.InstancedBufferAttribute
         const initial = tissue.version
+        const membrane = marks.geometry.getAttribute("tissue") as THREE.BufferAttribute
+        const selected = (marks.material as THREE.ShaderMaterial).uniforms.inspected
+        const membraneVersion = membrane.version
+        layer.inspect(1)
+        expect(selected.value).toBe(1)
+        expect(layer.supplied(1)).toBe(2)
+        expect(membrane.getZ(1)).toBe(-1)
+        expect(membrane.version).toBe(membraneVersion)
         const moved = {...lobe, source: 3, core: 3}
         update(moved)
         update(moved)
+        expect(selected.value).toBe(1)
+        expect(membrane.getZ(1)).toBe(-3)
+        expect(layer.supplied(1)).toBe(1)
+        expect(layer.supplied(3)).toBe(2)
         expect(tissue.version).toBe(initial)
         expect(mass.getX(0)).toBeCloseTo(heartGrowth(36, 1))
         expect(mass.getX(1)).toBeCloseTo(heartGrowth(36, 2))
         update({...moved, source: 0, core: 0, dying: 12})
+        expect(membrane.getZ(1)).toBe(12)
+        layer.inspect()
+        expect(selected.value).toBe(0)
         expect(mass.getX(1)).toBeCloseTo(heartGrowth(36, 1))
         update({...moved, born: 2})
         const adult = {...heart(3), hp: 15, energyCapacity: 144}
@@ -67,6 +93,14 @@ describe("the Void layer", () => {
         expect(geometry.instanceCount).toBe(1)
         expect(geometry.getAttribute("centre").getZ(0)).toBe(1)
         expect(mass.getX(0)).toBe(heartGrowth(144, 1))
+        update({...adult, level: 4, hp: 1})
+        expect(mass.getX(0)).toBeCloseTo(heartGrowth(144, 1, 4))
+        const promoted = mass.version
+        update({...adult, level: 4, hp: 1, levelProgress: 50})
+        expect(mass.version).toBe(promoted)
+        update({...adult, level: 5, hp: 1})
+        expect(mass.getX(0)).toBeCloseTo(heartGrowth(144, 1, 5))
+        expect(hearts.geometry).toBe(geometry)
         layer.dispose()
     })
 
@@ -166,6 +200,30 @@ describe("the Void layer", () => {
         expect(growth.getW(1)).toBeCloseTo(time)
         expect(growth.getZ(1)).toBe(1)
         expect(body.geometry.getAttribute("tissue").getX(1)).toBe(0)
+        layer.dispose()
+    })
+
+    it("keeps a reserved nursery distinct from a paying bud in the hit-mark pass", () => {
+        const site: VoidCell = {tileId: 3, core: 0, hp: 3, energyCapacity: 0, source: 2, born: 1,
+            open: false, contracting: false, dying: 0, gestation: 0, nursery: true}
+        const cells = new Map([[3, site]])
+        const one = {value: 1}
+        const layer = createVoidLayer({cells, routes: []}, positions, 0.1, {
+            pointSize: one, pixelsPerRadian: one, pixelRatio: one, motion: {value: 0},
+        }, () => [], () => 6)
+        layer.sync()
+        const [, marks] = layer.object.children as Layers
+        const appearance = marks.geometry.getAttribute("tissue")
+        expect(appearance.getY(0)).toBeGreaterThan(1)
+        const bud = {...site, nursery: false, gestation: 40}
+        cells.set(3, bud)
+        layer.sync({cells: [bud], freed: []})
+        expect(appearance.getY(0)).toBeCloseTo(0.4)
+        const cut = {...bud, open: true, hp: 2, gestation: 0}
+        cells.set(3, cut)
+        layer.sync({cells: [cut], freed: []})
+        expect(appearance.getY(0)).toBe(0)
+        expect(appearance.getX(0)).toBe(2)
         layer.dispose()
     })
 

@@ -3,6 +3,9 @@ uniform sampler2D digits;
 uniform float time;
 uniform float motion;
 uniform float pixelRatio;
+#ifdef TISSUE
+uniform float inspected;
+#endif
 varying vec4 vCell;
 varying float vSize;
 varying float vBeat;
@@ -40,17 +43,11 @@ void main() {
         uv.x -= 0.09 * uv.y * contraction;
         uv.y += (0.15 * uv.y + 0.045) * contraction + 0.12 * drained * uv.y;
         uv *= vec2(1.0 + 0.09 * vDamage, 1.0 + 0.16 * vDamage);
-        // The adult and its outer vessels share a relief. Uncover the
-        // forks from the muscle outwards as the supplied area grows.
-        float maturity = vHeart.x;
+        // One sample per fragment, regardless of level. A cut can reduce
+        // the size of the organ, never the anatomy it has earned.
         vec2 atlas = uv * vec2(0.5, -0.5) + 0.5;
-        atlas.x = (atlas.x + step(1.0, maturity)) / 3.0;
+        atlas.x = (atlas.x + vHeart.x) / 5.0;
         vec4 muscle = texture2D(organ, atlas);
-        if (maturity > 1.0) {
-            float front = 1.5 * (maturity - 1.0) - 0.13;
-            float mantle = smoothstep(-0.26, 0.26, front - length(uv) + 0.13 * uv.x);
-            muscle = mix(muscle, texture2D(organ, atlas + vec2(1.0 / 3.0, 0.0)), mantle);
-        }
         if (max(abs(uv.x), abs(uv.y)) > 1.0) muscle = vec4(0.0);
         float distant = 1.0 - smoothstep(8.0, 36.0, vSize / pixelRatio);
         // Keep the valleys ink black. Only raised wet ridges pick up
@@ -64,7 +61,7 @@ void main() {
             float phase = fract(motion * time / 1.5 - vCell.w / 6.28318);
             float band = 1.0 - smoothstep(0.0, 0.29, abs(r - 1.18 + 1.5 * phase));
             colour += vec3(0.44, 0.18, 0.53) * (0.14 + band * motion);
-            if (vCell.z < -1.0) colour += vec3(0.26, 0.16, 0.53) * (0.65 + band * motion);
+            if (vCell.z < -1.0) colour += vec3(0.2, 0.09, 0.4) * (0.55 + band * motion) * gloss;
         }
         colour += vec3(0.26, 0.085, 0.19) * vDamage;
         gl_FragColor = vec4(colour, muscle.a);
@@ -94,6 +91,21 @@ void main() {
         float height = sqrt(max(0.0, 1.0 - r*r));
         gl_FragColor = vec4(0.0, height * 0.74, height * height * 0.45, smoothstep(0.0, 0.42, height));
     #elif defined(MARK)
+        if (vCell.x < 0.0) {
+            // Three sepals surround a hollow centre until the first payment.
+            // As the bud grows, the centre fills in, even with motion off.
+            float progress = vCell.y > 1.0 ? 0.0 : vCell.y;
+            float petal = cos(3.0 * atan(p.y, p.x + 0.0001) + vCell.w);
+            float pulse = motion * vBeat;
+            float radius = 0.46 + 0.14 * petal + 0.055 * pulse;
+            float width = max(0.035, fwidth(r));
+            float shell = 1.0 - smoothstep(0.04, 0.065 + width, abs(r - radius));
+            float core = progress * (1.0 - smoothstep(0.06, 0.18 + 0.22 * progress, r));
+            float light = max(shell * (0.77 + 0.2 * pulse), core);
+            vec3 tint = mix(vec3(0.21, 0.05, 0.37), vec3(0.95, 0.83, 1.0), light);
+            gl_FragColor = vec4(tint, max(light, (1.0 - smoothstep(0.28, 0.93, r)) * 0.72) * vGrowth);
+            return;
+        }
         // Slender, uneven cuts in the black skin. Never draw a disc
         // over it. At a distance the cuts merge into a single glint.
         float hits = vSize / pixelRatio < 18.0 ? 1.0 : vCell.x;
@@ -146,8 +158,12 @@ void main() {
         if (edge > 0.91) discard;
         float cover = 1.0 - smoothstep(0.855, 0.91, edge);
         float lift = clamp((0.91 - edge) * 5.2, 0.0, 1.0);
-        float bud = max(vCell.y, 0.0) * (1.0 - smoothstep(0.05, 0.41, r));
-        gl_FragColor = vec4(lift * (0.57 + vDamage * sin(13.0 * r) * 0.12 - 0.19 * crease),
-            bud * (0.8 + 0.16 * vBeat), 0.0, cover);
+        float bud = (vCell.y > 1.0 ? 0.0 : max(vCell.y, 0.0)) * (1.0 - smoothstep(0.05, 0.41, r));
+        // Live membrane normally peaks at 0.69. Keep recoil below the
+        // inspection band and let MAX join the selected cells as one patch.
+        float membrane = lift * (0.57 + vDamage * sin(13.0 * r) * 0.12 - 0.19 * crease);
+        if (vCell.z < 0.0) membrane = max(membrane, 0.94 * cover);
+        if (vCell.x == 0.0 && inspected > 0.0) membrane = min(membrane, 0.69);
+        gl_FragColor = vec4(membrane, bud * (0.8 + 0.16 * vBeat), 0.0, cover);
     #endif
 }

@@ -17,7 +17,11 @@ type basin struct {
 	// redirect (-) this beat. Neither is stored across beats.
 	income, shift, capacity float64
 	colony                  *colony
+	priority                int
 
+	// Recomputed each beat. These never prevent a repair or spend money.
+	saving   bool
+	pledge   int
 	guarding bool
 	bypass   bypass
 }

@@ -48,14 +48,19 @@ first. Check the board and the season calendar before launch. The controls are u
 The heading keeps the original launch coordinates. Open **Living colonies** to see where the surviving
 hearts are now. **Settling** means a colony is forming its first pair. **Advancing** marks the
 latest established colony of a launch site. Its predecessors keep **growing** and can replace lost
-hearts. **Defending** indicates a recent attack. One hit on a colony interrupts its incoming
-[reinforcements](../../backend/docs/void.md#reinforcing-a-colony) for 12 seconds. Each launch site
-has its own line of descendants.
+hearts. **Defending** indicates a recent attack. [Other hearts](../../backend/docs/void.md#reinforcing-a-colony)
+can send energy across continents. A receiver needs collecting tissue and at least three live neighbours.
 
-During a [migration](../../backend/docs/void.md#heart-migration), the live panel shows the source,
+Under the live counters, **Lv 1** through **Lv 5** count hearts at each [earned level](../../backend/docs/void.md#heart-levels).
+Their sum matches the number of living hearts. Only level 5 can send a distant spore, and it still
+needs a full reserve, sufficient territory, a companion and other donors.
+
+During [seeding](../../backend/docs/void.md#heart-migration), the live panel shows the parent,
 destination link and active seconds until landing. **Block growth** holds the flight and lets players
-interrupt it. **Pause** also stops attacks. A successful landing moves 37 tiles in one operation
-and keeps the heart's energy. The area graph can stay flat while the threat changes continents.
+interrupt it. **Pause** also stops attacks. The parent stays put. A successful landing creates a heart
+with 108 energy and occupies 37 tiles, or 19 if the rolling allowance cannot fit three rings.
+An allowance below 19 prevents distant seeding. Local births can still occur. A temporary shortage
+of free growth holds the last beat until the whole footprint fits.
 
 Read status again after a timeout, restart or conflicting order. A successful command can outlive its reply.
 [Release and recovery](../../backend/docs/void.md#release-and-recovery) covers rollbacks and older game clients.
