@@ -41,7 +41,7 @@ Use the fill's `-light` and `-shade` tokens for its edges where available.
 | `--shekels` | Turquoise for Shekel amounts and purchase buttons, matching the token |
 | `--euros` (blue) | A button that pays real money |
 | `--secondary` (navy) | Every other button |
-| `--gain`, `--loss` | Green for gains and correct answers, orange-red for losses and wrong answers. The leaderboard uses more saturated shades for signed numbers |
+| `--gain`, `--loss` | Green for gains and orange-red for losses. Quiz verdicts and answers use vivid green and red. The leaderboard uses more saturated shades for signed numbers |
 | `--danger` | Errors, other refused actions and a quiz's last seconds |
 | `--threat` (red; `-light`, `-shade`) | A clash being fought: its pin on the map. Nowhere else |
 | `--gain-ink`, `--loss-ink`, `--gold-ink`, `--alert-ink`, `--xp-ink` | Dark text on the corresponding fill |
