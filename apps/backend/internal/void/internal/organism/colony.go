@@ -17,25 +17,20 @@ type colonyState struct {
 type colony struct {
 	colonyState
 	// Rebuilt from the current partition. Never saved or carried over a cut.
-	hearts, size        int
-	pressured           bool
-	successor, founding *colony
-	offer, room         float64
+	hearts, size int
+	pressured    bool
+	next         *colony
+	aid          colonyAid
 }
 
-func (c *colony) resting() bool { return c != nil && c.successor != nil }
+// A migration can leave either end with just one heart. Its past success
+// should not make a replacement harder to raise than the first pair.
+func (c *colony) needsPair() bool {
+	return c.hearts < 2
+}
 
-// All older colonies point to the current leader. While its first shoot
-// is settling, send help straight there, without crediting it twice.
-func (c *colony) recipient() *colony {
-	leader := c
-	if c.successor != nil {
-		leader = c.successor
-	}
-	if leader.founding != nil {
-		return leader.founding
-	}
-	return c.successor
+func (c *colony) rebuilding() bool {
+	return c.needsPair() || c.size < broodSize+matureSize
 }
 
 func (m *migration) found(site, line uint32, beat int) {
@@ -57,8 +52,8 @@ func (m *migration) nearest(tile uint32) uint32 {
 	return site
 }
 
-// Only the newest established daughter of each line takes over expansion.
-// If that colony is wiped out, its surviving predecessor can advance again.
+// Flights progress along one line per opening site. Older colonies still
+// grow and breed. Only the next flight belongs to the newest survivor.
 func (v *Invasion) prepareColonies(groups []*basin) {
 	m := v.motion
 	if m == nil {
@@ -81,7 +76,8 @@ func (v *Invasion) prepareColonies(groups []*basin) {
 		c.size += len(g.cells)
 		c.pressured = c.pressured || v.Beat-h.Wounded <= quietBeats
 	}
-	clear(m.leading)
+	clear(m.order)
+	m.order = m.order[:0]
 	for id, c := range m.colonies {
 		if c.hearts == 0 {
 			delete(m.colonies, id)
@@ -90,16 +86,16 @@ func (v *Invasion) prepareColonies(groups []*basin) {
 		if c.hearts >= 2 {
 			c.Established = true
 		}
-		if old := m.leading[c.Line]; c.Established && (old == nil || c.Arrived > old.Arrived) {
-			m.leading[c.Line] = c
-		}
+		m.order = append(m.order, c)
 	}
-	for _, c := range m.colonies {
-		if next := m.leading[c.Line]; !c.Established && next != nil {
-			next.founding = c
-		} else if c.Established && next != c {
-			c.successor = next
-			c.Shoot = shoot{}
+	// Each arrival follows the previous survivor on the same line, even
+	// when an intermediate colony falls. Use the same order after a restore.
+	slices.SortFunc(m.order, func(a, b *colony) int {
+		return cmp.Or(cmp.Compare(a.Line, b.Line), cmp.Compare(a.Arrived, b.Arrived), cmp.Compare(a.Site, b.Site))
+	})
+	for i := 1; i < len(m.order); i++ {
+		if prev, c := m.order[i-1], m.order[i]; prev.Line == c.Line {
+			prev.next = c
 		}
 	}
 	if m.Wait == 0 && m.Flight.From == 0 && v.canMigrate() {
@@ -110,51 +106,6 @@ func (v *Invasion) prepareColonies(groups []*basin) {
 			// Its collectors are in the spore. Other hearts keep their
 			// existing shares of the world income while it is away.
 			g.body = 0
-		}
-	}
-}
-
-// Only fresh income can travel between colonies. Stored aid still needs a living
-// path. Use the actual spare capacity of the new colony and leave the rest
-// with its donors. An attack anywhere on the new front cuts this extra flow.
-func (v *Invasion) redirectIncome(groups []*basin) {
-	if v.motion == nil || !v.canMigrate() {
-		return
-	}
-	for _, g := range groups {
-		c, h := g.colony, g.heart
-		g.shift = 0
-		if c == nil || g.body == 0 {
-			continue
-		}
-		if to := c.recipient(); to != nil {
-			if !to.pressured && v.Beat-h.Wounded > quietBeats && h.Reserve >= v.growthReserve(h) &&
-				len(g.injured) == 0 && len(g.buds) == 0 {
-				g.shift = -g.income
-				// A lone founder would otherwise live on one heart's share
-				// of a world with potentially hundreds of other hearts.
-				// Its parent is still expanding and keeps at least a quarter.
-				if !to.Established {
-					g.shift *= .75
-				}
-				to.offer -= g.shift
-			}
-		} else if !c.pressured {
-			space := float64(h.Capacity()-h.Reserve) - h.Credit
-			g.shift = max(0, min(g.capacity, space)-g.income)
-			c.room += g.shift
-		}
-	}
-	for _, g := range groups {
-		if g.shift == 0 {
-			continue
-		}
-		c := g.colony
-		if g.shift < 0 {
-			c = c.recipient()
-			g.income += g.shift * min(1, c.room/c.offer)
-		} else {
-			g.income += g.shift * min(1, c.offer/c.room)
 		}
 	}
 }
@@ -192,8 +143,10 @@ func (v *Invasion) Colonies() []Colony {
 	}
 	for i := range out {
 		c := m.colonies[out[i].Site]
-		if latest[c.Line] > c.Arrived {
+		if c.Attacked > 0 && v.Beat-c.Attacked <= quietBeats {
 			out[i].Phase = "defending"
+		} else if latest[c.Line] > c.Arrived {
+			out[i].Phase = "growing"
 		}
 	}
 	slices.SortFunc(out, func(a, b Colony) int {

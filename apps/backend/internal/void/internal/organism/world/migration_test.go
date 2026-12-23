@@ -189,7 +189,7 @@ func TestWorldMigrationOnlyHandsOverItsOwnLine(t *testing.T) {
 		for _, c := range status.Colonies {
 			phase := "advancing"
 			if c.Site == parent {
-				phase = "defending"
+				phase = "growing"
 			}
 			if c.Phase != phase || c.Pin == nil {
 				t.Fatalf("wrong handover: %+v", status.Colonies)

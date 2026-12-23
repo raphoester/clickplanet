@@ -11,6 +11,7 @@ type basin struct {
 	injured []uint32
 	buds    []uint32
 	body    int // connected tissue outside the core and its embryos
+	links   int // live immediate neighbours supplied by this heart
 
 	// Fresh income and the amount this heart could receive (+) or
 	// redirect (-) this beat. Neither is stored across beats.

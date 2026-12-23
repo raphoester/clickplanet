@@ -182,17 +182,35 @@ The [new colony](../internal/void/internal/organism/colony.go) steers its paid e
 the next. The first tip lies six land steps away, leaving room to move three rings without taking
 the neighbouring heart's two-ring core. A fully covered tip can start gestation at 75
 locally supplied tiles. The ordinary cost of 30 energy and birth reserve of 15 still apply.
-Established colonies steer three in ten purchases along legs of eight steps. A cut, blocked site or
-failed direction leaves the normal growth and defence rules in charge.
+A colony down to one heart uses the same short shoots to raise a replacement. Colonies with a
+pair steer three in ten purchases along legs of eight steps. A cut, blocked site or failed
+direction leaves the normal growth and defence rules in charge.
 
-While the daughter settles, healthy hearts with a full growth reserve and no injuries or eggs can
-send up to 75% of their fresh income directly to the founder. Its parent keeps growing. The second
-heart makes the daughter the advancing front of its line. Older colonies keep their territory, finish
-pending eggs and defend. They can now offer all their fresh income. The receiver's collection capacity
-and available room bound both transfers. Unused income stays with the donors. A hit on the receiving
-front suspends reinforcement for eight beats. Stored reserves still need connected routes.
-Removing the advancing colony returns growth to its newest surviving predecessor. Each initial
-landing has its own line.
+Each opening site has its own line of colonies in landing order. Every survivor can grow and
+reproduce within the same world budget. Only the newest survivor in each line can send a flight,
+once it has its own pair and enough land. In the back office, a new colony is `settling` until
+its first pair. The latest established colony is `advancing`, older ones are `growing`, and a
+recently attacked colony shows `defending`.
+
+### Reinforcing a colony
+
+[Reinforcement](../internal/void/internal/organism/colony_aid.go) follows the line of living
+colonies. It needs no bridge on the map. A hit anywhere on a receiving colony cuts incoming aid
+and onward transit for eight beats (12 seconds). Every beat the organism checks again for a calm
+receiver with a collecting body and six intact links around a heart. A living, cut-off colony
+blocks the route. If it dies, the survivors reconnect in landing order. No aid builds up during
+an interruption. Reinforcement stops during inactivity, containment, pause, braking and emergency
+defence.
+
+- A mature, fully connected donor without recent wounds, damaged tissue or eggs keeps its growth
+  reserve and at least a quarter of its remaining fresh income. Up to a quarter can feed intermediate
+  colonies and the rest of the offer can reach the newest accessible descendant. Unused income stays
+  with donors. Nearby donors pay first. A colony below two hearts or 112 tiles can give only from a
+  heart above 75% capacity.
+- When growth is allowed, one such rich heart can also spend one stored unit on a rebuilding
+  descendant. The poorest eligible receiver gets priority. The limit is **one unit per beat worldwide**.
+  Both kinds of aid fit within collection capacity and stop at one beat of ordinary expansion
+  (nine units) above the receiver's growth reserve, including fractional credit.
 
 The private checkpoint retains the destination, remaining time, parentage, directional growth and
 recent pressure. A pre-migration save starts a full waiting period. Existing waits are capped at
@@ -312,7 +330,8 @@ is four units per beat when young and nine when mature, multiplied by the same i
 missing link removes one sixth of this capacity. Each connected tile outside the core and embryos can
 collect at most one unit per beat. Income lost to disconnection stays lost.
 
-**Stored aid** requires a living route. In regulated events, each wounded heart can receive energy
+**Local defence** requires a living route through tissue. It is separate from the calm-colony
+[reinforcement](#reinforcing-a-colony) above. In regulated events, each wounded heart can receive energy
 from other hearts at 60% of the current global income rate, up to six units per beat. The engine
 carries only the fraction of a unit left after each beat, including across restarts. A burst cannot
 change the allowance for previous beats. Unused whole units expire. At zero activity there is no aid.

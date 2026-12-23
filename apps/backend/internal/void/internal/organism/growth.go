@@ -145,7 +145,7 @@ func (v *Invasion) tend(g *basin) {
 			h.Reserve -= spend
 			v.incubate(id, spend)
 		}
-	} else if !g.colony.resting() && h.Mature && v.Beat-h.Wounded > quietBeats && h.Reserve >= h.emergency()+Armor {
+	} else if h.Mature && v.Beat-h.Wounded > quietBeats && h.Reserve >= h.emergency()+Armor {
 		// Commit only after twelve seconds without losing ground or taking
 		// a direct hit. A short lull lets an existing egg resume first.
 		// At low activity a heart receives at most one unit per beat.
@@ -155,7 +155,7 @@ func (v *Invasion) tend(g *basin) {
 			v.incubate(id, 1)
 		}
 	}
-	if g.colony.resting() || threatened && len(g.injured) > 0 {
+	if threatened && len(g.injured) > 0 {
 		return
 	}
 	reserve := v.growthReserve(h)

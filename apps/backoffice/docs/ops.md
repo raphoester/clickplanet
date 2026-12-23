@@ -46,8 +46,11 @@ first. Check the board and the season calendar before launch. The controls are u
    the event ends the season.
 
 The heading keeps the original launch coordinates. Open **Living colonies** to see where the surviving
-hearts are now. A settling colony is growing its second heart. Once it succeeds, it advances and its
-predecessors defend. Other launch sites keep their own expansion.
+hearts are now. **Settling** means a colony is forming its first pair. **Advancing** marks the
+latest established colony of a launch site. Its predecessors keep **growing** and can replace lost
+hearts. **Defending** indicates a recent attack. One hit on a colony interrupts its incoming
+[reinforcements](../../backend/docs/void.md#reinforcing-a-colony) for 12 seconds. Each launch site
+has its own line of descendants.
 
 During a [migration](../../backend/docs/void.md#heart-migration), the live panel shows the source,
 destination link and active seconds until landing. **Block growth** holds the flight and lets players

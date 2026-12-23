@@ -36,11 +36,11 @@ type migration struct {
 	cargo    [matureSize]uint32
 	Wait     int
 	colonies map[uint32]*colony
-	leading  map[uint32]*colony
+	order    []*colony
 }
 
 func newMigration(g migrationGround) *migration {
-	return &migration{ground: g, Wait: migrationRest, colonies: make(map[uint32]*colony), leading: make(map[uint32]*colony)}
+	return &migration{ground: g, Wait: migrationRest, colonies: make(map[uint32]*colony)}
 }
 
 func (m *migration) abort() {
@@ -164,7 +164,7 @@ func (v *Invasion) planFlight(groups []*basin) {
 		h, c := g.heart, g.colony
 		// Leave at least a brood's worth of tissue after moving the disk.
 		// safeDeparture also checks that no branch would lose its supply.
-		if !c.Established || c.resting() || c.founding != nil || c.hearts < 2 || c.size < broodSize+matureSize ||
+		if !c.Established || c.next != nil || c.hearts < 2 || c.size < broodSize+matureSize ||
 			len(g.buds) > 0 || len(g.injured) > 0 || len(g.cells) < matureSize || !v.fullRing(h.Tile) {
 			continue
 		}

@@ -421,13 +421,13 @@ func (v *Invasion) feed(groups []*basin) {
 		// Limit what can reach the heart, not its share of a quiet
 		// world's income. Each attached neighbour carries one sixth of
 		// the maximum rate. Each outer tile collects at most one unit.
-		links := 0
+		g.links = 0
 		for _, id := range v.ground.Neighbours(h.Tile) {
 			if c := v.Cells[id]; c != nil && c.Source == h.Tile {
-				links++
+				g.links++
 			}
 		}
-		capacity := min(float64(g.body), factor*limit*float64(links)/6)
+		capacity := min(float64(g.body), factor*limit*float64(g.links)/6)
 		g.capacity = capacity
 		g.income = min(capacity, factor*share)
 		if !focus {
