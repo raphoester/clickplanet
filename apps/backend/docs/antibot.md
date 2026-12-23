@@ -95,11 +95,13 @@ ban people.
 
 - **The jury is guilty on one `certain`, or on `jury.minSuspects` watchdogs at `suspect` inside
   `jury.suspicionWindow`.** The signals are only half independent: a machine sweep is regular *and* sequential *and*
-  never rests, and so is the most obsessed player. So `minSuspects` 2 is the loosest it should be.
+  never rests, and so is the most obsessed player. Production sets `minSuspects`
+  to 3: at 2, nearly every ban on suspects alone read as a person in a tile war. **The cost**: a loop that only two
+  watchdogs suspect plays on until one reads `certain`, or an operator bans it.
 - **Defence and pace count as one suspect.** A player taking back lost tiles by hand can tap steadily in bursts
   or play for hours. The jury groups `defence` with either `cadence` or `stamina` as zeal, whichever rises first.
-  Both readings stay visible. At `minSuspects` 2, a loop showing only that pair escapes a ban. An independent
-  suspect such as `stride` still supplies the second vote. `shape` and `clock` remain independent of defence,
+  Both readings stay visible. A loop showing only that pair casts one vote. An independent suspect such as
+  `stride` still supplies another. `shape` and `clock` remain independent of defence,
   and a `certain` reading of cadence or defence still bans alone.
 - **A `suspect` reading of the rotator counts for nothing**, but on a ring warned before. The bans it made beside
   another watchdog were children switching browsers in a tile war. Rotation beats the rate limit; it is not a bot
@@ -112,7 +114,7 @@ ban people.
   `clock` and `stamina` are rules of `metronome`, `foreign` of `catcher`, `relay` of `churner`. Two watchdogs that
   read one behaviour could reach `suspect` together and ban on it. Each watchdog reports its stronger rule.
 - **The answer to a counter-move is another watchdog, not a looser bound.** Shuffle the ids and `sequencer` goes
-  quiet; `metronome` alone then needs `certainFor` (30 minutes). Loosening `metronome` to catch it sooner bans the
+  quiet; `metronome` alone then needs `certainFor`. Loosening `metronome` to catch it sooner bans the
   obsessed player. `hopper` reads shuffled ids instead.
 - **Every watchdog sees every try until the caller is banned, and none while it is.**
 
@@ -138,7 +140,9 @@ feeds its histogram, and its bounds are set from that.
     the gaps between the survivors look human. So planet tells throttled tries too.
   - **It keys on the payer, not the scope.** Keyed on a network, every hand behind it was one stream of short,
     tight gaps, and people in a tile war were banned. With no account, the hands behind a scope are one caller.
-  - **Known risk**: `maxSpread` 400 ms is close to a hand. Past `certainFor`, one tight window reads `certain`.
+  - **`maxSpread` is 150 ms in production, and `certainFor` an hour.** At 400 ms, thirty seconds of fast tapping read
+    `suspect`. **Known risk**: only the last `minClicks` gaps are read, so past `certainFor` one tight window reads
+    `certain`.
   - **`shape`** reads the skew of the gaps: a random sleep is even around its median, a hand's gaps have a long tail.
     It ships measuring, and is beatable with a lopsided sleep.
   - **`clock`** reads where in the second each try lands: a hidden tab fires its timers on whole seconds, through
@@ -151,8 +155,8 @@ feeds its histogram, and its bounds are set from that.
   only reads `suspect`: two people fighting over one tile retake on every click. A strike on a shield is neither a
   loss nor a retake: the tile did not change hands.
 - **`catcher`: every box, and fast.** A box flies a slow orbit that is rarely in view; a script claims it off the
-  stream at once. All of the last boxes must be caught, and the median delay must be short. Neither half is enough
-  alone. **`foreign`** reads claims of a box offered to another scope: a second tab or a late claim is the caller's
+  stream at once. All of the last boxes must be caught, and the median delay must be short (`certainMedian` is 1 s in
+  production). Neither half is enough alone. **`foreign`** reads claims of a box offered to another scope: a second tab or a late claim is the caller's
   own box and says nothing. It ships measuring.
 - **`cohort`: scopes in step, across scopes.** A pool rotates fresh scopes, each too short-lived to read. `lockstep`
   (scopes that start, pace and stop together) only reads `suspect`: two friends join a war in the same second.
