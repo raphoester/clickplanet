@@ -9,6 +9,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	voidv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/void/v1"
@@ -174,4 +175,90 @@ func TestOccupationMigrationAcrossRestart(t *testing.T) {
 		require.False(t, store.Covered(trip.ToTile))
 		require.Equal(t, 1, store.Shields(trip.ToTile))
 	})
+}
+
+// The first build with levels upgraded its private save before every
+// corresponding public heart had changed. An untouched, full heart must
+// get its tooltip too, even if the operator left the invasion paused.
+func TestOccupationRepublishesRestoredHeartLevelsOnce(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full board")
+	}
+	ctx := t.Context()
+	g, err := embedded.Shipped("earth-2")
+	require.NoError(t, err)
+	_, data := world.Seed(t, g, outbreak)
+	rows := storage.NewMemoryPersistence(nil)
+	require.NoError(t, rows.SaveOccupation(ctx, clicks.WorldStage, data))
+	attach := func(epoch int64) (*storage.Storage, *interceptedPort, *world.Pilot) {
+		s := loadFront(t, g, rows, epoch)
+		port := &interceptedPort{occupationPort: occupationPort{read_occupation_handler.New(s), apply_occupation_handler.New(s)}}
+		return s, port, world.New(t, g, port)
+	}
+	s, port, pilot := attach(100)
+	// Keep the correct private checkpoint, but write the earlier public format.
+	port.before = func(p *planetv1.ApplyOccupationRequest) {
+		for _, c := range p.GetPatch().GetCells() {
+			a := &voidv1.Tissue{}
+			require.NoError(t, proto.Unmarshal(c.Appearance, a))
+			a.Level, a.LevelProgress, a.NextLevelTiles = 0, 0, 0
+			raw, marshalErr := proto.Marshal(a)
+			require.NoError(t, marshalErr)
+			c.Appearance = raw
+		}
+	}
+	status, err := pilot.WorldVoid(ctx, nil)
+	require.NoError(t, err)
+	require.Positive(t, status.Hearts)
+	_, err = pilot.ControlWorldVoid(ctx, world.Order{Action: "pause", Revision: status.Revision, Board: status.Board})
+	require.NoError(t, err)
+	require.NoError(t, s.Flush(ctx))
+
+	s, port, pilot = attach(200)
+	read := func() *clicks.OccupationChange {
+		b, e := s.StateBatchDense(1, g.Tiles())
+		require.NoError(t, e)
+		require.NotNil(t, b.Occupation)
+		require.True(t, b.Occupation.Paused)
+		return b.Occupation
+	}
+	before := read()
+	energy := make(map[uint32]int, before.Anchors)
+	for _, c := range before.Cells {
+		if c.Anchor {
+			energy[c.ID] = c.HP
+			require.Zero(t, world.Tissue(t, c.Appearance).GetLevel())
+		}
+	}
+	attempts := 0
+	port.before = func(p *planetv1.ApplyOccupationRequest) {
+		attempts++
+		// Simulate a stale first proposal. Its retry must carry the same
+		// repair, and no subsequent pulse should repeat it.
+		if attempts == 1 {
+			p.Base = uuid.NewString()
+		}
+		require.Empty(t, p.Approaches)
+		require.Empty(t, p.Patch.Freed)
+		require.Len(t, p.Patch.Cells, status.Hearts)
+		require.True(t, p.Persist)
+	}
+	_, err = pilot.WorldVoid(ctx, nil)
+	require.NoError(t, err)
+	pilot.PulseVoid()
+	pilot.PulseVoid()
+	require.Equal(t, 2, attempts)
+	after := read()
+	require.Equal(t, before.Area, after.Area)
+	require.Equal(t, before.Anchors, after.Anchors)
+	for _, c := range after.Cells {
+		tissue := world.Tissue(t, c.Appearance)
+		if c.Anchor {
+			require.Equal(t, energy[c.ID], c.HP)
+			require.Positive(t, tissue.GetLevel())
+			require.Positive(t, tissue.GetNextLevelTiles())
+		} else {
+			require.Zero(t, tissue.GetLevel())
+		}
+	}
 }
