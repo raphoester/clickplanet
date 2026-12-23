@@ -1,3 +1,4 @@
+import {Outbreak, Tissue} from "../gen/grpc/void/v1/void_pb.ts"
 import {GetMoveOfferResponse, MoveTilesResponse} from "../gen/grpc/gamemaster/v1/gamemaster_pb.ts"
 import {describe, expect, it, vi} from "vitest"
 import {
@@ -60,7 +61,7 @@ import {
     CutOff as CutOffMessage,
     ProvinceFortified,
     PlanetEvent,
-    WorldVoid,
+    Occupation,
     ReachRefusal,
     RulesChanged,
     AllegianceChanged,
@@ -336,18 +337,34 @@ describe("PlanetBackend.getOwnerships", () => {
     it("reads tissue above the flag and an explicit empty sea when routes are replaced", async () => {
         const getMap = getMapMock(async () => new GetMapResponse({
             startTileId: 1, codes: ["", "fr"], tiles: tileBytes([1, 0]), version: versionAt(21),
-            worldVoid: {version: versionAt(21), opening: versionAt(15), origin: 1, area: 1, hearts: 1, routesChanged: true,
-                spore: 12, extraSpores: [18, 19, 20],
-                cells: [{tileId: 1, core: 1, hp: 123, energyCapacity: 144, open: false, contracting: true, born: 2}]},
+            occupation: {kind: "void", version: versionAt(21), opening: versionAt(15), area: 1, anchors: 1, routesChanged: true,
+                appearance: new Outbreak({origin: 1, spore: 12, extraSpores: [18, 19, 20], colonies: [1, 21],
+                    migration: {fromTile: 1, toTile: 42, remainingBeats: 8, flightBeats: 6, held: true}}).toBinary(),
+                cells: [{tileId: 1, hp: 123, open: false, born: 2,
+                    appearance: new Tissue({core: 1, energyCapacity: 144, contracting: true}).toBinary()}]},
         }))
         const backend = backendWith(getMap)
         const seen = vi.fn()
         await backend.getOwnerships([{start: 1, end: 2}], seen)
         expect(seen.mock.calls[0][0]).toMatchObject({
             bindings: new Map([[1, "fr"]]), worldVoid: {opening: {seq: 15}, version: {seq: 21},
-                spore: 12, extraSpores: [18, 19, 20],
+                spore: 12, extraSpores: [18, 19, 20], colonies: [1, 21],
+                migration: {fromTile: 1, toTile: 42, remainingBeats: 8, flightBeats: 6, held: true},
                 cells: [{tileId: 1, core: 1, hp: 123, energyCapacity: 144, open: false, contracting: true, born: 2}], routes: []},
         })
+        backend.close()
+    })
+
+    it("keeps the flag and skips an unrelated occupation's appearance", async () => {
+        const getMap = getMapMock(async () => new GetMapResponse({
+            startTileId: 1, codes: ["", "fr"], tiles: tileBytes([1, 0]), version: versionAt(21),
+            occupation: {kind: "fixture", version: versionAt(21), area: 1, appearance: Uint8Array.of(255)},
+        }))
+        const backend = backendWith(getMap)
+        const seen = vi.fn()
+        await backend.getOwnerships([{start: 1, end: 2}], seen)
+        expect(seen.mock.calls[0][0].bindings).toEqual(new Map([[1, "fr"]]))
+        expect(seen.mock.calls[0][0].worldVoid).toBeUndefined()
         backend.close()
     })
 
@@ -683,7 +700,7 @@ describe("PlanetBackend.clickTile", () => {
         await expect(backend.strikeWorldVoid(42, "fr", target)).rejects.toThrow(/offline/)
         expect(click).toHaveBeenCalledOnce()
         expect(click.mock.calls[0][0]).toEqual({
-            tileId: 42, countryId: "fr", spread: false, enclose: false, voidTarget: {opening: {epoch: 11, seq: 47n}, born: 2},
+            tileId: 42, countryId: "fr", spread: false, enclose: false, occupationTarget: {opening: {epoch: 11, seq: 47n}, born: 2},
         })
         expect(headersOf(click).get(SESSION_HEADER)).toBe("world-1")
         backend.close()
@@ -1389,9 +1406,10 @@ describe("PlanetBackend bombs", () => {
         const listenForEvents = vi.fn(async function* () {
             yield heartbeatAt(10)
             yield tileUpdateEvent({tileId: 4, countryId: "fr", version: versionAt(11)})
-            yield new PlanetEvent({event: {case: "worldVoid", value: new WorldVoid({
-                version: versionAt(12), opening: versionAt(12), area: 1, cells: [{tileId: 4, core: 4, hp: 18, energyCapacity: 36}],
-                spore: 5, extraSpores: [6, 7, 8],
+            yield new PlanetEvent({event: {case: "occupation", value: new Occupation({
+                version: versionAt(12), opening: versionAt(12), kind: "void", area: 1,
+                cells: [{tileId: 4, hp: 18, appearance: new Tissue({core: 4, energyCapacity: 36}).toBinary()}],
+                appearance: new Outbreak({spore: 5, extraSpores: [6, 7, 8]}).toBinary(),
             })}})
             await new Promise(() => {})
         })
@@ -1407,6 +1425,28 @@ describe("PlanetBackend bombs", () => {
         const opened = vi.fn()
         backend.listenForOpenings(opened)
         expect(opened).toHaveBeenCalledWith({epoch: 1_790_000_000, seq: 12})
+        off()
+        backend.close()
+    })
+
+    it("advances past an unknown occupation without interpreting its bytes as Void tissue", async () => {
+        const delivered = vi.fn()
+        const listenForEvents = vi.fn(async function* () {
+            yield heartbeatAt(10)
+            yield new PlanetEvent({event: {case: "occupation", value: new Occupation({
+                version: versionAt(11), kind: "fixture", area: 1, appearance: Uint8Array.of(255),
+            })}})
+            delivered()
+            await new Promise(() => {})
+        })
+        const backend = new PlanetBackend(clientWith({listenForEvents}), 60_000)
+        const changed = vi.fn()
+        const off = backend.listenForVoid(changed)
+        await vi.waitFor(() => expect(delivered).toHaveBeenCalledOnce())
+        expect(changed).not.toHaveBeenCalled()
+        const opened = vi.fn()
+        backend.listenForOpenings(opened)
+        expect(opened).toHaveBeenCalledWith({epoch: 1_790_000_000, seq: 11})
         off()
         backend.close()
     })
@@ -1595,13 +1635,13 @@ describe("PlanetBackend viruses", () => {
         const useVirus = vi.fn().mockResolvedValue({})
         const backend = new PlanetBackend(clientWith({click, useVirus}), 1_000, fixedSession("world-1"))
         const target = {opening: {epoch: 11, seq: 47}, born: 2}
-        const voidTarget = {opening: {epoch: 11, seq: 47n}, born: 2}
+        const occupationTarget = {opening: {epoch: 11, seq: 47n}, born: 2}
         for (const spread of [true, false]) {
             await backend.strikeWorldVoid(42, "fr", target, {spread, enclose: !spread, shield: false}, 0.5)
-            expect(click).toHaveBeenLastCalledWith({tileId: 42, countryId: "fr", spread, enclose: !spread, voidTarget}, expect.anything())
+            expect(click).toHaveBeenLastCalledWith({tileId: 42, countryId: "fr", spread, enclose: !spread, occupationTarget}, expect.anything())
         }
         await backend.useVirus(42, "fr", target)
-        expect(useVirus).toHaveBeenCalledWith({tileId: 42, countryId: "fr", voidTarget}, expect.anything())
+        expect(useVirus).toHaveBeenCalledWith({tileId: 42, countryId: "fr", occupationTarget}, expect.anything())
         backend.close()
     })
 

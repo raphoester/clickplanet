@@ -125,7 +125,7 @@ func (s *Storage) Viruses() []clicks.Virus {
 
 // VirusAim is the preflight before spending a dose. Contagion checks
 // the target and the seed again under the write lock after the debit.
-func (s *Storage) VirusAim(id uint32, want *clicks.VoidTarget) bool {
+func (s *Storage) VirusAim(id uint32, want *clicks.OccupationTarget) bool {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	if want == nil {
@@ -135,7 +135,7 @@ func (s *Storage) VirusAim(id uint32, want *clicks.VoidTarget) bool {
 	if seeded || !s.board.occupied[id].Open {
 		return false
 	}
-	current, ok := s.invasion.front.Target(id)
+	current, ok := s.targetLocked(id, false)
 	return ok && current == *want
 }
 
@@ -181,11 +181,11 @@ type insideInfection struct {
 
 var _ clicks.Infecting = (*insideInfection)(nil)
 
-func (i *insideInfection) VoidTarget(id uint32) (clicks.VoidTarget, bool) {
+func (i *insideInfection) OccupationTarget(id uint32) (clicks.OccupationTarget, bool) {
 	if !i.storage.board.occupied[id].Open || i.bitten.Contains(id) {
-		return clicks.VoidTarget{}, false
+		return clicks.OccupationTarget{}, false
 	}
-	return i.storage.invasion.front.Target(id)
+	return i.storage.targetLocked(id, false)
 }
 
 func (i *insideInfection) Seeded(id uint32) bool {
@@ -193,12 +193,11 @@ func (i *insideInfection) Seeded(id uint32) bool {
 	return ok
 }
 
-func (i *insideInfection) VoidPaused() bool {
-	f := i.storage.invasion.front
-	return f != nil && f.Header().Paused
+func (i *insideInfection) OccupationPaused() bool {
+	return i.storage.occupation.header.Paused
 }
 
-func (i *insideInfection) HitVoid(id uint32) {
+func (i *insideInfection) HitOccupation(id uint32) {
 	if i.bitten == nil {
 		i.bitten = cpcolls.NewSet[uint32]()
 	}

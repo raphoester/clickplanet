@@ -81,6 +81,12 @@
 		}
 	}
 
+	handle /void.v1.RehearsalService/* {
+		reverse_proxy backend:8080 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
 	handle /bonuses.v1.BonusService/* {
 		reverse_proxy backend:8080 {
 			header_up X-Real-IP {client_ip}

@@ -7,6 +7,7 @@
   "worldVoid.energy": "Energia",
   "worldVoid.exposed": "Minden találat 1 energiát von le",
   "worldVoid.contracting": "Energiát von el a szélső mezőktől",
+  "worldVoid.migrating": "Üss rá az egyik mezőjére, hogy megállítsd a vándorlást",
   "worldVoid.paused": "Szünet",
   "format.ordinal": "{rank, selectordinal, one {#.} other {#.}}",
   "country.xk": "Koszovó",

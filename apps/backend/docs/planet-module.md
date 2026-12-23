@@ -16,8 +16,12 @@
 - **The controller is the one exception to "one directory per concept"**: `planetv1controller/` serves every concept
   over one Connect service, and only maps the wire to the use cases. Its reads are queries beside their handlers (see
   [Reads are queries](queries.md)).
-- **`clicks.Geography` is a model, not a port**: `embedded_board` builds it and hands it over. See
-  [Map geography](map-geography.md).
+- **`clicks.Geography` is an alias for the immutable [terrain model](map-geography.md).** Planet selects
+  the active board and owns its claims, locks, defences, temporary seats and visible totals.
+- **[Occupation](void.md#binding-the-world-adapter) hides a claim and preserves its owner.** A controller
+  proposes changes using `ReadOccupation` and `ApplyOccupation`. Clicks and bonuses validate targets and
+  apply damage under the tile lock. No click calls the controller. An [independent fixture](../internal/planet/internal/clicks/inmemory_tile_storage/occupation_contract_test.go)
+  exercises the contract without an organism.
 
 ## Use cases
 

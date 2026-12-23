@@ -184,7 +184,7 @@ func desk(dir, host, admin, key, cookie string) http.Handler {
 			_, _ = io.WriteString(w, `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Local Void · ClickPlanet</title><link rel="stylesheet" href="/desk.css"><main style="width:min(1120px,94%);margin:24px auto"><div id="root"></div></main><script src="/desk.js"></script>`)
 		case "/desk.js", "/desk.css":
 			http.ServeFile(w, r, filepath.Join(dir, filepath.Base(r.URL.Path)))
-		case "/planet.v1.AdminService/GetWorldVoid", "/planet.v1.AdminService/ControlWorldVoid",
+		case "/void.v1.AdminService/GetWorldVoid", "/void.v1.AdminService/ControlWorldVoid",
 			"/planet.v1.AdminService/TopPlayers", "/planet.v1.AdminService/GrantCharges":
 			if r.Method != http.MethodPost || r.Header.Get("X-Void-Operator") != key || r.Header.Get("Origin") != "http://"+host {
 				http.Error(w, "use the private local desk link", http.StatusForbidden)

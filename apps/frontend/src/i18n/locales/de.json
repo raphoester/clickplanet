@@ -7,6 +7,7 @@
   "worldVoid.energy": "Energie",
   "worldVoid.exposed": "Jeder Treffer kostet das Herz 1 Energiepunkt",
   "worldVoid.contracting": "Zieht Energie aus den Randfeldern",
+  "worldVoid.migrating": "Triff eines seiner Felder, um die Wanderung zu stoppen",
   "worldVoid.paused": "Pausiert",
   "format.ordinal": "{rank, selectordinal, other {#.}}",
   "country.xk": "Kosovo",

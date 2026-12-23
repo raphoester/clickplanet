@@ -8,6 +8,7 @@ export type VoidStatus = Pick<Head, "area" | "hearts" | "remainingBeats" | "paus
     energyCapacity?: number
     sealedHeart?: boolean
     contracting?: boolean
+    migrating?: boolean
     pressedHeart?: Peeked
 }
 type Section = Pick<Ownerships, "version" | "range" | "worldVoid">
@@ -61,13 +62,18 @@ export class WorldVoid {
     visit(positions: Float32Array): {tile: number, across?: number} | undefined {
         const head = this.state
         if (!head) return
-        const {origin, spore, remainingBeats, paused} = head
-        if (spore) {
-            const sites = [origin, spore, ...(head.extraSpores ?? [])]
-            if (remainingBeats && (head.sporeInBeats || (!this.flightsShown && this.tissue.has(spore)))) {
+        const {origin, spore, remainingBeats, paused, migration, colonies} = head
+        if (migration) {
+            if (migration.remainingBeats > migration.flightBeats) return {tile: migration.fromTile}
+            return {tile: migration.fromTile, across: migration.toTile}
+        }
+        const sites = colonies?.length ? colonies : spore ? [origin, spore, ...(head.extraSpores ?? [])] : []
+        if (sites.length) {
+            this.nextFront %= sites.length
+            if (remainingBeats && spore && (head.sporeInBeats || (!this.flightsShown && this.tissue.has(spore)))) {
                 return {tile: origin, across: sites[1 + this.flightsShown++ % (sites.length - 1)]}
             }
-            // Group visible targets by the nearest original site on the sphere.
+            // Group visible targets by the nearest living site on the sphere.
             // Keep the first available target in visit order, skipping dead sites.
             let best = sites.length, tile = 0
             for (const cell of this.tissue.values()) {
@@ -106,6 +112,7 @@ export class WorldVoid {
             area, hearts, remainingBeats, paused,
             sealedHeart: heart && !cell.open,
             contracting: heart && cell.contracting,
+            migrating: heart && this.state.migration?.fromTile === tile,
             hits: cell && (heart || cell.open) ? cell.hp : undefined,
             energyCapacity: heart ? cell.energyCapacity : undefined,
         }
@@ -146,7 +153,11 @@ export class WorldVoid {
             this.latest = seq
             const {version, opening, area, hearts, origin, remainingBeats, paused} = patch
             const {spore, extraSpores, sporeInBeats, counterattackBeats} = patch
-            this.state = {version, opening, area, hearts, origin, remainingBeats, paused, spore, extraSpores, sporeInBeats, counterattackBeats}
+            const {migration, colonies} = patch
+            const destination = this.state?.migration?.toTile
+            if (destination && !migration && colonies?.includes(destination)) this.nextFront = colonies.indexOf(destination)
+            this.state = {version, opening, area, hearts, origin, remainingBeats, paused, spore, extraSpores,
+                sporeInBeats, counterattackBeats, migration, colonies}
         }
         // Only the first range includes the route list. The others can arrive later
         // or earlier, and a strike without route changes leaves the list alone.

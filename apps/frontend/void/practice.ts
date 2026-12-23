@@ -7,8 +7,8 @@ import {
     SessionClient,
     turnstileAttester,
 } from "../src/backends/turnstileSession.ts"
-import {ClickService} from "../src/gen/grpc/planet/v1/planet_connect.ts"
-import type {VoidFront} from "../src/gen/grpc/planet/v1/planet_pb.ts"
+import {RehearsalService} from "../src/gen/grpc/void/v1/void_connect.ts"
+import type {VoidFront} from "../src/gen/grpc/void/v1/void_pb.ts"
 import type {Cell, Scene} from "./engine"
 
 type Contact = {id: number; born: number}
@@ -25,7 +25,7 @@ export function connection(api: string, sitekey: string) {
               store: localTokenStore(),
           })
         : new NoSession()
-    const client = createPromiseClient(ClickService, clientTransport(config, "post"))
+    const client = createPromiseClient(RehearsalService, clientTransport(config, "post"))
     async function authenticated<T>(send: (headers: Record<string, string>) => Promise<T>): Promise<T> {
         for (let attempt = 0; ; attempt++) {
             const token = await session.token()

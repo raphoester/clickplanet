@@ -5,6 +5,7 @@ import {createConnectTransport} from "@connectrpc/connect-web"
 import {createRoot} from "react-dom/client"
 import {ConfirmAction} from "../src/components/ConfirmAction.tsx"
 import {wordsOf} from "../src/refusal.ts"
+import {AdminService as VoidAdmin} from "../src/gen/grpc/void/v1/admin_connect.ts"
 import {AdminService} from "../src/gen/grpc/planet/v1/admin_connect.ts"
 import "../src/index.css"
 import {VoidPanel} from "../src/ops/VoidPanel.tsx"
@@ -20,6 +21,7 @@ const transport = createConnectTransport({
         return next(request)
     }],
 })
+const invasion = createPromiseClient(VoidAdmin, transport)
 const planet = createPromiseClient(AdminService, transport)
 
 // Only the disposable world exposes these two methods through its
@@ -49,8 +51,8 @@ createRoot(document.getElementById("root")!).render(
                         said={count => count ? `Supplied ${count} local ${count === 1 ? "player" : "players"}.`
                             : "Claim a free tile on the globe first, then try again."}/>
                 </div>
-                <WorldVoidPanel planet={planet}/>
-            </> : <VoidPanel planet={planet} playerURL={location.origin + "/join"}/>
+                <WorldVoidPanel invasion={invasion}/>
+            </> : <VoidPanel invasion={invasion} playerURL={location.origin + "/join"}/>
             : <p>Open the operator address printed by the rehearsal command.</p>}
     </>,
 )

@@ -1,3 +1,4 @@
+import {Outbreak, Tissue} from "../gen/grpc/void/v1/void_pb.ts"
 import type {GamemasterService} from "../gen/grpc/gamemaster/v1/gamemaster_connect.ts"
 import {
     AllegianceLockedError,
@@ -78,7 +79,7 @@ import {
     ProvinceHoldings,
     MapVersion as MapVersionMessage,
     PlanetEvent,
-    type WorldVoid,
+    type Occupation,
     ReachRefusal,
     SharedWith,
     VirusRefusal,
@@ -287,7 +288,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
             // A lost success response must not spend a second hit on the same living cell.
             const res = target
                 ? await this.client.click({
-                    tileId, countryId, spread, enclose, voidTarget: targetOf(target),
+                    tileId, countryId, spread, enclose, occupationTarget: targetOf(target),
                 }, {headers})
                 : await retryingAtOnce(
                     () => this.client.click({tileId, countryId, spread, enclose}, {headers}),
@@ -480,8 +481,12 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
                     return
                 }
 
-                if (event.event.case === "worldVoid") {
+                if (event.event.case === "occupation") {
                     this.flushUpdates()
+                    if (event.event.value.kind !== "void") {
+                        this.streamVersion = versionOf(event.event.value.version)
+                        return
+                    }
                     const change = voidPatchOf(event.event.value)
                     this.streamVersion = change.version
                     this.voidListeners.forEach(callback => callback(change))
@@ -1199,7 +1204,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         if (sessionToken) headers.set(SESSION_HEADER, sessionToken)
 
         try {
-            await this.client.useVirus({tileId, countryId, voidTarget: target && targetOf(target)}, {headers})
+            await this.client.useVirus({tileId, countryId, occupationTarget: target && targetOf(target)}, {headers})
             this.followSession(sessionToken)
         } catch (e) {
             this.holdRefusal(e)
@@ -1744,21 +1749,29 @@ function targetOf({opening, born}: VoidTarget) {
     return {opening: {epoch: opening.epoch, seq: BigInt(opening.seq)}, born}
 }
 
-export function voidPatchOf(message: WorldVoid): VoidPatch {
+// Planet owns the map clock, cover and hit targets. Only this adapter
+// interprets the Void presentation carried by a matching occupation.
+export function voidPatchOf(message: Occupation): VoidPatch {
+    const outbreak = Outbreak.fromBinary(message.appearance)
     return {
         version: versionOf(message.version), opening: versionOf(message.opening),
-        origin: message.origin, area: message.area, hearts: message.hearts,
-        spore: message.spore, extraSpores: message.extraSpores, sporeInBeats: message.sporeInBeats, counterattackBeats: message.counterattackBeats,
-        remainingBeats: message.remainingBeats, paused: message.paused,
-        cells: message.cells, freed: message.freed, disarmed: message.disarmed,
-        routes: message.routesChanged ? message.filaments : undefined,
+        origin: outbreak.origin, area: message.area, hearts: message.anchors,
+        spore: outbreak.spore, extraSpores: outbreak.extraSpores, sporeInBeats: outbreak.sporeInBeats,
+        migration: outbreak.migration, colonies: outbreak.colonies,
+        counterattackBeats: outbreak.counterattackBeats, remainingBeats: outbreak.remainingBeats,
+        paused: message.paused, freed: message.freed, disarmed: message.disarmed,
+        cells: message.cells.map(({tileId, born, hp, open, appearance}) => {
+            const {core, source, gestation, dying, energyCapacity, contracting} = Tissue.fromBinary(appearance)
+            return {tileId, born, hp, open, core, source, gestation, dying, energyCapacity, contracting}
+        }),
+        routes: message.routesChanged ? message.links : undefined,
     }
 }
 
 export function ownershipsOf(res: GetMapResponse, range: TileRange): Ownerships {
     return {
         range, version: versionOf(res.version), bindings: bindingsOf(res), shields: shieldsOf(res),
-        ...(res.worldVoid ? {worldVoid: voidPatchOf(res.worldVoid)} : {}),
+        ...(res.occupation?.kind === "void" ? {worldVoid: voidPatchOf(res.occupation)} : {}),
         knockedOut: res.knockedOut, infected: new Map(res.infected.map(({tileId, virusId}) => [tileId, virusId])),
         seats: new Map(res.seats.map(({tileId, flag}) => [tileId, flag])),
     }

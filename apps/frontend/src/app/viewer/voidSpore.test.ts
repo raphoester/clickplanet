@@ -3,6 +3,42 @@ import * as THREE from "three"
 import {createSpores} from "./voidSpore.ts"
 
 describe("opening flights", () => {
+    it("contracts only the donor, flies one new route, freezes on hold and clears an intercepted flight", () => {
+        const positions = new Float32Array([1,0,0, 0,1,0, -1,0,0, 0,-1,0, 0,0,1])
+        const spores = createSpores(positions, {pixelRatio: {value: 1}, pixelsPerRadian: {value: 500}})
+        const version = {epoch: 6, seq: 2}
+        const head = {version, opening: version, origin: 1, area: 500, hearts: 3, paused: false,
+            remainingBeats: 0, spore: 2, extraSpores: [3]}
+        const migration = {fromTile: 4, toTile: 5, remainingBeats: 6, flightBeats: 6, held: false}
+        spores.sync({...head, migration: {...migration, remainingBeats: 18}}, 0)
+        spores.frame(0, true)
+        expect(spores.departure.value.toArray()).toEqual([0, -1, 0, 1/3])
+        expect(spores.object.visible).toBe(false)
+        spores.frame(1, false)
+        expect(spores.departure.value.w).toBe(1)
+        spores.sync({...head, migration}, 18)
+        spores.frame(18.75, true)
+        expect(spores.object.visible).toBe(true)
+        expect(spores.object.children).toHaveLength(1)
+        const mesh = spores.object.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>
+        const {travel, tangentDir} = mesh.material.uniforms
+        expect(tangentDir.value.toArray()).toEqual([0, 0, 1])
+        const progress = travel.value
+        expect(progress).toBeGreaterThan(0)
+        spores.sync({...head, migration: {...migration, held: true}}, 18.75)
+        spores.frame(300, true)
+        expect(travel.value).toBe(progress)
+        spores.sync({...head, migration: {...migration, remainingBeats: 3}}, 301)
+        spores.frame(301, true)
+        expect(travel.value).toBe(0.5)
+        spores.frame(301, false)
+        expect(travel.value).toBe(1)
+        spores.sync(head, 302)
+        expect(spores.object.children).toHaveLength(0)
+        expect(spores.departure.value.w).toBe(0)
+        spores.dispose()
+    })
+
     it("shares one clock and geometry across four routes and releases them on entry to combat", () => {
         const positions = new Float32Array([1,0,0, 0,1,0, -1,0,0, 0,-1,0, 0,0,1])
         const spores = createSpores(positions, {pixelRatio: {value: 1}, pixelsPerRadian: {value: 500}})

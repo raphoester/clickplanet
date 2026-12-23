@@ -7,6 +7,7 @@
   "worldVoid.energy": "Енергия",
   "worldVoid.exposed": "Всеки удар отнема 1 енергия",
   "worldVoid.contracting": "Черпи енергия от крайните полета",
+  "worldVoid.migrating": "Удари едно от полетата му, за да спреш миграцията",
   "worldVoid.paused": "Пауза",
   "format.ordinal": "{rank, selectordinal, other {#-ти}}",
   "country.xk": "Косово",

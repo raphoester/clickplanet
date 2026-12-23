@@ -7,6 +7,7 @@
   "worldVoid.energy": "Enerji",
   "worldVoid.exposed": "Her vuruş 1 enerji azaltır",
   "worldVoid.contracting": "Dıştaki hücrelerden enerji çekiyor",
+  "worldVoid.migrating": "Göçü durdurmak için karelerinden birine vur",
   "worldVoid.paused": "Duraklatıldı",
   "format.ordinal": "{rank, selectordinal, other {#.}}",
   "country.xk": "Kosova",

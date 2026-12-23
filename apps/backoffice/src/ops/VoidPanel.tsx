@@ -1,10 +1,10 @@
 import {PartialMessage} from "@bufbuild/protobuf"
 import {Code, ConnectError} from "@connectrpc/connect"
 import {useCallback, useRef, useState} from "react"
-import {PlanetAdmin} from "../clients.ts"
+import {VoidAdmin} from "../clients.ts"
 import {ConfirmAction} from "../components/ConfirmAction.tsx"
 import {FailureNotice} from "../components/FailureNotice.tsx"
-import {ControlVoidRehearsalRequest, VoidControls, VoidPlayers, VoidRehearsal} from "../gen/grpc/planet/v1/admin_pb.ts"
+import {ControlVoidRehearsalRequest, VoidControls, VoidPlayers, VoidRehearsal} from "../gen/grpc/void/v1/admin_pb.ts"
 import {wordsOf} from "../refusal.ts"
 import {useCall, useRefresh} from "../useCall.ts"
 import {TerritoryChart} from "./TerritoryChart.tsx"
@@ -39,19 +39,19 @@ const refusal = (err: unknown) => ConnectError.from(err).code === Code.Aborted
 
 // A poll already in flight cannot overwrite the answer to an order. An ambiguous
 // failure triggers a fresh read, never an automatic retry of the command.
-type Props = {planet: Pick<PlanetAdmin, "getVoidRehearsal" | "controlVoidRehearsal">, playerURL?: string}
+type Props = {invasion: Pick<VoidAdmin, "getVoidRehearsal" | "controlVoidRehearsal">, playerURL?: string}
 
-export function VoidPanel({planet, playerURL = import.meta.env.VITE_VOID_PLAYER_URL}: Props) {
+export function VoidPanel({invasion, playerURL = import.meta.env.VITE_VOID_PLAYER_URL}: Props) {
     const [event, display] = useState<VoidRehearsal>()
     const [pending, setPending] = useState(false)
     const [notice, setNotice] = useState({ok: true, text: "", revision: ""})
     const generation = useRef(0)
     const read = useCallback(async (signal: AbortSignal) => {
         const at = generation.current
-        const {event} = await planet.getVoidRehearsal({}, {signal, timeoutMs: 3500})
+        const {event} = await invasion.getVoidRehearsal({}, {signal, timeoutMs: 3500})
         if (!event) throw new Error("Missing rehearsal status")
         if (!signal.aborted && at === generation.current) display(event)
-    }, [planet])
+    }, [invasion])
     const [call, reload] = useCall(read)
     useRefresh(!pending && call.state !== "loading", running(event) ? 500 : 2500, reload)
 
@@ -60,7 +60,7 @@ export function VoidPanel({planet, playerURL = import.meta.env.VITE_VOID_PLAYER_
         setPending(true)
         setNotice({ok: true, text: "", revision: ""})
         try {
-            const {event: next} = await planet.controlVoidRehearsal({...order, revision: event?.revision}, {timeoutMs: 3500})
+            const {event: next} = await invasion.controlVoidRehearsal({...order, revision: event?.revision}, {timeoutMs: 3500})
             if (!next) throw new Error("Missing rehearsal status")
             display(next)
             setNotice({ok: true, text: (order.action === "stop" ? changes.stopped : changes[order.action!]) + " at " + clock(next.elapsedMs) + ".", revision: next.revision})

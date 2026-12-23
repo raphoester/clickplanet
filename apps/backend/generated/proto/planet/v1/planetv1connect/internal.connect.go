@@ -33,6 +33,12 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// InternalServiceReadOccupationProcedure is the fully-qualified name of the InternalService's
+	// ReadOccupation RPC.
+	InternalServiceReadOccupationProcedure = "/planet.v1.InternalService/ReadOccupation"
+	// InternalServiceApplyOccupationProcedure is the fully-qualified name of the InternalService's
+	// ApplyOccupation RPC.
+	InternalServiceApplyOccupationProcedure = "/planet.v1.InternalService/ApplyOccupation"
 	// InternalServiceGetMoveOfferProcedure is the fully-qualified name of the InternalService's
 	// GetMoveOffer RPC.
 	InternalServiceGetMoveOfferProcedure = "/planet.v1.InternalService/GetMoveOffer"
@@ -133,6 +139,10 @@ const (
 
 // InternalServiceClient is a client for the planet.v1.InternalService service.
 type InternalServiceClient interface {
+	// Read a consistent view of this world's defences and accepted impacts.
+	ReadOccupation(context.Context, *connect.Request[v1.ReadOccupationRequest]) (*connect.Response[v1.ReadOccupationResponse], error)
+	// Atomically accept a batch against the view, or refuse it for replanning.
+	ApplyOccupation(context.Context, *connect.Request[v1.ApplyOccupationRequest]) (*connect.Response[v1.ApplyOccupationResponse], error)
 	GetMoveOffer(context.Context, *connect.Request[v1.GetMoveOfferRequest]) (*connect.Response[v1.GetMoveOfferResponse], error)
 	MoveTiles(context.Context, *connect.Request[v1.MoveTilesRequest]) (*connect.Response[v1.MoveTilesResponse], error)
 	LockTiles(context.Context, *connect.Request[v1.LockTilesRequest]) (*connect.Response[v1.LockTilesResponse], error)
@@ -236,6 +246,18 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 	baseURL = strings.TrimRight(baseURL, "/")
 	internalServiceMethods := v1.File_planet_v1_internal_proto.Services().ByName("InternalService").Methods()
 	return &internalServiceClient{
+		readOccupation: connect.NewClient[v1.ReadOccupationRequest, v1.ReadOccupationResponse](
+			httpClient,
+			baseURL+InternalServiceReadOccupationProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("ReadOccupation")),
+			connect.WithClientOptions(opts...),
+		),
+		applyOccupation: connect.NewClient[v1.ApplyOccupationRequest, v1.ApplyOccupationResponse](
+			httpClient,
+			baseURL+InternalServiceApplyOccupationProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("ApplyOccupation")),
+			connect.WithClientOptions(opts...),
+		),
 		getMoveOffer: connect.NewClient[v1.GetMoveOfferRequest, v1.GetMoveOfferResponse](
 			httpClient,
 			baseURL+InternalServiceGetMoveOfferProcedure,
@@ -463,6 +485,8 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 
 // internalServiceClient implements InternalServiceClient.
 type internalServiceClient struct {
+	readOccupation      *connect.Client[v1.ReadOccupationRequest, v1.ReadOccupationResponse]
+	applyOccupation     *connect.Client[v1.ApplyOccupationRequest, v1.ApplyOccupationResponse]
 	getMoveOffer        *connect.Client[v1.GetMoveOfferRequest, v1.GetMoveOfferResponse]
 	moveTiles           *connect.Client[v1.MoveTilesRequest, v1.MoveTilesResponse]
 	lockTiles           *connect.Client[v1.LockTilesRequest, v1.LockTilesResponse]
@@ -495,6 +519,16 @@ type internalServiceClient struct {
 	admitCaller         *connect.Client[v1.AdmitCallerRequest, v1.AdmitCallerResponse]
 	getSharedScopeTakes *connect.Client[v1.GetSharedScopeTakesRequest, v1.GetSharedScopeTakesResponse]
 	getProvinceGround   *connect.Client[v1.GetProvinceGroundRequest, v1.GetProvinceGroundResponse]
+}
+
+// ReadOccupation calls planet.v1.InternalService.ReadOccupation.
+func (c *internalServiceClient) ReadOccupation(ctx context.Context, req *connect.Request[v1.ReadOccupationRequest]) (*connect.Response[v1.ReadOccupationResponse], error) {
+	return c.readOccupation.CallUnary(ctx, req)
+}
+
+// ApplyOccupation calls planet.v1.InternalService.ApplyOccupation.
+func (c *internalServiceClient) ApplyOccupation(ctx context.Context, req *connect.Request[v1.ApplyOccupationRequest]) (*connect.Response[v1.ApplyOccupationResponse], error) {
+	return c.applyOccupation.CallUnary(ctx, req)
 }
 
 // GetMoveOffer calls planet.v1.InternalService.GetMoveOffer.
@@ -659,6 +693,10 @@ func (c *internalServiceClient) GetProvinceGround(ctx context.Context, req *conn
 
 // InternalServiceHandler is an implementation of the planet.v1.InternalService service.
 type InternalServiceHandler interface {
+	// Read a consistent view of this world's defences and accepted impacts.
+	ReadOccupation(context.Context, *connect.Request[v1.ReadOccupationRequest]) (*connect.Response[v1.ReadOccupationResponse], error)
+	// Atomically accept a batch against the view, or refuse it for replanning.
+	ApplyOccupation(context.Context, *connect.Request[v1.ApplyOccupationRequest]) (*connect.Response[v1.ApplyOccupationResponse], error)
 	GetMoveOffer(context.Context, *connect.Request[v1.GetMoveOfferRequest]) (*connect.Response[v1.GetMoveOfferResponse], error)
 	MoveTiles(context.Context, *connect.Request[v1.MoveTilesRequest]) (*connect.Response[v1.MoveTilesResponse], error)
 	LockTiles(context.Context, *connect.Request[v1.LockTilesRequest]) (*connect.Response[v1.LockTilesResponse], error)
@@ -758,6 +796,18 @@ type InternalServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	internalServiceMethods := v1.File_planet_v1_internal_proto.Services().ByName("InternalService").Methods()
+	internalServiceReadOccupationHandler := connect.NewUnaryHandler(
+		InternalServiceReadOccupationProcedure,
+		svc.ReadOccupation,
+		connect.WithSchema(internalServiceMethods.ByName("ReadOccupation")),
+		connect.WithHandlerOptions(opts...),
+	)
+	internalServiceApplyOccupationHandler := connect.NewUnaryHandler(
+		InternalServiceApplyOccupationProcedure,
+		svc.ApplyOccupation,
+		connect.WithSchema(internalServiceMethods.ByName("ApplyOccupation")),
+		connect.WithHandlerOptions(opts...),
+	)
 	internalServiceGetMoveOfferHandler := connect.NewUnaryHandler(
 		InternalServiceGetMoveOfferProcedure,
 		svc.GetMoveOffer,
@@ -982,6 +1032,10 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 	)
 	return "/planet.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case InternalServiceReadOccupationProcedure:
+			internalServiceReadOccupationHandler.ServeHTTP(w, r)
+		case InternalServiceApplyOccupationProcedure:
+			internalServiceApplyOccupationHandler.ServeHTTP(w, r)
 		case InternalServiceGetMoveOfferProcedure:
 			internalServiceGetMoveOfferHandler.ServeHTTP(w, r)
 		case InternalServiceMoveTilesProcedure:
@@ -1054,6 +1108,14 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 
 // UnimplementedInternalServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedInternalServiceHandler struct{}
+
+func (UnimplementedInternalServiceHandler) ReadOccupation(context.Context, *connect.Request[v1.ReadOccupationRequest]) (*connect.Response[v1.ReadOccupationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.ReadOccupation is not implemented"))
+}
+
+func (UnimplementedInternalServiceHandler) ApplyOccupation(context.Context, *connect.Request[v1.ApplyOccupationRequest]) (*connect.Response[v1.ApplyOccupationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.ApplyOccupation is not implemented"))
+}
 
 func (UnimplementedInternalServiceHandler) GetMoveOffer(context.Context, *connect.Request[v1.GetMoveOfferRequest]) (*connect.Response[v1.GetMoveOfferResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("planet.v1.InternalService.GetMoveOffer is not implemented"))

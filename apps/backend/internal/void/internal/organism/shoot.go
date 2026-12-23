@@ -1,0 +1,178 @@
+package organism
+
+// The tip advances only inside a three-ring sleeve. A colony still earning
+// its second heart steers all of its own ordinary purchases for five rows.
+// Established fronts steer three in ten purchases for eight rows per leg.
+const (
+	firstLeg  = 5
+	fullLeg   = 8
+	broodSize = 2*matureSize + 1
+)
+
+type shoot struct {
+	Leader, Behind              uint32
+	Path                        [fullLeg]uint32
+	Length, Step, Share, Misses int
+}
+
+func (s *shoot) tip() uint32 {
+	if s.Length == 0 {
+		return 0
+	}
+	return s.Path[s.Length-1]
+}
+
+func (v *Invasion) broodSite(g *basin) uint32 {
+	if c := g.colony; c != nil && c.Shoot.Leader == g.heart.Tile && c.Shoot.Length > 0 {
+		s := &c.Shoot
+		if s.Step == s.Length && len(g.cells) >= broodSize {
+			id := s.tip()
+			if v.canIncubate(id, s.Leader) {
+				if _, complete := v.nextRow(id, s.Leader); complete {
+					return id
+				}
+			}
+			*s = shoot{}
+		}
+	}
+	if len(g.cells) < nurserySize {
+		return 0
+	}
+	return v.nursery(g)
+}
+
+// A bend is chosen once per leg, on the actual land graph. Prefer fresh
+// ground ahead of the previous heart. A deterministic tie break makes the
+// branch stable across saves without giving every outbreak the same course.
+func (v *Invasion) aim(c *colony, leader uint32) bool {
+	s := &c.Shoot
+	length := fullLeg
+	if !c.Established {
+		length = firstLeg
+	}
+	sites, walk := routes(v.ground, []uint32{leader}, length)
+	var goal uint32
+	best := -1
+	for _, id := range sites {
+		if walk[id].depth != length || v.Cells[id] != nil || len(v.ground.Neighbours(id)) != 6 {
+			continue
+		}
+		if _, freed := v.Freed[id]; freed {
+			continue
+		}
+		open := 0
+		for _, n := range v.ground.Neighbours(id) {
+			if v.Cells[n] == nil && v.site(n) != Protected {
+				open++
+			}
+		}
+		score := open*100 + int((id*2654435761+uint32(v.Beat)*2246822519)>>26)
+		if s.Behind != 0 && v.motion.ground.Proximity(s.Behind, id) < v.motion.ground.Proximity(s.Behind, leader) {
+			score += 200
+		}
+		if score > best {
+			best, goal = score, id
+		}
+	}
+	if goal == 0 {
+		return false
+	}
+	s.Leader = leader
+	s.Length = length
+	for i := length - 1; i >= 0; i-- {
+		s.Path[i] = goal
+		goal = walk[goal].parent
+	}
+	return true
+}
+
+// Feed only along a live route. No steering order can add a purchase,
+// spend a defence reserve or pass through a cut. A stalled order falls
+// back to the ordinary growth site on the same beat.
+func (v *Invasion) steer(g *basin, normal uint32) (uint32, uint32) {
+	c, h := g.colony, g.heart
+	if c == nil || v.Beat-h.Wounded <= quietBeats || c.resting() {
+		return normal, h.Tile
+	}
+	s := &c.Shoot
+	if c.Established {
+		s.Share += 3
+		if s.Share < 10 {
+			return normal, h.Tile
+		}
+		s.Share -= 10
+	}
+	if s.Leader == 0 || v.Hearts[s.Leader] == nil || v.Hearts[s.Leader].Home != h.Home {
+		*s = shoot{}
+		if !h.Mature {
+			return normal, h.Tile
+		}
+		s.Leader = h.Tile
+	}
+	lead := v.Hearts[s.Leader]
+	if !lead.Mature || v.Beat-lead.Wounded <= quietBeats || v.inTransit(lead) ||
+		v.supply.nodes[v.supply.index[h.Tile]].root != v.supply.nodes[v.supply.index[lead.Tile]].root {
+		return normal, h.Tile
+	}
+	if s.Length == 0 && !v.aim(c, s.Leader) {
+		*s = shoot{}
+		return normal, h.Tile
+	}
+	for s.Step < s.Length {
+		// A retreat or a new choke point cancels this leg. No tissue
+		// already bought disappears and no paid sap is refunded.
+		if s.Step > 0 {
+			at := s.Path[s.Step-1]
+			if cell := v.Cells[at]; cell == nil || cell.Isolated > 0 || v.supply.unsupported.Contains(at) {
+				*s = shoot{}
+				break
+			}
+		}
+		id, complete := v.nextRow(s.Path[s.Step], s.Leader)
+		if complete {
+			s.Step++
+			continue
+		}
+		if id != 0 {
+			s.Misses = 0
+			return id, s.Leader
+		}
+		s.Misses++
+		if s.Misses >= fullLeg {
+			*s = shoot{}
+		}
+		break
+	}
+	return normal, h.Tile
+}
+
+func (v *Invasion) nextRow(centre, leader uint32) (uint32, bool) {
+	row, ok := v.disk(centre)
+	if !ok {
+		return 0, false
+	}
+	best := 1
+	var choice uint32
+	complete := true
+	for _, id := range row {
+		if c := v.Cells[id]; c != nil {
+			if c.Isolated > 0 || v.supply.unsupported.Contains(id) {
+				return 0, false
+			}
+			continue
+		}
+		complete = false
+		if _, fresh := v.Freed[id]; fresh || v.site(id) == Protected {
+			continue
+		}
+		if support := v.landSupport(id); support > best {
+			for _, near := range v.ground.Neighbours(id) {
+				if n := v.Cells[near]; n != nil && n.Source == leader && !v.supply.unsupported.Contains(near) {
+					best, choice = support, id
+					break
+				}
+			}
+		}
+	}
+	return choice, complete
+}

@@ -80,7 +80,7 @@ func (s *Storage) forgetHolderInMemory(account cpsession.AccountID) int {
 
 	s.mines.forget(account)
 	s.traps.forget(account)
-	delete(s.invasion.strikes.Hits, account)
+	delete(s.occupation.strikes.Hits, account)
 	id, ok := s.board.holders.idOf(account)
 	if !ok {
 		return 0

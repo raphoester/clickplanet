@@ -5,11 +5,52 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Duration, Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
-import { Allegiance, BonusKind, ChargesHeld, GlobePoint, LandmassHolder, MoveStatus } from "./planet_pb.js";
+import { Allegiance, BonusKind, ChargesHeld, GlobePoint, LandmassHolder, MapVersion, MoveStatus, Occupation } from "./planet_pb.js";
 import { MapHistory } from "./history_pb.js";
 import { LedgerTotals } from "./totals_pb.js";
 import { FlagTakes, TakesForgotten } from "./events_pb.js";
 import { Rules } from "./rules_pb.js";
+
+/**
+ * The low four bits describe each site. The remaining bits contain the
+ * number of shields, shifted left four places. Never include player IDs.
+ *
+ * @generated from enum planet.v1.TerrainAttribute
+ */
+export enum TerrainAttribute {
+  /**
+   * @generated from enum value: TERRAIN_ATTRIBUTE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: TERRAIN_ATTRIBUTE_SETTLED = 1;
+   */
+  SETTLED = 1,
+
+  /**
+   * @generated from enum value: TERRAIN_ATTRIBUTE_BLOCKED = 2;
+   */
+  BLOCKED = 2,
+
+  /**
+   * @generated from enum value: TERRAIN_ATTRIBUTE_MINE = 4;
+   */
+  MINE = 4,
+
+  /**
+   * @generated from enum value: TERRAIN_ATTRIBUTE_TRAP = 8;
+   */
+  TRAP = 8,
+}
+// Retrieve enum metadata with: proto3.getEnumType(TerrainAttribute)
+proto3.util.setEnumType(TerrainAttribute, "planet.v1.TerrainAttribute", [
+  { no: 0, name: "TERRAIN_ATTRIBUTE_UNSPECIFIED" },
+  { no: 1, name: "TERRAIN_ATTRIBUTE_SETTLED" },
+  { no: 2, name: "TERRAIN_ATTRIBUTE_BLOCKED" },
+  { no: 4, name: "TERRAIN_ATTRIBUTE_MINE" },
+  { no: 8, name: "TERRAIN_ATTRIBUTE_TRAP" },
+]);
 
 /**
  * @generated from message planet.v1.GetSharedScopeTakesRequest
@@ -3128,6 +3169,504 @@ export class GetHeldTilesOfResponse extends Message<GetHeldTilesOfResponse> {
 
   static equals(a: GetHeldTilesOfResponse | PlainMessage<GetHeldTilesOfResponse> | undefined, b: GetHeldTilesOfResponse | PlainMessage<GetHeldTilesOfResponse> | undefined): boolean {
     return proto3.util.equals(GetHeldTilesOfResponse, a, b);
+  }
+}
+
+/**
+ * One consumer per active occupation. Losing a cursor requests a fresh terrain
+ * snapshot. Tile indices and versions belong only to the epoch returned here.
+ *
+ * @generated from message planet.v1.ReadOccupationRequest
+ */
+export class ReadOccupationRequest extends Message<ReadOccupationRequest> {
+  /**
+   * @generated from field: uint32 epoch = 1;
+   */
+  epoch = 0;
+
+  /**
+   * @generated from field: string known_batch = 2;
+   */
+  knownBatch = "";
+
+  /**
+   * @generated from field: uint64 cursor = 3;
+   */
+  cursor = protoInt64.zero;
+
+  /**
+   * @generated from field: bool terrain = 4;
+   */
+  terrain = false;
+
+  constructor(data?: PartialMessage<ReadOccupationRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.ReadOccupationRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "epoch", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "known_batch", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "cursor", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 4, name: "terrain", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReadOccupationRequest {
+    return new ReadOccupationRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReadOccupationRequest {
+    return new ReadOccupationRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReadOccupationRequest {
+    return new ReadOccupationRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ReadOccupationRequest | PlainMessage<ReadOccupationRequest> | undefined, b: ReadOccupationRequest | PlainMessage<ReadOccupationRequest> | undefined): boolean {
+    return proto3.util.equals(ReadOccupationRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.ReadOccupationResponse
+ */
+export class ReadOccupationResponse extends Message<ReadOccupationResponse> {
+  /**
+   * @generated from field: string board = 1;
+   */
+  board = "";
+
+  /**
+   * @generated from field: planet.v1.MapVersion version = 2;
+   */
+  version?: MapVersion;
+
+  /**
+   * @generated from field: bool world = 3;
+   */
+  world = false;
+
+  /**
+   * @generated from field: bool frozen = 4;
+   */
+  frozen = false;
+
+  /**
+   * @generated from field: string batch = 5;
+   */
+  batch = "";
+
+  /**
+   * @generated from field: string revision = 6;
+   */
+  revision = "";
+
+  /**
+   * @generated from field: planet.v1.MapVersion opening = 7;
+   */
+  opening?: MapVersion;
+
+  /**
+   * The last committed private checkpoint, only when the caller's copy is stale.
+   *
+   * @generated from field: bytes checkpoint = 8;
+   */
+  checkpoint = new Uint8Array(0);
+
+  /**
+   * Impacts since that checkpoint, in order. Paid includes ordinary clicks,
+   * excludes bonus damage, and is consumed only when advancing the clock.
+   *
+   * @generated from field: repeated uint32 impacts = 9;
+   */
+  impacts: number[] = [];
+
+  /**
+   * @generated from field: uint64 paid = 10;
+   */
+  paid = protoInt64.zero;
+
+  /**
+   * @generated from field: uint64 cursor = 11;
+   */
+  cursor = protoInt64.zero;
+
+  /**
+   * A full view includes the unused index zero. A delta names each changed
+   * index once and supplies its current value in the same position.
+   *
+   * @generated from field: bool full = 12;
+   */
+  full = false;
+
+  /**
+   * @generated from field: repeated uint32 changed = 13;
+   */
+  changed: number[] = [];
+
+  /**
+   * @generated from field: repeated uint32 terrain = 14;
+   */
+  terrain: number[] = [];
+
+  /**
+   * @generated from field: uint32 trap_cost = 15;
+   */
+  trapCost = 0;
+
+  /**
+   * @generated from field: bool recovering = 16;
+   */
+  recovering = false;
+
+  /**
+   * @generated from field: bool active = 17;
+   */
+  active = false;
+
+  constructor(data?: PartialMessage<ReadOccupationResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.ReadOccupationResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "board", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "version", kind: "message", T: MapVersion },
+    { no: 3, name: "world", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "frozen", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "batch", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "opening", kind: "message", T: MapVersion },
+    { no: 8, name: "checkpoint", kind: "scalar", T: 12 /* ScalarType.BYTES */ },
+    { no: 9, name: "impacts", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 10, name: "paid", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 11, name: "cursor", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 12, name: "full", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 13, name: "changed", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 14, name: "terrain", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 15, name: "trap_cost", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 16, name: "recovering", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 17, name: "active", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReadOccupationResponse {
+    return new ReadOccupationResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReadOccupationResponse {
+    return new ReadOccupationResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReadOccupationResponse {
+    return new ReadOccupationResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ReadOccupationResponse | PlainMessage<ReadOccupationResponse> | undefined, b: ReadOccupationResponse | PlainMessage<ReadOccupationResponse> | undefined): boolean {
+    return proto3.util.equals(ReadOccupationResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.ApplyOccupationRequest
+ */
+export class ApplyOccupationRequest extends Message<ApplyOccupationRequest> {
+  /**
+   * @generated from field: uint32 epoch = 1;
+   */
+  epoch = 0;
+
+  /**
+   * @generated from field: string base = 2;
+   */
+  base = "";
+
+  /**
+   * @generated from field: string batch = 3;
+   */
+  batch = "";
+
+  /**
+   * Number of consecutive hits incorporated in the checkpoint.
+   *
+   * @generated from field: uint32 impacts = 4;
+   */
+  impacts = 0;
+
+  /**
+   * @generated from field: uint64 consume_paid = 5;
+   */
+  consumePaid = protoInt64.zero;
+
+  /**
+   * @generated from field: bytes checkpoint = 6;
+   */
+  checkpoint = new Uint8Array(0);
+
+  /**
+   * @generated from field: planet.v1.Occupation patch = 7;
+   */
+  patch?: Occupation;
+
+  /**
+   * @generated from field: repeated planet.v1.CoverRule rules = 8;
+   */
+  rules: CoverRule[] = [];
+
+  /**
+   * @generated from field: repeated planet.v1.Approach approaches = 9;
+   */
+  approaches: Approach[] = [];
+
+  /**
+   * A manual order invalidates the operator's previous revision and must
+   * be durable before replying. No other write changes it except extinction.
+   *
+   * @generated from field: string order_revision = 10;
+   */
+  orderRevision = "";
+
+  /**
+   * @generated from field: bool allow_frozen = 11;
+   */
+  allowFrozen = false;
+
+  /**
+   * @generated from field: bool recovery = 12;
+   */
+  recovery = false;
+
+  /**
+   * @generated from field: bool persist = 13;
+   */
+  persist = false;
+
+  /**
+   * @generated from field: bool protected = 14;
+   */
+  protected = false;
+
+  constructor(data?: PartialMessage<ApplyOccupationRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.ApplyOccupationRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "epoch", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "base", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "batch", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "impacts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "consume_paid", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 6, name: "checkpoint", kind: "scalar", T: 12 /* ScalarType.BYTES */ },
+    { no: 7, name: "patch", kind: "message", T: Occupation },
+    { no: 8, name: "rules", kind: "message", T: CoverRule, repeated: true },
+    { no: 9, name: "approaches", kind: "message", T: Approach, repeated: true },
+    { no: 10, name: "order_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "allow_frozen", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 12, name: "recovery", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 13, name: "persist", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 14, name: "protected", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ApplyOccupationRequest {
+    return new ApplyOccupationRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ApplyOccupationRequest {
+    return new ApplyOccupationRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ApplyOccupationRequest {
+    return new ApplyOccupationRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ApplyOccupationRequest | PlainMessage<ApplyOccupationRequest> | undefined, b: ApplyOccupationRequest | PlainMessage<ApplyOccupationRequest> | undefined): boolean {
+    return proto3.util.equals(ApplyOccupationRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.CoverRule
+ */
+export class CoverRule extends Message<CoverRule> {
+  /**
+   * @generated from field: uint32 tile_id = 1;
+   */
+  tileId = 0;
+
+  /**
+   * Direct damage requires at most this many occupied land neighbours.
+   *
+   * @generated from field: uint32 max_neighbours = 2;
+   */
+  maxNeighbours = 0;
+
+  /**
+   * A hit on an anchor invalidates any proposal that did not observe it.
+   *
+   * @generated from field: bool anchor = 3;
+   */
+  anchor = false;
+
+  /**
+   * A sealed pocket can damage this site independently of the direct limit.
+   *
+   * @generated from field: bool enclosable = 4;
+   */
+  enclosable = false;
+
+  constructor(data?: PartialMessage<CoverRule>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.CoverRule";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "tile_id", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "max_neighbours", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "anchor", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "enclosable", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CoverRule {
+    return new CoverRule().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CoverRule {
+    return new CoverRule().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CoverRule {
+    return new CoverRule().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CoverRule | PlainMessage<CoverRule> | undefined, b: CoverRule | PlainMessage<CoverRule> | undefined): boolean {
+    return proto3.util.equals(CoverRule, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.Approach
+ */
+export class Approach extends Message<Approach> {
+  /**
+   * @generated from field: uint32 tile_id = 1;
+   */
+  tileId = 0;
+
+  /**
+   * @generated from field: uint32 expected = 2;
+   */
+  expected = 0;
+
+  /**
+   * @generated from field: uint32 reserve = 3;
+   */
+  reserve = 0;
+
+  /**
+   * @generated from field: uint32 cost = 4;
+   */
+  cost = 0;
+
+  /**
+   * @generated from field: bool intercepted = 5;
+   */
+  intercepted = false;
+
+  /**
+   * Only a founding wave may cover the layers already present at launch.
+   *
+   * @generated from field: bool overlay = 6;
+   */
+  overlay = false;
+
+  constructor(data?: PartialMessage<Approach>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.Approach";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "tile_id", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "expected", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "reserve", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "cost", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "intercepted", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "overlay", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Approach {
+    return new Approach().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): Approach {
+    return new Approach().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): Approach {
+    return new Approach().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: Approach | PlainMessage<Approach> | undefined, b: Approach | PlainMessage<Approach> | undefined): boolean {
+    return proto3.util.equals(Approach, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.ApplyOccupationResponse
+ */
+export class ApplyOccupationResponse extends Message<ApplyOccupationResponse> {
+  /**
+   * @generated from field: bool accepted = 1;
+   */
+  accepted = false;
+
+  /**
+   * @generated from field: string revision = 2;
+   */
+  revision = "";
+
+  /**
+   * @generated from field: planet.v1.MapVersion opening = 3;
+   */
+  opening?: MapVersion;
+
+  constructor(data?: PartialMessage<ApplyOccupationResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.ApplyOccupationResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "accepted", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 2, name: "revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "opening", kind: "message", T: MapVersion },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ApplyOccupationResponse {
+    return new ApplyOccupationResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ApplyOccupationResponse {
+    return new ApplyOccupationResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ApplyOccupationResponse {
+    return new ApplyOccupationResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ApplyOccupationResponse | PlainMessage<ApplyOccupationResponse> | undefined, b: ApplyOccupationResponse | PlainMessage<ApplyOccupationResponse> | undefined): boolean {
+    return proto3.util.equals(ApplyOccupationResponse, a, b);
   }
 }
 

@@ -21,34 +21,34 @@ type MemoryPersistence struct {
 
 type memoryMap struct {
 	// The board every row names: the last a write named, TestBoard for the rows a test seeds.
-	board     clicks.BoardID
-	rows      map[uint32]string
-	shields   map[uint32]int
-	holders   map[uint32]cpsession.AccountID
-	locks     map[uint32]clicks.LockID
-	provinces map[string]map[clicks.ProvinceID]string
-	out       map[string]clicks.OutFlag
-	seats     []clicks.Capital
-	viruses   []clicks.VirusSnapshot
-	voidState []byte
-	mines     map[uint32]clicks.MineSnapshot
-	traps     map[uint32]clicks.TrapSnapshot
+	board           clicks.BoardID
+	rows            map[uint32]string
+	shields         map[uint32]int
+	holders         map[uint32]cpsession.AccountID
+	locks           map[uint32]clicks.LockID
+	provinces       map[string]map[clicks.ProvinceID]string
+	out             map[string]clicks.OutFlag
+	seats           []clicks.Capital
+	viruses         []clicks.VirusSnapshot
+	occupationState []byte
+	mines           map[uint32]clicks.MineSnapshot
+	traps           map[uint32]clicks.TrapSnapshot
 }
 
-func (m *MemoryPersistence) LoadVoid(_ context.Context, played clicks.MapID) ([]byte, error) {
+func (m *MemoryPersistence) LoadOccupation(_ context.Context, played clicks.MapID) ([]byte, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return slices.Clone(m.mapLocked(played).voidState), m.failing
+	return slices.Clone(m.mapLocked(played).occupationState), m.failing
 }
 
-func (m *MemoryPersistence) SaveVoid(_ context.Context, played clicks.Stage, data []byte) error {
+func (m *MemoryPersistence) SaveOccupation(_ context.Context, played clicks.Stage, data []byte) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.failing != nil {
 		return m.failing
 	}
 	saved := m.mapLocked(played.Map)
-	saved.voidState = slices.Clone(data)
+	saved.occupationState = slices.Clone(data)
 	saved.board = played.Board
 	return nil
 }
@@ -211,7 +211,7 @@ func (m *MemoryPersistence) Boards(_ context.Context, played clicks.MapID) ([]cl
 	}
 	kept := m.mapLocked(played)
 	if len(kept.rows) == 0 && len(kept.provinces) == 0 && len(kept.mines) == 0 && len(kept.traps) == 0 &&
-		len(kept.viruses) == 0 && len(kept.seats) == 0 && len(kept.voidState) == 0 {
+		len(kept.viruses) == 0 && len(kept.seats) == 0 && len(kept.occupationState) == 0 {
 		return nil, nil
 	}
 	return []clicks.BoardID{kept.board}, nil

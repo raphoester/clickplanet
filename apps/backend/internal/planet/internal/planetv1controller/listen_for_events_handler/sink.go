@@ -36,8 +36,8 @@ func (s Sink) Send(event listen_for_events_usecase.Event) error {
 		return s.stream.Send(&planetv1.PlanetEvent{
 			Event: &planetv1.PlanetEvent_RulesChanged{RulesChanged: &planetv1.RulesChanged{}},
 		})
-	case event.Void != nil:
-		return s.stream.Send(&planetv1.PlanetEvent{Event: &planetv1.PlanetEvent_WorldVoid{WorldVoid: planetmessage.WorldVoid(event.Void, event.Version)}})
+	case event.Occupation != nil:
+		return s.stream.Send(&planetv1.PlanetEvent{Event: &planetv1.PlanetEvent_Occupation{Occupation: planetmessage.Occupation(event.Occupation, event.Version)}})
 	case event.Update != nil:
 		return s.stream.Send(planetmessage.TileUpdate(*event.Update, event.Version))
 	case event.Blast != nil:

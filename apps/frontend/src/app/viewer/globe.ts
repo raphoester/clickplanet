@@ -621,7 +621,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             announced?.paused === status?.paused && announced?.remainingBeats === status?.remainingBeats &&
             announced?.hits === status?.hits && announced?.energyCapacity === status?.energyCapacity &&
             announced?.sealedHeart === status?.sealedHeart && announced?.contracting === status?.contracting &&
-            announced?.pressedHeart === status?.pressedHeart) return
+            announced?.migrating === status?.migrating && announced?.pressedHeart === status?.pressedHeart) return
         announced = status
         onVoidChange(status)
     }
@@ -2861,7 +2861,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             endTap()
             showVoid()
             const shot = downTo(visit.tile)
-            if (invasion.head?.remainingBeats) {
+            if (invasion.head?.remainingBeats || visit.across) {
                 const {width, height} = canvasSize()
                 shot.zoom = Math.max(MIN_ZOOM, Math.min(shot.zoom, eruptionZoom(width, height, board.spacing)))
                 if (visit.across) {

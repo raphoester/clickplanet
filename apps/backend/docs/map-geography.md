@@ -6,16 +6,18 @@ Which tiles touch which, and where each tile is, on each board. The lattice and 
 
 - **The server owns the map's shape.** A bonus that depends on it ("a click spreads to the adjacent tiles") is decided by
   the server: a client that named the tiles it gets would be the whole of the cheat.
-- **The geography is `clicks`, the tile game's own, not the kernel**: the kernel is for what would read the same in any
-  other program.
+- **Planet and Void share the same immutable [`cpterrain.Ground`](../internal/shared/cpterrain/ground.go).**
+  [The embedded loader](../internal/shared/cpterrain/embedded) loads each shipped board once per process.
+  Planet's `embedded_board` registry selects the active board and resolves carries between eras.
+  Mutable claims and temporary seats stay in Planet.
 - **The split between the model and the adapter is "what survives a change of input format".**
-  `clicks.Geography` takes positions and an edge list in any order, knows nothing of icosahedra, boards or files, and
+  `cpterrain.Geography` takes positions and an edge list in any order, knows nothing of icosahedra, boards or files, and
   enforces what is true of any map: tiles in range, nothing touching itself, no degree above `MaxDegree`, and **no
-  one-way edge** (a tile that spreads onto a neighbour that would not spread back). `embedded_board` reads the manifest
+  one-way edge** (a tile that spreads onto a neighbour that would not spread back). `cpterrain/embedded` reads the manifest
   and the runs, rebuilds the positions and takes the edges from the lattice. Ship an edge list one day, and the lattice
-  walk goes while `clicks.Geography` does not change.
+  walk goes while `cpterrain.Geography` does not change.
 - **The checks and the tests split on the same line.** The domain is tested on a hand-built patch of honeycomb, fast and
-  with no board. `embedded_board` is tested on the real boards, and pins their numbers.
+  with no board. `cpterrain/embedded` is tested on the real boards, and pins their numbers.
 - **The boards are `generated/map/boards`**, beside `generated/proto` and for the same reason: a committed copy of
   what the root owns, written by `make map`, never edited by hand. The package is `mapdata`, since `map` is a keyword.
 

@@ -1,0 +1,158 @@
+//go:build testing
+
+package inmemory_tile_storage_test
+
+import (
+	"slices"
+	"testing"
+
+	"connectrpc.com/connect"
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/require"
+
+	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
+	voidv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/void/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
+	storage "github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/inmemory_tile_storage"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/apply_occupation_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/read_occupation_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpterrain/embedded"
+	world "github.com/raphoester/clickplanet.lol-backend/internal/void/testkit"
+)
+
+// Exercise the actual two-module protocol and both public views. Restart
+// while the spore is visible, then verify every released claim is restored.
+func TestOccupationMigrationAcrossRestart(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full board")
+	}
+	ctx := t.Context()
+	g, err := embedded.Shipped("earth-2")
+	require.NoError(t, err)
+	kansas := clicks.Pin{Latitude: 39, Longitude: -98}
+	origin, _ := g.Geography().Nearest(kansas.Point())
+	owners := make(map[uint32]string)
+	for _, id := range g.Geography().Within(kansas.Point(), 600.0/6371) {
+		owners[id] = "us"
+	}
+	rows := storage.NewMemoryPersistence(owners)
+	s := together(t, loadFront(t, g, rows, 100), g)
+	initial, err := s.WorldVoid(ctx, nil)
+	require.NoError(t, err)
+	settings := world.DefaultSettings()
+	_, err = s.ControlWorldVoid(ctx, world.Order{Revision: initial.Revision, Board: initial.Board, Action: "start", Origin: origin, Fronts: 1, Controls: &settings})
+	require.NoError(t, err)
+	step := func() {
+		t.Helper()
+		for range 7 {
+			s.PaidWorldClick()
+		}
+		s.PulseVoid()
+	}
+	read := func() *voidv1.WorldVoidStatus {
+		t.Helper()
+		res, e := s.Reader().GetWorldVoid(ctx, connect.NewRequest(&voidv1.GetWorldVoidRequest{}))
+		require.NoError(t, e)
+		return res.Msg.GetEvent()
+	}
+	tile := func(id uint32) *clicks.OccupationChange {
+		t.Helper()
+		batch, e := s.StateBatchDense(id, id)
+		require.NoError(t, e)
+		require.NotNil(t, batch.Occupation)
+		return batch.Occupation
+	}
+	var trip *voidv1.Migration
+	for beat := 1; beat <= 1000; beat++ {
+		step()
+		if beat%3 != 0 {
+			continue
+		}
+		trip = world.Outbreak(t, tile(origin).Appearance).GetMigration()
+		if trip != nil && trip.RemainingBeats <= trip.FlightBeats {
+			break
+		}
+	}
+	require.NotNil(t, trip)
+	require.LessOrEqual(t, trip.RemainingBeats, trip.FlightBeats)
+	status := read()
+	require.Equal(t, origin, status.Origin)
+	require.NotNil(t, status.Destination)
+	require.Equal(t, trip, status.Migration)
+	require.False(t, tile(trip.FromTile).Protected)
+	require.Empty(t, tile(trip.ToTile).Cells)
+	from := tile(trip.FromTile)
+	require.Len(t, from.Cells, 1)
+	donor := from.Cells[0]
+	require.True(t, donor.Anchor)
+	require.NoError(t, s.Flush(ctx))
+	inFlight, err := rows.LoadOccupation(ctx, clicks.World)
+	require.NoError(t, err)
+	s = together(t, loadFront(t, g, rows, 200), g)
+	restored := read()
+	require.Equal(t, trip, restored.Migration)
+	require.Equal(t, status.Colonies, restored.Colonies)
+	for range trip.RemainingBeats {
+		step()
+	}
+	after := read()
+	require.Nil(t, after.Migration)
+	require.Len(t, after.Colonies, 2)
+	require.Equal(t, "settling", after.Colonies[1].Phase)
+	require.Equal(t, origin, after.Origin)
+	require.Equal(t, uint32(1), after.Fronts)
+	require.Empty(t, tile(trip.FromTile).Cells)
+	landed := tile(trip.ToTile)
+	require.Len(t, landed.Cells, 1)
+	require.True(t, landed.Cells[0].Anchor)
+	require.False(t, landed.Protected)
+	require.Equal(t, donor.HP, landed.Cells[0].HP)
+	require.Greater(t, landed.Cells[0].Born, donor.Born)
+	require.Equal(t, []uint32{origin, trip.ToTile}, world.Outbreak(t, landed.Appearance).GetColonies())
+	view, err := s.StateBatchDense(1, g.Tiles())
+	require.NoError(t, err)
+	held, newGround := len(owners), 0
+	for _, c := range view.Occupation.Cells {
+		if owners[c.ID] != "" {
+			held--
+		} else {
+			newGround++
+		}
+	}
+	require.Equal(t, 37, newGround)
+	require.Equal(t, held, s.Held("us"))
+	require.EqualValues(t, 0, after.Liberated)
+
+	t.Run("a shield placed between simulation and commit wins", func(t *testing.T) {
+		ctx := t.Context()
+		copyRows := storage.NewMemoryPersistence(owners)
+		require.NoError(t, copyRows.SaveOccupation(ctx, clicks.WorldStage, inFlight))
+		store := loadFront(t, g, copyRows, 300)
+		port := &interceptedPort{occupationPort: occupationPort{read_occupation_handler.New(store), apply_occupation_handler.New(store)}}
+		pilot := world.New(t, g, port)
+		raised := false
+		port.before = func(p *planetv1.ApplyOccupationRequest) {
+			if !slices.Contains(p.GetPatch().GetFreed(), trip.FromTile) || raised {
+				return
+			}
+			raised = true
+			require.NoError(t, store.Set(ctx, trip.ToTile, "fr"))
+			_, e := store.Shield(ctx, trip.ToTile, "fr", 1, clicks.PlacementID(uuid.New()))
+			require.NoError(t, e)
+		}
+		for range trip.RemainingBeats {
+			for range 7 {
+				store.PaidWorldClick()
+			}
+			pilot.PulseVoid()
+		}
+		require.True(t, raised)
+		st, e := pilot.WorldVoid(ctx, nil)
+		require.NoError(t, e)
+		require.Zero(t, st.Migration.From)
+		require.Len(t, st.Colonies, 1)
+		require.True(t, store.Covered(trip.FromTile))
+		require.False(t, store.Covered(trip.ToTile))
+		require.Equal(t, 1, store.Shields(trip.ToTile))
+	})
+}

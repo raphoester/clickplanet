@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AdmitCallerRequest, AdmitCallerResponse, CloseArenaRequest, CloseArenaResponse, FillChargesRequest, FillChargesResponse, GetAccountTakesRequest, GetAccountTakesResponse, GetAllegianceOfRequest, GetAllegianceOfResponse, GetCountrySizesRequest, GetCountrySizesResponse, GetFlagPlayableRequest, GetFlagPlayableResponse, GetFreezeRequest, GetFreezeResponse, GetHeldTilesOfRequest, GetHeldTilesOfResponse, GetLedgerTotalsRequest, GetLedgerTotalsResponse, GetMapHistoryRequest, GetMapHistoryResponse, GetMoveOfferRequest, GetMoveOfferResponse, GetPlayDaysRequest, GetPlayDaysResponse, GetProvinceGroundRequest, GetProvinceGroundResponse, GetProvinceHoldersRequest, GetProvinceHoldersResponse, GetRuleSetNamesRequest, GetRuleSetNamesResponse, GetRuleSetRequest, GetRuleSetResponse, GetSharedScopeTakesRequest, GetSharedScopeTakesResponse, GetTerritoriesRequest, GetTerritoriesResponse, GetTilesRequest, GetTilesResponse, InternalGrantChargesRequest, InternalGrantChargesResponse, LockTilesRequest, LockTilesResponse, MoveArenaEndRequest, MoveArenaEndResponse, MoveTilesRequest, MoveTilesResponse, OpenArenaRequest, OpenArenaResponse, PlayRuleSetRequest, PlayRuleSetResponse, RefuseCallerRequest, RefuseCallerResponse, ResetMapRequest, ResetMapResponse, TransferTilesRequest, TransferTilesResponse, UnlockTilesRequest, UnlockTilesResponse } from "./internal_pb.js";
+import { AdmitCallerRequest, AdmitCallerResponse, ApplyOccupationRequest, ApplyOccupationResponse, CloseArenaRequest, CloseArenaResponse, FillChargesRequest, FillChargesResponse, GetAccountTakesRequest, GetAccountTakesResponse, GetAllegianceOfRequest, GetAllegianceOfResponse, GetCountrySizesRequest, GetCountrySizesResponse, GetFlagPlayableRequest, GetFlagPlayableResponse, GetFreezeRequest, GetFreezeResponse, GetHeldTilesOfRequest, GetHeldTilesOfResponse, GetLedgerTotalsRequest, GetLedgerTotalsResponse, GetMapHistoryRequest, GetMapHistoryResponse, GetMoveOfferRequest, GetMoveOfferResponse, GetPlayDaysRequest, GetPlayDaysResponse, GetProvinceGroundRequest, GetProvinceGroundResponse, GetProvinceHoldersRequest, GetProvinceHoldersResponse, GetRuleSetNamesRequest, GetRuleSetNamesResponse, GetRuleSetRequest, GetRuleSetResponse, GetSharedScopeTakesRequest, GetSharedScopeTakesResponse, GetTerritoriesRequest, GetTerritoriesResponse, GetTilesRequest, GetTilesResponse, InternalGrantChargesRequest, InternalGrantChargesResponse, LockTilesRequest, LockTilesResponse, MoveArenaEndRequest, MoveArenaEndResponse, MoveTilesRequest, MoveTilesResponse, OpenArenaRequest, OpenArenaResponse, PlayRuleSetRequest, PlayRuleSetResponse, ReadOccupationRequest, ReadOccupationResponse, RefuseCallerRequest, RefuseCallerResponse, ResetMapRequest, ResetMapResponse, TransferTilesRequest, TransferTilesResponse, UnlockTilesRequest, UnlockTilesResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 import { GetLedgerRequest, GetLedgerResponse } from "./ledger_pb.js";
 
@@ -13,6 +13,28 @@ import { GetLedgerRequest, GetLedgerResponse } from "./ledger_pb.js";
 export const InternalService = {
   typeName: "planet.v1.InternalService",
   methods: {
+    /**
+     * Read a consistent view of this world's defences and accepted impacts.
+     *
+     * @generated from rpc planet.v1.InternalService.ReadOccupation
+     */
+    readOccupation: {
+      name: "ReadOccupation",
+      I: ReadOccupationRequest,
+      O: ReadOccupationResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Atomically accept a batch against the view, or refuse it for replanning.
+     *
+     * @generated from rpc planet.v1.InternalService.ApplyOccupation
+     */
+    applyOccupation: {
+      name: "ApplyOccupation",
+      I: ApplyOccupationRequest,
+      O: ApplyOccupationResponse,
+      kind: MethodKind.Unary,
+    },
     /**
      * @generated from rpc planet.v1.InternalService.GetMoveOffer
      */

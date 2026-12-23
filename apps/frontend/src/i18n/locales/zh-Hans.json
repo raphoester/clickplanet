@@ -7,6 +7,7 @@
   "worldVoid.energy": "能量",
   "worldVoid.exposed": "每次命中消耗 1 点能量",
   "worldVoid.contracting": "正在从外围地块吸取能量",
+  "worldVoid.migrating": "攻击这颗心脏的任一地块，阻止迁移",
   "worldVoid.paused": "已暂停",
   "format.ordinal": "{rank, selectordinal, other {第#}}",
   "country.xk": "科索沃",

@@ -94,7 +94,7 @@ An inactive tab stops polling and catches up on return. A session refusal can re
 
 For a separately hosted test, build with `VITE_API_BASE_URL` and `VITE_TURNSTILE_SITEKEY` in the environment
 of `npm run void`. Use the usual allowed game origin, [session configuration](sessions.md) and a single
-Planet process. Set `VITE_VOID_PLAYER_URL` at backoffice build time to the complete hosted player page URL.
+API process running `void.v1.RehearsalService`. Set `VITE_VOID_PLAYER_URL` at backoffice build time to the complete hosted player page URL.
 Only the invitation travels in the URL fragment. The local launcher explicitly clears the two game settings.
 Neither build automatically uploads the player page.
 
@@ -172,6 +172,18 @@ strike. The prototype uses one beat every 1.5 seconds.
 Keep the occupied outline intact as the heart tires. A player should be able to judge the heart's condition and
 the width of the surviving artery independently. Check whether two hearts with the same footprint and different
 reserves are distinguishable on a phone, with motion paused and the numbers hidden.
+
+## Migrating hearts
+
+On the world map, a migrating heart tightens and brightens violet for 18 seconds before sending a spore
+along a great circle for nine seconds. The heart and its tissue stay on the map throughout the flight.
+Tap that heart to learn how to interrupt it. One successful hit on tissue it supplies stops the move.
+On arrival the old footprint retracts and its 37 tiles take root together. The energy meter carries over.
+
+The leaderboard's **Void** button finds the contracting heart, then frames the flight, then cycles
+through surviving fronts. A migration does not move the camera by itself. With motion reduced, the
+route appears in full. A spore cannot be clicked and creates no bridge. The
+[migration rules](../../backend/docs/void.md#heart-migration) apply on full worlds only.
 
 ## Selective healing
 

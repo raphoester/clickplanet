@@ -19,7 +19,7 @@ import (
 const alice = "01926c6e-7a4b-7c3d-8e9f-0a1b2c3d4e5f"
 
 type board struct {
-	cell    clicks.VoidTarget
+	cell    clicks.OccupationTarget
 	owners  map[uint32]string
 	shields map[uint32]int
 }
@@ -31,7 +31,7 @@ func (b board) Owner(tile uint32) (string, bool) {
 	return b.owners[tile], true
 }
 
-func (b board) VirusAim(tile uint32, target *clicks.VoidTarget) bool {
+func (b board) VirusAim(tile uint32, target *clicks.OccupationTarget) bool {
 	if target == nil {
 		return tile != b.cell.Tile
 	}
@@ -133,7 +133,7 @@ func TestAVirusIsForTheCallersFlagWhateverFlagThePageAsked(t *testing.T) {
 
 func TestInfectingTheVoidOverYourOwnFlag(t *testing.T) {
 	b := tiles
-	b.cell = clicks.VoidTarget{Tile: 7, Born: 3, Opening: clicks.MapVersion{Epoch: 5, Seq: 6}}
+	b.cell = clicks.OccupationTarget{Tile: 7, Born: 3, Opening: clicks.MapVersion{Epoch: 5, Seq: 6}}
 	g := viruses.NewGate(b, catalog.NewOpenCatalog(), flags{}, reach{}, refusals{})
 	payer := clicks.Payer{Account: alice}
 	_, err := g.Aim(t.Context(), payer, 7, "fr", &b.cell)

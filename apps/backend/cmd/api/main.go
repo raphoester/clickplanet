@@ -37,6 +37,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support"
 	"github.com/raphoester/clickplanet.lol-backend/internal/vandalsquad"
+	"github.com/raphoester/clickplanet.lol-backend/internal/void"
 )
 
 type Config struct {
@@ -128,6 +129,7 @@ func describeModules(config Config) []cpbootstrap.Module {
 		flags.NewModule(flagsConfig),
 		shop.NewModule(config.Shop),
 		planet.NewModule(config.Planet),
+		void.NewModule(config.Planet.Auth.Enabled),
 		boxes.NewModule(config.Boxes),
 		bonuses.NewModule(config.Bonuses),
 		quizzes.NewModule(config.Quizzes),

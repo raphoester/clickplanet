@@ -194,7 +194,7 @@ func Map(batch clicks.DenseBatch) *planetv1.GetMapResponse {
 		KnockedOut:  batch.KnockedOut,
 		Infected:    infectedOf(batch.Infected),
 		Seats:       seatsOf(batch.Seats),
-		WorldVoid:   WorldVoid(batch.Void, batch.Version),
+		Occupation:  Occupation(batch.Occupation, batch.Version),
 	}
 }
 

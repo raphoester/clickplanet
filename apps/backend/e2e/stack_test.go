@@ -54,6 +54,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop"
 	"github.com/raphoester/clickplanet.lol-backend/internal/support"
+	"github.com/raphoester/clickplanet.lol-backend/internal/void"
 )
 
 const (
@@ -201,7 +202,7 @@ func startGame(t *testing.T) gameStack {
 			Server: server,
 			Logger: logger,
 			Modules: []cpbootstrap.Module{
-				authModule, arbitration.NewModule(arbitrationConfig), flags.NewModule(flagsConfig), planet.NewModule(planetConfig), boxes.NewModule(boxesConfig), bonuses.NewModule(bonusesConfig),
+				authModule, arbitration.NewModule(arbitrationConfig), flags.NewModule(flagsConfig), planet.NewModule(planetConfig), void.NewModule(planetConfig.Auth.Enabled), boxes.NewModule(boxesConfig), bonuses.NewModule(bonusesConfig),
 				quizzes.NewModule(quizzesConfig), coins.NewModule(coinsConfig),
 				antibot.NewModule(antibotConfig),
 				player.NewModule(playerConfig),

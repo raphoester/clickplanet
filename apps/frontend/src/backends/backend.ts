@@ -30,9 +30,13 @@ export type VoidCell = {
     source: number, gestation: number, dying: number, open: boolean, contracting: boolean,
 }
 export type VoidLink = {fromTile: number, toTile: number, remaining: number}
+export type VoidMigration = {
+    fromTile: number, toTile: number, remainingBeats: number, flightBeats: number, held: boolean,
+}
 export type VoidPatch = {
     version: MapVersion, opening: MapVersion, area: number, hearts: number, origin: number,
     spore?: number, extraSpores?: readonly number[], sporeInBeats?: number, counterattackBeats?: number,
+    migration?: VoidMigration, colonies?: readonly number[],
     remainingBeats: number, paused: boolean, cells: readonly VoidCell[], freed: readonly number[],
     routes?: readonly VoidLink[], disarmed?: readonly number[],
 }

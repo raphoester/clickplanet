@@ -7,6 +7,7 @@
   "worldVoid.energy": "エネルギー",
   "worldVoid.exposed": "1回の攻撃でエネルギーが1減る",
   "worldVoid.contracting": "外側のマスからエネルギーを吸収中",
+  "worldVoid.migrating": "この心臓のマスを1つ攻撃して移動を止めよう",
   "worldVoid.paused": "一時停止中",
   "format.ordinal": "{rank, selectordinal, other {#位}}",
   "country.xk": "コソボ",

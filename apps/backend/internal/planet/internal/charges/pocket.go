@@ -6,7 +6,7 @@ import (
 )
 
 type Pocket struct {
-	tissue []clicks.VoidTarget
+	cover  []clicks.OccupationTarget
 	inside []uint32
 	wall   []uint32
 }
@@ -16,11 +16,11 @@ func (p Pocket) Inside() []uint32 {
 }
 
 func (p Pocket) Empty() bool {
-	return len(p.inside) == 0 && len(p.tissue) == 0
+	return len(p.inside) == 0 && len(p.cover) == 0
 }
 
 func (p Pocket) Enclosure(country string, closingTile uint32) clicks.Enclosure {
-	return clicks.Enclosure{Country: country, ClosingTile: closingTile, Wall: p.wall, Tissue: p.tissue}
+	return clicks.Enclosure{Country: country, ClosingTile: closingTile, Wall: p.wall, Covered: p.cover}
 }
 
 func joined(shapes []Pocket) Pocket {

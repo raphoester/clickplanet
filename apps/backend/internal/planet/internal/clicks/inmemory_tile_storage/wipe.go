@@ -60,7 +60,7 @@ func (s *Storage) groundLocked(ground *clicks.Ground) {
 	s.traps = newTrapBook()
 	s.recount = newRecount(borders.Landmasses(), table.Count()+1)
 	s.played.Play(ground)
-	s.initVoidLocked(ground)
+	s.initOccupationLocked(ground)
 }
 
 // A new epoch, and every stream cut: every client reads the map again, as after a restart.
@@ -68,8 +68,6 @@ func (s *Storage) restartLocked() {
 	s.version = clicks.MapVersion{
 		Epoch: max(uint32(s.clock.Now().Unix()), s.version.Epoch+1), //nolint:gosec // seconds fit a uint32 until 2106.
 	}
-	if s.invasion.front != nil {
-		s.invasion.front.Epoch(s.version.Epoch)
-	}
+	s.resetOccupationEpochLocked()
 	s.feed.cutAll()
 }

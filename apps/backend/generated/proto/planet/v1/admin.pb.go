@@ -86,626 +86,6 @@ func (RevertState) EnumDescriptor() ([]byte, []int) {
 	return file_planet_v1_admin_proto_rawDescGZIP(), []int{0}
 }
 
-type VoidCoordinates struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Both required, in decimal degrees. Zero is a valid coordinate.
-	Latitude      *float64 `protobuf:"fixed64,1,opt,name=latitude,proto3,oneof" json:"latitude,omitempty"`
-	Longitude     *float64 `protobuf:"fixed64,2,opt,name=longitude,proto3,oneof" json:"longitude,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *VoidCoordinates) Reset() {
-	*x = VoidCoordinates{}
-	mi := &file_planet_v1_admin_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *VoidCoordinates) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*VoidCoordinates) ProtoMessage() {}
-
-func (x *VoidCoordinates) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use VoidCoordinates.ProtoReflect.Descriptor instead.
-func (*VoidCoordinates) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *VoidCoordinates) GetLatitude() float64 {
-	if x != nil && x.Latitude != nil {
-		return *x.Latitude
-	}
-	return 0
-}
-
-func (x *VoidCoordinates) GetLongitude() float64 {
-	if x != nil && x.Longitude != nil {
-		return *x.Longitude
-	}
-	return 0
-}
-
-type GetWorldVoidRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Compute an opening on the current map without reserving any land.
-	Preview bool `protobuf:"varint,1,opt,name=preview,proto3" json:"preview,omitempty"`
-	// Tile to preview. Zero samples legal sites and prefers fewer occupied claims.
-	Origin uint32 `protobuf:"varint,2,opt,name=origin,proto3" json:"origin,omitempty"`
-	// Optional second tile for a multi-front preview.
-	Spore uint32 `protobuf:"varint,3,opt,name=spore,proto3" json:"spore,omitempty"`
-	// One to five. Omitted means two, including the first airborne spore.
-	Fronts uint32 `protobuf:"varint,4,opt,name=fronts,proto3" json:"fronts,omitempty"`
-	// For each front use a tile ID or a coordinate pair. Leave both blank for automatic placement.
-	OriginCoordinates *VoidCoordinates `protobuf:"bytes,5,opt,name=origin_coordinates,json=originCoordinates,proto3" json:"origin_coordinates,omitempty"`
-	SporeCoordinates  *VoidCoordinates `protobuf:"bytes,6,opt,name=spore_coordinates,json=sporeCoordinates,proto3" json:"spore_coordinates,omitempty"`
-	// Fronts three through five, in order. An empty site requests automatic placement.
-	ExtraSites    []*VoidSite `protobuf:"bytes,7,rep,name=extra_sites,json=extraSites,proto3" json:"extra_sites,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetWorldVoidRequest) Reset() {
-	*x = GetWorldVoidRequest{}
-	mi := &file_planet_v1_admin_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetWorldVoidRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetWorldVoidRequest) ProtoMessage() {}
-
-func (x *GetWorldVoidRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetWorldVoidRequest.ProtoReflect.Descriptor instead.
-func (*GetWorldVoidRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{1}
-}
-
-func (x *GetWorldVoidRequest) GetPreview() bool {
-	if x != nil {
-		return x.Preview
-	}
-	return false
-}
-
-func (x *GetWorldVoidRequest) GetOrigin() uint32 {
-	if x != nil {
-		return x.Origin
-	}
-	return 0
-}
-
-func (x *GetWorldVoidRequest) GetSpore() uint32 {
-	if x != nil {
-		return x.Spore
-	}
-	return 0
-}
-
-func (x *GetWorldVoidRequest) GetFronts() uint32 {
-	if x != nil {
-		return x.Fronts
-	}
-	return 0
-}
-
-func (x *GetWorldVoidRequest) GetOriginCoordinates() *VoidCoordinates {
-	if x != nil {
-		return x.OriginCoordinates
-	}
-	return nil
-}
-
-func (x *GetWorldVoidRequest) GetSporeCoordinates() *VoidCoordinates {
-	if x != nil {
-		return x.SporeCoordinates
-	}
-	return nil
-}
-
-func (x *GetWorldVoidRequest) GetExtraSites() []*VoidSite {
-	if x != nil {
-		return x.ExtraSites
-	}
-	return nil
-}
-
-type GetWorldVoidResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Event         *WorldVoidStatus       `protobuf:"bytes,1,opt,name=event,proto3" json:"event,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetWorldVoidResponse) Reset() {
-	*x = GetWorldVoidResponse{}
-	mi := &file_planet_v1_admin_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetWorldVoidResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetWorldVoidResponse) ProtoMessage() {}
-
-func (x *GetWorldVoidResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[2]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetWorldVoidResponse.ProtoReflect.Descriptor instead.
-func (*GetWorldVoidResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *GetWorldVoidResponse) GetEvent() *WorldVoidStatus {
-	if x != nil {
-		return x.Event
-	}
-	return nil
-}
-
-type ControlWorldVoidRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Copy from GetWorldVoid. Refresh after any conflict or lost response.
-	Revision string `protobuf:"bytes,1,opt,name=revision,proto3" json:"revision,omitempty"`
-	// The world board named by the read, never an arena board.
-	Board string `protobuf:"bytes,2,opt,name=board,proto3" json:"board,omitempty"`
-	// start, tune, pause, resume or stop.
-	Action string `protobuf:"bytes,3,opt,name=action,proto3" json:"action,omitempty"`
-	// Required for start. The origin is checked against the actual map at launch.
-	Origin uint32 `protobuf:"varint,4,opt,name=origin,proto3" json:"origin,omitempty"`
-	// Required for start and tune. Pausing and resuming preserve these settings.
-	Controls *VoidControls `protobuf:"bytes,5,opt,name=controls,proto3" json:"controls,omitempty"`
-	// Echo the second destination on start. Only legacy requests without a count may omit it.
-	Spore uint32 `protobuf:"varint,6,opt,name=spore,proto3" json:"spore,omitempty"`
-	// Echo the preview's front count on start. All selected tile IDs are required.
-	Fronts uint32 `protobuf:"varint,7,opt,name=fronts,proto3" json:"fronts,omitempty"`
-	// Resolved tiles for fronts three through five, in preview order.
-	ExtraTiles    []uint32 `protobuf:"varint,8,rep,packed,name=extra_tiles,json=extraTiles,proto3" json:"extra_tiles,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ControlWorldVoidRequest) Reset() {
-	*x = ControlWorldVoidRequest{}
-	mi := &file_planet_v1_admin_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ControlWorldVoidRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ControlWorldVoidRequest) ProtoMessage() {}
-
-func (x *ControlWorldVoidRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[3]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ControlWorldVoidRequest.ProtoReflect.Descriptor instead.
-func (*ControlWorldVoidRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *ControlWorldVoidRequest) GetRevision() string {
-	if x != nil {
-		return x.Revision
-	}
-	return ""
-}
-
-func (x *ControlWorldVoidRequest) GetBoard() string {
-	if x != nil {
-		return x.Board
-	}
-	return ""
-}
-
-func (x *ControlWorldVoidRequest) GetAction() string {
-	if x != nil {
-		return x.Action
-	}
-	return ""
-}
-
-func (x *ControlWorldVoidRequest) GetOrigin() uint32 {
-	if x != nil {
-		return x.Origin
-	}
-	return 0
-}
-
-func (x *ControlWorldVoidRequest) GetControls() *VoidControls {
-	if x != nil {
-		return x.Controls
-	}
-	return nil
-}
-
-func (x *ControlWorldVoidRequest) GetSpore() uint32 {
-	if x != nil {
-		return x.Spore
-	}
-	return 0
-}
-
-func (x *ControlWorldVoidRequest) GetFronts() uint32 {
-	if x != nil {
-		return x.Fronts
-	}
-	return 0
-}
-
-func (x *ControlWorldVoidRequest) GetExtraTiles() []uint32 {
-	if x != nil {
-		return x.ExtraTiles
-	}
-	return nil
-}
-
-type ControlWorldVoidResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Event         *WorldVoidStatus       `protobuf:"bytes,1,opt,name=event,proto3" json:"event,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ControlWorldVoidResponse) Reset() {
-	*x = ControlWorldVoidResponse{}
-	mi := &file_planet_v1_admin_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ControlWorldVoidResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ControlWorldVoidResponse) ProtoMessage() {}
-
-func (x *ControlWorldVoidResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ControlWorldVoidResponse.ProtoReflect.Descriptor instead.
-func (*ControlWorldVoidResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{4}
-}
-
-func (x *ControlWorldVoidResponse) GetEvent() *WorldVoidStatus {
-	if x != nil {
-		return x.Event
-	}
-	return nil
-}
-
-type WorldVoidStatus struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	Revision string                 `protobuf:"bytes,1,opt,name=revision,proto3" json:"revision,omitempty"`
-	Board    string                 `protobuf:"bytes,2,opt,name=board,proto3" json:"board,omitempty"`
-	// arena, idle, eruption, combat, defeated or stopped.
-	Phase            string        `protobuf:"bytes,3,opt,name=phase,proto3" json:"phase,omitempty"`
-	Paused           bool          `protobuf:"varint,4,opt,name=paused,proto3" json:"paused,omitempty"`
-	Origin           uint32        `protobuf:"varint,5,opt,name=origin,proto3" json:"origin,omitempty"`
-	Area             uint32        `protobuf:"varint,6,opt,name=area,proto3" json:"area,omitempty"`
-	Hearts           uint32        `protobuf:"varint,7,opt,name=hearts,proto3" json:"hearts,omitempty"`
-	RemainingBeats   uint32        `protobuf:"varint,8,opt,name=remaining_beats,json=remainingBeats,proto3" json:"remaining_beats,omitempty"`
-	GrowthLeft       uint32        `protobuf:"varint,9,opt,name=growth_left,json=growthLeft,proto3" json:"growth_left,omitempty"`
-	Effective        uint32        `protobuf:"varint,10,opt,name=effective,proto3" json:"effective,omitempty"`
-	Response         string        `protobuf:"bytes,11,opt,name=response,proto3" json:"response,omitempty"`
-	ResponseBeats    uint32        `protobuf:"varint,12,opt,name=response_beats,json=responseBeats,proto3" json:"response_beats,omitempty"`
-	Power            float64       `protobuf:"fixed64,13,opt,name=power,proto3" json:"power,omitempty"`
-	Strikes          uint64        `protobuf:"varint,14,opt,name=strikes,proto3" json:"strikes,omitempty"`
-	Liberated        uint64        `protobuf:"varint,15,opt,name=liberated,proto3" json:"liberated,omitempty"`
-	LiveFilaments    uint32        `protobuf:"varint,16,opt,name=live_filaments,json=liveFilaments,proto3" json:"live_filaments,omitempty"`
-	PendingFilaments uint32        `protobuf:"varint,17,opt,name=pending_filaments,json=pendingFilaments,proto3" json:"pending_filaments,omitempty"`
-	Controls         *VoidControls `protobuf:"bytes,18,opt,name=controls,proto3" json:"controls,omitempty"`
-	// Only for a successful preview, without any further changes to the board.
-	ProjectedArea uint32 `protobuf:"varint,19,opt,name=projected_area,json=projectedArea,proto3" json:"projected_area,omitempty"`
-	ProjectedHeld uint32 `protobuf:"varint,20,opt,name=projected_held,json=projectedHeld,proto3" json:"projected_held,omitempty"`
-	Reference     uint32 `protobuf:"varint,21,opt,name=reference,proto3" json:"reference,omitempty"`
-	Spore         uint32 `protobuf:"varint,23,opt,name=spore,proto3" json:"spore,omitempty"`
-	SporeInBeats  uint32 `protobuf:"varint,24,opt,name=spore_in_beats,json=sporeInBeats,proto3" json:"spore_in_beats,omitempty"`
-	// Players can strike throughout this defensive opening.
-	CounterattackBeats uint32 `protobuf:"varint,25,opt,name=counterattack_beats,json=counterattackBeats,proto3" json:"counterattack_beats,omitempty"`
-	// Resolved tile centres, in decimal degrees. Start always uses the resolved tile IDs.
-	OriginCoordinates *VoidCoordinates `protobuf:"bytes,26,opt,name=origin_coordinates,json=originCoordinates,proto3" json:"origin_coordinates,omitempty"`
-	SporeCoordinates  *VoidCoordinates `protobuf:"bytes,27,opt,name=spore_coordinates,json=sporeCoordinates,proto3" json:"spore_coordinates,omitempty"`
-	Fronts            uint32           `protobuf:"varint,28,opt,name=fronts,proto3" json:"fronts,omitempty"`
-	ExtraSites        []*VoidSite      `protobuf:"bytes,29,rep,name=extra_sites,json=extraSites,proto3" json:"extra_sites,omitempty"`
-	// Tiles with existing shields that the opening will temporarily cover.
-	ProjectedShielded uint32 `protobuf:"varint,30,opt,name=projected_shielded,json=projectedShielded,proto3" json:"projected_shielded,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
-}
-
-func (x *WorldVoidStatus) Reset() {
-	*x = WorldVoidStatus{}
-	mi := &file_planet_v1_admin_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *WorldVoidStatus) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*WorldVoidStatus) ProtoMessage() {}
-
-func (x *WorldVoidStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use WorldVoidStatus.ProtoReflect.Descriptor instead.
-func (*WorldVoidStatus) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{5}
-}
-
-func (x *WorldVoidStatus) GetRevision() string {
-	if x != nil {
-		return x.Revision
-	}
-	return ""
-}
-
-func (x *WorldVoidStatus) GetBoard() string {
-	if x != nil {
-		return x.Board
-	}
-	return ""
-}
-
-func (x *WorldVoidStatus) GetPhase() string {
-	if x != nil {
-		return x.Phase
-	}
-	return ""
-}
-
-func (x *WorldVoidStatus) GetPaused() bool {
-	if x != nil {
-		return x.Paused
-	}
-	return false
-}
-
-func (x *WorldVoidStatus) GetOrigin() uint32 {
-	if x != nil {
-		return x.Origin
-	}
-	return 0
-}
-
-func (x *WorldVoidStatus) GetArea() uint32 {
-	if x != nil {
-		return x.Area
-	}
-	return 0
-}
-
-func (x *WorldVoidStatus) GetHearts() uint32 {
-	if x != nil {
-		return x.Hearts
-	}
-	return 0
-}
-
-func (x *WorldVoidStatus) GetRemainingBeats() uint32 {
-	if x != nil {
-		return x.RemainingBeats
-	}
-	return 0
-}
-
-func (x *WorldVoidStatus) GetGrowthLeft() uint32 {
-	if x != nil {
-		return x.GrowthLeft
-	}
-	return 0
-}
-
-func (x *WorldVoidStatus) GetEffective() uint32 {
-	if x != nil {
-		return x.Effective
-	}
-	return 0
-}
-
-func (x *WorldVoidStatus) GetResponse() string {
-	if x != nil {
-		return x.Response
-	}
-	return ""
-}
-
-func (x *WorldVoidStatus) GetResponseBeats() uint32 {
-	if x != nil {
-		return x.ResponseBeats
-	}
-	return 0
-}
-
-func (x *WorldVoidStatus) GetPower() float64 {
-	if x != nil {
-		return x.Power
-	}
-	return 0
-}
-
-func (x *WorldVoidStatus) GetStrikes() uint64 {
-	if x != nil {
-		return x.Strikes
-	}
-	return 0
-}
-
-func (x *WorldVoidStatus) GetLiberated() uint64 {
-	if x != nil {
-		return x.Liberated
-	}
-	return 0
-}
-
-func (x *WorldVoidStatus) GetLiveFilaments() uint32 {
-	if x != nil {
-		return x.LiveFilaments
-	}
-	return 0
-}
-
-func (x *WorldVoidStatus) GetPendingFilaments() uint32 {
-	if x != nil {
-		return x.PendingFilaments
-	}
-	return 0
-}
-
-func (x *WorldVoidStatus) GetControls() *VoidControls {
-	if x != nil {
-		return x.Controls
-	}
-	return nil
-}
-
-func (x *WorldVoidStatus) GetProjectedArea() uint32 {
-	if x != nil {
-		return x.ProjectedArea
-	}
-	return 0
-}
-
-func (x *WorldVoidStatus) GetProjectedHeld() uint32 {
-	if x != nil {
-		return x.ProjectedHeld
-	}
-	return 0
-}
-
-func (x *WorldVoidStatus) GetReference() uint32 {
-	if x != nil {
-		return x.Reference
-	}
-	return 0
-}
-
-func (x *WorldVoidStatus) GetSpore() uint32 {
-	if x != nil {
-		return x.Spore
-	}
-	return 0
-}
-
-func (x *WorldVoidStatus) GetSporeInBeats() uint32 {
-	if x != nil {
-		return x.SporeInBeats
-	}
-	return 0
-}
-
-func (x *WorldVoidStatus) GetCounterattackBeats() uint32 {
-	if x != nil {
-		return x.CounterattackBeats
-	}
-	return 0
-}
-
-func (x *WorldVoidStatus) GetOriginCoordinates() *VoidCoordinates {
-	if x != nil {
-		return x.OriginCoordinates
-	}
-	return nil
-}
-
-func (x *WorldVoidStatus) GetSporeCoordinates() *VoidCoordinates {
-	if x != nil {
-		return x.SporeCoordinates
-	}
-	return nil
-}
-
-func (x *WorldVoidStatus) GetFronts() uint32 {
-	if x != nil {
-		return x.Fronts
-	}
-	return 0
-}
-
-func (x *WorldVoidStatus) GetExtraSites() []*VoidSite {
-	if x != nil {
-		return x.ExtraSites
-	}
-	return nil
-}
-
-func (x *WorldVoidStatus) GetProjectedShielded() uint32 {
-	if x != nil {
-		return x.ProjectedShielded
-	}
-	return 0
-}
-
 type ArchiveLedgerRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The reset as the gamemaster named it: "season-2" moves every row from before season 2's map.
@@ -718,7 +98,7 @@ type ArchiveLedgerRequest struct {
 
 func (x *ArchiveLedgerRequest) Reset() {
 	*x = ArchiveLedgerRequest{}
-	mi := &file_planet_v1_admin_proto_msgTypes[6]
+	mi := &file_planet_v1_admin_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -730,7 +110,7 @@ func (x *ArchiveLedgerRequest) String() string {
 func (*ArchiveLedgerRequest) ProtoMessage() {}
 
 func (x *ArchiveLedgerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[6]
+	mi := &file_planet_v1_admin_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -743,7 +123,7 @@ func (x *ArchiveLedgerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchiveLedgerRequest.ProtoReflect.Descriptor instead.
 func (*ArchiveLedgerRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{6}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *ArchiveLedgerRequest) GetResetId() string {
@@ -774,7 +154,7 @@ type ArchiveLedgerResponse struct {
 
 func (x *ArchiveLedgerResponse) Reset() {
 	*x = ArchiveLedgerResponse{}
-	mi := &file_planet_v1_admin_proto_msgTypes[7]
+	mi := &file_planet_v1_admin_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -786,7 +166,7 @@ func (x *ArchiveLedgerResponse) String() string {
 func (*ArchiveLedgerResponse) ProtoMessage() {}
 
 func (x *ArchiveLedgerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[7]
+	mi := &file_planet_v1_admin_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -799,7 +179,7 @@ func (x *ArchiveLedgerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchiveLedgerResponse.ProtoReflect.Descriptor instead.
 func (*ArchiveLedgerResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{7}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *ArchiveLedgerResponse) GetBefore() uint64 {
@@ -837,7 +217,7 @@ type SwitchBoardRequest struct {
 
 func (x *SwitchBoardRequest) Reset() {
 	*x = SwitchBoardRequest{}
-	mi := &file_planet_v1_admin_proto_msgTypes[8]
+	mi := &file_planet_v1_admin_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -849,7 +229,7 @@ func (x *SwitchBoardRequest) String() string {
 func (*SwitchBoardRequest) ProtoMessage() {}
 
 func (x *SwitchBoardRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[8]
+	mi := &file_planet_v1_admin_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -862,7 +242,7 @@ func (x *SwitchBoardRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SwitchBoardRequest.ProtoReflect.Descriptor instead.
 func (*SwitchBoardRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{8}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *SwitchBoardRequest) GetMap() string {
@@ -923,7 +303,7 @@ type SwitchBoardResponse struct {
 
 func (x *SwitchBoardResponse) Reset() {
 	*x = SwitchBoardResponse{}
-	mi := &file_planet_v1_admin_proto_msgTypes[9]
+	mi := &file_planet_v1_admin_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -935,7 +315,7 @@ func (x *SwitchBoardResponse) String() string {
 func (*SwitchBoardResponse) ProtoMessage() {}
 
 func (x *SwitchBoardResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[9]
+	mi := &file_planet_v1_admin_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -948,7 +328,7 @@ func (x *SwitchBoardResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SwitchBoardResponse.ProtoReflect.Descriptor instead.
 func (*SwitchBoardResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{9}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *SwitchBoardResponse) GetFrom() string {
@@ -1088,7 +468,7 @@ type GetReplayRequest struct {
 
 func (x *GetReplayRequest) Reset() {
 	*x = GetReplayRequest{}
-	mi := &file_planet_v1_admin_proto_msgTypes[10]
+	mi := &file_planet_v1_admin_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1100,7 +480,7 @@ func (x *GetReplayRequest) String() string {
 func (*GetReplayRequest) ProtoMessage() {}
 
 func (x *GetReplayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[10]
+	mi := &file_planet_v1_admin_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1113,7 +493,7 @@ func (x *GetReplayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetReplayRequest.ProtoReflect.Descriptor instead.
 func (*GetReplayRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{10}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetReplayRequest) GetSince() *timestamppb.Timestamp {
@@ -1150,7 +530,7 @@ type GetReplayResponse struct {
 
 func (x *GetReplayResponse) Reset() {
 	*x = GetReplayResponse{}
-	mi := &file_planet_v1_admin_proto_msgTypes[11]
+	mi := &file_planet_v1_admin_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1162,7 +542,7 @@ func (x *GetReplayResponse) String() string {
 func (*GetReplayResponse) ProtoMessage() {}
 
 func (x *GetReplayResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[11]
+	mi := &file_planet_v1_admin_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1175,7 +555,7 @@ func (x *GetReplayResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetReplayResponse.ProtoReflect.Descriptor instead.
 func (*GetReplayResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{11}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetReplayResponse) GetOpening() *GetMapResponse {
@@ -1231,7 +611,7 @@ type ReplayAside struct {
 
 func (x *ReplayAside) Reset() {
 	*x = ReplayAside{}
-	mi := &file_planet_v1_admin_proto_msgTypes[12]
+	mi := &file_planet_v1_admin_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1243,7 +623,7 @@ func (x *ReplayAside) String() string {
 func (*ReplayAside) ProtoMessage() {}
 
 func (x *ReplayAside) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[12]
+	mi := &file_planet_v1_admin_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1256,7 +636,7 @@ func (x *ReplayAside) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReplayAside.ProtoReflect.Descriptor instead.
 func (*ReplayAside) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{12}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ReplayAside) GetOpenedAt() *timestamppb.Timestamp {
@@ -1284,7 +664,7 @@ type ReplayedEvent struct {
 
 func (x *ReplayedEvent) Reset() {
 	*x = ReplayedEvent{}
-	mi := &file_planet_v1_admin_proto_msgTypes[13]
+	mi := &file_planet_v1_admin_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1296,7 +676,7 @@ func (x *ReplayedEvent) String() string {
 func (*ReplayedEvent) ProtoMessage() {}
 
 func (x *ReplayedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[13]
+	mi := &file_planet_v1_admin_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1309,7 +689,7 @@ func (x *ReplayedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReplayedEvent.ProtoReflect.Descriptor instead.
 func (*ReplayedEvent) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{13}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ReplayedEvent) GetAt() *timestamppb.Timestamp {
@@ -1350,7 +730,7 @@ type GrantChargesRequest struct {
 
 func (x *GrantChargesRequest) Reset() {
 	*x = GrantChargesRequest{}
-	mi := &file_planet_v1_admin_proto_msgTypes[14]
+	mi := &file_planet_v1_admin_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1362,7 +742,7 @@ func (x *GrantChargesRequest) String() string {
 func (*GrantChargesRequest) ProtoMessage() {}
 
 func (x *GrantChargesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[14]
+	mi := &file_planet_v1_admin_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1375,7 +755,7 @@ func (x *GrantChargesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GrantChargesRequest.ProtoReflect.Descriptor instead.
 func (*GrantChargesRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{14}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GrantChargesRequest) GetAccountId() string {
@@ -1459,7 +839,7 @@ type GrantChargesResponse struct {
 
 func (x *GrantChargesResponse) Reset() {
 	*x = GrantChargesResponse{}
-	mi := &file_planet_v1_admin_proto_msgTypes[15]
+	mi := &file_planet_v1_admin_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1471,7 +851,7 @@ func (x *GrantChargesResponse) String() string {
 func (*GrantChargesResponse) ProtoMessage() {}
 
 func (x *GrantChargesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[15]
+	mi := &file_planet_v1_admin_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1484,7 +864,7 @@ func (x *GrantChargesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GrantChargesResponse.ProtoReflect.Descriptor instead.
 func (*GrantChargesResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{15}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GrantChargesResponse) GetAccountId() string {
@@ -1517,7 +897,7 @@ type ReleaseAllegianceRequest struct {
 
 func (x *ReleaseAllegianceRequest) Reset() {
 	*x = ReleaseAllegianceRequest{}
-	mi := &file_planet_v1_admin_proto_msgTypes[16]
+	mi := &file_planet_v1_admin_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1529,7 +909,7 @@ func (x *ReleaseAllegianceRequest) String() string {
 func (*ReleaseAllegianceRequest) ProtoMessage() {}
 
 func (x *ReleaseAllegianceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[16]
+	mi := &file_planet_v1_admin_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1542,7 +922,7 @@ func (x *ReleaseAllegianceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseAllegianceRequest.ProtoReflect.Descriptor instead.
 func (*ReleaseAllegianceRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{16}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ReleaseAllegianceRequest) GetAccountId() string {
@@ -1562,7 +942,7 @@ type ReleaseAllegianceResponse struct {
 
 func (x *ReleaseAllegianceResponse) Reset() {
 	*x = ReleaseAllegianceResponse{}
-	mi := &file_planet_v1_admin_proto_msgTypes[17]
+	mi := &file_planet_v1_admin_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1574,7 +954,7 @@ func (x *ReleaseAllegianceResponse) String() string {
 func (*ReleaseAllegianceResponse) ProtoMessage() {}
 
 func (x *ReleaseAllegianceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[17]
+	mi := &file_planet_v1_admin_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1587,7 +967,7 @@ func (x *ReleaseAllegianceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseAllegianceResponse.ProtoReflect.Descriptor instead.
 func (*ReleaseAllegianceResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{17}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ReleaseAllegianceResponse) GetLocked() bool {
@@ -1611,7 +991,7 @@ type FindPlayersRequest struct {
 
 func (x *FindPlayersRequest) Reset() {
 	*x = FindPlayersRequest{}
-	mi := &file_planet_v1_admin_proto_msgTypes[18]
+	mi := &file_planet_v1_admin_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1623,7 +1003,7 @@ func (x *FindPlayersRequest) String() string {
 func (*FindPlayersRequest) ProtoMessage() {}
 
 func (x *FindPlayersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[18]
+	mi := &file_planet_v1_admin_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1636,7 +1016,7 @@ func (x *FindPlayersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FindPlayersRequest.ProtoReflect.Descriptor instead.
 func (*FindPlayersRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{18}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *FindPlayersRequest) GetFlagCountryId() string {
@@ -1670,7 +1050,7 @@ type FindPlayersResponse struct {
 
 func (x *FindPlayersResponse) Reset() {
 	*x = FindPlayersResponse{}
-	mi := &file_planet_v1_admin_proto_msgTypes[19]
+	mi := &file_planet_v1_admin_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1682,7 +1062,7 @@ func (x *FindPlayersResponse) String() string {
 func (*FindPlayersResponse) ProtoMessage() {}
 
 func (x *FindPlayersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[19]
+	mi := &file_planet_v1_admin_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1695,7 +1075,7 @@ func (x *FindPlayersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FindPlayersResponse.ProtoReflect.Descriptor instead.
 func (*FindPlayersResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{19}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *FindPlayersResponse) GetPlayers() []*Player {
@@ -1722,7 +1102,7 @@ type TopPlayersRequest struct {
 
 func (x *TopPlayersRequest) Reset() {
 	*x = TopPlayersRequest{}
-	mi := &file_planet_v1_admin_proto_msgTypes[20]
+	mi := &file_planet_v1_admin_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1734,7 +1114,7 @@ func (x *TopPlayersRequest) String() string {
 func (*TopPlayersRequest) ProtoMessage() {}
 
 func (x *TopPlayersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[20]
+	mi := &file_planet_v1_admin_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1747,7 +1127,7 @@ func (x *TopPlayersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TopPlayersRequest.ProtoReflect.Descriptor instead.
 func (*TopPlayersRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{20}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *TopPlayersRequest) GetLimit() uint32 {
@@ -1767,7 +1147,7 @@ type TopPlayersResponse struct {
 
 func (x *TopPlayersResponse) Reset() {
 	*x = TopPlayersResponse{}
-	mi := &file_planet_v1_admin_proto_msgTypes[21]
+	mi := &file_planet_v1_admin_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1779,7 +1159,7 @@ func (x *TopPlayersResponse) String() string {
 func (*TopPlayersResponse) ProtoMessage() {}
 
 func (x *TopPlayersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[21]
+	mi := &file_planet_v1_admin_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1792,7 +1172,7 @@ func (x *TopPlayersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TopPlayersResponse.ProtoReflect.Descriptor instead.
 func (*TopPlayersResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{21}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *TopPlayersResponse) GetPlayers() []*Player {
@@ -1829,7 +1209,7 @@ type Player struct {
 
 func (x *Player) Reset() {
 	*x = Player{}
-	mi := &file_planet_v1_admin_proto_msgTypes[22]
+	mi := &file_planet_v1_admin_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1841,7 +1221,7 @@ func (x *Player) String() string {
 func (*Player) ProtoMessage() {}
 
 func (x *Player) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[22]
+	mi := &file_planet_v1_admin_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1854,7 +1234,7 @@ func (x *Player) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Player.ProtoReflect.Descriptor instead.
 func (*Player) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{22}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *Player) GetScope() string {
@@ -1955,7 +1335,7 @@ type RevertPlayerRequest struct {
 
 func (x *RevertPlayerRequest) Reset() {
 	*x = RevertPlayerRequest{}
-	mi := &file_planet_v1_admin_proto_msgTypes[23]
+	mi := &file_planet_v1_admin_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1967,7 +1347,7 @@ func (x *RevertPlayerRequest) String() string {
 func (*RevertPlayerRequest) ProtoMessage() {}
 
 func (x *RevertPlayerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[23]
+	mi := &file_planet_v1_admin_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1980,7 +1360,7 @@ func (x *RevertPlayerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevertPlayerRequest.ProtoReflect.Descriptor instead.
 func (*RevertPlayerRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{23}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *RevertPlayerRequest) GetScope() string {
@@ -2014,7 +1394,7 @@ type RevertPlayerResponse struct {
 
 func (x *RevertPlayerResponse) Reset() {
 	*x = RevertPlayerResponse{}
-	mi := &file_planet_v1_admin_proto_msgTypes[24]
+	mi := &file_planet_v1_admin_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2026,7 +1406,7 @@ func (x *RevertPlayerResponse) String() string {
 func (*RevertPlayerResponse) ProtoMessage() {}
 
 func (x *RevertPlayerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[24]
+	mi := &file_planet_v1_admin_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2039,7 +1419,7 @@ func (x *RevertPlayerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevertPlayerResponse.ProtoReflect.Descriptor instead.
 func (*RevertPlayerResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{24}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *RevertPlayerResponse) GetRevertId() string {
@@ -2061,7 +1441,7 @@ type GetRevertsRequest struct {
 
 func (x *GetRevertsRequest) Reset() {
 	*x = GetRevertsRequest{}
-	mi := &file_planet_v1_admin_proto_msgTypes[25]
+	mi := &file_planet_v1_admin_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2073,7 +1453,7 @@ func (x *GetRevertsRequest) String() string {
 func (*GetRevertsRequest) ProtoMessage() {}
 
 func (x *GetRevertsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[25]
+	mi := &file_planet_v1_admin_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2086,7 +1466,7 @@ func (x *GetRevertsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRevertsRequest.ProtoReflect.Descriptor instead.
 func (*GetRevertsRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{25}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GetRevertsRequest) GetScope() string {
@@ -2113,7 +1493,7 @@ type GetRevertsResponse struct {
 
 func (x *GetRevertsResponse) Reset() {
 	*x = GetRevertsResponse{}
-	mi := &file_planet_v1_admin_proto_msgTypes[26]
+	mi := &file_planet_v1_admin_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2125,7 +1505,7 @@ func (x *GetRevertsResponse) String() string {
 func (*GetRevertsResponse) ProtoMessage() {}
 
 func (x *GetRevertsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[26]
+	mi := &file_planet_v1_admin_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2138,7 +1518,7 @@ func (x *GetRevertsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRevertsResponse.ProtoReflect.Descriptor instead.
 func (*GetRevertsResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{26}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GetRevertsResponse) GetReverts() []*Revert {
@@ -2178,7 +1558,7 @@ type Revert struct {
 
 func (x *Revert) Reset() {
 	*x = Revert{}
-	mi := &file_planet_v1_admin_proto_msgTypes[27]
+	mi := &file_planet_v1_admin_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2190,7 +1570,7 @@ func (x *Revert) String() string {
 func (*Revert) ProtoMessage() {}
 
 func (x *Revert) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[27]
+	mi := &file_planet_v1_admin_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2203,7 +1583,7 @@ func (x *Revert) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Revert.ProtoReflect.Descriptor instead.
 func (*Revert) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{27}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *Revert) GetRevertId() string {
@@ -2305,7 +1685,7 @@ type GetRulesRequest struct {
 
 func (x *GetRulesRequest) Reset() {
 	*x = GetRulesRequest{}
-	mi := &file_planet_v1_admin_proto_msgTypes[28]
+	mi := &file_planet_v1_admin_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2317,7 +1697,7 @@ func (x *GetRulesRequest) String() string {
 func (*GetRulesRequest) ProtoMessage() {}
 
 func (x *GetRulesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[28]
+	mi := &file_planet_v1_admin_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2330,7 +1710,7 @@ func (x *GetRulesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRulesRequest.ProtoReflect.Descriptor instead.
 func (*GetRulesRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{28}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{22}
 }
 
 type GetRulesResponse struct {
@@ -2345,7 +1725,7 @@ type GetRulesResponse struct {
 
 func (x *GetRulesResponse) Reset() {
 	*x = GetRulesResponse{}
-	mi := &file_planet_v1_admin_proto_msgTypes[29]
+	mi := &file_planet_v1_admin_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2357,7 +1737,7 @@ func (x *GetRulesResponse) String() string {
 func (*GetRulesResponse) ProtoMessage() {}
 
 func (x *GetRulesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[29]
+	mi := &file_planet_v1_admin_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2370,7 +1750,7 @@ func (x *GetRulesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRulesResponse.ProtoReflect.Descriptor instead.
 func (*GetRulesResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{29}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *GetRulesResponse) GetSets() []*RuleSet {
@@ -2397,7 +1777,7 @@ type RuleSet struct {
 
 func (x *RuleSet) Reset() {
 	*x = RuleSet{}
-	mi := &file_planet_v1_admin_proto_msgTypes[30]
+	mi := &file_planet_v1_admin_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2409,7 +1789,7 @@ func (x *RuleSet) String() string {
 func (*RuleSet) ProtoMessage() {}
 
 func (x *RuleSet) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[30]
+	mi := &file_planet_v1_admin_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2422,7 +1802,7 @@ func (x *RuleSet) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RuleSet.ProtoReflect.Descriptor instead.
 func (*RuleSet) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{30}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *RuleSet) GetName() string {
@@ -2448,7 +1828,7 @@ type SaveRuleSetRequest struct {
 
 func (x *SaveRuleSetRequest) Reset() {
 	*x = SaveRuleSetRequest{}
-	mi := &file_planet_v1_admin_proto_msgTypes[31]
+	mi := &file_planet_v1_admin_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2460,7 +1840,7 @@ func (x *SaveRuleSetRequest) String() string {
 func (*SaveRuleSetRequest) ProtoMessage() {}
 
 func (x *SaveRuleSetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[31]
+	mi := &file_planet_v1_admin_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2473,7 +1853,7 @@ func (x *SaveRuleSetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveRuleSetRequest.ProtoReflect.Descriptor instead.
 func (*SaveRuleSetRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{31}
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *SaveRuleSetRequest) GetSet() *RuleSet {
@@ -2491,7 +1871,7 @@ type SaveRuleSetResponse struct {
 
 func (x *SaveRuleSetResponse) Reset() {
 	*x = SaveRuleSetResponse{}
-	mi := &file_planet_v1_admin_proto_msgTypes[32]
+	mi := &file_planet_v1_admin_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2503,7 +1883,7 @@ func (x *SaveRuleSetResponse) String() string {
 func (*SaveRuleSetResponse) ProtoMessage() {}
 
 func (x *SaveRuleSetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[32]
+	mi := &file_planet_v1_admin_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2516,928 +1896,14 @@ func (x *SaveRuleSetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveRuleSetResponse.ProtoReflect.Descriptor instead.
 func (*SaveRuleSetResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{32}
-}
-
-type GetVoidRehearsalRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetVoidRehearsalRequest) Reset() {
-	*x = GetVoidRehearsalRequest{}
-	mi := &file_planet_v1_admin_proto_msgTypes[33]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetVoidRehearsalRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetVoidRehearsalRequest) ProtoMessage() {}
-
-func (x *GetVoidRehearsalRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[33]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetVoidRehearsalRequest.ProtoReflect.Descriptor instead.
-func (*GetVoidRehearsalRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{33}
-}
-
-type GetVoidRehearsalResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Event         *VoidRehearsal         `protobuf:"bytes,1,opt,name=event,proto3" json:"event,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetVoidRehearsalResponse) Reset() {
-	*x = GetVoidRehearsalResponse{}
-	mi := &file_planet_v1_admin_proto_msgTypes[34]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetVoidRehearsalResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetVoidRehearsalResponse) ProtoMessage() {}
-
-func (x *GetVoidRehearsalResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[34]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetVoidRehearsalResponse.ProtoReflect.Descriptor instead.
-func (*GetVoidRehearsalResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{34}
-}
-
-func (x *GetVoidRehearsalResponse) GetEvent() *VoidRehearsal {
-	if x != nil {
-		return x.Event
-	}
-	return nil
-}
-
-type ControlVoidRehearsalRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Copy the latest revision from GetVoidRehearsal. Read it again after a conflict or a lost response.
-	Revision string `protobuf:"bytes,1,opt,name=revision,proto3" json:"revision,omitempty"`
-	// start for bots only, prepare for invited players in pause, tune, players, pause, resume or stop.
-	Action string `protobuf:"bytes,2,opt,name=action,proto3" json:"action,omitempty"`
-	// The whole set of controls for tune. Optional on start, which defaults to 100 percent, automatic, uncontained.
-	Controls *VoidControls `protobuf:"bytes,3,opt,name=controls,proto3" json:"controls,omitempty"`
-	// The simulated group for start, prepare or players. A new pattern or seed requires a fresh start.
-	Players       *VoidPlayers `protobuf:"bytes,4,opt,name=players,proto3" json:"players,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ControlVoidRehearsalRequest) Reset() {
-	*x = ControlVoidRehearsalRequest{}
-	mi := &file_planet_v1_admin_proto_msgTypes[35]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ControlVoidRehearsalRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ControlVoidRehearsalRequest) ProtoMessage() {}
-
-func (x *ControlVoidRehearsalRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[35]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ControlVoidRehearsalRequest.ProtoReflect.Descriptor instead.
-func (*ControlVoidRehearsalRequest) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{35}
-}
-
-func (x *ControlVoidRehearsalRequest) GetRevision() string {
-	if x != nil {
-		return x.Revision
-	}
-	return ""
-}
-
-func (x *ControlVoidRehearsalRequest) GetAction() string {
-	if x != nil {
-		return x.Action
-	}
-	return ""
-}
-
-func (x *ControlVoidRehearsalRequest) GetControls() *VoidControls {
-	if x != nil {
-		return x.Controls
-	}
-	return nil
-}
-
-func (x *ControlVoidRehearsalRequest) GetPlayers() *VoidPlayers {
-	if x != nil {
-		return x.Players
-	}
-	return nil
-}
-
-type ControlVoidRehearsalResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Event         *VoidRehearsal         `protobuf:"bytes,1,opt,name=event,proto3" json:"event,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ControlVoidRehearsalResponse) Reset() {
-	*x = ControlVoidRehearsalResponse{}
-	mi := &file_planet_v1_admin_proto_msgTypes[36]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ControlVoidRehearsalResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ControlVoidRehearsalResponse) ProtoMessage() {}
-
-func (x *ControlVoidRehearsalResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[36]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ControlVoidRehearsalResponse.ProtoReflect.Descriptor instead.
-func (*ControlVoidRehearsalResponse) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{36}
-}
-
-func (x *ControlVoidRehearsalResponse) GetEvent() *VoidRehearsal {
-	if x != nil {
-		return x.Event
-	}
-	return nil
-}
-
-type VoidControls struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Base energy income, 10 to 300 inclusive. 75 corresponds to the original 200.
-	Strength uint32 `protobuf:"varint,1,opt,name=strength,proto3" json:"strength,omitempty"`
-	// Enables bounded responses to rapid gains or losses. The hard limits always apply.
-	Automatic bool `protobuf:"varint,2,opt,name=automatic,proto3" json:"automatic,omitempty"`
-	// Prevents every new occupation during combat. Players may still fight.
-	Contain bool `protobuf:"varint,3,opt,name=contain,proto3" json:"contain,omitempty"`
-	// Echo the advertised ceiling on start and tune. Old clients used a different income scale.
-	MaxStrength   uint32 `protobuf:"varint,4,opt,name=max_strength,json=maxStrength,proto3" json:"max_strength,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *VoidControls) Reset() {
-	*x = VoidControls{}
-	mi := &file_planet_v1_admin_proto_msgTypes[37]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *VoidControls) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*VoidControls) ProtoMessage() {}
-
-func (x *VoidControls) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[37]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use VoidControls.ProtoReflect.Descriptor instead.
-func (*VoidControls) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{37}
-}
-
-func (x *VoidControls) GetStrength() uint32 {
-	if x != nil {
-		return x.Strength
-	}
-	return 0
-}
-
-func (x *VoidControls) GetAutomatic() bool {
-	if x != nil {
-		return x.Automatic
-	}
-	return false
-}
-
-func (x *VoidControls) GetContain() bool {
-	if x != nil {
-		return x.Contain
-	}
-	return false
-}
-
-func (x *VoidControls) GetMaxStrength() uint32 {
-	if x != nil {
-		return x.MaxStrength
-	}
-	return 0
-}
-
-type VoidPlayers struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Number of simulated players, 0 to 25.
-	Count uint32 `protobuf:"varint,1,opt,name=count,proto3" json:"count,omitempty"`
-	// Percent of their bursts directed at the Void, 0 to 100.
-	Effort uint32 `protobuf:"varint,2,opt,name=effort,proto3" json:"effort,omitempty"`
-	// scattered, mixed or focused.
-	Tactics string `protobuf:"bytes,3,opt,name=tactics,proto3" json:"tactics,omitempty"`
-	// steady, sessions or rally.
-	Pattern string `protobuf:"bytes,4,opt,name=pattern,proto3" json:"pattern,omitempty"`
-	// Fixed random seed, for repeating a run.
-	Seed uint32 `protobuf:"varint,5,opt,name=seed,proto3" json:"seed,omitempty"`
-	// Empty or outbreak for the eruption, channel for the coastal drill.
-	Scenario      string `protobuf:"bytes,6,opt,name=scenario,proto3" json:"scenario,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *VoidPlayers) Reset() {
-	*x = VoidPlayers{}
-	mi := &file_planet_v1_admin_proto_msgTypes[38]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *VoidPlayers) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*VoidPlayers) ProtoMessage() {}
-
-func (x *VoidPlayers) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[38]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use VoidPlayers.ProtoReflect.Descriptor instead.
-func (*VoidPlayers) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{38}
-}
-
-func (x *VoidPlayers) GetCount() uint32 {
-	if x != nil {
-		return x.Count
-	}
-	return 0
-}
-
-func (x *VoidPlayers) GetEffort() uint32 {
-	if x != nil {
-		return x.Effort
-	}
-	return 0
-}
-
-func (x *VoidPlayers) GetTactics() string {
-	if x != nil {
-		return x.Tactics
-	}
-	return ""
-}
-
-func (x *VoidPlayers) GetPattern() string {
-	if x != nil {
-		return x.Pattern
-	}
-	return ""
-}
-
-func (x *VoidPlayers) GetSeed() uint32 {
-	if x != nil {
-		return x.Seed
-	}
-	return 0
-}
-
-func (x *VoidPlayers) GetScenario() string {
-	if x != nil {
-		return x.Scenario
-	}
-	return ""
-}
-
-type VoidRehearsal struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	Revision string                 `protobuf:"bytes,1,opt,name=revision,proto3" json:"revision,omitempty"`
-	// idle, eruption, combat, defeated, stopped or expired. A paused event retains its phase.
-	Phase          string `protobuf:"bytes,2,opt,name=phase,proto3" json:"phase,omitempty"`
-	Paused         bool   `protobuf:"varint,3,opt,name=paused,proto3" json:"paused,omitempty"`
-	ElapsedMs      uint32 `protobuf:"varint,4,opt,name=elapsed_ms,json=elapsedMs,proto3" json:"elapsed_ms,omitempty"`
-	EruptionLeftMs uint32 `protobuf:"varint,5,opt,name=eruption_left_ms,json=eruptionLeftMs,proto3" json:"eruption_left_ms,omitempty"`
-	Area           uint32 `protobuf:"varint,6,opt,name=area,proto3" json:"area,omitempty"`
-	Hearts         uint32 `protobuf:"varint,7,opt,name=hearts,proto3" json:"hearts,omitempty"`
-	Peak           uint32 `protobuf:"varint,8,opt,name=peak,proto3" json:"peak,omitempty"`
-	Opening        uint32 `protobuf:"varint,9,opt,name=opening,proto3" json:"opening,omitempty"`
-	// Remaining growth allowance in the current rolling 30-second window.
-	GrowthLeft uint32 `protobuf:"varint,11,opt,name=growth_left,json=growthLeft,proto3" json:"growth_left,omitempty"`
-	// Surface 30 seconds ago, falling back to the first combat tick.
-	Reference uint32 `protobuf:"varint,12,opt,name=reference,proto3" json:"reference,omitempty"`
-	Effective uint32 `protobuf:"varint,13,opt,name=effective,proto3" json:"effective,omitempty"`
-	// defend, brake or empty.
-	Response       string        `protobuf:"bytes,14,opt,name=response,proto3" json:"response,omitempty"`
-	ResponseLeftMs uint32        `protobuf:"varint,15,opt,name=response_left_ms,json=responseLeftMs,proto3" json:"response_left_ms,omitempty"`
-	ReadyInMs      uint32        `protobuf:"varint,16,opt,name=ready_in_ms,json=readyInMs,proto3" json:"ready_in_ms,omitempty"`
-	Defences       uint32        `protobuf:"varint,17,opt,name=defences,proto3" json:"defences,omitempty"`
-	Brakes         uint32        `protobuf:"varint,18,opt,name=brakes,proto3" json:"brakes,omitempty"`
-	Power          float64       `protobuf:"fixed64,19,opt,name=power,proto3" json:"power,omitempty"`
-	Clicks         uint32        `protobuf:"varint,20,opt,name=clicks,proto3" json:"clicks,omitempty"`
-	Strikes        uint32        `protobuf:"varint,21,opt,name=strikes,proto3" json:"strikes,omitempty"`
-	Liberated      uint32        `protobuf:"varint,22,opt,name=liberated,proto3" json:"liberated,omitempty"`
-	Killed         uint32        `protobuf:"varint,23,opt,name=killed,proto3" json:"killed,omitempty"`
-	Controls       *VoidControls `protobuf:"bytes,24,opt,name=controls,proto3" json:"controls,omitempty"`
-	Players        *VoidPlayers  `protobuf:"bytes,25,opt,name=players,proto3" json:"players,omitempty"`
-	Samples        []*VoidSample `protobuf:"bytes,26,rep,name=samples,proto3" json:"samples,omitempty"`
-	Changes        []*VoidChange `protobuf:"bytes,27,rep,name=changes,proto3" json:"changes,omitempty"`
-	// Only a prepared practice has an invitation. It grants no operator rights.
-	Invitation   string `protobuf:"bytes,28,opt,name=invitation,proto3" json:"invitation,omitempty"`
-	Joined       uint32 `protobuf:"varint,29,opt,name=joined,proto3" json:"joined,omitempty"`
-	HumanStrikes uint32 `protobuf:"varint,30,opt,name=human_strikes,json=humanStrikes,proto3" json:"human_strikes,omitempty"`
-	// A live strand carries supply. Pending includes buds and travelling tips.
-	LiveFilaments       uint32 `protobuf:"varint,32,opt,name=live_filaments,json=liveFilaments,proto3" json:"live_filaments,omitempty"`
-	PendingFilaments    uint32 `protobuf:"varint,33,opt,name=pending_filaments,json=pendingFilaments,proto3" json:"pending_filaments,omitempty"`
-	CounterattackLeftMs uint32 `protobuf:"varint,34,opt,name=counterattack_left_ms,json=counterattackLeftMs,proto3" json:"counterattack_left_ms,omitempty"`
-	SporeInMs           uint32 `protobuf:"varint,35,opt,name=spore_in_ms,json=sporeInMs,proto3" json:"spore_in_ms,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
-}
-
-func (x *VoidRehearsal) Reset() {
-	*x = VoidRehearsal{}
-	mi := &file_planet_v1_admin_proto_msgTypes[39]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *VoidRehearsal) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*VoidRehearsal) ProtoMessage() {}
-
-func (x *VoidRehearsal) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[39]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use VoidRehearsal.ProtoReflect.Descriptor instead.
-func (*VoidRehearsal) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{39}
-}
-
-func (x *VoidRehearsal) GetRevision() string {
-	if x != nil {
-		return x.Revision
-	}
-	return ""
-}
-
-func (x *VoidRehearsal) GetPhase() string {
-	if x != nil {
-		return x.Phase
-	}
-	return ""
-}
-
-func (x *VoidRehearsal) GetPaused() bool {
-	if x != nil {
-		return x.Paused
-	}
-	return false
-}
-
-func (x *VoidRehearsal) GetElapsedMs() uint32 {
-	if x != nil {
-		return x.ElapsedMs
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetEruptionLeftMs() uint32 {
-	if x != nil {
-		return x.EruptionLeftMs
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetArea() uint32 {
-	if x != nil {
-		return x.Area
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetHearts() uint32 {
-	if x != nil {
-		return x.Hearts
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetPeak() uint32 {
-	if x != nil {
-		return x.Peak
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetOpening() uint32 {
-	if x != nil {
-		return x.Opening
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetGrowthLeft() uint32 {
-	if x != nil {
-		return x.GrowthLeft
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetReference() uint32 {
-	if x != nil {
-		return x.Reference
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetEffective() uint32 {
-	if x != nil {
-		return x.Effective
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetResponse() string {
-	if x != nil {
-		return x.Response
-	}
-	return ""
-}
-
-func (x *VoidRehearsal) GetResponseLeftMs() uint32 {
-	if x != nil {
-		return x.ResponseLeftMs
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetReadyInMs() uint32 {
-	if x != nil {
-		return x.ReadyInMs
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetDefences() uint32 {
-	if x != nil {
-		return x.Defences
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetBrakes() uint32 {
-	if x != nil {
-		return x.Brakes
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetPower() float64 {
-	if x != nil {
-		return x.Power
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetClicks() uint32 {
-	if x != nil {
-		return x.Clicks
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetStrikes() uint32 {
-	if x != nil {
-		return x.Strikes
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetLiberated() uint32 {
-	if x != nil {
-		return x.Liberated
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetKilled() uint32 {
-	if x != nil {
-		return x.Killed
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetControls() *VoidControls {
-	if x != nil {
-		return x.Controls
-	}
-	return nil
-}
-
-func (x *VoidRehearsal) GetPlayers() *VoidPlayers {
-	if x != nil {
-		return x.Players
-	}
-	return nil
-}
-
-func (x *VoidRehearsal) GetSamples() []*VoidSample {
-	if x != nil {
-		return x.Samples
-	}
-	return nil
-}
-
-func (x *VoidRehearsal) GetChanges() []*VoidChange {
-	if x != nil {
-		return x.Changes
-	}
-	return nil
-}
-
-func (x *VoidRehearsal) GetInvitation() string {
-	if x != nil {
-		return x.Invitation
-	}
-	return ""
-}
-
-func (x *VoidRehearsal) GetJoined() uint32 {
-	if x != nil {
-		return x.Joined
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetHumanStrikes() uint32 {
-	if x != nil {
-		return x.HumanStrikes
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetLiveFilaments() uint32 {
-	if x != nil {
-		return x.LiveFilaments
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetPendingFilaments() uint32 {
-	if x != nil {
-		return x.PendingFilaments
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetCounterattackLeftMs() uint32 {
-	if x != nil {
-		return x.CounterattackLeftMs
-	}
-	return 0
-}
-
-func (x *VoidRehearsal) GetSporeInMs() uint32 {
-	if x != nil {
-		return x.SporeInMs
-	}
-	return 0
-}
-
-type VoidSample struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ElapsedMs     uint32                 `protobuf:"varint,1,opt,name=elapsed_ms,json=elapsedMs,proto3" json:"elapsed_ms,omitempty"`
-	Area          uint32                 `protobuf:"varint,2,opt,name=area,proto3" json:"area,omitempty"`
-	Hearts        uint32                 `protobuf:"varint,3,opt,name=hearts,proto3" json:"hearts,omitempty"`
-	Effective     uint32                 `protobuf:"varint,4,opt,name=effective,proto3" json:"effective,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *VoidSample) Reset() {
-	*x = VoidSample{}
-	mi := &file_planet_v1_admin_proto_msgTypes[40]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *VoidSample) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*VoidSample) ProtoMessage() {}
-
-func (x *VoidSample) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[40]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use VoidSample.ProtoReflect.Descriptor instead.
-func (*VoidSample) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{40}
-}
-
-func (x *VoidSample) GetElapsedMs() uint32 {
-	if x != nil {
-		return x.ElapsedMs
-	}
-	return 0
-}
-
-func (x *VoidSample) GetArea() uint32 {
-	if x != nil {
-		return x.Area
-	}
-	return 0
-}
-
-func (x *VoidSample) GetHearts() uint32 {
-	if x != nil {
-		return x.Hearts
-	}
-	return 0
-}
-
-func (x *VoidSample) GetEffective() uint32 {
-	if x != nil {
-		return x.Effective
-	}
-	return 0
-}
-
-type VoidChange struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ElapsedMs     uint32                 `protobuf:"varint,1,opt,name=elapsed_ms,json=elapsedMs,proto3" json:"elapsed_ms,omitempty"`
-	Action        string                 `protobuf:"bytes,2,opt,name=action,proto3" json:"action,omitempty"`
-	Area          uint32                 `protobuf:"varint,3,opt,name=area,proto3" json:"area,omitempty"`
-	Effective     uint32                 `protobuf:"varint,4,opt,name=effective,proto3" json:"effective,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *VoidChange) Reset() {
-	*x = VoidChange{}
-	mi := &file_planet_v1_admin_proto_msgTypes[41]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *VoidChange) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*VoidChange) ProtoMessage() {}
-
-func (x *VoidChange) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[41]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use VoidChange.ProtoReflect.Descriptor instead.
-func (*VoidChange) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{41}
-}
-
-func (x *VoidChange) GetElapsedMs() uint32 {
-	if x != nil {
-		return x.ElapsedMs
-	}
-	return 0
-}
-
-func (x *VoidChange) GetAction() string {
-	if x != nil {
-		return x.Action
-	}
-	return ""
-}
-
-func (x *VoidChange) GetArea() uint32 {
-	if x != nil {
-		return x.Area
-	}
-	return 0
-}
-
-func (x *VoidChange) GetEffective() uint32 {
-	if x != nil {
-		return x.Effective
-	}
-	return 0
-}
-
-type VoidSite struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Tile          uint32                 `protobuf:"varint,1,opt,name=tile,proto3" json:"tile,omitempty"`
-	Coordinates   *VoidCoordinates       `protobuf:"bytes,2,opt,name=coordinates,proto3" json:"coordinates,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *VoidSite) Reset() {
-	*x = VoidSite{}
-	mi := &file_planet_v1_admin_proto_msgTypes[42]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *VoidSite) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*VoidSite) ProtoMessage() {}
-
-func (x *VoidSite) ProtoReflect() protoreflect.Message {
-	mi := &file_planet_v1_admin_proto_msgTypes[42]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use VoidSite.ProtoReflect.Descriptor instead.
-func (*VoidSite) Descriptor() ([]byte, []int) {
-	return file_planet_v1_admin_proto_rawDescGZIP(), []int{42}
-}
-
-func (x *VoidSite) GetTile() uint32 {
-	if x != nil {
-		return x.Tile
-	}
-	return 0
-}
-
-func (x *VoidSite) GetCoordinates() *VoidCoordinates {
-	if x != nil {
-		return x.Coordinates
-	}
-	return nil
+	return file_planet_v1_admin_proto_rawDescGZIP(), []int{26}
 }
 
 var File_planet_v1_admin_proto protoreflect.FileDescriptor
 
 const file_planet_v1_admin_proto_rawDesc = "" +
 	"\n" +
-	"\x15planet/v1/admin.proto\x12\tplanet.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17planet/v1/history.proto\x1a\x18planet/v1/internal.proto\x1a\x16planet/v1/ledger.proto\x1a\x16planet/v1/planet.proto\x1a\x15planet/v1/rules.proto\"p\n" +
-	"\x0fVoidCoordinates\x12\x1f\n" +
-	"\blatitude\x18\x01 \x01(\x01H\x00R\blatitude\x88\x01\x01\x12!\n" +
-	"\tlongitude\x18\x02 \x01(\x01H\x01R\tlongitude\x88\x01\x01B\v\n" +
-	"\t_latitudeB\f\n" +
-	"\n" +
-	"_longitude\"\xbf\x02\n" +
-	"\x13GetWorldVoidRequest\x12\x18\n" +
-	"\apreview\x18\x01 \x01(\bR\apreview\x12\x16\n" +
-	"\x06origin\x18\x02 \x01(\rR\x06origin\x12\x14\n" +
-	"\x05spore\x18\x03 \x01(\rR\x05spore\x12\x16\n" +
-	"\x06fronts\x18\x04 \x01(\rR\x06fronts\x12I\n" +
-	"\x12origin_coordinates\x18\x05 \x01(\v2\x1a.planet.v1.VoidCoordinatesR\x11originCoordinates\x12G\n" +
-	"\x11spore_coordinates\x18\x06 \x01(\v2\x1a.planet.v1.VoidCoordinatesR\x10sporeCoordinates\x124\n" +
-	"\vextra_sites\x18\a \x03(\v2\x13.planet.v1.VoidSiteR\n" +
-	"extraSites\"H\n" +
-	"\x14GetWorldVoidResponse\x120\n" +
-	"\x05event\x18\x01 \x01(\v2\x1a.planet.v1.WorldVoidStatusR\x05event\"\xff\x01\n" +
-	"\x17ControlWorldVoidRequest\x12\x1a\n" +
-	"\brevision\x18\x01 \x01(\tR\brevision\x12\x14\n" +
-	"\x05board\x18\x02 \x01(\tR\x05board\x12\x16\n" +
-	"\x06action\x18\x03 \x01(\tR\x06action\x12\x16\n" +
-	"\x06origin\x18\x04 \x01(\rR\x06origin\x123\n" +
-	"\bcontrols\x18\x05 \x01(\v2\x17.planet.v1.VoidControlsR\bcontrols\x12\x14\n" +
-	"\x05spore\x18\x06 \x01(\rR\x05spore\x12\x16\n" +
-	"\x06fronts\x18\a \x01(\rR\x06fronts\x12\x1f\n" +
-	"\vextra_tiles\x18\b \x03(\rR\n" +
-	"extraTiles\"L\n" +
-	"\x18ControlWorldVoidResponse\x120\n" +
-	"\x05event\x18\x01 \x01(\v2\x1a.planet.v1.WorldVoidStatusR\x05event\"\xb0\b\n" +
-	"\x0fWorldVoidStatus\x12\x1a\n" +
-	"\brevision\x18\x01 \x01(\tR\brevision\x12\x14\n" +
-	"\x05board\x18\x02 \x01(\tR\x05board\x12\x14\n" +
-	"\x05phase\x18\x03 \x01(\tR\x05phase\x12\x16\n" +
-	"\x06paused\x18\x04 \x01(\bR\x06paused\x12\x16\n" +
-	"\x06origin\x18\x05 \x01(\rR\x06origin\x12\x12\n" +
-	"\x04area\x18\x06 \x01(\rR\x04area\x12\x16\n" +
-	"\x06hearts\x18\a \x01(\rR\x06hearts\x12'\n" +
-	"\x0fremaining_beats\x18\b \x01(\rR\x0eremainingBeats\x12\x1f\n" +
-	"\vgrowth_left\x18\t \x01(\rR\n" +
-	"growthLeft\x12\x1c\n" +
-	"\teffective\x18\n" +
-	" \x01(\rR\teffective\x12\x1a\n" +
-	"\bresponse\x18\v \x01(\tR\bresponse\x12%\n" +
-	"\x0eresponse_beats\x18\f \x01(\rR\rresponseBeats\x12\x14\n" +
-	"\x05power\x18\r \x01(\x01R\x05power\x12\x18\n" +
-	"\astrikes\x18\x0e \x01(\x04R\astrikes\x12\x1c\n" +
-	"\tliberated\x18\x0f \x01(\x04R\tliberated\x12%\n" +
-	"\x0elive_filaments\x18\x10 \x01(\rR\rliveFilaments\x12+\n" +
-	"\x11pending_filaments\x18\x11 \x01(\rR\x10pendingFilaments\x123\n" +
-	"\bcontrols\x18\x12 \x01(\v2\x17.planet.v1.VoidControlsR\bcontrols\x12%\n" +
-	"\x0eprojected_area\x18\x13 \x01(\rR\rprojectedArea\x12%\n" +
-	"\x0eprojected_held\x18\x14 \x01(\rR\rprojectedHeld\x12\x1c\n" +
-	"\treference\x18\x15 \x01(\rR\treference\x12\x14\n" +
-	"\x05spore\x18\x17 \x01(\rR\x05spore\x12$\n" +
-	"\x0espore_in_beats\x18\x18 \x01(\rR\fsporeInBeats\x12/\n" +
-	"\x13counterattack_beats\x18\x19 \x01(\rR\x12counterattackBeats\x12I\n" +
-	"\x12origin_coordinates\x18\x1a \x01(\v2\x1a.planet.v1.VoidCoordinatesR\x11originCoordinates\x12G\n" +
-	"\x11spore_coordinates\x18\x1b \x01(\v2\x1a.planet.v1.VoidCoordinatesR\x10sporeCoordinates\x12\x16\n" +
-	"\x06fronts\x18\x1c \x01(\rR\x06fronts\x124\n" +
-	"\vextra_sites\x18\x1d \x03(\v2\x13.planet.v1.VoidSiteR\n" +
-	"extraSites\x12-\n" +
-	"\x12projected_shielded\x18\x1e \x01(\rR\x11projectedShieldedJ\x04\b\x16\x10\x17R\abarrier\"J\n" +
+	"\x15planet/v1/admin.proto\x12\tplanet.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17planet/v1/history.proto\x1a\x18planet/v1/internal.proto\x1a\x16planet/v1/ledger.proto\x1a\x16planet/v1/planet.proto\x1a\x15planet/v1/rules.proto\"J\n" +
 	"\x14ArchiveLedgerRequest\x12\x19\n" +
 	"\breset_id\x18\x01 \x01(\tR\aresetId\x12\x17\n" +
 	"\adry_run\x18\x02 \x01(\bR\x06dryRun\"_\n" +
@@ -3586,92 +2052,14 @@ const file_planet_v1_admin_proto_rawDesc = "" +
 	"\x05rules\x18\x02 \x01(\v2\x10.planet.v1.RulesR\x05rules\":\n" +
 	"\x12SaveRuleSetRequest\x12$\n" +
 	"\x03set\x18\x01 \x01(\v2\x12.planet.v1.RuleSetR\x03set\"\x15\n" +
-	"\x13SaveRuleSetResponse\"\x19\n" +
-	"\x17GetVoidRehearsalRequest\"J\n" +
-	"\x18GetVoidRehearsalResponse\x12.\n" +
-	"\x05event\x18\x01 \x01(\v2\x18.planet.v1.VoidRehearsalR\x05event\"\xb8\x01\n" +
-	"\x1bControlVoidRehearsalRequest\x12\x1a\n" +
-	"\brevision\x18\x01 \x01(\tR\brevision\x12\x16\n" +
-	"\x06action\x18\x02 \x01(\tR\x06action\x123\n" +
-	"\bcontrols\x18\x03 \x01(\v2\x17.planet.v1.VoidControlsR\bcontrols\x120\n" +
-	"\aplayers\x18\x04 \x01(\v2\x16.planet.v1.VoidPlayersR\aplayers\"N\n" +
-	"\x1cControlVoidRehearsalResponse\x12.\n" +
-	"\x05event\x18\x01 \x01(\v2\x18.planet.v1.VoidRehearsalR\x05event\"\x85\x01\n" +
-	"\fVoidControls\x12\x1a\n" +
-	"\bstrength\x18\x01 \x01(\rR\bstrength\x12\x1c\n" +
-	"\tautomatic\x18\x02 \x01(\bR\tautomatic\x12\x18\n" +
-	"\acontain\x18\x03 \x01(\bR\acontain\x12!\n" +
-	"\fmax_strength\x18\x04 \x01(\rR\vmaxStrength\"\x9f\x01\n" +
-	"\vVoidPlayers\x12\x14\n" +
-	"\x05count\x18\x01 \x01(\rR\x05count\x12\x16\n" +
-	"\x06effort\x18\x02 \x01(\rR\x06effort\x12\x18\n" +
-	"\atactics\x18\x03 \x01(\tR\atactics\x12\x18\n" +
-	"\apattern\x18\x04 \x01(\tR\apattern\x12\x12\n" +
-	"\x04seed\x18\x05 \x01(\rR\x04seed\x12\x1a\n" +
-	"\bscenario\x18\x06 \x01(\tR\bscenario\"\xdd\b\n" +
-	"\rVoidRehearsal\x12\x1a\n" +
-	"\brevision\x18\x01 \x01(\tR\brevision\x12\x14\n" +
-	"\x05phase\x18\x02 \x01(\tR\x05phase\x12\x16\n" +
-	"\x06paused\x18\x03 \x01(\bR\x06paused\x12\x1d\n" +
-	"\n" +
-	"elapsed_ms\x18\x04 \x01(\rR\telapsedMs\x12(\n" +
-	"\x10eruption_left_ms\x18\x05 \x01(\rR\x0eeruptionLeftMs\x12\x12\n" +
-	"\x04area\x18\x06 \x01(\rR\x04area\x12\x16\n" +
-	"\x06hearts\x18\a \x01(\rR\x06hearts\x12\x12\n" +
-	"\x04peak\x18\b \x01(\rR\x04peak\x12\x18\n" +
-	"\aopening\x18\t \x01(\rR\aopening\x12\x1f\n" +
-	"\vgrowth_left\x18\v \x01(\rR\n" +
-	"growthLeft\x12\x1c\n" +
-	"\treference\x18\f \x01(\rR\treference\x12\x1c\n" +
-	"\teffective\x18\r \x01(\rR\teffective\x12\x1a\n" +
-	"\bresponse\x18\x0e \x01(\tR\bresponse\x12(\n" +
-	"\x10response_left_ms\x18\x0f \x01(\rR\x0eresponseLeftMs\x12\x1e\n" +
-	"\vready_in_ms\x18\x10 \x01(\rR\treadyInMs\x12\x1a\n" +
-	"\bdefences\x18\x11 \x01(\rR\bdefences\x12\x16\n" +
-	"\x06brakes\x18\x12 \x01(\rR\x06brakes\x12\x14\n" +
-	"\x05power\x18\x13 \x01(\x01R\x05power\x12\x16\n" +
-	"\x06clicks\x18\x14 \x01(\rR\x06clicks\x12\x18\n" +
-	"\astrikes\x18\x15 \x01(\rR\astrikes\x12\x1c\n" +
-	"\tliberated\x18\x16 \x01(\rR\tliberated\x12\x16\n" +
-	"\x06killed\x18\x17 \x01(\rR\x06killed\x123\n" +
-	"\bcontrols\x18\x18 \x01(\v2\x17.planet.v1.VoidControlsR\bcontrols\x120\n" +
-	"\aplayers\x18\x19 \x01(\v2\x16.planet.v1.VoidPlayersR\aplayers\x12/\n" +
-	"\asamples\x18\x1a \x03(\v2\x15.planet.v1.VoidSampleR\asamples\x12/\n" +
-	"\achanges\x18\x1b \x03(\v2\x15.planet.v1.VoidChangeR\achanges\x12\x1e\n" +
-	"\n" +
-	"invitation\x18\x1c \x01(\tR\n" +
-	"invitation\x12\x16\n" +
-	"\x06joined\x18\x1d \x01(\rR\x06joined\x12#\n" +
-	"\rhuman_strikes\x18\x1e \x01(\rR\fhumanStrikes\x12%\n" +
-	"\x0elive_filaments\x18  \x01(\rR\rliveFilaments\x12+\n" +
-	"\x11pending_filaments\x18! \x01(\rR\x10pendingFilaments\x122\n" +
-	"\x15counterattack_left_ms\x18\" \x01(\rR\x13counterattackLeftMs\x12\x1e\n" +
-	"\vspore_in_ms\x18# \x01(\rR\tsporeInMsJ\x04\b\n" +
-	"\x10\vJ\x04\b\x1f\x10 R\aceilingR\abarrier\"u\n" +
-	"\n" +
-	"VoidSample\x12\x1d\n" +
-	"\n" +
-	"elapsed_ms\x18\x01 \x01(\rR\telapsedMs\x12\x12\n" +
-	"\x04area\x18\x02 \x01(\rR\x04area\x12\x16\n" +
-	"\x06hearts\x18\x03 \x01(\rR\x06hearts\x12\x1c\n" +
-	"\teffective\x18\x04 \x01(\rR\teffective\"u\n" +
-	"\n" +
-	"VoidChange\x12\x1d\n" +
-	"\n" +
-	"elapsed_ms\x18\x01 \x01(\rR\telapsedMs\x12\x16\n" +
-	"\x06action\x18\x02 \x01(\tR\x06action\x12\x12\n" +
-	"\x04area\x18\x03 \x01(\rR\x04area\x12\x1c\n" +
-	"\teffective\x18\x04 \x01(\rR\teffective\"\\\n" +
-	"\bVoidSite\x12\x12\n" +
-	"\x04tile\x18\x01 \x01(\rR\x04tile\x12<\n" +
-	"\vcoordinates\x18\x02 \x01(\v2\x1a.planet.v1.VoidCoordinatesR\vcoordinates*\xa9\x01\n" +
+	"\x13SaveRuleSetResponse*\xa9\x01\n" +
 	"\vRevertState\x12\x1c\n" +
 	"\x18REVERT_STATE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14REVERT_STATE_WAITING\x10\x01\x12\x18\n" +
 	"\x14REVERT_STATE_RUNNING\x10\x02\x12\x15\n" +
 	"\x11REVERT_STATE_DONE\x10\x03\x12\x17\n" +
 	"\x13REVERT_STATE_FAILED\x10\x04\x12\x18\n" +
-	"\x14REVERT_STATE_STOPPED\x10\x052\x83\f\n" +
+	"\x14REVERT_STATE_STOPPED\x10\x052\x85\t\n" +
 	"\fAdminService\x12Q\n" +
 	"\vFindPlayers\x12\x1d.planet.v1.FindPlayersRequest\x1a\x1e.planet.v1.FindPlayersResponse\"\x03\x90\x02\x01\x12N\n" +
 	"\n" +
@@ -3688,11 +2076,7 @@ const file_planet_v1_admin_proto_rawDesc = "" +
 	"\bGetRules\x12\x1a.planet.v1.GetRulesRequest\x1a\x1b.planet.v1.GetRulesResponse\"\x03\x90\x02\x01\x12L\n" +
 	"\vSaveRuleSet\x12\x1d.planet.v1.SaveRuleSetRequest\x1a\x1e.planet.v1.SaveRuleSetResponse\x12L\n" +
 	"\vSwitchBoard\x12\x1d.planet.v1.SwitchBoardRequest\x1a\x1e.planet.v1.SwitchBoardResponse\x12R\n" +
-	"\rArchiveLedger\x12\x1f.planet.v1.ArchiveLedgerRequest\x1a .planet.v1.ArchiveLedgerResponse\x12`\n" +
-	"\x10GetVoidRehearsal\x12\".planet.v1.GetVoidRehearsalRequest\x1a#.planet.v1.GetVoidRehearsalResponse\"\x03\x90\x02\x01\x12g\n" +
-	"\x14ControlVoidRehearsal\x12&.planet.v1.ControlVoidRehearsalRequest\x1a'.planet.v1.ControlVoidRehearsalResponse\x12T\n" +
-	"\fGetWorldVoid\x12\x1e.planet.v1.GetWorldVoidRequest\x1a\x1f.planet.v1.GetWorldVoidResponse\"\x03\x90\x02\x01\x12[\n" +
-	"\x10ControlWorldVoid\x12\".planet.v1.ControlWorldVoidRequest\x1a#.planet.v1.ControlWorldVoidResponseB\xb2\x01\n" +
+	"\rArchiveLedger\x12\x1f.planet.v1.ArchiveLedgerRequest\x1a .planet.v1.ArchiveLedgerResponseB\xb2\x01\n" +
 	"\rcom.planet.v1B\n" +
 	"AdminProtoP\x01ZPgithub.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1;planetv1\xa2\x02\x03PXX\xaa\x02\tPlanet.V1\xca\x02\tPlanet\\V1\xe2\x02\x15Planet\\V1\\GPBMetadata\xea\x02\n" +
 	"Planet::V1b\x06proto3"
@@ -3710,153 +2094,110 @@ func file_planet_v1_admin_proto_rawDescGZIP() []byte {
 }
 
 var file_planet_v1_admin_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_planet_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 43)
+var file_planet_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_planet_v1_admin_proto_goTypes = []any{
-	(RevertState)(0),                     // 0: planet.v1.RevertState
-	(*VoidCoordinates)(nil),              // 1: planet.v1.VoidCoordinates
-	(*GetWorldVoidRequest)(nil),          // 2: planet.v1.GetWorldVoidRequest
-	(*GetWorldVoidResponse)(nil),         // 3: planet.v1.GetWorldVoidResponse
-	(*ControlWorldVoidRequest)(nil),      // 4: planet.v1.ControlWorldVoidRequest
-	(*ControlWorldVoidResponse)(nil),     // 5: planet.v1.ControlWorldVoidResponse
-	(*WorldVoidStatus)(nil),              // 6: planet.v1.WorldVoidStatus
-	(*ArchiveLedgerRequest)(nil),         // 7: planet.v1.ArchiveLedgerRequest
-	(*ArchiveLedgerResponse)(nil),        // 8: planet.v1.ArchiveLedgerResponse
-	(*SwitchBoardRequest)(nil),           // 9: planet.v1.SwitchBoardRequest
-	(*SwitchBoardResponse)(nil),          // 10: planet.v1.SwitchBoardResponse
-	(*GetReplayRequest)(nil),             // 11: planet.v1.GetReplayRequest
-	(*GetReplayResponse)(nil),            // 12: planet.v1.GetReplayResponse
-	(*ReplayAside)(nil),                  // 13: planet.v1.ReplayAside
-	(*ReplayedEvent)(nil),                // 14: planet.v1.ReplayedEvent
-	(*GrantChargesRequest)(nil),          // 15: planet.v1.GrantChargesRequest
-	(*GrantChargesResponse)(nil),         // 16: planet.v1.GrantChargesResponse
-	(*ReleaseAllegianceRequest)(nil),     // 17: planet.v1.ReleaseAllegianceRequest
-	(*ReleaseAllegianceResponse)(nil),    // 18: planet.v1.ReleaseAllegianceResponse
-	(*FindPlayersRequest)(nil),           // 19: planet.v1.FindPlayersRequest
-	(*FindPlayersResponse)(nil),          // 20: planet.v1.FindPlayersResponse
-	(*TopPlayersRequest)(nil),            // 21: planet.v1.TopPlayersRequest
-	(*TopPlayersResponse)(nil),           // 22: planet.v1.TopPlayersResponse
-	(*Player)(nil),                       // 23: planet.v1.Player
-	(*RevertPlayerRequest)(nil),          // 24: planet.v1.RevertPlayerRequest
-	(*RevertPlayerResponse)(nil),         // 25: planet.v1.RevertPlayerResponse
-	(*GetRevertsRequest)(nil),            // 26: planet.v1.GetRevertsRequest
-	(*GetRevertsResponse)(nil),           // 27: planet.v1.GetRevertsResponse
-	(*Revert)(nil),                       // 28: planet.v1.Revert
-	(*GetRulesRequest)(nil),              // 29: planet.v1.GetRulesRequest
-	(*GetRulesResponse)(nil),             // 30: planet.v1.GetRulesResponse
-	(*RuleSet)(nil),                      // 31: planet.v1.RuleSet
-	(*SaveRuleSetRequest)(nil),           // 32: planet.v1.SaveRuleSetRequest
-	(*SaveRuleSetResponse)(nil),          // 33: planet.v1.SaveRuleSetResponse
-	(*GetVoidRehearsalRequest)(nil),      // 34: planet.v1.GetVoidRehearsalRequest
-	(*GetVoidRehearsalResponse)(nil),     // 35: planet.v1.GetVoidRehearsalResponse
-	(*ControlVoidRehearsalRequest)(nil),  // 36: planet.v1.ControlVoidRehearsalRequest
-	(*ControlVoidRehearsalResponse)(nil), // 37: planet.v1.ControlVoidRehearsalResponse
-	(*VoidControls)(nil),                 // 38: planet.v1.VoidControls
-	(*VoidPlayers)(nil),                  // 39: planet.v1.VoidPlayers
-	(*VoidRehearsal)(nil),                // 40: planet.v1.VoidRehearsal
-	(*VoidSample)(nil),                   // 41: planet.v1.VoidSample
-	(*VoidChange)(nil),                   // 42: planet.v1.VoidChange
-	(*VoidSite)(nil),                     // 43: planet.v1.VoidSite
-	(*timestamppb.Timestamp)(nil),        // 44: google.protobuf.Timestamp
-	(*GetMapResponse)(nil),               // 45: planet.v1.GetMapResponse
-	(*BoardEra)(nil),                     // 46: planet.v1.BoardEra
-	(*PlanetEvent)(nil),                  // 47: planet.v1.PlanetEvent
-	(*ChargesHeld)(nil),                  // 48: planet.v1.ChargesHeld
-	(*durationpb.Duration)(nil),          // 49: google.protobuf.Duration
-	(*Rules)(nil),                        // 50: planet.v1.Rules
-	(*GetLedgerRequest)(nil),             // 51: planet.v1.GetLedgerRequest
-	(*GetTerritoriesRequest)(nil),        // 52: planet.v1.GetTerritoriesRequest
-	(*GetLedgerResponse)(nil),            // 53: planet.v1.GetLedgerResponse
-	(*GetTerritoriesResponse)(nil),       // 54: planet.v1.GetTerritoriesResponse
+	(RevertState)(0),                  // 0: planet.v1.RevertState
+	(*ArchiveLedgerRequest)(nil),      // 1: planet.v1.ArchiveLedgerRequest
+	(*ArchiveLedgerResponse)(nil),     // 2: planet.v1.ArchiveLedgerResponse
+	(*SwitchBoardRequest)(nil),        // 3: planet.v1.SwitchBoardRequest
+	(*SwitchBoardResponse)(nil),       // 4: planet.v1.SwitchBoardResponse
+	(*GetReplayRequest)(nil),          // 5: planet.v1.GetReplayRequest
+	(*GetReplayResponse)(nil),         // 6: planet.v1.GetReplayResponse
+	(*ReplayAside)(nil),               // 7: planet.v1.ReplayAside
+	(*ReplayedEvent)(nil),             // 8: planet.v1.ReplayedEvent
+	(*GrantChargesRequest)(nil),       // 9: planet.v1.GrantChargesRequest
+	(*GrantChargesResponse)(nil),      // 10: planet.v1.GrantChargesResponse
+	(*ReleaseAllegianceRequest)(nil),  // 11: planet.v1.ReleaseAllegianceRequest
+	(*ReleaseAllegianceResponse)(nil), // 12: planet.v1.ReleaseAllegianceResponse
+	(*FindPlayersRequest)(nil),        // 13: planet.v1.FindPlayersRequest
+	(*FindPlayersResponse)(nil),       // 14: planet.v1.FindPlayersResponse
+	(*TopPlayersRequest)(nil),         // 15: planet.v1.TopPlayersRequest
+	(*TopPlayersResponse)(nil),        // 16: planet.v1.TopPlayersResponse
+	(*Player)(nil),                    // 17: planet.v1.Player
+	(*RevertPlayerRequest)(nil),       // 18: planet.v1.RevertPlayerRequest
+	(*RevertPlayerResponse)(nil),      // 19: planet.v1.RevertPlayerResponse
+	(*GetRevertsRequest)(nil),         // 20: planet.v1.GetRevertsRequest
+	(*GetRevertsResponse)(nil),        // 21: planet.v1.GetRevertsResponse
+	(*Revert)(nil),                    // 22: planet.v1.Revert
+	(*GetRulesRequest)(nil),           // 23: planet.v1.GetRulesRequest
+	(*GetRulesResponse)(nil),          // 24: planet.v1.GetRulesResponse
+	(*RuleSet)(nil),                   // 25: planet.v1.RuleSet
+	(*SaveRuleSetRequest)(nil),        // 26: planet.v1.SaveRuleSetRequest
+	(*SaveRuleSetResponse)(nil),       // 27: planet.v1.SaveRuleSetResponse
+	(*timestamppb.Timestamp)(nil),     // 28: google.protobuf.Timestamp
+	(*GetMapResponse)(nil),            // 29: planet.v1.GetMapResponse
+	(*BoardEra)(nil),                  // 30: planet.v1.BoardEra
+	(*PlanetEvent)(nil),               // 31: planet.v1.PlanetEvent
+	(*ChargesHeld)(nil),               // 32: planet.v1.ChargesHeld
+	(*durationpb.Duration)(nil),       // 33: google.protobuf.Duration
+	(*Rules)(nil),                     // 34: planet.v1.Rules
+	(*GetLedgerRequest)(nil),          // 35: planet.v1.GetLedgerRequest
+	(*GetTerritoriesRequest)(nil),     // 36: planet.v1.GetTerritoriesRequest
+	(*GetLedgerResponse)(nil),         // 37: planet.v1.GetLedgerResponse
+	(*GetTerritoriesResponse)(nil),    // 38: planet.v1.GetTerritoriesResponse
 }
 var file_planet_v1_admin_proto_depIdxs = []int32{
-	1,  // 0: planet.v1.GetWorldVoidRequest.origin_coordinates:type_name -> planet.v1.VoidCoordinates
-	1,  // 1: planet.v1.GetWorldVoidRequest.spore_coordinates:type_name -> planet.v1.VoidCoordinates
-	43, // 2: planet.v1.GetWorldVoidRequest.extra_sites:type_name -> planet.v1.VoidSite
-	6,  // 3: planet.v1.GetWorldVoidResponse.event:type_name -> planet.v1.WorldVoidStatus
-	38, // 4: planet.v1.ControlWorldVoidRequest.controls:type_name -> planet.v1.VoidControls
-	6,  // 5: planet.v1.ControlWorldVoidResponse.event:type_name -> planet.v1.WorldVoidStatus
-	38, // 6: planet.v1.WorldVoidStatus.controls:type_name -> planet.v1.VoidControls
-	1,  // 7: planet.v1.WorldVoidStatus.origin_coordinates:type_name -> planet.v1.VoidCoordinates
-	1,  // 8: planet.v1.WorldVoidStatus.spore_coordinates:type_name -> planet.v1.VoidCoordinates
-	43, // 9: planet.v1.WorldVoidStatus.extra_sites:type_name -> planet.v1.VoidSite
-	44, // 10: planet.v1.SwitchBoardResponse.switched_at:type_name -> google.protobuf.Timestamp
-	44, // 11: planet.v1.GetReplayRequest.since:type_name -> google.protobuf.Timestamp
-	44, // 12: planet.v1.GetReplayRequest.until:type_name -> google.protobuf.Timestamp
-	45, // 13: planet.v1.GetReplayResponse.opening:type_name -> planet.v1.GetMapResponse
-	14, // 14: planet.v1.GetReplayResponse.events:type_name -> planet.v1.ReplayedEvent
-	44, // 15: planet.v1.GetReplayResponse.since:type_name -> google.protobuf.Timestamp
-	44, // 16: planet.v1.GetReplayResponse.until:type_name -> google.protobuf.Timestamp
-	13, // 17: planet.v1.GetReplayResponse.asides:type_name -> planet.v1.ReplayAside
-	46, // 18: planet.v1.GetReplayResponse.eras:type_name -> planet.v1.BoardEra
-	44, // 19: planet.v1.ReplayAside.opened_at:type_name -> google.protobuf.Timestamp
-	44, // 20: planet.v1.ReplayAside.closed_at:type_name -> google.protobuf.Timestamp
-	44, // 21: planet.v1.ReplayedEvent.at:type_name -> google.protobuf.Timestamp
-	47, // 22: planet.v1.ReplayedEvent.event:type_name -> planet.v1.PlanetEvent
-	48, // 23: planet.v1.GrantChargesResponse.before:type_name -> planet.v1.ChargesHeld
-	48, // 24: planet.v1.GrantChargesResponse.after:type_name -> planet.v1.ChargesHeld
-	23, // 25: planet.v1.FindPlayersResponse.players:type_name -> planet.v1.Player
-	23, // 26: planet.v1.TopPlayersResponse.players:type_name -> planet.v1.Player
-	44, // 27: planet.v1.Player.first_at:type_name -> google.protobuf.Timestamp
-	44, // 28: planet.v1.Player.last_at:type_name -> google.protobuf.Timestamp
-	44, // 29: planet.v1.Player.banned_until:type_name -> google.protobuf.Timestamp
-	49, // 30: planet.v1.Player.active_for:type_name -> google.protobuf.Duration
-	28, // 31: planet.v1.GetRevertsResponse.reverts:type_name -> planet.v1.Revert
-	0,  // 32: planet.v1.Revert.state:type_name -> planet.v1.RevertState
-	44, // 33: planet.v1.Revert.asked_at:type_name -> google.protobuf.Timestamp
-	44, // 34: planet.v1.Revert.changed_at:type_name -> google.protobuf.Timestamp
-	31, // 35: planet.v1.GetRulesResponse.sets:type_name -> planet.v1.RuleSet
-	50, // 36: planet.v1.RuleSet.rules:type_name -> planet.v1.Rules
-	31, // 37: planet.v1.SaveRuleSetRequest.set:type_name -> planet.v1.RuleSet
-	40, // 38: planet.v1.GetVoidRehearsalResponse.event:type_name -> planet.v1.VoidRehearsal
-	38, // 39: planet.v1.ControlVoidRehearsalRequest.controls:type_name -> planet.v1.VoidControls
-	39, // 40: planet.v1.ControlVoidRehearsalRequest.players:type_name -> planet.v1.VoidPlayers
-	40, // 41: planet.v1.ControlVoidRehearsalResponse.event:type_name -> planet.v1.VoidRehearsal
-	38, // 42: planet.v1.VoidRehearsal.controls:type_name -> planet.v1.VoidControls
-	39, // 43: planet.v1.VoidRehearsal.players:type_name -> planet.v1.VoidPlayers
-	41, // 44: planet.v1.VoidRehearsal.samples:type_name -> planet.v1.VoidSample
-	42, // 45: planet.v1.VoidRehearsal.changes:type_name -> planet.v1.VoidChange
-	1,  // 46: planet.v1.VoidSite.coordinates:type_name -> planet.v1.VoidCoordinates
-	19, // 47: planet.v1.AdminService.FindPlayers:input_type -> planet.v1.FindPlayersRequest
-	21, // 48: planet.v1.AdminService.TopPlayers:input_type -> planet.v1.TopPlayersRequest
-	24, // 49: planet.v1.AdminService.RevertPlayer:input_type -> planet.v1.RevertPlayerRequest
-	26, // 50: planet.v1.AdminService.GetReverts:input_type -> planet.v1.GetRevertsRequest
-	15, // 51: planet.v1.AdminService.GrantCharges:input_type -> planet.v1.GrantChargesRequest
-	11, // 52: planet.v1.AdminService.GetReplay:input_type -> planet.v1.GetReplayRequest
-	11, // 53: planet.v1.AdminService.StreamReplay:input_type -> planet.v1.GetReplayRequest
-	17, // 54: planet.v1.AdminService.ReleaseAllegiance:input_type -> planet.v1.ReleaseAllegianceRequest
-	51, // 55: planet.v1.AdminService.GetLedger:input_type -> planet.v1.GetLedgerRequest
-	52, // 56: planet.v1.AdminService.GetTerritories:input_type -> planet.v1.GetTerritoriesRequest
-	29, // 57: planet.v1.AdminService.GetRules:input_type -> planet.v1.GetRulesRequest
-	32, // 58: planet.v1.AdminService.SaveRuleSet:input_type -> planet.v1.SaveRuleSetRequest
-	9,  // 59: planet.v1.AdminService.SwitchBoard:input_type -> planet.v1.SwitchBoardRequest
-	7,  // 60: planet.v1.AdminService.ArchiveLedger:input_type -> planet.v1.ArchiveLedgerRequest
-	34, // 61: planet.v1.AdminService.GetVoidRehearsal:input_type -> planet.v1.GetVoidRehearsalRequest
-	36, // 62: planet.v1.AdminService.ControlVoidRehearsal:input_type -> planet.v1.ControlVoidRehearsalRequest
-	2,  // 63: planet.v1.AdminService.GetWorldVoid:input_type -> planet.v1.GetWorldVoidRequest
-	4,  // 64: planet.v1.AdminService.ControlWorldVoid:input_type -> planet.v1.ControlWorldVoidRequest
-	20, // 65: planet.v1.AdminService.FindPlayers:output_type -> planet.v1.FindPlayersResponse
-	22, // 66: planet.v1.AdminService.TopPlayers:output_type -> planet.v1.TopPlayersResponse
-	25, // 67: planet.v1.AdminService.RevertPlayer:output_type -> planet.v1.RevertPlayerResponse
-	27, // 68: planet.v1.AdminService.GetReverts:output_type -> planet.v1.GetRevertsResponse
-	16, // 69: planet.v1.AdminService.GrantCharges:output_type -> planet.v1.GrantChargesResponse
-	12, // 70: planet.v1.AdminService.GetReplay:output_type -> planet.v1.GetReplayResponse
-	12, // 71: planet.v1.AdminService.StreamReplay:output_type -> planet.v1.GetReplayResponse
-	18, // 72: planet.v1.AdminService.ReleaseAllegiance:output_type -> planet.v1.ReleaseAllegianceResponse
-	53, // 73: planet.v1.AdminService.GetLedger:output_type -> planet.v1.GetLedgerResponse
-	54, // 74: planet.v1.AdminService.GetTerritories:output_type -> planet.v1.GetTerritoriesResponse
-	30, // 75: planet.v1.AdminService.GetRules:output_type -> planet.v1.GetRulesResponse
-	33, // 76: planet.v1.AdminService.SaveRuleSet:output_type -> planet.v1.SaveRuleSetResponse
-	10, // 77: planet.v1.AdminService.SwitchBoard:output_type -> planet.v1.SwitchBoardResponse
-	8,  // 78: planet.v1.AdminService.ArchiveLedger:output_type -> planet.v1.ArchiveLedgerResponse
-	35, // 79: planet.v1.AdminService.GetVoidRehearsal:output_type -> planet.v1.GetVoidRehearsalResponse
-	37, // 80: planet.v1.AdminService.ControlVoidRehearsal:output_type -> planet.v1.ControlVoidRehearsalResponse
-	3,  // 81: planet.v1.AdminService.GetWorldVoid:output_type -> planet.v1.GetWorldVoidResponse
-	5,  // 82: planet.v1.AdminService.ControlWorldVoid:output_type -> planet.v1.ControlWorldVoidResponse
-	65, // [65:83] is the sub-list for method output_type
-	47, // [47:65] is the sub-list for method input_type
-	47, // [47:47] is the sub-list for extension type_name
-	47, // [47:47] is the sub-list for extension extendee
-	0,  // [0:47] is the sub-list for field type_name
+	28, // 0: planet.v1.SwitchBoardResponse.switched_at:type_name -> google.protobuf.Timestamp
+	28, // 1: planet.v1.GetReplayRequest.since:type_name -> google.protobuf.Timestamp
+	28, // 2: planet.v1.GetReplayRequest.until:type_name -> google.protobuf.Timestamp
+	29, // 3: planet.v1.GetReplayResponse.opening:type_name -> planet.v1.GetMapResponse
+	8,  // 4: planet.v1.GetReplayResponse.events:type_name -> planet.v1.ReplayedEvent
+	28, // 5: planet.v1.GetReplayResponse.since:type_name -> google.protobuf.Timestamp
+	28, // 6: planet.v1.GetReplayResponse.until:type_name -> google.protobuf.Timestamp
+	7,  // 7: planet.v1.GetReplayResponse.asides:type_name -> planet.v1.ReplayAside
+	30, // 8: planet.v1.GetReplayResponse.eras:type_name -> planet.v1.BoardEra
+	28, // 9: planet.v1.ReplayAside.opened_at:type_name -> google.protobuf.Timestamp
+	28, // 10: planet.v1.ReplayAside.closed_at:type_name -> google.protobuf.Timestamp
+	28, // 11: planet.v1.ReplayedEvent.at:type_name -> google.protobuf.Timestamp
+	31, // 12: planet.v1.ReplayedEvent.event:type_name -> planet.v1.PlanetEvent
+	32, // 13: planet.v1.GrantChargesResponse.before:type_name -> planet.v1.ChargesHeld
+	32, // 14: planet.v1.GrantChargesResponse.after:type_name -> planet.v1.ChargesHeld
+	17, // 15: planet.v1.FindPlayersResponse.players:type_name -> planet.v1.Player
+	17, // 16: planet.v1.TopPlayersResponse.players:type_name -> planet.v1.Player
+	28, // 17: planet.v1.Player.first_at:type_name -> google.protobuf.Timestamp
+	28, // 18: planet.v1.Player.last_at:type_name -> google.protobuf.Timestamp
+	28, // 19: planet.v1.Player.banned_until:type_name -> google.protobuf.Timestamp
+	33, // 20: planet.v1.Player.active_for:type_name -> google.protobuf.Duration
+	22, // 21: planet.v1.GetRevertsResponse.reverts:type_name -> planet.v1.Revert
+	0,  // 22: planet.v1.Revert.state:type_name -> planet.v1.RevertState
+	28, // 23: planet.v1.Revert.asked_at:type_name -> google.protobuf.Timestamp
+	28, // 24: planet.v1.Revert.changed_at:type_name -> google.protobuf.Timestamp
+	25, // 25: planet.v1.GetRulesResponse.sets:type_name -> planet.v1.RuleSet
+	34, // 26: planet.v1.RuleSet.rules:type_name -> planet.v1.Rules
+	25, // 27: planet.v1.SaveRuleSetRequest.set:type_name -> planet.v1.RuleSet
+	13, // 28: planet.v1.AdminService.FindPlayers:input_type -> planet.v1.FindPlayersRequest
+	15, // 29: planet.v1.AdminService.TopPlayers:input_type -> planet.v1.TopPlayersRequest
+	18, // 30: planet.v1.AdminService.RevertPlayer:input_type -> planet.v1.RevertPlayerRequest
+	20, // 31: planet.v1.AdminService.GetReverts:input_type -> planet.v1.GetRevertsRequest
+	9,  // 32: planet.v1.AdminService.GrantCharges:input_type -> planet.v1.GrantChargesRequest
+	5,  // 33: planet.v1.AdminService.GetReplay:input_type -> planet.v1.GetReplayRequest
+	5,  // 34: planet.v1.AdminService.StreamReplay:input_type -> planet.v1.GetReplayRequest
+	11, // 35: planet.v1.AdminService.ReleaseAllegiance:input_type -> planet.v1.ReleaseAllegianceRequest
+	35, // 36: planet.v1.AdminService.GetLedger:input_type -> planet.v1.GetLedgerRequest
+	36, // 37: planet.v1.AdminService.GetTerritories:input_type -> planet.v1.GetTerritoriesRequest
+	23, // 38: planet.v1.AdminService.GetRules:input_type -> planet.v1.GetRulesRequest
+	26, // 39: planet.v1.AdminService.SaveRuleSet:input_type -> planet.v1.SaveRuleSetRequest
+	3,  // 40: planet.v1.AdminService.SwitchBoard:input_type -> planet.v1.SwitchBoardRequest
+	1,  // 41: planet.v1.AdminService.ArchiveLedger:input_type -> planet.v1.ArchiveLedgerRequest
+	14, // 42: planet.v1.AdminService.FindPlayers:output_type -> planet.v1.FindPlayersResponse
+	16, // 43: planet.v1.AdminService.TopPlayers:output_type -> planet.v1.TopPlayersResponse
+	19, // 44: planet.v1.AdminService.RevertPlayer:output_type -> planet.v1.RevertPlayerResponse
+	21, // 45: planet.v1.AdminService.GetReverts:output_type -> planet.v1.GetRevertsResponse
+	10, // 46: planet.v1.AdminService.GrantCharges:output_type -> planet.v1.GrantChargesResponse
+	6,  // 47: planet.v1.AdminService.GetReplay:output_type -> planet.v1.GetReplayResponse
+	6,  // 48: planet.v1.AdminService.StreamReplay:output_type -> planet.v1.GetReplayResponse
+	12, // 49: planet.v1.AdminService.ReleaseAllegiance:output_type -> planet.v1.ReleaseAllegianceResponse
+	37, // 50: planet.v1.AdminService.GetLedger:output_type -> planet.v1.GetLedgerResponse
+	38, // 51: planet.v1.AdminService.GetTerritories:output_type -> planet.v1.GetTerritoriesResponse
+	24, // 52: planet.v1.AdminService.GetRules:output_type -> planet.v1.GetRulesResponse
+	27, // 53: planet.v1.AdminService.SaveRuleSet:output_type -> planet.v1.SaveRuleSetResponse
+	4,  // 54: planet.v1.AdminService.SwitchBoard:output_type -> planet.v1.SwitchBoardResponse
+	2,  // 55: planet.v1.AdminService.ArchiveLedger:output_type -> planet.v1.ArchiveLedgerResponse
+	42, // [42:56] is the sub-list for method output_type
+	28, // [28:42] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_planet_v1_admin_proto_init() }
@@ -3869,15 +2210,14 @@ func file_planet_v1_admin_proto_init() {
 	file_planet_v1_ledger_proto_init()
 	file_planet_v1_planet_proto_init()
 	file_planet_v1_rules_proto_init()
-	file_planet_v1_admin_proto_msgTypes[0].OneofWrappers = []any{}
-	file_planet_v1_admin_proto_msgTypes[22].OneofWrappers = []any{}
+	file_planet_v1_admin_proto_msgTypes[16].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_planet_v1_admin_proto_rawDesc), len(file_planet_v1_admin_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   43,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

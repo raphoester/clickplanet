@@ -7,6 +7,7 @@
   "worldVoid.energy": "Energy",
   "worldVoid.exposed": "Each hit drains 1 energy",
   "worldVoid.contracting": "Drawing energy from outer tiles",
+  "worldVoid.migrating": "Hit one of its tiles to stop the migration",
   "worldVoid.paused": "Paused",
   "format.ordinal": "{rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
   "country.xk": "Kosovo",

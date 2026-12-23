@@ -7,6 +7,7 @@
   "worldVoid.energy": "ऊर्जा",
   "worldVoid.exposed": "हर वार से 1 ऊर्जा अंक घटता है",
   "worldVoid.contracting": "बाहरी टाइलों से ऊर्जा खींच रहा है",
+  "worldVoid.migrating": "पलायन रोकने के लिए इसके किसी एक खाने पर वार करो",
   "worldVoid.paused": "रुका हुआ",
   "format.ordinal": "{rank, selectordinal, one {#वाँ} two {#वाँ} few {#वाँ} many {#वाँ} other {#वाँ}}",
   "country.xk": "कोसोवो",

@@ -27,7 +27,7 @@ var (
 type gate struct{ err error }
 
 // The gate answers alice's flag, fr, whatever flag the page asked.
-func (g gate) Aim(context.Context, clicks.Payer, uint32, string, *clicks.VoidTarget) (string, error) {
+func (g gate) Aim(context.Context, clicks.Payer, uint32, string, *clicks.OccupationTarget) (string, error) {
 	if g.err != nil {
 		return "", g.err
 	}

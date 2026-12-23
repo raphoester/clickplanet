@@ -7,8 +7,11 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	voidv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/void/v1"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/void/v1/voidv1connect"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
@@ -57,13 +60,13 @@ func (s *testSuite) TestWorldVoid() {
 		return 0
 	}
 	require.EqualValues(t, 2, held())
-	desk := planetv1connect.NewAdminServiceClient(http.DefaultClient, s.game.adminURL)
+	desk := voidv1connect.NewAdminServiceClient(http.DefaultClient, s.game.adminURL)
 	header := func(h http.Header) {
 		h.Set("Origin", adminOrigin)
 		h.Set("Cookie", operator.cookie+"; "+operator.adminCookie)
 	}
-	read := func(preview bool) (*planetv1.WorldVoidStatus, error) {
-		req := connect.NewRequest(&planetv1.GetWorldVoidRequest{Preview: preview, Origin: origin})
+	read := func(preview bool) (*voidv1.WorldVoidStatus, error) {
+		req := connect.NewRequest(&voidv1.GetWorldVoidRequest{Preview: preview, Origin: origin})
 		header(req.Header())
 		res, err := desk.GetWorldVoid(ctx, req)
 		if err != nil {
@@ -83,8 +86,8 @@ func (s *testSuite) TestWorldVoid() {
 	require.EqualValues(t, 2, state.GetFronts())
 	require.NotNil(t, state.GetOriginCoordinates())
 	require.NotNil(t, state.GetSporeCoordinates())
-	previewAt := func(fronts uint32, first, second *planetv1.VoidCoordinates) (*planetv1.WorldVoidStatus, error) {
-		req := connect.NewRequest(&planetv1.GetWorldVoidRequest{Preview: true, Fronts: fronts, OriginCoordinates: first, SporeCoordinates: second})
+	previewAt := func(fronts uint32, first, second *voidv1.VoidCoordinates) (*voidv1.WorldVoidStatus, error) {
+		req := connect.NewRequest(&voidv1.GetWorldVoidRequest{Preview: true, Fronts: fronts, OriginCoordinates: first, SporeCoordinates: second})
 		header(req.Header())
 		res, e := desk.GetWorldVoid(ctx, req)
 		if e != nil {
@@ -92,7 +95,7 @@ func (s *testSuite) TestWorldVoid() {
 		}
 		return res.Msg.GetEvent(), nil
 	}
-	_, err = previewAt(1, &planetv1.VoidCoordinates{Latitude: state.GetOriginCoordinates().Latitude}, nil)
+	_, err = previewAt(1, &voidv1.VoidCoordinates{Latitude: state.GetOriginCoordinates().Latitude}, nil)
 	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 	_, err = previewAt(2, state.GetOriginCoordinates(), state.GetOriginCoordinates())
 	require.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
@@ -102,8 +105,8 @@ func (s *testSuite) TestWorldVoid() {
 	require.Equal(t, state.GetOrigin(), pair.GetOrigin())
 	require.Equal(t, state.GetSpore(), pair.GetSpore())
 	require.EqualValues(t, 2, held())
-	command := func(action string, from *planetv1.WorldVoidStatus) (*planetv1.WorldVoidStatus, error) {
-		m := &planetv1.ControlWorldVoidRequest{Revision: from.GetRevision(), Board: from.GetBoard(), Action: action}
+	command := func(action string, from *voidv1.WorldVoidStatus) (*voidv1.WorldVoidStatus, error) {
+		m := &voidv1.ControlWorldVoidRequest{Revision: from.GetRevision(), Board: from.GetBoard(), Action: action}
 		if action == "start" {
 			m.Fronts = from.GetFronts()
 			m.Origin = from.GetOrigin()
@@ -111,7 +114,7 @@ func (s *testSuite) TestWorldVoid() {
 			m.Controls = from.GetControls()
 		}
 		if action == "tune" {
-			m.Controls = &planetv1.VoidControls{Strength: 125, Automatic: true, Contain: true, MaxStrength: from.GetControls().GetMaxStrength()}
+			m.Controls = &voidv1.VoidControls{Strength: 125, Automatic: true, Contain: true, MaxStrength: from.GetControls().GetMaxStrength()}
 		}
 		req := connect.NewRequest(m)
 		header(req.Header())
@@ -130,28 +133,35 @@ func (s *testSuite) TestWorldVoid() {
 	require.Equal(t, "eruption", first.GetPhase())
 	_, err = command("stop", state)
 	require.Equal(t, connect.CodeAborted, connect.CodeOf(err))
-	next := func() *planetv1.WorldVoid {
+	next := func() *planetv1.Occupation {
 		for events.Receive() {
-			if d := events.Msg().GetWorldVoid(); d != nil {
+			if d := events.Msg().GetOccupation(); d != nil {
 				return d
 			}
 		}
 		t.Fatalf("no world patch: %v", events.Err())
 		return nil
 	}
+	outbreak := func(d *planetv1.Occupation) *voidv1.Outbreak {
+		t.Helper()
+		require.Equal(t, "void", d.GetKind())
+		var info voidv1.Outbreak
+		require.NoError(t, proto.Unmarshal(d.GetAppearance(), &info))
+		return &info
+	}
 	head := next()
 	require.EqualValues(t, 1, head.GetArea())
-	require.Equal(t, state.GetSpore(), head.GetSpore())
-	require.EqualValues(t, 4, head.GetSporeInBeats())
+	require.Equal(t, state.GetSpore(), outbreak(head).GetSpore())
+	require.EqualValues(t, 4, outbreak(head).GetSporeInBeats())
 	require.Equal(t, origin, head.GetCells()[0].GetTileId())
 	strike := func(tile, born uint32) (*connect.Response[planetv1.ClickResponse], error) {
-		req := connect.NewRequest(&planetv1.ClickRequest{CountryId: flag, TileId: tile, VoidTarget: &planetv1.VoidTarget{Opening: head.GetOpening(), Born: born}})
+		req := connect.NewRequest(&planetv1.ClickRequest{CountryId: flag, TileId: tile, OccupationTarget: &planetv1.OccupationTarget{Opening: head.GetOpening(), Born: born}})
 		player.send(req.Header())
 		return api.Click(ctx, req)
 	}
 	_, err = strike(origin, 0)
 	require.Equal(t, connect.CodeAborted, connect.CodeOf(err))
-	for d := head; d.GetRemainingBeats() > 0; {
+	for d := head; outbreak(d).GetRemainingBeats() > 0; {
 		d = next()
 	}
 	tuned, err := command("tune", first)
@@ -166,10 +176,10 @@ func (s *testSuite) TestWorldVoid() {
 		return batch.Msg
 	}
 	batch := snapshot()
-	require.Equal(t, head.GetOpening().GetEpoch(), batch.GetWorldVoid().GetOpening().GetEpoch())
-	require.Equal(t, batch.GetVersion().GetSeq(), batch.GetWorldVoid().GetVersion().GetSeq())
-	var target *planetv1.VoidCell
-	for _, c := range batch.GetWorldVoid().GetCells() {
+	require.Equal(t, head.GetOpening().GetEpoch(), batch.GetOccupation().GetOpening().GetEpoch())
+	require.Equal(t, batch.GetVersion().GetSeq(), batch.GetOccupation().GetVersion().GetSeq())
+	var target *planetv1.OccupiedTile
+	for _, c := range batch.GetOccupation().GetCells() {
 		if c.GetOpen() && c.GetHp() == 3 && c.GetTileId() > 1000 {
 			target = c
 			break
@@ -200,9 +210,9 @@ func (s *testSuite) TestWorldVoid() {
 		AccountId: helper.account(), SpreadClicks: 3, Enclosures: 1, Bombs: 1, Viruses: 1, Rallies: 1,
 	})
 	header(grant.Header())
-	_, err = desk.GrantCharges(ctx, grant)
+	_, err = planetv1connect.NewAdminServiceClient(http.DefaultClient, s.game.adminURL).GrantCharges(ctx, grant)
 	require.NoError(t, err)
-	var resumed *planetv1.WorldVoidStatus
+	var resumed *voidv1.WorldVoidStatus
 	s.exerciseVoidBonuses(ctx, helper, origin, head, func() {
 		resumed, err = command("resume", paused)
 		require.NoError(t, err)
@@ -211,7 +221,7 @@ func (s *testSuite) TestWorldVoid() {
 	stopped, err := command("stop", resumed)
 	require.NoError(t, err)
 	require.Zero(t, stopped.GetArea())
-	require.Nil(t, snapshot().GetWorldVoid())
+	require.Nil(t, snapshot().GetOccupation())
 	_, err = strike(origin, 0)
 	require.Equal(t, connect.CodeAborted, connect.CodeOf(err))
 	require.EqualValues(t, 2, held())
@@ -237,35 +247,35 @@ func (s *testSuite) TestWorldVoid() {
 	require.EqualValues(t, 1, single.GetFronts())
 	require.Nil(t, single.GetSporeCoordinates())
 	require.Zero(t, single.GetSpore())
-	require.Nil(t, snapshot().GetWorldVoid())
+	require.Nil(t, snapshot().GetOccupation())
 	one, err := command("start", single)
 	require.NoError(t, err)
 	require.Equal(t, single.GetOrigin(), one.GetOrigin())
 	require.EqualValues(t, 1, one.GetFronts())
 	require.Zero(t, one.GetSpore())
-	require.Zero(t, snapshot().GetWorldVoid().GetSporeInBeats())
+	require.Zero(t, outbreak(snapshot().GetOccupation()).GetSporeInBeats())
 	_, err = command("stop", one)
 	require.NoError(t, err)
-	require.Nil(t, snapshot().GetWorldVoid())
+	require.Nil(t, snapshot().GetOccupation())
 	require.EqualValues(t, 2, held())
 }
 
-func (s *testSuite) exerciseVoidBonuses(ctx context.Context, helper *gamer, origin uint32, head *planetv1.WorldVoid, resume func()) {
+func (s *testSuite) exerciseVoidBonuses(ctx context.Context, helper *gamer, origin uint32, head *planetv1.Occupation, resume func()) {
 	t := s.T()
 	t.Helper()
 	api := helper.clicks()
-	edge := func(id uint32) *planetv1.VoidCell {
+	edge := func(id uint32) *planetv1.OccupiedTile {
 		t.Helper()
 		r, e := api.GetMap(ctx, connect.NewRequest(&planetv1.GetMapRequest{StartTileId: id, EndTileId: id}))
 		require.NoError(t, e)
-		if len(r.Msg.GetWorldVoid().GetCells()) == 0 {
+		if len(r.Msg.GetOccupation().GetCells()) == 0 {
 			return nil
 		}
-		return r.Msg.GetWorldVoid().GetCells()[0]
+		return r.Msg.GetOccupation().GetCells()[0]
 	}
-	aim := &planetv1.VoidTarget{Opening: head.GetOpening(), Born: edge(457).GetBorn()}
-	click := func(id uint32, target *planetv1.VoidTarget, spread, enclose bool) (*planetv1.ClickBudget, error) {
-		request := connect.NewRequest(&planetv1.ClickRequest{CountryId: "py", TileId: id, VoidTarget: target, Spread: spread, Enclose: enclose})
+	aim := &planetv1.OccupationTarget{Opening: head.GetOpening(), Born: edge(457).GetBorn()}
+	click := func(id uint32, target *planetv1.OccupationTarget, spread, enclose bool) (*planetv1.ClickBudget, error) {
+		request := connect.NewRequest(&planetv1.ClickRequest{CountryId: "py", TileId: id, OccupationTarget: target, Spread: spread, Enclose: enclose})
 		helper.send(request.Header())
 		res, e := api.Click(ctx, request)
 		if e != nil {
@@ -274,7 +284,7 @@ func (s *testSuite) exerciseVoidBonuses(ctx context.Context, helper *gamer, orig
 		return res.Msg.GetBudget(), nil
 	}
 	virus := func() error {
-		req := connect.NewRequest(&planetv1.UseVirusRequest{TileId: 457, CountryId: "py", VoidTarget: aim})
+		req := connect.NewRequest(&planetv1.UseVirusRequest{TileId: 457, CountryId: "py", OccupationTarget: aim})
 		helper.send(req.Header())
 		if _, e := api.UseVirus(ctx, req); e != nil {
 			return fmt.Errorf("infect the Void: %w", e)
@@ -302,10 +312,12 @@ func (s *testSuite) exerciseVoidBonuses(ctx context.Context, helper *gamer, orig
 	require.EqualValues(t, 2, edge(457).GetHp())
 	require.EqualValues(t, 2, edge(80290).GetHp())
 	heart := edge(origin)
+	var tissue voidv1.Tissue
+	require.NoError(t, proto.Unmarshal(heart.GetAppearance(), &tissue))
 	require.False(t, heart.GetOpen())
-	require.EqualValues(t, 144, heart.GetEnergyCapacity())
+	require.EqualValues(t, 144, tissue.GetEnergyCapacity())
 	require.Positive(t, heart.GetHp())
-	require.LessOrEqual(t, heart.GetHp(), heart.GetEnergyCapacity())
+	require.LessOrEqual(t, heart.GetHp(), tissue.GetEnergyCapacity())
 
 	_, err = click(297389, nil, true, false)
 	require.NoError(t, err)
@@ -341,7 +353,7 @@ func (s *testSuite) exerciseVoidBonuses(ctx context.Context, helper *gamer, orig
 		c := edge(id)
 		require.True(t, c.GetOpen(), "expose %d", id)
 		for range c.GetHp() {
-			_, err = click(id, &planetv1.VoidTarget{Opening: head.GetOpening(), Born: c.GetBorn()}, false, false)
+			_, err = click(id, &planetv1.OccupationTarget{Opening: head.GetOpening(), Born: c.GetBorn()}, false, false)
 			require.NoError(t, err)
 		}
 	}

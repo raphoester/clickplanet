@@ -11,7 +11,7 @@ done
 
 # Replay the same visiting players in native Go and the browser build.
 # Keep the clock paused while stepping so rendering speed cannot affect it.
-native="$(cd ../backend && go run ./internal/planet/internal/void/lab/simulate \
+native="$(cd ../backend && go run ./internal/void/internal/organism/lab/simulate \
     -runs 1 -seed 3001 -seconds 68 -players 12 -effort 40 -pattern sessions -style mixed)"
 expected="$(printf '%s\n' "$native" | awk -F, 'NR == 2 {print $7, $8, $9, $10, $11, $13}')"
 actual="$(node scripts/mobile.mjs "$game?scenario=campaign&players=12&effort=40&pattern=sessions&style=mixed&seed=3001&pause" \
@@ -32,7 +32,7 @@ fi
 printf 'Native and WebAssembly replay agree (%s)\n' "$actual"
 
 # A matched bank rush also checks the wave, activity and automatic defence.
-native="$(cd ../backend && go run ./internal/planet/internal/void/lab/simulate \
+native="$(cd ../backend && go run ./internal/void/internal/organism/lab/simulate \
     -scenario outbreak -runs 1 -seed 8101 -seconds 45 -players 25 -effort 40 -pattern rally -style focused)"
 expected="$(printf '%s\n' "$native" | awk -F, 'NR == 2 {print $7, $8, $9, $10, $11, $13, $26, $27}')"
 actual="$(node scripts/mobile.mjs "$game?scenario=outbreak&players=25&effort=40&pattern=rally&style=focused&seed=8101&pause" \
@@ -68,7 +68,7 @@ printf 'Native and WebAssembly outbreak agree (%s)\n' "$actual"
 
 # A group of ten spends two full banks on the crossing. Verify the
 # landing and the survivors using the dedicated offline entry point.
-native="$(cd ../backend && go run ./internal/planet/internal/void/lab/simulate \
+native="$(cd ../backend && go run ./internal/void/internal/organism/lab/simulate \
     -scenario channel -runs 1 -seed 8601 -seconds 30 -players 10 -effort 20 -pattern rally -style focused)"
 expected="$(printf '%s\n' "$native" | awk -F, 'NR == 1 {for(i=1;i<=NF;i++) col[$i]=i}
     NR == 2 {print $(col["landings_6s"]), $(col["gb_30s"]), $(col["strikes"]), $(col["final"])}')"
@@ -96,7 +96,7 @@ printf 'Native and WebAssembly crossing agree (%s)\n' "$actual"
 # Replay the same operator change on both sides of the victory boundary.
 # A faster clear opens the victory dialog before the requested stop tick.
 for effort in 40 60; do
-    native="$(cd ../backend && go run ./internal/planet/internal/void/lab/simulate \
+    native="$(cd ../backend && go run ./internal/void/internal/organism/lab/simulate \
         -scenario outbreak -runs 1 -seed 8101 -seconds 30 -players 25 -effort "$effort" -pattern rally -style focused -retune 6=200)"
     expected="$(printf '%s\n' "$native" | awk -F, 'NR == 2 {print $11, $13, $33, $17}')"
     actual="$(node scripts/mobile.mjs "$game?scenario=outbreak&players=25&effort=$effort&pattern=rally&style=focused&seed=8101&retune=6%3D200&speed=10&until=30" \

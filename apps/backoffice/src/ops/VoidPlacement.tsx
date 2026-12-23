@@ -1,7 +1,7 @@
 import {useCallback, useState} from "react"
 import {loadPlaces} from "../boards/places.ts"
 import {distanceKm, globeLinkOf, kmWords, pastedPlaceOf, type Place, placeWords} from "../flags/pin.ts"
-import type {VoidCoordinates} from "../gen/grpc/planet/v1/admin_pb.ts"
+import type {VoidCoordinates} from "../gen/grpc/void/v1/admin_pb.ts"
 import {CapitalMap} from "../submissions/CapitalMap.tsx"
 import {useCall} from "../useCall.ts"
 import {colonySize, located, readSite, type Site, siteNames} from "./voidSites.ts"

@@ -7,6 +7,7 @@
   "worldVoid.energy": "Energia",
   "worldVoid.exposed": "Każde trafienie odbiera 1 punkt energii",
   "worldVoid.contracting": "Czerpie energię ze skrajnych pól",
+  "worldVoid.migrating": "Uderz w jedno z jego pól, żeby zatrzymać migrację",
   "worldVoid.paused": "Pauza",
   "format.ordinal": "{rank, selectordinal, other {#.}}",
   "country.xk": "Kosowo",

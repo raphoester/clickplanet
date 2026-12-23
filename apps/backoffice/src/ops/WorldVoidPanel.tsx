@@ -1,10 +1,10 @@
 import type {PartialMessage} from "@bufbuild/protobuf"
 import {Code, ConnectError} from "@connectrpc/connect"
 import {useCallback, useRef, useState} from "react"
-import type {PlanetAdmin} from "../clients.ts"
+import type {VoidAdmin} from "../clients.ts"
 import {ConfirmAction} from "../components/ConfirmAction.tsx"
 import {FailureNotice} from "../components/FailureNotice.tsx"
-import type {ControlWorldVoidRequest, VoidControls, WorldVoidStatus} from "../gen/grpc/planet/v1/admin_pb.ts"
+import type {ControlWorldVoidRequest, VoidControls, WorldVoidStatus} from "../gen/grpc/void/v1/admin_pb.ts"
 import {wordsOf} from "../refusal.ts"
 import {useAction} from "../useAction.ts"
 import {useCall, useRefresh} from "../useCall.ts"
@@ -14,7 +14,7 @@ import {powerLimits, powerSettings} from "./voidPower.ts"
 import {automatic, colonySize, readSites, siteNames} from "./voidSites.ts"
 import "./void.css"
 
-type Client = Pick<PlanetAdmin, "getWorldVoid" | "controlWorldVoid">
+type Client = Pick<VoidAdmin, "getWorldVoid" | "controlWorldVoid">
 type Order = PartialMessage<ControlWorldVoidRequest>
 type Controls = {status: WorldVoidStatus, send: (order: Order) => Promise<void>, pending: boolean}
 type Sample = {area: number, elapsedMs: number}
@@ -29,7 +29,7 @@ const receipts: Record<string, string> = {
     start: "Eruption started", stop: "Occupation lifted", pause: "Event paused", resume: "Event resumed", tune: "Controls updated",
 }
 
-export function WorldVoidPanel({planet}: {planet: Client}) {
+export function WorldVoidPanel({invasion}: {invasion: Client}) {
     const [status, display] = useState<WorldVoidStatus>()
     const [pending, setPending] = useState(false)
     const [notice, setNotice] = useState({ok: true, text: "", revision: ""})
@@ -48,10 +48,10 @@ export function WorldVoidPanel({planet}: {planet: Client}) {
     }, [])
     const read = useCallback(async (signal: AbortSignal) => {
         const at = generation.current
-        const {event} = await planet.getWorldVoid({}, {signal, timeoutMs: 3500})
+        const {event} = await invasion.getWorldVoid({}, {signal, timeoutMs: 3500})
         if (!event) throw new Error("Missing world state")
         if (!signal.aborted && at === generation.current) observe(event)
-    }, [planet, observe])
+    }, [invasion, observe])
     const [call, reload] = useCall(read)
     useRefresh(!pending && call.state !== "loading", active(status) ? 750 : 2500, reload)
 
@@ -61,7 +61,7 @@ export function WorldVoidPanel({planet}: {planet: Client}) {
         setPending(true)
         setNotice({ok: true, text: "", revision: ""})
         try {
-            const {event} = await planet.controlWorldVoid({
+            const {event} = await invasion.controlWorldVoid({
                 ...order, revision: status.revision, board: status.board,
             }, {timeoutMs: 5000})
             if (!event) throw new Error("Missing world receipt")
@@ -91,7 +91,7 @@ export function WorldVoidPanel({planet}: {planet: Client}) {
         {status && (status.phase === "arena" ? <p>Unavailable while an arena is on the map.</p>
             : active(status)
                 ? <Live key={status.revision} status={status} pending={pending} send={send} samples={samples}/>
-                : <Launch key={status.revision} status={status} pending={pending || call.state === "failed"} send={send} planet={planet}/>)}
+                : <Launch key={status.revision} status={status} pending={pending || call.state === "failed"} send={send} invasion={invasion}/>)}
     </div>
 }
 
@@ -103,7 +103,7 @@ function destinations(s: WorldVoidStatus) {
     ]
 }
 
-function Launch({planet, status, pending, send}: Controls & {planet: Client}) {
+function Launch({invasion, status, pending, send}: Controls & {invasion: Client}) {
     const [sites, choose] = useState(automatic)
     const [strength, power] = useState(100)
     const {min, max} = powerLimits(status.controls)
@@ -121,7 +121,7 @@ function Launch({planet, status, pending, send}: Controls & {planet: Client}) {
     const flight = !landings.length ? "one front" : (landings.length === 1 ? "a spore to " : "spores to ") + landings.join(", ")
     const dryRun = () => request && inspect(async () => {
         const [origin, spore, ...extraSites] = request
-        const {event} = await planet.getWorldVoid({
+        const {event} = await invasion.getWorldVoid({
             preview: true, fronts: sites.length, origin: origin.tile, spore: spore?.tile ?? 0,
             originCoordinates: origin.coordinates, sporeCoordinates: spore?.coordinates,
             ...(extraSites.length > 0 && {extraSites}),
@@ -190,6 +190,25 @@ function description(s: WorldVoidStatus) {
     return s.controls?.automatic ? "Automatic responses enabled." : "Manual strength. The rolling growth allowance still applies."
 }
 
+function Colonies({status}: {status: WorldVoidStatus}) {
+    const {migration, destination, colonies} = status
+    return <>
+        {migration && <div className="void-row">
+            <strong>{migration.remainingBeats > migration.flightBeats ? "Heart gathering" : "Spore in flight"}
+                {" · #" + migration.fromTile + " → #" + migration.toTile}</strong>
+            <span>{migration.held ? "Migration on hold" : "Landing in " + seconds(migration.remainingBeats)}</span>
+            <ResolvedSite pin={destination}/>
+        </div>}
+        {colonies.length > 0 && <details>
+            <summary>Living colonies · {colonies.length}</summary>
+            {colonies.map(({site, hearts, phase}) => site && <div key={site.tile} className="void-row">
+                <span>#{site.tile} · {phase} · {hearts} {hearts === 1 ? "heart" : "hearts"}</span>
+                <ResolvedSite pin={site.coordinates}/>
+            </div>)}
+        </details>}
+    </>
+}
+
 function Live({status: s, pending, send, samples}: Controls & {samples: Sample[]}) {
     const c = s.controls
     const {min, max, step} = powerLimits(c)
@@ -224,6 +243,7 @@ function Live({status: s, pending, send, samples}: Controls & {samples: Sample[]
             </div>
         </div>
         <div className="void-explanation" data-response={s.response}>{description(s)}</div>
+        <Colonies status={s}/>
         <dl className="void-metrics">
             <div><dt>Occupied</dt><dd>{s.area}</dd></div>
             <div><dt>Change · up to 30s</dt><dd>{s.reference ? <>

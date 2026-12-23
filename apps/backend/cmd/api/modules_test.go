@@ -53,11 +53,11 @@ var readModuleEdges = sync.OnceValues(func() (map[string][]string, error) {
 			}
 			for _, imported := range file.Imports {
 				importPath := strings.Trim(imported.Path.Value, `"`)
-				if name == "arbitration" {
+				if name == "arbitration" || name == "planet" || name == "void" {
 					if local, ok := strings.CutPrefix(importPath, "github.com/raphoester/clickplanet.lol-backend/internal/"); ok {
 						owner, _, _ := strings.Cut(local, "/")
 						if owner != "shared" && owner != name {
-							return fmt.Errorf("%s imports %s outside arbitration", path, owner)
+							return fmt.Errorf("%s imports %s outside %s", path, owner, name)
 						}
 					}
 				}
@@ -317,4 +317,11 @@ func TestTheCoinsSpeakMissionsPlayersPlanetsTheBonusesProgressionsAndTheFlagsLan
 	for module, upstream := range edges {
 		assert.NotContains(t, upstream, "coins", module)
 	}
+}
+
+// The organism can ask Planet to change an occupation. Planet never calls it.
+func TestVoidUsesOnlyPlanet(t *testing.T) {
+	edges := moduleEdges(t)
+	assert.ElementsMatch(t, []string{"planet"}, edges["void"])
+	assert.NotContains(t, edges["planet"], "void")
 }

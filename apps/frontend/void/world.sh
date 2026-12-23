@@ -23,7 +23,7 @@ if ! test -x ./node_modules/.bin/vite || ! test -x ../backoffice/node_modules/.b
     exit 1
 fi
 docker info >/dev/null
-(cd ../backoffice && node_modules/.bin/esbuild scripts/void.tsx --bundle --target=es2022 --jsx=automatic --minify \
+(cd ../backoffice && node_modules/.bin/esbuild scripts/void.tsx --bundle --target=es2022 --jsx=automatic --minify --loader:.bin=dataurl --loader:.json=text \
     --define:import.meta.env.VITE_API_BASE_URL=location.origin --define:import.meta.env.VITE_VOID_PLAYER_URL=undefined \
     --outfile="$scratch/desk.js")
 (cd ../backend && go build -o "$scratch/api" ./cmd/api && go build -o "$scratch/world" ../frontend/void/world.go)

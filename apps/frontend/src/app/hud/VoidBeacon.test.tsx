@@ -43,6 +43,8 @@ describe("heart inspection", () => {
         view.rerender(<VoidHeartTip status={{...status, hits: 104, energyCapacity: 144, contracting: true}}/>)
         expect(screen.getByText("104 / 144")).toBeTruthy()
         expect(screen.getByText("Drawing energy from outer tiles")).toBeTruthy()
+        view.rerender(<VoidHeartTip status={{...status, hits: 104, energyCapacity: 144, migrating: true}}/>)
+        expect(screen.getByText("Hit one of its tiles to stop the migration")).toBeTruthy()
         expect(screen.getAllByRole("meter")).toHaveLength(1)
         for (const hits of [144, 103, 99, 36, 12, 1]) {
             view.rerender(<VoidHeartTip status={{...status, sealedHeart: false, contracting: true, hits, energyCapacity: 144}}/>)

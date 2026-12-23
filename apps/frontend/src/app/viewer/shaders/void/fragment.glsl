@@ -33,6 +33,7 @@ void main() {
             float phase = fract(motion * time / 1.5 - vCell.w / 6.28318);
             float band = 1.0 - smoothstep(0.0, 0.29, abs(r - 1.18 + 1.5 * phase));
             colour += vec3(0.44, 0.18, 0.53) * (0.14 + band * motion);
+            if (vCell.z < -1.0) colour += vec3(0.26, 0.16, 0.53) * (0.65 + band * motion);
         }
         colour += vec3(0.26, 0.085, 0.19) * vDamage;
         gl_FragColor = vec4(colour, muscle.a);

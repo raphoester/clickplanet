@@ -3,7 +3,7 @@ import {Code} from "@connectrpc/connect"
 import {cleanup, fireEvent, render, screen, waitFor} from "@testing-library/react"
 import {afterEach, describe, expect, it} from "vitest"
 import {FakeAdmin} from "../fakeAdmin.ts"
-import {VoidRehearsal} from "../gen/grpc/planet/v1/admin_pb.ts"
+import {VoidRehearsal} from "../gen/grpc/void/v1/admin_pb.ts"
 import {VoidPanel} from "./VoidPanel.tsx"
 
 afterEach(cleanup)
@@ -30,7 +30,7 @@ function ongoing() {
 describe("the shared Void rehearsal", () => {
     it("prepares a crossing with the same invitation and power controls", async () => {
         const a = new FakeAdmin()
-        render(<VoidPanel planet={a} playerURL="https://test.example/practice"/>)
+        render(<VoidPanel invasion={a} playerURL="https://test.example/practice"/>)
         fireEvent.change(await screen.findByLabelText("Starting point"), {target: {value: "channel"}})
         await button("Start crossing")
         await confirm("Invite players")
@@ -46,7 +46,7 @@ describe("the shared Void rehearsal", () => {
 
     it("stages a paused human match and keeps operator credentials out of the invite", async () => {
         const a = new FakeAdmin()
-        render(<VoidPanel planet={a} playerURL="https://test.example/practice"/>)
+        render(<VoidPanel invasion={a} playerURL="https://test.example/practice"/>)
         fireEvent.click(await button("Humans only"))
         await confirm("Invite players")
         expect(await screen.findByText(/Players can join now/)).toBeTruthy()
@@ -61,7 +61,7 @@ describe("the shared Void rehearsal", () => {
 
     it("starts a rush only after confirmation and preserves the launch revision", async () => {
         const a = new FakeAdmin()
-        render(<VoidPanel planet={a}/>)
+        render(<VoidPanel invasion={a}/>)
         fireEvent.click(await button("Ten coordinated attackers"))
         fireEvent.click(await button("Start eruption"))
         expect(orders(a)).toHaveLength(0)
@@ -79,7 +79,7 @@ describe("the shared Void rehearsal", () => {
 
     it("shows server samples and changes only the requested setting on a live run", async () => {
         const a = ongoing()
-        render(<VoidPanel planet={a}/>)
+        render(<VoidPanel invasion={a}/>)
         expect(await screen.findByRole("img", {name: "From 1 to 470 occupied tiles"})).toBeTruthy()
         expect(screen.getByRole("heading", {name: "In combat 0:15"})).toBeTruthy()
         expect(screen.getByText(/Event time 0:00 to 0:30/)).toBeTruthy()
@@ -101,7 +101,7 @@ describe("the shared Void rehearsal", () => {
 
     it("invalidates a pending question when the operator changes the group", async () => {
         const a = new FakeAdmin()
-        render(<VoidPanel planet={a}/>)
+        render(<VoidPanel invasion={a}/>)
         fireEvent.click(await button("Start eruption"))
         await button("Yes, start eruption")
         fireEvent.click(await button("Everyone ignores it"))
@@ -114,7 +114,7 @@ describe("the shared Void rehearsal", () => {
     it("shows a temporary growth restriction after the Void has more than doubled its area", async () => {
         const a = ongoing()
         Object.assign(a.rehearsal, {area: 1180, peak: 1180, reference: 1120, growthLeft: 0, response: "", effective: 100})
-        render(<VoidPanel planet={a}/>)
+        render(<VoidPanel invasion={a}/>)
         expect(await screen.findByText("1180")).toBeTruthy()
         expect(screen.getByText(/30-second growth allowance is spent/)).toBeTruthy()
         expect(screen.getByText("30s growth allowance · 0 tiles left")).toBeTruthy()
@@ -122,7 +122,7 @@ describe("the shared Void rehearsal", () => {
 
     it("sets maximum power with one confirmed action and shows the current income", async () => {
         const a = ongoing()
-        render(<VoidPanel planet={a}/>)
+        render(<VoidPanel invasion={a}/>)
         await screen.findByText(/Contraction pauses expansion\. Energy income at 140% for 5s/)
         expect(screen.getByText("30s growth allowance · 21 tiles left")).toBeTruthy()
         await confirm("Max power")
@@ -134,7 +134,7 @@ describe("the shared Void rehearsal", () => {
     it("refreshes after a conflict without replaying the refused order", async () => {
         const a = ongoing()
         const release = a.hold("controlVoidRehearsal")
-        render(<VoidPanel planet={a}/>)
+        render(<VoidPanel invasion={a}/>)
         await confirm("End rehearsal")
         expect((await button("Pause")).hasAttribute("disabled")).toBe(true)
         a.rehearsal.revision = "another"
@@ -148,7 +148,7 @@ describe("the shared Void rehearsal", () => {
     it("reads again after a timeout but never resends launch", async () => {
         const a = new FakeAdmin()
         a.refuse("controlVoidRehearsal", Code.DeadlineExceeded)
-        render(<VoidPanel planet={a}/>)
+        render(<VoidPanel invasion={a}/>)
         await confirm("Start eruption")
         await waitFor(() => expect(a.askedFor("getVoidRehearsal").length).toBeGreaterThan(1))
         expect(screen.getAllByText(/server took too long/)).toHaveLength(1)

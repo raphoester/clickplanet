@@ -62,11 +62,12 @@ type Storage struct {
 	// ObserveWorldLock receives a transfer's exclusive hold time in seconds, after release.
 	ObserveWorldLock func(float64)
 	// Set at boot. World events stop advancing with play during a global freeze.
-	VoidFrozen func() clicks.Freeze
-	// A trap hit by the Void drains its attacking heart, never a player.
-	VoidTrap func(trap clicks.TrapSnapshot, reserve int) int
+	OccupationFrozen func() clicks.Freeze
+	// The proposed cost is checked before consuming any defences.
+	TrapCost       func() int
+	OccupationTrap func(trap clicks.TrapSnapshot, cost int)
 	// Saves the players' direct strikes in the checkpoint transaction.
-	RecordVoidStrikes func(context.Context, clicks.VoidStrikes) error
+	RecordOccupationStrikes func(context.Context, clicks.OccupationStrikes) error
 
 	clock         cptime.Clock
 	config        Config
@@ -107,7 +108,7 @@ type Storage struct {
 	mines      *mineBook
 	traps      *trapBook
 	recount    recount
-	invasion   invasion
+	occupation occupation
 	version    clicks.MapVersion
 
 	feed *feed
@@ -378,7 +379,7 @@ func (s *Storage) StateBatchDense(start uint32, end uint32) (clicks.DenseBatch, 
 	batch.KnockedOut = s.out.flags()
 	batch.Seats = slices.Clone(s.seats)
 	batch.Infected = s.viruses.infectedIn(start, end, s.board.covered)
-	batch.Void = s.voidSnapshotLocked(start, end)
+	batch.Occupation = s.occupationSnapshotLocked(start, end)
 
 	return batch, nil
 }

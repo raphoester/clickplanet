@@ -7,6 +7,7 @@
   "worldVoid.energy": "Energie",
   "worldVoid.exposed": "Každý zásah ubere 1 bod energie",
   "worldVoid.contracting": "Čerpá energii z okrajových polí",
+  "worldVoid.migrating": "Zasáhni jedno z jeho políček a zastav migraci",
   "worldVoid.paused": "Pozastaveno",
   "format.ordinal": "{rank, selectordinal, other {#.}}",
   "country.xk": "Kosovo",

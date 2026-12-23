@@ -12,6 +12,9 @@ uniform float motion;
 uniform float ratio;
 uniform float scale;
 uniform float retractionSeconds;
+#ifdef ORGAN
+uniform vec4 departure;
+#endif
 varying vec4 vCell;
 varying float vSize;
 varying float vBeat;
@@ -71,6 +74,10 @@ void main() {
         vBeat *= mix(0.45, 1.1, energy);
         float stroke = tissue.z < 0.0 ? -0.22 : 0.14;
         float size = tissue.x >= 0.0 ? 1.24 : 2.45 * (0.85 + 0.20 * energy + stroke * vBeat);
+        if (departure.w > 0.0 && distance(position, departure.xyz) < 0.00001 && tissue.x < 0.0) {
+            vCell.z = -2.0;
+            size *= 1.0 - departure.w * (0.24 + 0.26 * vBeat);
+        }
         gl_PointSize = progress * max(13.0 * pixelRatio, pointSize * size);
     #elif defined(STRAND)
         gl_PointSize = max(1.7 * pixelRatio * ratio, scale * (0.35 + 0.08 * vBeat));

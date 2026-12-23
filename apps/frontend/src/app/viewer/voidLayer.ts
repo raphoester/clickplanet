@@ -188,8 +188,10 @@ export function createVoidLayer(
     // The globe's ambient clock sleeps on an idle page. A growth patch
     // must still settle into its final shape while nobody is watching.
     const time = {value: seconds()}, motion = {value: shared.motion.value}
+    const spores = createSpores(positions, shared)
     const uniforms = {
         pointSize, pixelRatio, time, motion, ratio, scale, pixel, spacing: {value: spacing},
+        departure: spores.departure,
         organ: {value: muscle}, digits: {value: digits}, relief: {value: target.texture},
         retractionSeconds: {value: retractionSeconds},
     }
@@ -220,7 +222,6 @@ export function createVoidLayer(
     marks.geometry.dispose()
     const organs = surface(material("ORGAN"), positions, 3)
     object.add(skin, marks, organs.cloud)
-    const spores = createSpores(positions, shared)
     object.add(spores.object)
 
     let routes: readonly VoidLink[] | undefined

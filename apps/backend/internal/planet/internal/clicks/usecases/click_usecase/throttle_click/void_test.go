@@ -11,9 +11,9 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges/usecases/use_refill_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/click_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/click_usecase/occupation_click"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/click_usecase/throttle_click"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/click_usecase/void_click"
-	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void/world"
+
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpratelimit"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
@@ -21,13 +21,13 @@ import (
 )
 
 type liveFront struct {
-	cell         world.Target
+	cell         clicks.OccupationTarget
 	claims, hits int
 }
 
 func (f *liveFront) Covered(id uint32) bool { return id == f.cell.Tile }
 func (f *liveFront) PaidWorldClick()        { f.claims++ }
-func (f *liveFront) StrikeVoid(aim world.Target, _ cpsession.AccountID, pay func() bool) bool {
+func (f *liveFront) StrikeOccupation(aim clicks.OccupationTarget, _ cpsession.AccountID, pay func() bool) bool {
 	if aim != f.cell || !pay() {
 		return false
 	}
@@ -47,9 +47,9 @@ func TestWorldAndVoidShareOneBank(t *testing.T) {
 	bank := &fakeLimiter{allow: true, state: cpratelimit.State{Tokens: 7, Capacity: 10, PerSecond: 1}}
 	price := onePrice()
 	board := &liveFront{}
-	strike := void_click.New(inner, board, oneFlag{})
+	strike := occupation_click.New(inner, board, oneFlag{})
 	priced := throttle_click.New(strike, bank, price, aRally{flag: "fr", tile: 4, cost: .5}, buckets)
-	play := void_click.Guard{Next: priced, Board: board}
+	play := occupation_click.Guard{Next: priced, Board: board}
 	click := click_usecase.In{TileID: 4, CountryID: "fr"}
 	out, err := play.Execute(ctx, click)
 	require.NoError(t, err)
@@ -57,17 +57,17 @@ func TestWorldAndVoidShareOneBank(t *testing.T) {
 	require.True(t, inner.ran)
 	require.Equal(t, 1, board.claims)
 	inner.ran = false
-	target := world.Target{Tile: 4, Opening: clicks.MapVersion{Epoch: 5, Seq: 6}, Born: 19}
+	target := clicks.OccupationTarget{Tile: 4, Opening: clicks.MapVersion{Epoch: 5, Seq: 6}, Born: 19}
 	board.cell = target
 	for _, in := range []click_usecase.In{
 		click,
-		{TileID: 3, CountryID: "fr", Void: &target},
-		{TileID: 4, CountryID: "fr", Void: &world.Target{Tile: 4, Opening: target.Opening, Born: 15}},
+		{TileID: 3, CountryID: "fr", Occupation: &target},
+		{TileID: 4, CountryID: "fr", Occupation: &clicks.OccupationTarget{Tile: 4, Opening: target.Opening, Born: 15}},
 	} {
 		_, err = play.Execute(ctx, in)
-		require.ErrorIs(t, err, world.ErrTarget)
+		require.ErrorIs(t, err, clicks.ErrOccupationTarget)
 	}
-	click.Void = &target
+	click.Occupation = &target
 	click.Spread, click.Enclose = true, true
 	_, err = play.Execute(ctx, click)
 	require.ErrorIs(t, err, clicks.ErrBonusesTogether)
@@ -91,10 +91,10 @@ func TestWorldAndVoidShareOneBank(t *testing.T) {
 	require.ErrorIs(t, err, clicks.ErrThrottled)
 	require.True(t, out.Limited)
 	require.Zero(t, out.Budget.Spent)
-	board.cell = world.Target{}
+	board.cell = clicks.OccupationTarget{}
 	_, err = play.Execute(ctx, click)
-	require.ErrorIs(t, err, world.ErrTarget)
-	click.Void = nil
+	require.ErrorIs(t, err, clicks.ErrOccupationTarget)
+	click.Occupation = nil
 	_, err = play.Execute(ctx, click)
 	require.ErrorIs(t, err, clicks.ErrThrottled)
 	require.Equal(t, 1, board.claims)
@@ -110,12 +110,12 @@ func TestRefillAfterVoidStrike(t *testing.T) {
 	store.Keep("guest", charges.Held{Refills: 1})
 	bank := cpratelimit.New("void", cpratelimit.Config{PerSecond: 1, Burst: 10}, cptime.NewFixedClock(time.Unix(1, 0)))
 	price := onePrice()
-	board := &liveFront{cell: world.Target{Tile: 4}}
-	strike := void_click.New(&fakeClick{}, board, oneFlag{})
+	board := &liveFront{cell: clicks.OccupationTarget{Tile: 4}}
+	strike := occupation_click.New(&fakeClick{}, board, oneFlag{})
 	priced := throttle_click.New(strike, bank, price, aRally{flag: "fr", tile: 4, cost: .5}, buckets)
-	play := void_click.Guard{Next: priced, Board: board}
+	play := occupation_click.Guard{Next: priced, Board: board}
 	topUp := use_refill_usecase.New(charges.NewCharges(store, charges.TestRules), bank, price, buckets)
-	out, err := play.Execute(ctx, click_usecase.In{TileID: 4, CountryID: "fr", Void: &board.cell})
+	out, err := play.Execute(ctx, click_usecase.In{TileID: 4, CountryID: "fr", Occupation: &board.cell})
 	require.NoError(t, err)
 	require.InDelta(t, 9.5, out.Budget.Tokens, 1e-9)
 	filled, err := topUp.Execute(ctx, use_refill_usecase.In{CountryID: "fr"})

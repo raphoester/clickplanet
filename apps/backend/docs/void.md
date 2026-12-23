@@ -5,19 +5,20 @@ in Ops. The normal [play page](../../frontend/docs/void-art.md#play-on-a-local-w
 Planet's own map. No operator control is sent to a game client. There is no automatic start at a season boundary.
 
 The [offline game and shared rehearsal](../../frontend/docs/void-art.md) use the Go rules in WebAssembly and
-in Planet respectively. The native simulator uses the same rules, input order, 250 ms player clock and
+in the Void module respectively. The native simulator uses the same rules, input order, 250 ms player clock and
 geography. A rehearsal has its own in-memory map and click balances. It cannot change a claim or a season.
 
-## One organism in Planet
+## Planet and Void
 
-[The engine](../internal/planet/internal/void) is a concept inside Planet. It reads a stable ordering of land
-neighbours, candidate coastal pairs and a classification of each site. A second map owner would need to arbitrate every
-claim, lock and shield placement. Keeping occupation alongside the claim lets Planet decide all of them under
-[one lock](tile-claim.md). The [generated context map](context-map.md) has no new arrows.
+[Void](../internal/void/module.go) runs the organism, the live clock, the rehearsal and the four operator
+commands. The [context map](context-map-arrows.md) has one dependency from Void to Planet. The two modules
+use the same immutable [terrain](map-geography.md) in the API process. The live adapter talks to Planet
+through [two internal operations](../../../proto/planet/v1/internal.proto). A player click never calls Void.
 
 | Owner | World behaviour |
 | --- | --- |
-| Planet | Runs the living organism, accepts paid strikes, protects the underlying claim, updates territory totals and saves the event with the map. |
+| Void | Chooses sites, resistance and vulnerability, spends energy, grows hearts, recovers tissue and routes crossings. |
+| Planet | Validates and spends clicks, applies the occupation and defences, protects claims, updates totals and commits the map. |
 | Scoring | Reads the same projected totals at opening, live and close. Its held-and-gain formula stays the same. |
 | Game and backoffice | The globe renders the affected sites. The operator reads a preview, chooses the origin, tunes the event, pauses or releases the land. |
 | Gamemaster and Progression | Season awards run as usual. Progression uses each player's lifetime direct strikes for XP and the Void title track. |
@@ -31,7 +32,7 @@ it has no effect on a season.
 ### What the front can reach
 
 The sea has no tiles. The [board's bridges](reach.md) locate potential crossings. The
-[shoreline walk](../internal/planet/internal/void/shoreline/chart.go) extends each pair along both
+[shoreline walk](../internal/void/internal/organism/shoreline/chart.go) extends each pair along both
 coasts in matching directions, stopping at a cape or at 24 pairs. Each pair must touch a connected
 body of water shared by the original anchors. Adjacent coastal tiles can face separate lakes.
 The board builds the water components once from lattice edges and keeps only the coastal memberships.
@@ -83,7 +84,7 @@ drill, focused pilots prioritise exposed anchors. Other encounters keep their us
 The playback clock starts at departure and retains the preceding growth history.
 
 ```sh
-go run ./internal/planet/internal/void/lab/simulate -scenario channel -seconds 120 \
+go run ./internal/void/internal/organism/lab/simulate -scenario channel -seconds 120 \
     -players 10 -effort 0,10,20,30,40,50 -pattern rally -style focused,mixed -seed 8601 -runs 100
 ```
 
@@ -150,27 +151,71 @@ The same rate check covers growth, breach repair, reconnection and widening. The
 shows how much net growth is currently permitted. A value of zero can be temporary even without operator
 intervention.
 
+## Heart migration
+
+Only a world outbreak can [send a heart overseas](../internal/void/internal/organism/migration.go).
+After the opening and counterattack, the clock counts 600 active beats (15 minutes) before trying
+the first move. It restarts on landing. A failed search or interception costs 40 beats before another
+attempt. The whole organism gets one flight at a time. Idle play, containment, pause and automatic
+braking hold the clock. Emergency defence cancels a flight. A move has zero net growth, so an exhausted
+growth allowance alone does not stop it.
+
+- A mature, well supplied heart needs a companion from its own colony and at least 364 tiles in that
+  colony. Its three rings must be intact and free of embryos and other hearts. A connectivity check
+  before launch and again on arrival rejects departures that would strand any attached tissue.
+- A bounded sample favours empty ground on a different large landmass, away from existing colonies.
+  The heart gathers for 12 beats and flies for six. During both stages it stays connected to the
+  original map. A hit on any of its 37 tiles or on tissue it supplies interrupts the move. The heart
+  spends and collects no energy in transit. Clicks and bonuses still hit ordinary targets.
+- On the final beat all 37 landing sites have to be free of other tissue, shields, traps, mines,
+  capitals and locks. The map commits departure and arrival together. The former claims resurface
+  without liberation credit. The same heart arrives with its reserve and fractional credit intact.
+  A fresh birth stamp prevents a stale strike from hitting a returning heart. Combat stays open.
+
+The [new colony](../internal/void/internal/organism/colony.go) steers its paid expansion along a
+[broad shoot](../internal/void/internal/organism/shoot.go). Each step fills a three-ring disk before
+the next. The first tip lies five land steps away. A fully covered tip can start gestation at 75
+locally supplied tiles. The ordinary cost of 30 energy and birth reserve of 15 still apply.
+Established colonies steer three in ten purchases along legs of eight steps. A cut, blocked site or
+failed direction leaves the normal growth and defence rules in charge.
+
+The second heart makes the daughter colony the advancing front of its line. Older colonies keep their
+territory, finish pending eggs and defend. Their healthy hearts can redirect surplus fresh income,
+bounded by the new front's collection capacity and available room. A hit on that front suspends
+reinforcement for eight beats. Stored reserves still need connected routes. Removing the advancing
+colony returns growth to its newest surviving predecessor. Each initial landing has its own line.
+
+The private checkpoint retains the destination, remaining time, parentage, directional growth and
+recent pressure. A pre-migration save starts a full waiting period. The original launch pins remain
+unchanged. Planet transports the [public appearance](../../../proto/void/v1/void.proto) and checks
+the ordinary map transaction. The internal map protocol and database schema stay unchanged.
+
+The continent index also measures the largest coordinate change along any land edge. Before searching
+for an eight-tile repair, the world checks the XYZ bounds of each connected piece, including both
+ends of live sea links. If nine land edges cannot span the gap, the organism skips that search.
+Nearby pieces still use the ordinary shortest path and pay for every tile.
+
 ## Shared rehearsal
 
-[Ops → Void rehearsal](../../backoffice/docs/ops.md#void-rehearsal) operates one room in each Planet process.
+[Ops → Void rehearsal](../../backoffice/docs/ops.md#void-rehearsal) operates one room in each API process.
 The room loads only geographic data, on demand. A waiting runner advances the match only after a manual start.
 The event expires after six hours of play. A restart loses the room. Keep an operator and the invited players
 on the same process. There is no failover, durable event log or job that can restart an extinct match.
 
-- `AdminService.GetVoidRehearsal` returns the state, the last two minutes of samples and 16 recent changes.
+- `void.v1.AdminService.GetVoidRehearsal` returns the state, the last two minutes of samples and 16 recent changes.
   `ControlVoidRehearsal` accepts `start` for bots, `prepare` for a paused invitation, then `players`, `tune`,
   `pause`, `resume` or `stop`. Every order quotes the current opaque revision. Accepted commands and terminal
   states rotate it. A beat leaves it valid. After a conflict or timeout read again before issuing another order.
   The initial group fixes the scenario (`outbreak` by default, or `channel`). The readout separates pending
   and connected filaments. The player frame carries the two tile IDs and the remaining phase of each strand.
-- `ClickService.GetVoidFront` and `StrikeVoid` require a [click token](sessions.md) and a separate invitation.
+- `void.v1.RehearsalService.GetVoidFront` and `StrikeVoid` require a [click token](sessions.md) and a separate invitation.
   They share one lock with the controller and clock. The front includes only public tissue and the caller's
   practice wallet. A read with the current version can omit unchanged tissue. A shot names the board, tile,
   growth beat and next accepted strike number. Stale, repeated, protected or paused hits spend nothing.
 - A room admits up to 100 distinct accounts. Each gets 60 practice clicks, refilling by one tenth of a click
   per tick. The same account shares its wallet across tabs. Finishing discards the wallets and identifiers.
   The old invitation can read the terminal frame until another event starts. Only extinction credits victory.
-- The [local launcher](../internal/planet/internal/void/lab/sandbox) exposes just these four handlers and their
+- The [local launcher](../internal/void/internal/organism/lab/sandbox) exposes just these four handlers and their
   pages on a random loopback port. Its temporary operator key and separate browser cookies work only in the
   launcher. It loads no application secrets and opens no database connection.
 
@@ -219,7 +264,7 @@ on the same process. There is no failover, durable event log or job that can res
   Replacing a freshly cut neighbour of a heart must wait one full beat, even from the fragment side.
   Repeated cuts do not redirect the route.
   Without a rescue the fragment dies after twelve beats.
-- A mature heart can start a brood at 182 locally supplied tiles, after eight full beats without losing a
+- Outside a [covered migration tip](#heart-migration), a mature heart can start a brood at 182 locally supplied tiles, after eight full beats without losing a
   tile or taking a core hit. It prefers three full layers of surrounding tissue, then two, then one if
   necessary. The farthest eligible site wins within a tier. A coastline counts as an exposed edge.
   Existing eggs stay where they were planted. The egg costs 30 units, funded from surplus over multiple beats. Under attack
@@ -288,7 +333,7 @@ power trials and 600 longer runs. Each series shares seeds with its controls. An
 `apps/backend` uses the following command.
 
 ```sh
-go run ./internal/planet/internal/void/lab/simulate -scenario outbreak -seed 8101 -runs 1 \
+go run ./internal/void/internal/organism/lab/simulate -scenario outbreak -seed 8101 -runs 1 \
     -players 25 -effort 60 -style focused -pattern rally -seconds 135 -retune 6=200
 ```
 
@@ -308,7 +353,7 @@ spending all their clicks elsewhere. Before recalibration the native and WebAsse
 rolling 30-second increase was 41 tiles. In the browser run the Calais link arrived at 26 min 18 s.
 
 ```sh
-go run ./internal/planet/internal/void/lab/simulate -scenario outbreak -seed 8101 -runs 1 \
+go run ./internal/void/internal/organism/lab/simulate -scenario outbreak -seed 8101 -runs 1 \
     -players 25 -effort 0 -style mixed -pattern steady -seconds 7215 -strength 100
 ```
 
@@ -318,7 +363,7 @@ From `apps/backend`, run a short sample or repeat the validation sets. The comma
 match, stop on extinction and keep the original time limit in each row.
 
 ```sh
-pkg=./internal/planet/internal/void
+pkg=./internal/void/internal/organism
 go test -tags testing "$pkg/..."
 go run "$pkg/lab/simulate" -players 12 -effort 20,40,60 -runs 2 -seconds 120
 go run "$pkg/lab/simulate" -runs 100 -seed 3001 -seconds 480 -pattern steady,sessions,rally -style scattered,mixed,focused > /tmp/void-8m.csv
@@ -385,13 +430,30 @@ done
 
 ## Binding the world adapter
 
-[The storage adapter](../internal/planet/internal/clicks/inmemory_tile_storage/void.go) owns the
-[front](../internal/planet/internal/void/world) under the existing tiles lock. The regular world clock wakes every
-1.5 seconds. A frozen map or an arena suspends the world. The arena saves its own map, and returning reads the
-world and its stored organism together. A wipe or carry to another board clears the old event. The separate
-rehearsal has no way to modify this state.
+The [live adapter](../internal/void/internal/live/loop.go) owns a [front](../internal/void/internal/organism/world)
+for one board epoch. A frozen map or an arena suspends its 1.5-second clock. The arena saves its own map.
+Returning restores the world and its stored organism together. A wipe or carry clears the event.
 
-- **Opening.** `GetWorldVoid` with `preview` plans the ten beats under a read lock. Each automatic front samples
+1. `ReadOccupation` reads the epoch, accepted batch, operator revision, paid activity and ordered impacts.
+   A new controller loads its private checkpoint. The first active read or preview gets one packed array
+   of site facts. A cursor then limits updates to changed sites, including armed and disarmed hazards.
+   No account data crosses this interface.
+2. Void replays new impacts once, computes the next beat off the tile lock and proposes one batch.
+   A tile carries a local limit on covered neighbours. Void sets five for tissue and zero for a heart.
+   Planet rechecks the count when charging a hit. Paused and emerging occupations reject every hit.
+   Void opts its sites into enclosure damage, which can reach the covered cells inside the wall.
+3. [`ApplyOccupation`](../internal/planet/internal/clicks/inmemory_tile_storage/occupation_apply.go)
+   checks the epoch, base batch, impact prefix, eligibility, defences and trap costs before changing anything.
+   A hit on an energy source or a conflicting change rejects the proposal. Independent late hits remain
+   visible and carry over as a journal on the new checkpoint. The controller makes at most three attempts
+   per beat or order. A lost reply forces a fresh read before further work. A repeated batch returns
+   the receipt without spending another shield.
+4. Planet publishes the map change and stores the accepted checkpoint alongside the visible occupation.
+   An admin command flushes before replying. A competing command or a new event invalidates the operator
+   revision. [The integration tests](../internal/planet/internal/clicks/inmemory_tile_storage/occupation_loop_test.go)
+   compare identical strikes with the synchronous simulation, including a restart between beats.
+
+- **Opening.** `GetWorldVoid` with `preview` plans the ten beats on the local copy. Each automatic front samples
   eligible sites, preferring fewer claims. A pin searches in distance order out to 75 km, testing up to
   12 candidate plans per front. An exact tile ID never moves. Confirmation uses the previewed tile IDs
   and rechecks them. The preview reserves nothing. Actual expansion checks the ground
@@ -399,7 +461,7 @@ rehearsal has no way to modify this state.
   prefers an unshielded core. The preview counts both claimed and shielded tiles. During combat the
   ordinary shield cost applies to every advance. Claims carry no
   acquisition time, so recent ordinary claims do not have a guaranteed grace period.
-- **Clicks.** The [click decorator](../internal/planet/internal/clicks/usecases/click_usecase/void_click/usecase.go)
+- **Clicks.** The [click decorator](../internal/planet/internal/clicks/usecases/click_usecase/occupation_click/usecase.go)
   counts successful, paid ordinary clicks. [Strikes](sessions.md) go through the same authentication,
   country and refusal checks. A strike has a world opening version and a cell's birth beat. The tile lock protects
   target validation, the single click debit and damage. An out-of-date target cannot attack a flag. Each accepted
@@ -421,26 +483,24 @@ rehearsal has no way to modify this state.
   cutoff reduces held without deducting the loss a second time. A later recovery increases that day's gain. Completed
   scores, PvP transfers, individual take counts and season titles are untouched.
 - **Publication.** A map write sends changed cells, freed IDs, sprung defences and any replacement set of filaments in one
-  [versioned event](map-version.md). The map's `VoidCell.hp` is the current hit count. For a heart this is
+  [versioned event](map-version.md). The map's `OccupiedTile.hp` is the remaining resistance. For a heart this is
   its energy, with `energy_capacity` giving the maximum. Spending and income update even a covered heart.
+  The game combines `planet.v1.Occupation` with `void.v1.Outbreak` and `void.v1.Tissue` only for kind `void`.
   The `contracting` flag identifies a heart that converted shields on the latest beat of an active defence.
   A beat with no visible change advances only private state. Each `GetMap` range includes the
   relevant cells beside its regular flag data. The first range holds the complete route list. Area zero removes
   the overlay. Strictly separate versions per site keep a late read of an owner from reversing a streamed hit.
-- **Recovery.** `planet.world_void` keeps a private, versioned binary checkpoint. It includes activity, pending
-  clicks, fractional energy, wounds, brood, separation timers, controls, wave and crossings.
-  When reading older saves, each heart retains its stored energy. Extra tile HP and temporary barriers
-  are discarded. A depleted heart is removed before the first beat.
-  The flush copies the state under the tiles lock, then compresses it for the ordinary transaction. Failed writes
-  become dirty again. Each operator order flushes before the reply. A lost reply can still mean success.
-  Restart resumes from the last successful flush without simulating offline time. A fresh epoch invalidates
-  pre-restart targets, and a fresh control revision rejects delayed orders.
+- **Recovery.** [The existing `planet.world_void` row](../internal/planet/internal/clicks/inmemory_tile_storage/occupation_persistence.go)
+  stores the controller checkpoint, surface, paid clicks awaiting the next beat and ordered impacts together.
+  A restart loads the surface immediately. The next controller read restores the private state and replays
+  only the pending impacts without charging players or awarding XP. A legacy row holds just the private
+  checkpoint. Planet protects its occupied IDs until Void republishes the same footprint, without a beat.
+  Failed writes become dirty again. No time passes offline. New epochs invalidate old hit targets.
 - **Crossing compatibility.** The old checkpoint numbered launch groups and strands by their position in
   the chart. Changing one bridge can shift many later indices. The world matches groups by their original
   two anchors and strands by their own endpoints. A retired route disappears without transferring its
   charge or moving its tiles. The `Coastal` field holds the current routes. The original fields keep
-  the shared routes in their old slots so the previous server can resume after a rollback. A new
-  crossing with no old equivalent is unavailable on that server.
+  the shared routes in their old slots. This compatibility concerns the private checkpoint only.
 - **Limits.** Real-time age and effort estimates come from the server. No user identity is included in the Void
   layer. There is no fixed territory cap, automatic season loss, automatic victory award or automatic restart.
   A global defeat without titles would need a separate decision and a path around the ordinary
@@ -448,17 +508,28 @@ rehearsal has no way to modify this state.
 
 ## Release and recovery
 
-1. Run the [local world test](../../frontend/docs/void-art.md#play-on-a-local-world) first. Include the Planet
-   migration, API and both sets of generated clients in the change to `main`. The [backend workflow](../../../.github/workflows/deploy-backend.yml)
+1. Run the [local world test](../../frontend/docs/void-art.md#play-on-a-local-world) first. Deploy the API, generated
+   clients and [Caddy routes](../../../deploy/vps/caddy/Caddyfile) together. The public route
+   `/void.v1.RehearsalService/*` serves the invitation. `void.v1.AdminService` stays private. No SQL
+   migration is required for the module split. The [backend workflow](../../../.github/workflows/deploy-backend.yml)
    and the Workers for the [game](../../../deploy/vps/README.md#the-games-worker) and
    [backoffice](../../backoffice/docs/deploy.md) deploy independently. Wait for all three before starting an event.
-2. Ask players with old tabs to reload. A previous client cannot paint or strike the new tissue. In
+2. The [game reloads on restart](../../../docs/reload-on-restart.md). Refresh the backoffice by hand
+   and use the matching client builds. In
    [Ops → Void · live map](https://backoffice.clickplanet.lol/#/worldVoid), verify the target board and
    preview again. Check that the season is still playing and no switch, reset or arena is imminent. Use
    [the live controls](../../backoffice/docs/ops.md#void-on-the-live-map).
 3. For an immediate hold, pause. This keeps land occupied. To restore holdings, stop and confirm that the area
    returns to zero on a fresh page. If a command times out, reread the status before deciding what to do next.
    Neither operation changes an already recorded score.
-4. Before rolling back to a binary without this feature, stop and verify the event while the new API is still
-   available. Deploy compatible game clients before opening another run. A restart of the current service resumes
-   a running event, including any operator pause.
+4. Restarting this release resumes a live or paused event. For a downgrade to the immediately preceding
+   Planet-hosted version, **stop the invasion and verify zero area first**. Stop the API, take a backup
+   and run the following once offline. It unwraps only the idle format, preserving the old private snapshot,
+   including the activity history and strike totals. Pending idle clicks since the last pulse are discarded.
+   A paused or still-active world cannot match the prefix. If no row changes, verify that the row is absent
+   or already in legacy format before starting an older binary. Restore the matching clients as well.
+
+```sql
+UPDATE planet.world_void SET state = substring(state FROM 17)
+WHERE map = 'world' AND substring(state FROM 1 FOR 7) = convert_to('CPIDLE1', 'UTF8');
+```

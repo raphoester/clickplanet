@@ -35,12 +35,17 @@ console listener. The shop refuses calls without the operator account and calls 
 
 ## Void on the live map
 
-Planet's `GetWorldVoid` reports the running event or the idle board. With `preview` it estimates the opening
-for one or two `fronts` (default two). Each site can be automatic, an exact tile (`origin` or `spore`) or
-a latitude and longitude in degrees (`originCoordinates` or `sporeCoordinates`). A preview never reserves
-a tile. Check the actual tile centres, projected area and existing claims before confirming.
+`void.v1.AdminService.GetWorldVoid` reports the running event or the idle board. With `preview` it estimates the opening
+for one to five `fronts` (default two). Each site can be automatic, an exact tile (`origin` or `spore`) or
+a latitude and longitude in degrees (`originCoordinates` or `sporeCoordinates`). Use `extraSites` for fronts
+three through five. A preview never reserves a tile. Check the actual tile centres, projected area and
+existing claims before confirming.
 `ControlWorldVoid` takes the board name, latest revision and one of `start`, `tune`, `pause`, `resume` or
-`stop`. For `start`, copy `fronts`, `origin` and `spore` from the preview. Only `start` and `tune` take a complete set of controls.
+`stop`. For `start`, copy `fronts`, `origin`, `spore` and the ordered `extraTiles` from the preview.
+Only `start` and `tune` take a complete set of controls.
+
+The [connector](connector.md) exposes the live controls as `void_get_world_void` and
+`void_control_world_void`. The rehearsal uses `void_get_void_rehearsal` and `void_control_void_rehearsal`.
 
 Every accepted order invalidates that revision. Ordinary pulses and strikes keep it until extinction.
 A different board, server restart or competing order requires a fresh read. A timeout can follow a successful
@@ -49,7 +54,7 @@ See [release and recovery](void.md#release-and-recovery) for the effect on playe
 
 ## Void rehearsal
 
-Planet's `GetVoidRehearsal` and `ControlVoidRehearsal` read and change the
+`void.v1.AdminService.GetVoidRehearsal` and `ControlVoidRehearsal` read and change the
 [isolated room](void.md#shared-rehearsal) behind the [operator panel](../../backoffice/docs/ops.md#void-rehearsal).
 Every command requires the last operator revision. Only a new order or terminal state changes that revision.
 The invitation for a paused group is separate from the revision and grants no operator access.

@@ -35,11 +35,11 @@ script that only reads the proto and POSTs `Click` must now drive a real browser
   `Unauthenticated` so the page can resume its identity after a network change. A request without a token and a
   recognized account with no pledge both get an empty answer. Treating every case as empty hid the country chat.
 - **A strike on the [world Void](void.md#binding-the-world-adapter) is an ordinary authenticated `Click`.**
-  The client includes `void_target` with the opening version and growth beat. An accepted hit costs one
+  The client includes `occupation_target` with the opening version and growth beat. An accepted hit costs one
   click at the current rally price. `UseVirus` requires the same target to infect tissue. A stale or sealed
   target cannot debit the player or turn into a conquest. Map reads remain public.
 - **The invited [Void rehearsal](void.md#shared-rehearsal) requires a click token for both calls.**
-  `GetVoidFront` admits a player and returns an account-specific practice balance. `StrikeVoid` spends from
+  `void.v1.RehearsalService.GetVoidFront` admits a player and returns an account-specific practice balance. `StrikeVoid` spends from
   that balance. The invitation alone cannot identify a player.
 - **Minting has its own throttle** (`auth.rateLimiter`, one every 30 s, 10 in hand), shared by `CreateSession` and
   every sign-in call. A mint costs a call to Turnstile, so an open endpoint would spend this server's Turnstile quota.

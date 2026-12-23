@@ -14,6 +14,29 @@ const patch = (seq: number, data: Partial<VoidPatch> = {}): VoidPatch => ({
 const range = {start: 1, end: 10}
 
 describe("world invasion on a map assembled from separate batches", () => {
+    it("tracks a migration from a single front without stopping play or resurrecting a stale flight", () => {
+        const v = new WorldVoid(new MapClock(), 10)
+        const positions = new Float32Array([1,0,0, 0,1,0, -1,0,0, 0,-1,0])
+        const migration = {fromTile: 1, toTile: 3, remainingBeats: 18, flightBeats: 6, held: false}
+        v.apply(patch(4, {migration, cells: [{...cell(1), core: 1, open: false}, cell(2)]}))
+        expect(v.status(1)?.migrating).toBe(true)
+        expect(v.status(2)?.migrating).toBe(false)
+        expect(v.visit(positions)).toEqual({tile: 1})
+        const flying = patch(5, {migration: {...migration, remainingBeats: 5}})
+        v.apply(flying)
+        expect(v.visit(positions)).toEqual({tile: 1, across: 3})
+        expect(v.target(2)).toEqual({opening: version(3), born: 3})
+        expect(v.target(3)).toBeUndefined()
+        v.apply(patch(6, {freed: [1], cells: [cell(3)], colonies: [2, 3]}))
+        v.read({range, version: version(5), worldVoid: {...flying, cells: [cell(1), cell(2)]}})
+        expect(v.head?.migration).toBeUndefined()
+        expect(v.target(1)).toBeUndefined()
+        expect(v.visit(positions)).toEqual({tile: 3})
+        expect(v.visit(positions)).toEqual({tile: 2})
+        v.apply(patch(7, {freed: [3], colonies: [2]}))
+        expect(v.visit(positions)).toEqual({tile: 2})
+    })
+
     it("frames the spore and then alternates live fronts, even when a centre has been lost", () => {
         const v = new WorldVoid(new MapClock(), 10)
         const positions = new Float32Array([1, 0, 0, 0, 1, 0, 0.99, 0.01, 0, 0.01, 0.99, 0])
