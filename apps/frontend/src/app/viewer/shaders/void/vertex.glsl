@@ -14,6 +14,11 @@ uniform float scale;
 uniform float retractionSeconds;
 #ifdef ORGAN
 uniform vec4 departure;
+uniform vec2 pixel;
+attribute vec3 centre;
+attribute float maturity;
+varying vec2 vPoint;
+varying vec2 vHeart;
 #endif
 varying vec4 vCell;
 varying float vSize;
@@ -24,7 +29,12 @@ varying vec2 vFacing;
 varying vec2 vPull;
 
 void main() {
-    vec3 n = normalize(position);
+    #ifdef ORGAN
+        vec3 tile = centre;
+    #else
+        vec3 tile = position;
+    #endif
+    vec3 n = normalize(tile);
     float facing = (normalMatrix * n).z;
     float progress = 1.0;
     float formed = 1.0;
@@ -35,7 +45,7 @@ void main() {
         if (tissue.x == 0.0) {
             // The freed tile is pulled into its supplying neighbour. A
             // disconnected organ has no anchor and implodes in place.
-            vec2 pull = (normalMatrix * (growth.xyz - position)).xy;
+            vec2 pull = (normalMatrix * (growth.xyz - tile)).xy;
             vPull = pull / max(length(pull), 0.00001);
             // Detached pieces crumple at different rates on a mass kill.
             float speed = length(vPull) < 0.5 ? 1.04 + 0.17 * sin(tissue.w * 7.0) : 1.0;
@@ -68,17 +78,32 @@ void main() {
     vBeat = pow(max(0.0, sin(t - tissue.w)), 4.0);
     vSize = max(pointSize, 1.2 * pixelRatio);
     #ifdef ORGAN
-        // A tired heart contracts less. Keep the tempo and the size of
-        // exposed targets constant so players can time the next strike.
+        // The atria contract first, then the ventricle. Tired hearts keep
+        // the tempo. Reduced motion shows the same relaxed pose everywhere.
         float energy = clamp(-tissue.y, 0.0, 1.0);
-        vBeat *= mix(0.45, 1.1, energy);
-        float stroke = tissue.z < 0.0 ? -0.22 : 0.14;
-        float size = tissue.x >= 0.0 ? 1.24 : 2.45 * (0.85 + 0.20 * energy + stroke * vBeat);
-        if (departure.w > 0.0 && distance(position, departure.xyz) < 0.00001 && tissue.x < 0.0) {
+        float force = motion * mix(0.42, 1.0, energy);
+        vBeat *= force;
+        vHeart = vec2(maturity, force * pow(max(0.0, sin(t - tissue.w + 0.93)), 12.0));
+        float size = maturity < 1.0 ? 1.84 + 0.52 * maturity : 2.56 + 0.92 * (maturity - 1.0);
+        // Exposed targets and their labels stay on their own tile.
+        float minimum = 11.5 + 3.0 * maturity;
+        if (tissue.x >= 0.0) {
+            size = 1.24;
+            minimum = 13.0;
+        } else if (tissue.z < 0.0) {
+            size *= 1.0 - 0.18 * vBeat;
+        }
+        if (departure.w > 0.0 && distance(tile, departure.xyz) < 0.00001 && tissue.x < 0.0) {
             vCell.z = -2.0;
             size *= 1.0 - departure.w * (0.24 + 0.26 * vBeat);
         }
-        gl_PointSize = progress * max(13.0 * pixelRatio, pointSize * size);
+        float diameter = progress * max(minimum * pixelRatio, pointSize * size);
+        // A small fixed lean breaks up repeated silhouettes in a colony.
+        // Keep the exposed counter upright.
+        float lean = tissue.x < 0.0 ? 0.19 * cos(tissue.w * 1.7) : 0.0;
+        vec2 corner = mat2(cos(lean), sin(lean), -sin(lean), cos(lean)) * position.xy;
+        gl_Position.xy += corner * pixel * ratio * diameter;
+        vPoint = vec2(position.x, -position.y);
     #elif defined(STRAND)
         gl_PointSize = max(1.7 * pixelRatio * ratio, scale * (0.35 + 0.08 * vBeat));
     #elif defined(MARK)

@@ -13,6 +13,15 @@ export const retractionSeconds = 0.72
 type Cut = {start: number, anchor: THREE.Vector3, mesh?: PatchMesh}
 const ribbon = new THREE.PlaneGeometry(1, 2, 22, 1)
 
+// The two capacity bands are authoritative. Within them the visual
+// scale follows the footprints for maturity and reproduction.
+const youngCapacity = 36, matureTiles = 37, nurseryTiles = 182
+export function heartGrowth(capacity: number, supplied: number) {
+    if (capacity <= youngCapacity) return 0.6 * Math.min(1, supplied / matureTiles)
+    const fill = Math.min(1, Math.max(0, (supplied - matureTiles) / (nurseryTiles - matureTiles)))
+    return 1 + fill * (2 - fill)
+}
+
 function bundle(material: THREE.ShaderMaterial, strokes: number[], bounds: THREE.Sphere, cutAt = -1): PatchMesh {
     const geometry = new THREE.InstancedBufferGeometry()
     geometry.setAttribute("position", ribbon.attributes.position.clone())
@@ -44,6 +53,18 @@ export function tendrils(
     spacing: number, neighbours: (tile: number) => number[],
 ) {
     const living = new Map<number, Branch>()
+    // The server already assigns each connected tile to a single heart.
+    // Keep the totals alongside that assignment, including changes of
+    // supplier where the heart itself isn't in the patch.
+    const supplied = new Map<number, number>()
+    const resized = new Set<number>()
+    function resize(id: number, delta: number) {
+        if (!id) return
+        const count = (supplied.get(id) ?? 0) + delta
+        if (count) supplied.set(id, count)
+        else supplied.delete(id)
+        resized.add(id)
+    }
     const clumps = new Map<number, Clump>()
     const dirty = new Set<number>()
     const cuts = new Map<number, Cut>()
@@ -90,6 +111,7 @@ export function tendrils(
         const axis = xyz(first).sub(a).normalize()
         const rng = random(heart.center ^ 0x613ab9)
         const seen = new Set<number>()
+        const spread = Math.min(1, (supplied.get(heart.center) ?? 0) / nurseryTiles)
         for (let i = 0; i < 13; i++) {
             const dir = axis.clone().applyAxisAngle(a, (i + rng() * 0.46) * Math.PI * 2 / 13)
             const cross = new THREE.Vector3().crossVectors(a, dir)
@@ -113,7 +135,10 @@ export function tendrils(
             }
             if (!tip || seen.has(tip)) continue
             seen.add(tip)
-            stroke(out, a, at.point, trunk, rng(), 0.142 + rng() * 0.19, heart.start)
+            // Thin roots at first. The secondary trunks thicken as more
+            // tissue attaches, without adding strips or crossing a cut.
+            const strength = i % 3 === 0 ? 0.73 + 0.4 * spread : 0.24 + 0.8 * spread
+            stroke(out, a, at.point, trunk, rng(), (0.142 + rng() * 0.19) * strength, heart.start)
         }
     }
 
@@ -254,25 +279,39 @@ export function tendrils(
         for (const id of cuts.keys()) drop(id)
         clumps.clear()
         living.clear()
+        supplied.clear()
+        resized.clear()
     }
 
     return {
         sync(cells: ReadonlyMap<number, VoidCell>, time: number, patch?: Patch) {
             if (!patch) clear()
             if (patch) {
+                resized.clear()
                 // Capture all the old silhouettes before opening any gap.
                 // Adjacent kills must not invent feelers between them.
                 for (const id of patch.freed) if (!cells.has(id)) release(id, cells, time)
-                for (const id of patch.freed) if (!cells.has(id)) living.delete(id)
+                for (const id of patch.freed) {
+                    if (cells.has(id)) continue
+                    const before = living.get(id)
+                    if (before) resize(before.center, -1)
+                    living.delete(id)
+                }
             }
             const growing = new Map<number, Branch>()
             for (const {tileId: id} of patch?.cells ?? cells.values()) {
                 const cell = cells.get(id)
                 if (!cell) continue
                 const before = living.get(id)
+                if (before?.center !== cell.source) {
+                    if (before?.center) {
+                        resize(before.center, -1)
+                        dirty.add(key(xyz(before.center)))
+                    }
+                    resize(cell.source, 1)
+                }
                 if (before && before.born === cell.born) {
                     if (before.center !== cell.source) {
-                        if (before.center) dirty.add(key(xyz(before.center)))
                         before.center = cell.source
                         mark(before)
                     }
@@ -294,7 +333,9 @@ export function tendrils(
             }
             if (growing.size) spread(growing, time)
             rebuild(time)
+            return resized
         },
+        supplied: (id: number) => supplied.get(id) ?? 0,
         growth(id: number) {
             const b = living.get(id)
             return b && {from: living.get(b.from)?.point ?? b.point, start: b.start}

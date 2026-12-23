@@ -1,8 +1,8 @@
 import * as THREE from "three"
 import type {VoidCell, VoidLink, VoidPatch} from "../../backends/backend.ts"
 import type {WorldVoid} from "../../domain/worldVoid.ts"
-import {heartAnatomy, heartDigits} from "./voidAnatomy.ts"
-import {retractionSeconds, tendrils} from "./voidTendrils.ts"
+import {heartAtlas, heartDigits} from "./voidAnatomy.ts"
+import {heartGrowth, retractionSeconds, tendrils} from "./voidTendrils.ts"
 import {createSpores} from "./voidSpore.ts"
 import branchVertex from "./shaders/void/branchVertex.glsl"
 import branchFragment from "./shaders/void/branchFragment.glsl"
@@ -13,8 +13,9 @@ import fragmentShader from "./shaders/void/fragment.glsl"
 
 type Shared = Record<"pointSize" | "pixelRatio" | "motion" | "pixelsPerRadian", THREE.IUniform<number>>
 
-function points(material: THREE.ShaderMaterial, order: number) {
-    const cloud = new THREE.Points(new THREE.BufferGeometry(), material)
+function cloudOf(material: THREE.ShaderMaterial, order: number, hearts = false) {
+    const geometry = new THREE.BufferGeometry()
+    const cloud = hearts ? new THREE.Mesh(geometry, material) : new THREE.Points(geometry, material)
     // The positions move as tissue grows. The shader culls the far side.
     cloud.frustumCulled = false
     cloud.renderOrder = order
@@ -24,28 +25,43 @@ function points(material: THREE.ShaderMaterial, order: number) {
 
 // Packed slots keep a hit local, including removal from the middle of a
 // colony. No allocation proportional to the planet or a preset area cap.
-function surface(material: THREE.ShaderMaterial, positions: Float32Array, order: number) {
-    const cloud = points(material, order)
+function surface(material: THREE.ShaderMaterial, positions: Float32Array, order: number, supplied?: (id: number) => number) {
+    const cloud = cloudOf(material, order, !!supplied)
     const slots = new Map<number, number>()
     const ids: number[] = []
     let xyz: THREE.BufferAttribute
     let data: THREE.BufferAttribute
     let growth: THREE.BufferAttribute
     let wound: THREE.BufferAttribute
+    let maturity: THREE.BufferAttribute | undefined
+    function updateCount() {
+        const geometry = cloud.geometry
+        if (geometry instanceof THREE.InstancedBufferGeometry) geometry.instanceCount = ids.length
+        else geometry.setDrawRange(0, ids.length)
+    }
     const grow = (atLeast = 0) => {
         const size = Math.max(16, ids.length * 2, atLeast)
-        const next = new THREE.BufferGeometry()
+        const next = supplied ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry()
+        const Attribute = supplied ? THREE.InstancedBufferAttribute : THREE.BufferAttribute
         const attribute = (old: THREE.BufferAttribute | undefined, width: number) => {
             const array = new Float32Array(size * width)
             if (old) array.set(old.array)
-            const attr = new THREE.BufferAttribute(array, width).setUsage(THREE.DynamicDrawUsage)
+            const attr = new Attribute(array, width).setUsage(THREE.DynamicDrawUsage)
             // Three clears partial ranges on updates, but the first upload
             // creates a whole buffer and would leave those ranges behind.
             return attr.onUpload(() => attr.clearUpdateRanges())
         }
         xyz = attribute(xyz, 3)
         data = attribute(data, 4)
-        next.setAttribute("position", xyz)
+        if (supplied) {
+            // Only organs can outgrow the GPU's point-size limit on a
+            // high-DPI phone. Give them one shared screen-facing quad.
+            next.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3))
+            next.setIndex([0, 1, 2, 0, 2, 3])
+            next.setAttribute("centre", xyz)
+            maturity = attribute(maturity, 1)
+            next.setAttribute("maturity", maturity)
+        } else next.setAttribute("position", xyz)
         next.setAttribute("tissue", data)
         growth = attribute(growth, 4)
         next.setAttribute("growth", growth)
@@ -67,17 +83,28 @@ function surface(material: THREE.ShaderMaterial, positions: Float32Array, order:
         }
         attribute.needsUpdate = true
     }
+    // A remote cut can resize an organ without changing its own cell.
+    // Leave its energy, wound and animation clocks untouched in that case.
+    function resizeHeart(cell: VoidCell, at = slots.get(cell.tileId)) {
+        if (!maturity || !supplied || at === undefined) return
+        const mass = Math.fround(heartGrowth(cell.energyCapacity, supplied(cell.tileId)))
+        if (maturity.getX(at) === mass) return
+        maturity.setX(at, mass)
+        touch(maturity, at)
+    }
     return {
         cloud,
+        resizeHeart,
         clear(size = 0) {
             if (size > (xyz?.count ?? 0)) grow(size)
             xyz?.clearUpdateRanges()
             data?.clearUpdateRanges()
             growth?.clearUpdateRanges()
             wound?.clearUpdateRanges()
+            maturity?.clearUpdateRanges()
             ids.length = 0
             slots.clear()
-            cloud.geometry.setDrawRange(0, 0)
+            updateCount()
         },
         // A zero hit count is reserved for a visual remnant. The world
         // has already released the tile, so it has no marker or hit box.
@@ -102,12 +129,13 @@ function surface(material: THREE.ShaderMaterial, positions: Float32Array, order:
                 if (last !== id) {
                     slots.set(last, at)
                     ids[at] = last
-                    for (const attr of [xyz, data, growth, wound]) {
+                    for (const attr of [xyz, data, growth, wound, maturity]) {
+                        if (!attr) continue
                         attr.copyAt(at, attr, ids.length)
                         touch(attr, at)
                     }
                 }
-                cloud.geometry.setDrawRange(0, ids.length)
+                updateCount()
                 return
             }
             const hits = cell.hp
@@ -121,7 +149,7 @@ function surface(material: THREE.ShaderMaterial, positions: Float32Array, order:
                 const start = (id - 1) * 3
                 xyz.setXYZ(at, positions[start], positions[start + 1], positions[start + 2])
                 touch(xyz, at)
-                cloud.geometry.setDrawRange(0, ids.length)
+                updateCount()
             }
             if (fresh && sprout) {
                 growth.setXYZW(at, sprout.from.x, sprout.from.y, sprout.from.z, birth)
@@ -137,6 +165,7 @@ function surface(material: THREE.ShaderMaterial, positions: Float32Array, order:
             // Negative values identify a heart and carry its fullness into
             // the pulse. Retraction keeps this value after the hit count clears.
             const stage = cell.core === id ? -hits / (cell.energyCapacity || hits) : cell.gestation / 100
+            if (maturity) resizeHeart(cell, at)
             // A heart can't be necrotic. A negative countdown signals an inward pulse.
             const decay = cell.contracting ? -1 : cell.dying
             data.setXYZW(at, cell.open ? hits : -hits, stage, decay, id * 1.618 % (2 * Math.PI))
@@ -181,7 +210,7 @@ export function createVoidLayer(
     const object = new THREE.Group()
     const field = new THREE.Scene()
     const target = new THREE.WebGLRenderTarget(1, 1, {depthBuffer: false, stencilBuffer: false})
-    const muscle = new THREE.CanvasTexture(heartAnatomy(0.82).paint(0.35, 1))
+    const muscle = new THREE.CanvasTexture(heartAtlas())
     const digits = new THREE.CanvasTexture(heartDigits())
     const {pointSize, pixelRatio, pixelsPerRadian} = shared
     const ratio = {value: 1}, scale = {value: 1}, pixel = {value: new THREE.Vector2()}
@@ -204,7 +233,7 @@ export function createVoidLayer(
         ...settings, ...(relief ? join : {}), defines: {[layer]: 1}, vertexShader, fragmentShader,
     })
 
-    const sea = points(material("STRAND", true), 1)
+    const sea = cloudOf(material("STRAND", true), 1)
     const body = surface(material("TISSUE", true), positions, 2)
     const branch = new THREE.ShaderMaterial({...settings, ...join, vertexShader: branchVertex, fragmentShader: branchFragment})
     const arms = tendrils(field, branch, positions, spacing, neighbours)
@@ -216,11 +245,13 @@ export function createVoidLayer(
     skin.frustumCulled = false
     // Paint over country and province boundaries, beneath live highlights.
     skin.renderOrder = 1.5
-    const marks = points(material("MARK"), 2)
+    // A cut can expose a lobe right under a massive heart's roots.
+    // Its hit marks must stay in front and on their own tile.
+    const marks = cloudOf(material("MARK"), 3)
     // The marker and mask read the same packed buffer. Only the marker
     // touches the main framebuffer, after the combined skin is drawn.
     marks.geometry.dispose()
-    const organs = surface(material("ORGAN"), positions, 3)
+    const organs = surface(material("ORGAN"), positions, 2, arms.supplied)
     object.add(skin, marks, organs.cloud)
     object.add(spores.object)
 
@@ -266,10 +297,14 @@ export function createVoidLayer(
             const now = seconds()
             spores.sync(world.head, now)
             if (patch) expire(now)
-            arms.sync(world.cells, now, patch)
+            const resized = arms.sync(world.cells, now, patch)
             if (patch) {
                 for (const {tileId} of patch.cells) put(tileId, now)
                 for (const tile of patch.freed) put(tile, now)
+                for (const id of resized) {
+                    const heart = world.cells.get(id)
+                    if (heart?.core === id) organs.resizeHeart(heart)
+                }
             } else {
                 body.clear(world.cells.size)
                 organs.clear()
