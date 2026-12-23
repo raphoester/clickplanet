@@ -375,6 +375,8 @@ message CountrySize {
 
 message GetAllegianceOfRequest {
   string account_id = 1;
+  // Read just the temporary allegiance in memory, without a country lookup.
+  bool temporary_only = 2;
 }
 
 // Unset for an account that never pledged a flag.

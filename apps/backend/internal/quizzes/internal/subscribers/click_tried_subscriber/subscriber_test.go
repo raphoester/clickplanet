@@ -67,6 +67,13 @@ func TestAClickSaysItsCallerWhenItWasTriedTheAccountsAgeAndWhetherItRanDry(t *te
 	}, clicks[0])
 }
 
+func TestNoOffersForFlagsWithoutBonuses(t *testing.T) {
+	event := &planetv1.ClickTried{Country: "void", Outcome: planetv1.ClickOutcome_CLICK_OUTCOME_UNCHANGED}
+	assert.Empty(t, heard(t, event))
+	event.Country = "fr"
+	assert.Len(t, heard(t, event), 1)
+}
+
 func TestAnAccountWhoseIdSaysNothingHasNoAge(t *testing.T) {
 	clicks := heard(t, &planetv1.ClickTried{
 		Scope: "1.2.3.4", AccountId: "0b6d4f7e-5d7c-4a36-9a51-3f1f8f0c2a11", Outcome: planetv1.ClickOutcome_CLICK_OUTCOME_TAKEN,

@@ -89,6 +89,7 @@ type Pledge struct {
 
 type Flags interface {
 	Flag(ctx context.Context, account AccountID) (Pledge, error)
+	TemporaryFlag(ctx context.Context, account AccountID) (string, error)
 }
 
 // Writer is whether an account writes in a room another module opened. Nobody writes in a room nobody opened.

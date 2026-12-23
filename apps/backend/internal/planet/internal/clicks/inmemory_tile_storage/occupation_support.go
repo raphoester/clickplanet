@@ -6,6 +6,7 @@ import (
 
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpflags"
 )
 
 type side struct {
@@ -13,7 +14,16 @@ type side struct {
 	Until      time.Time
 }
 
-func (a *occupation) endSupport() {
+func (s *Storage) endSupportLocked() {
+	a := &s.occupation
+	if s.SupportChanged != nil {
+		for account, kept := range a.sides {
+			if kept.Supporting {
+				// No country lookup under the lock. Leaving this room is enough.
+				s.SupportChanged(account, "", a.header.Kind)
+			}
+		}
+	}
 	a.sides, a.cleared = nil, nil
 	a.header.AdvanceCost, a.header.AdvancesLeft = 0, 0
 }
@@ -21,17 +31,38 @@ func (a *occupation) endSupport() {
 func (s *Storage) SupportOf(account string) clicks.Support {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
+	return s.supportOfLocked(account)
+}
+
+func (s *Storage) supportOfLocked(account string) clicks.Support {
 	a := &s.occupation
 	kept, ok := a.sides[account]
 	if !ok || !a.enabled || a.header.Area == 0 {
 		return clicks.Support{}
 	}
-	return clicks.Support{Opening: a.header.Opening, Supporting: kept.Supporting, ChangeableAt: kept.Until, Cost: a.header.AdvanceCost}
+	return clicks.Support{Opening: a.header.Opening, Flag: a.header.Kind, Supporting: kept.Supporting, ChangeableAt: kept.Until, Cost: a.header.AdvanceCost}
+}
+
+// TemporaryFlags is copied on a change of side or a restore, never per click.
+func (s *Storage) TemporaryFlags() map[string]string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	a := &s.occupation
+	if !a.enabled || a.header.Area == 0 {
+		return nil
+	}
+	flags := make(map[string]string)
+	for id, kept := range a.sides {
+		if kept.Supporting {
+			flags[id] = a.header.Kind
+		}
+	}
+	return flags
 }
 
 // BeginPlay and the side change share the map lock. A flag click or charge
 // already in progress must finish before the account can enlist.
-func (s *Storage) SetSupport(account string, opening clicks.MapVersion, join bool, until time.Time) error {
+func (s *Storage) SetSupport(account, country string, opening clicks.MapVersion, join bool, until time.Time) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	a := &s.occupation
@@ -48,11 +79,21 @@ func (s *Storage) SetSupport(account string, opening clicks.MapVersion, join boo
 		s.clock.Now().Before(previous.Until) && (join || !d.Paused) {
 		return clicks.ErrOccupationTarget
 	}
+	if join && cpflags.RulesFor(d.Kind).NoStakes && s.hasStakeLocked(account) {
+		return clicks.ErrOccupationTarget
+	}
 	if a.sides == nil {
 		a.sides = make(map[string]side)
 	}
 	a.sides[account] = side{Supporting: join, Until: until}
 	a.dirty = true
+	if s.SupportChanged != nil {
+		flag, old := d.Kind, country
+		if !join {
+			flag, old = old, flag
+		}
+		s.SupportChanged(account, flag, old)
+	}
 	return nil
 }
 

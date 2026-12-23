@@ -45,6 +45,12 @@ func TestAFirstFlagLeavesNoRoom(t *testing.T) {
 	assert.Empty(t, updates)
 }
 
+func TestAnEventEndingRevokesTheRoomEvenWithoutAReturnFlag(t *testing.T) {
+	updates, err := heard(t, &planetv1.AllegiancePledged{AccountId: ada.String(), Previous: "void", Temporary: true})
+	require.NoError(t, err)
+	assert.Equal(t, []feed.Update{feed.RoomLeft(ada, messages.FlagRoom("void"))}, updates)
+}
+
 func TestAPledgeOfNoAccountIsRefused(t *testing.T) {
 	_, err := heard(t, &planetv1.AllegiancePledged{AccountId: "nobody", Country: "de", Previous: "fr"})
 

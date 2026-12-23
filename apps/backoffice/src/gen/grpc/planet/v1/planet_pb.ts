@@ -550,6 +550,8 @@ export class PledgeAllegianceResponse extends Message<PledgeAllegianceResponse> 
  */
 export class Allegiance extends Message<Allegiance> {
   /**
+   * The flag in play, including a temporary flag for the duration of a pledge.
+   *
    * @generated from field: string country_id = 1;
    */
   countryId = "";
@@ -577,11 +579,18 @@ export class Allegiance extends Message<Allegiance> {
   closed = false;
 
   /**
-   * The country's claims and allegiance remain intact while supporting the occupation.
+   * The original country and its claims are kept privately for the return.
    *
    * @generated from field: planet.v1.OccupationPledge occupation = 5;
    */
   occupation?: OccupationPledge;
+
+  /**
+   * Absent for normal play. Only the server chooses the rules of the held flag.
+   *
+   * @generated from field: planet.v1.FlagPolicy policy = 6;
+   */
+  policy?: FlagPolicy;
 
   constructor(data?: PartialMessage<Allegiance>) {
     super();
@@ -596,6 +605,7 @@ export class Allegiance extends Message<Allegiance> {
     { no: 3, name: "locked", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 4, name: "closed", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 5, name: "occupation", kind: "message", T: OccupationPledge },
+    { no: 6, name: "policy", kind: "message", T: FlagPolicy },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Allegiance {
@@ -612,6 +622,63 @@ export class Allegiance extends Message<Allegiance> {
 
   static equals(a: Allegiance | PlainMessage<Allegiance> | undefined, b: Allegiance | PlainMessage<Allegiance> | undefined): boolean {
     return proto3.util.equals(Allegiance, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.FlagPolicy
+ */
+export class FlagPolicy extends Message<FlagPolicy> {
+  /**
+   * @generated from field: bool no_bonuses = 1;
+   */
+  noBonuses = false;
+
+  /**
+   * @generated from field: bool no_missions = 2;
+   */
+  noMissions = false;
+
+  /**
+   * @generated from field: bool no_stakes = 3;
+   */
+  noStakes = false;
+
+  /**
+   * Zero means the usual rate. The budget reports the resulting rate.
+   *
+   * @generated from field: double refill_multiplier = 4;
+   */
+  refillMultiplier = 0;
+
+  constructor(data?: PartialMessage<FlagPolicy>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.FlagPolicy";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "no_bonuses", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 2, name: "no_missions", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 3, name: "no_stakes", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "refill_multiplier", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FlagPolicy {
+    return new FlagPolicy().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FlagPolicy {
+    return new FlagPolicy().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FlagPolicy {
+    return new FlagPolicy().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: FlagPolicy | PlainMessage<FlagPolicy> | undefined, b: FlagPolicy | PlainMessage<FlagPolicy> | undefined): boolean {
+    return proto3.util.equals(FlagPolicy, a, b);
   }
 }
 

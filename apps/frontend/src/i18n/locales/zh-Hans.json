@@ -32,7 +32,7 @@
   "worldVoid.seedBirth": "优先在本地繁殖",
   "worldVoid.join": "加入Void",
   "worldVoid.leave": "回到我的旗帜",
-  "worldVoid.pledge": "仅限与Void相邻的陆地。每次操作消耗{cost}次普通点击，无法使用加成。",
+  "worldVoid.pledge": "每次消耗{cost}次点击，将Void扩张到相邻的陆地。你将加入Void聊天频道，暂时无法使用加成、做任务或参加Clash。",
   "worldVoid.term": "1小时后或入侵结束后才能切换阵营。",
   "worldVoid.edge": "点击与Void相邻的陆地",
   "worldVoid.wait": "等待扩张",

@@ -25,6 +25,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/set_color_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/set_language_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/set_name_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/playerv1controller/set_presence_flags_handler"
 )
 
 type PlayerService struct {
@@ -43,6 +44,7 @@ type PlayerService struct {
 var _ playerv1connect.PlayerServiceHandler = PlayerService{}
 
 type InternalService struct {
+	set_presence_flags_handler.SetPresenceFlagsHandler
 	introduce_player_handler.IntroducePlayerHandler
 	get_players_handler.GetPlayersHandler
 	get_accounts_handler.GetAccountsHandler

@@ -21,9 +21,9 @@ var ErrNoSession = errors.New("clicks require a session; call auth.v1.AuthServic
 
 type ClickSessionVerifier = cpconnect.SessionVerifier
 
-// Runs inside BeginPlay. The click chain checks intent and prices advances.
-// The remaining flag powers and private defence reads stay with the flag.
-func NewSupportInterceptor(world clicks.SupportReader) connect.Interceptor {
+// Runs inside BeginPlay. Direct clicks check their own options after the
+// flag has been resolved. All other powers share this authorization.
+func NewBonusInterceptor(allowed func(context.Context, clicks.Payer) (bool, error)) connect.Interceptor {
 	return connect.UnaryInterceptorFunc(func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 			procedure := req.Spec().Procedure
@@ -31,14 +31,21 @@ func NewSupportInterceptor(world clicks.SupportReader) connect.Interceptor {
 			guarded := procedure == planetv1connect.ClickServiceGetMinesProcedure ||
 				procedure == planetv1connect.ClickServiceGetTrapsProcedure ||
 				procedure != planetv1connect.ClickServiceClickProcedure && slices.Contains(playProcedures, procedure)
-			if guarded && account != "" && world.SupportOf(account).Supporting {
+			if guarded && account != "" {
+				ok, err := allowed(ctx, clicks.PayerOf(ctx))
+				if err != nil {
+					return nil, connect.NewError(connect.CodeUnavailable, err)
+				}
+				if ok {
+					return next(ctx, req)
+				}
 				switch procedure {
 				case planetv1connect.ClickServiceGetMinesProcedure:
 					return connect.NewResponse(&planetv1.GetMinesResponse{}), nil
 				case planetv1connect.ClickServiceGetTrapsProcedure:
 					return connect.NewResponse(&planetv1.GetTrapsResponse{}), nil
 				}
-				return nil, connect.NewError(connect.CodeAborted, clicks.ErrOccupationTarget)
+				return nil, connect.NewError(connect.CodeAborted, clicks.ErrBonusesDisabled)
 			}
 			return next(ctx, req)
 		}
@@ -85,7 +92,8 @@ func NewSessionInterceptor(
 }
 
 func NewSessionReaderInterceptor(verifier ClickSessionVerifier, clock cptime.Clock) connect.Interceptor {
-	return cpconnect.NewSessionReaderInterceptor(verifier, clock,
+	return cpconnect.NewSessionReaderInterceptor(
+		verifier, clock,
 		cpconnect.Identified(planetv1connect.ClickServiceGetBudgetProcedure),
 		cpconnect.Identified(planetv1connect.ClickServiceGetChargesProcedure),
 		cpconnect.Identified(planetv1connect.ClickServiceGetMinesProcedure),

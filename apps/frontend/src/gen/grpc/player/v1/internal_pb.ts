@@ -8,6 +8,76 @@ import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
 import { Language, Player } from "./player_pb.js";
 
 /**
+ * @generated from message player.v1.SetPresenceFlagsRequest
+ */
+export class SetPresenceFlagsRequest extends Message<SetPresenceFlagsRequest> {
+  /**
+   * Account id to temporary flag. Removing the last one sends an empty map.
+   *
+   * @generated from field: map<string, string> flags = 1;
+   */
+  flags: { [key: string]: string } = {};
+
+  constructor(data?: PartialMessage<SetPresenceFlagsRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "player.v1.SetPresenceFlagsRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "flags", kind: "map", K: 9 /* ScalarType.STRING */, V: {kind: "scalar", T: 9 /* ScalarType.STRING */} },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SetPresenceFlagsRequest {
+    return new SetPresenceFlagsRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SetPresenceFlagsRequest {
+    return new SetPresenceFlagsRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SetPresenceFlagsRequest {
+    return new SetPresenceFlagsRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SetPresenceFlagsRequest | PlainMessage<SetPresenceFlagsRequest> | undefined, b: SetPresenceFlagsRequest | PlainMessage<SetPresenceFlagsRequest> | undefined): boolean {
+    return proto3.util.equals(SetPresenceFlagsRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message player.v1.SetPresenceFlagsResponse
+ */
+export class SetPresenceFlagsResponse extends Message<SetPresenceFlagsResponse> {
+  constructor(data?: PartialMessage<SetPresenceFlagsResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "player.v1.SetPresenceFlagsResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SetPresenceFlagsResponse {
+    return new SetPresenceFlagsResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SetPresenceFlagsResponse {
+    return new SetPresenceFlagsResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SetPresenceFlagsResponse {
+    return new SetPresenceFlagsResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SetPresenceFlagsResponse | PlainMessage<SetPresenceFlagsResponse> | undefined, b: SetPresenceFlagsResponse | PlainMessage<SetPresenceFlagsResponse> | undefined): boolean {
+    return proto3.util.equals(SetPresenceFlagsResponse, a, b);
+  }
+}
+
+/**
  * @generated from message player.v1.GetLeavingRequest
  */
 export class GetLeavingRequest extends Message<GetLeavingRequest> {

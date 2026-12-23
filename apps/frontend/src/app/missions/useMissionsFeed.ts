@@ -10,13 +10,18 @@ export function useMissionsFeed(
     pledged: string | undefined,
     listenForClicks: ListenForClicks | undefined,
     asleep = false,
+    disabled = false,
 ): void {
     const [read, setRead] = useState(0)
     const streamed = useRef(0)
-    const reads = useReadsAfterClicks(listenForClicks)
+    const reads = useReadsAfterClicks(disabled ? undefined : listenForClicks)
     const nextAt = useMissions((missions) => missions.state.kind === "ready" ? missions.state.day.nextAt : undefined)
 
     useEffect(() => {
+        if (disabled) {
+            useMissions.setState(NO_MISSIONS)
+            return
+        }
         if (asleep) return
         let stale = false
         // A day the stream sent during the read is newer: the read could put a paid mission back to unpaid.
@@ -33,22 +38,28 @@ export function useMissionsFeed(
         return () => {
             stale = true
         }
-    }, [backend, account, pledged, read, reads, asleep])
+    }, [backend, account, pledged, read, reads, asleep, disabled])
 
     useEffect(() => {
-        if (asleep || !account) return
-        return backend.follow((day) => {
+        if (asleep || disabled || !account) return
+        let stale = false
+        const stop = backend.follow((day) => {
+            if (stale) return
             streamed.current++
             useMissions.getState().hear(day)
         })
-    }, [backend, account, asleep])
+        return () => {
+            stale = true
+            stop()
+        }
+    }, [backend, account, asleep, disabled])
 
     // Once the account may finish missions again, the next ones are drawn at a read.
     useEffect(() => {
-        if (asleep || nextAt === undefined) return
+        if (asleep || disabled || nextAt === undefined) return
         const turn = setTimeout(() => setRead((n) => n + 1), Math.max(0, nextAt - Date.now()) + 1000)
         return () => clearTimeout(turn)
-    }, [nextAt, asleep])
+    }, [nextAt, asleep, disabled])
 
     useEffect(() => () => useMissions.setState(NO_MISSIONS), [])
 }

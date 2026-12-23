@@ -5,6 +5,11 @@ and the first country takes every bet.** The clashes module holds the whole feat
 bets, the locks, the split and the switch. Planet only freezes and moves tiles ([Tile locks](tile-locks.md)); the
 minigame only plays a match. The [frontend](../../frontend/docs/clashes.md) shows the offer and the stakes.
 
+A [flag without stake rights](allegiance.md#rules-per-flag) cannot play a clash. The server
+checks the flag on entry, lobby actions and locking. Leaving a lobby and reading results stay
+available. Planet serializes a temporary pledge with tile locks. If a stake is already locked,
+the player must wait for its release. If the pledge wins, the player's tiles cannot be locked.
+
 ## The owner's rules
 
 - **The organiser is a player of level 12 or more** (from progression's internal `GetLevel`), over an admin-1 province

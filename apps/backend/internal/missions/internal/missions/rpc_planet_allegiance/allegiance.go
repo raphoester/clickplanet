@@ -36,5 +36,8 @@ func (a Allegiances) FlagOf(ctx context.Context, account missions.AccountID) (st
 	if err != nil {
 		return "", fmt.Errorf("failed to ask planet the flag %s plays for: %w", account, err)
 	}
+	if res.Msg.GetAllegiance().GetPolicy().GetNoMissions() {
+		return "", nil
+	}
 	return res.Msg.GetAllegiance().GetCountryId(), nil
 }

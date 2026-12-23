@@ -32,7 +32,7 @@
   "worldVoid.seedBirth": "Местное рождение в приоритете",
   "worldVoid.join": "За Void",
   "worldVoid.leave": "Вернуться к флагу",
-  "worldVoid.pledge": "Только на суше рядом с Void. Цена действия — {cost} обычных клика. Без бонусов.",
+  "worldVoid.pledge": "Расширяй Void на соседнюю сушу за {cost} клика за ход. Ты переходишь в чат Void. Бонусы, задания и Clash отключены.",
   "worldVoid.term": "Сторона закрепляется на 1 час или до конца вторжения.",
   "worldVoid.edge": "Нажми на сушу рядом с Void",
   "worldVoid.wait": "Рост приостановлен",

@@ -32,7 +32,7 @@
   "worldVoid.seedBirth": "Местното раждане е с предимство",
   "worldVoid.join": "Към Void",
   "worldVoid.leave": "Обратно към знамето",
-  "worldVoid.pledge": "Само на суша до Void. Всяко действие струва {cost} обикновени клика. Без бонуси.",
+  "worldVoid.pledge": "Разширявай Void на съседна суша срещу {cost} клика на ход. Влизаш в чата на Void. Бонусите, мисиите и Clash са изключени.",
   "worldVoid.term": "Оставаш на тази страна за 1 час или до края на нашествието.",
   "worldVoid.edge": "Докосни суша до Void",
   "worldVoid.wait": "Изчакване на растеж",

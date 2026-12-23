@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {
     ChatAnnouncement,
     ChatBackend,
@@ -87,18 +87,24 @@ export function useRoomLog({backend, accountId, onLeft, asleep}: UseRoomLogOptio
             setMessages(current => addMessages(current, incoming))
         }), [])
 
-    useEffect(() => {
-        if (asleep) return
-        if (!backend) {
-            setStatus('unavailable')
-            return
-        }
-
-        setStatus('loading')
+    // Drop the previous room before paint, including when a sleeping tab
+    // switches account or allegiance. A late reply cannot reach the new room.
+    useLayoutEffect(() => {
+        setStatus(backend ? 'loading' : 'unavailable')
         setMessages([])
         setAnnouncements([])
         setMine(NOTHING_SENT)
         setSeenAtLoad(undefined)
+        setFailure(undefined)
+        setMutedUntil(undefined)
+        setMayWrite(false)
+        setClosed(false)
+        return () => room.current?.abort()
+    }, [backend, accountId])
+
+    useEffect(() => {
+        if (asleep || !backend) return
+        setStatus('loading')
 
         const abort = new AbortController()
         room.current = abort
@@ -138,14 +144,15 @@ export function useRoomLog({backend, accountId, onLeft, asleep}: UseRoomLogOptio
 
         const stopListening = backend.listenForMessages(
             message => void receive([message], abort.signal, 'stream'),
-            change => setMessages(current => applyReactionsChange(current, change)),
-            announcement => setAnnouncements(current => addAnnouncements(current, [announcement])),
-            () => void readHistory(),
-            messageId => setMessages(current => withRemoved(current, messageId)),
+            change => { if (!abort.signal.aborted) setMessages(current => applyReactionsChange(current, change)) },
+            announcement => { if (!abort.signal.aborted) setAnnouncements(current => addAnnouncements(current, [announcement])) },
+            () => { if (!abort.signal.aborted) void readHistory() },
+            messageId => { if (!abort.signal.aborted) setMessages(current => withRemoved(current, messageId)) },
             () => {
                 if (!abort.signal.aborted) leave()
             },
             access => {
+                if (abort.signal.aborted) return
                 told++
                 apply(access)
             },
@@ -159,7 +166,7 @@ export function useRoomLog({backend, accountId, onLeft, asleep}: UseRoomLogOptio
         void readHistory()
 
         return () => abort.abort()
-    }, [backend, receive, leave, asleep])
+    }, [backend, accountId, receive, leave, asleep])
 
     const send = useCallback(async (message: OutgoingMessage): Promise<ChatSendFailure | undefined> => {
         if (!backend) return 'failed'

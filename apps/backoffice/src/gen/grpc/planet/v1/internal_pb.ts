@@ -1413,6 +1413,13 @@ export class GetAllegianceOfRequest extends Message<GetAllegianceOfRequest> {
    */
   accountId = "";
 
+  /**
+   * Read just the temporary allegiance in memory, without a country lookup.
+   *
+   * @generated from field: bool temporary_only = 2;
+   */
+  temporaryOnly = false;
+
   constructor(data?: PartialMessage<GetAllegianceOfRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1422,6 +1429,7 @@ export class GetAllegianceOfRequest extends Message<GetAllegianceOfRequest> {
   static readonly typeName = "planet.v1.GetAllegianceOfRequest";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "temporary_only", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetAllegianceOfRequest {

@@ -32,7 +32,7 @@
   "worldVoid.seedBirth": "Local birth takes priority",
   "worldVoid.join": "Join the Void",
   "worldVoid.leave": "Return to my flag",
-  "worldVoid.pledge": "Only on land touching the Void. Each action costs {cost} normal clicks. No bonuses.",
+  "worldVoid.pledge": "Expand onto land next to the Void for {cost} normal clicks per move. You join Void chat. Bonuses, missions and clashes are disabled.",
   "worldVoid.term": "Pick a side for 1 hour or until the invasion ends.",
   "worldVoid.edge": "Tap land next to the Void",
   "worldVoid.wait": "Growth on hold",

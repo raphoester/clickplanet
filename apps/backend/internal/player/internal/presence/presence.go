@@ -49,6 +49,11 @@ func (v Visit) Keyed(key Key) Visit {
 	return v
 }
 
+func (v Visit) WithCountry(country string) Visit {
+	v.country = country
+	return v
+}
+
 func (v Visit) For(account players.AccountID, player players.Player) Visit {
 	v.account = account
 	v.player = player

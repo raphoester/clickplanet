@@ -258,7 +258,7 @@ export default function ChatPanel(props: ChatPanelProps) {
                      onReport={setReporting}
                      own={room.own}/>
 
-            {writes ? <ChatComposer key={readingLobby ? `composer-${roomKey}` : "public"}
+            {writes ? <ChatComposer key={readingLobby ? `composer-${roomKey}` : `public-${countryCode}`}
                                     accountId={locked && !readingLobby ? undefined : accountId}
                                     username={username}
                                     guestName={username === undefined ? guestName : undefined}

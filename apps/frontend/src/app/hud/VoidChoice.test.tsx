@@ -23,6 +23,7 @@ describe("Void allegiance", () => {
         expect(go).toHaveBeenCalledOnce()
         fireEvent.click(button("Join the Void"))
         expect(screen.getByText(/4 normal clicks/)).toBeTruthy()
+        expect(screen.getByText(/Void chat.*Bonuses, missions and clashes are disabled/)).toBeTruthy()
         expect(screen.getByText(/1 hour/)).toBeTruthy()
         fireEvent.click(button("Cancel"))
         expect(choose).not.toHaveBeenCalled()

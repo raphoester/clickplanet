@@ -10,8 +10,20 @@ import (
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpflags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
 )
+
+// One lock has a single holder. Inspect one tile per open lock only when
+// changing sides, never a player's entire territory.
+func (s *Storage) hasStakeLocked(account string) bool {
+	for _, tiles := range s.board.locks.tiles {
+		if len(tiles) > 0 && s.board.holders.accountOf(s.board.tiles[tiles[0]].holder).String() == account {
+			return true
+		}
+	}
+	return false
+}
 
 func (s *Storage) Lock(lock clicks.LockID, holder cpsession.AccountID, board clicks.BoardName, tiles []uint32) error {
 	s.mu.Lock()
@@ -26,6 +38,11 @@ func (s *Storage) Lock(lock clicks.LockID, holder cpsession.AccountID, board cli
 			return nil
 		}
 		return fmt.Errorf("%w: lock %s", clicks.ErrLockHeld, lock)
+	}
+	// A temporary pledge can win the race with a lock after its caller
+	// checked eligibility. Existing locks stay idempotent and releasable.
+	if side := s.supportOfLocked(holder.String()); side.Supporting && cpflags.RulesFor(side.Flag).NoStakes {
+		return clicks.ErrNotHeld
 	}
 	id, held := s.board.holders.idOf(holder)
 	for _, tile := range asked {

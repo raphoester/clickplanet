@@ -29,6 +29,7 @@ type occupation struct {
 }
 
 func (s *Storage) initOccupationLocked(ground *clicks.Ground) {
+	s.endSupportLocked()
 	s.occupation = occupation{enabled: ground != nil && s.stage.Map == clicks.World && s.stage.Board > 0}
 	s.resetOccupationEpochLocked()
 }
@@ -168,7 +169,7 @@ func (s *Storage) applyHitsLocked(ids []uint32) {
 	a.header.Area = len(cells)
 	if len(cells) == 0 {
 		a.revision = uuid.NewString()
-		a.endSupport()
+		s.endSupportLocked()
 	}
 	d := a.header
 	d.Freed = freed

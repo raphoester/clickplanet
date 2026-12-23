@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 54" fill="none">
+  <defs>
+    <linearGradient id="shell" x1="0" x2="0.35" y2="1">
+      <stop stop-color="#fff5ff"/>
+      <stop offset=".45" stop-color="#ecaaff"/>
+      <stop offset="1" stop-color="#9253f8"/>
+    </linearGradient>
+    <radialGradient id="blood" cx=".35" cy=".2" r=".85">
+      <stop stop-color="#fff"/>
+      <stop offset=".4" stop-color="#ffabef"/>
+      <stop offset="1" stop-color="#eb44cd"/>
+    </radialGradient>
+  </defs>
+  <path fill="#100919" stroke="#090616" stroke-width="4" stroke-linejoin="round"
+        d="M32 52C27 44 19 44 15 35L3 41L10 28L2 15L17 20L13 3L28 14L32 2L38 15L51 3L47 20L62 15L54 28L61 41L49 35C45 44 37 44 32 52Z"/>
+  <path fill="url(#shell)" d="M32 52C29 46 17 42 16 32Q8 33 3 41Q5 31 12 28Q5 25 2 15Q9 22 17 22Q20 21 22 19Q15 16 13 3Q20 13 27 12L32 2L37 12Q44 13 51 3Q49 16 42 19Q44 21 47 22Q55 22 62 15Q59 25 52 28Q59 31 61 41Q56 33 48 32C47 42 35 46 32 52Z"/>
+  <path fill="#130922" d="M32 45Q24 38 22 32C16 26 21 17 29 18L32 12L35 18C43 17 48 26 42 32Q40 38 32 45Z"/>
+  <path fill="url(#blood)" d="M32 37C27 32 24 30 25 26Q26 21 32 25Q38 21 39 26C40 30 37 32 32 37Z"/>
+</svg>

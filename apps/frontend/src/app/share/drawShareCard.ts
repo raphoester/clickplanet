@@ -2,6 +2,8 @@ import {CapturedFrame} from "@clickplanet/globe/capture.ts";
 import {BLANK_REGION, Region, regions} from "@clickplanet/globe/atlas.ts";
 import {ATLAS_URL} from "../viewer/atlasAsset.ts";
 import {flagCatalog} from "../flags/flagsStore.ts";
+import {VOID_FLAG} from "../../domain/countries.ts";
+import voidMark from "../components/void-flag.svg";
 import {
     cardLayout,
     Crop,
@@ -44,7 +46,7 @@ export async function drawShareCard(frame: CapturedFrame, stats: ShareStats, add
     const look = lookOfThePage()
 
     // Fonts must be ready before the first measureText: a fallback face measures differently.
-    const picture = flagCatalog().pictureOf(stats.country.code)
+    const picture = stats.country.code === VOID_FLAG ? {url: voidMark} : flagCatalog().pictureOf(stats.country.code)
     const [atlas, logo, sold] = await Promise.all([
         loadImage(ATLAS_URL),
         loadImage(LOGO_URL),

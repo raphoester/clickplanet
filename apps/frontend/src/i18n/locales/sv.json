@@ -32,7 +32,7 @@
   "worldVoid.seedBirth": "Lokal födsel går först",
   "worldVoid.join": "Gå med i Void",
   "worldVoid.leave": "Tillbaka till min flagga",
-  "worldVoid.pledge": "Bara på land intill Void. Varje drag kostar {cost} vanliga klick. Inga bonusar.",
+  "worldVoid.pledge": "Sprid Void till angränsande land för {cost} klick per drag. Du går med i Void-chatten. Bonusar, uppdrag och Clash stängs av.",
   "worldVoid.term": "Du väljer sida i 1 timme eller tills invasionen är över.",
   "worldVoid.edge": "Tryck på land intill Void",
   "worldVoid.wait": "Väntar på tillväxt",

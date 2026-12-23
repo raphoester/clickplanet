@@ -32,7 +32,7 @@
   "worldVoid.seedBirth": "A helyi születés az első",
   "worldVoid.join": "Csatlakozás a Voidhoz",
   "worldVoid.leave": "Vissza a zászlómhoz",
-  "worldVoid.pledge": "Csak a Voiddal szomszédos szárazföldön. Egy lépés ára {cost} normál kattintás. Nincsenek bónuszok.",
+  "worldVoid.pledge": "Terjeszd a Voidot a szomszédos szárazföldre lépésenként {cost} kattintásért. Átkerülsz a Void csevegésébe. A bónuszok, küldetések és Clash-ek nem érhetők el.",
   "worldVoid.term": "A választásod 1 óráig vagy az invázió végéig érvényes.",
   "worldVoid.edge": "Koppints a Void melletti szárazföldre",
   "worldVoid.wait": "Növekedés szünetel",

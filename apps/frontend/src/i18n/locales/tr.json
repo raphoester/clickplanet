@@ -32,7 +32,7 @@
   "worldVoid.seedBirth": "Öncelik yerel doğumda",
   "worldVoid.join": "Void tarafına geç",
   "worldVoid.leave": "Bayrağıma dön",
-  "worldVoid.pledge": "Yalnızca Void’e komşu karalarda. Her hamle {cost} normal tıklama harcar. Bonus yok.",
+  "worldVoid.pledge": "Her hamlede {cost} tıklama harcayarak Void’i bitişik kara parçalarına yay. Void sohbetine katılırsın. Bonuslar, görevler ve Clash devre dışı kalır.",
   "worldVoid.term": "Seçimin 1 saat veya istila bitene kadar geçerli.",
   "worldVoid.edge": "Void’e komşu karaya dokun",
   "worldVoid.wait": "Büyüme beklemede",

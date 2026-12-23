@@ -36,12 +36,14 @@ func (u *UseCase) Execute(ctx context.Context, country string) (clicks.Budget, b
 	var cost int
 	if u.Support != nil {
 		if side := u.Support.SupportOf(payer.Account); side.Supporting {
-			cost = side.Cost
+			cost, country = side.Cost, side.Flag
 		}
 	}
-	price := clicks.Price{Slowdown: 1}
+	var price clicks.Price
 	if cost == 0 {
 		price = u.pricer.Price(country)
+	} else {
+		price = clicks.PriceWithoutToll(country)
 	}
 	keys := u.buckets.Keys(payer, price)
 	states := make([]cpratelimit.State, len(keys))

@@ -1,4 +1,5 @@
-import type {ComponentType} from "react"
+import {type ComponentType, useLayoutEffect} from "react"
+import {useClashes} from "./clashesStore.ts"
 import {create} from "zustand"
 import type {BoardGround, ClashStage} from "../viewer/globe.ts"
 import type {Payoff} from "../viewer/clashPayoff.ts"
@@ -15,6 +16,20 @@ import {battleOf} from "../../domain/battle.ts"
 
 export function pauseClashes(turn: Turn | undefined, frozen: boolean): boolean {
     return frozen || turn?.battleActive === true || battleOf(turn) !== undefined
+}
+
+// Unlike a brief pause during a Battle, losing stake rights closes the
+// connection. No invitation, spectator view or bet survives a flag change.
+export function useClashAccess(noStakes: boolean): boolean {
+    useLayoutEffect(() => {
+        if (!noStakes) return
+        useClashDoor.setState(useClashDoor.getInitialState(), true)
+        useClashes.setState(useClashes.getInitialState(), true)
+        const screen = useScreen.getState()
+        if (screen.sheet === "clashes") screen.closeSheet()
+        if (screen.menuTab === "clashes") screen.setMenuTab("board")
+    }, [noStakes])
+    return !noStakes
 }
 
 type ClashDoor = {

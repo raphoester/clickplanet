@@ -809,6 +809,23 @@ func TestAMapThatTakesNoLockOpensTheClashAgainWithNoBetShort(t *testing.T) {
 	assert.Equal(t, clash.PhaseLocked, g.phase(id))
 }
 
+func TestAPlayerLosingStakeRightsBeforeTheLockCannotJoinAgainUntilTheyReturn(t *testing.T) {
+	g := newGame(t)
+	id := g.open(ada, 1, 3)
+	g.seat(id, bob, clash.Bet{Epicentre: 2000, Count: 2})
+	g.readyAll(id)
+	require.NoError(t, g.lock.Execute(g.ctx(), ada, id))
+	// A temporary allegiance without stake rights has no eligible flag.
+	g.flags[bob] = ""
+	require.NoError(t, g.tick())
+	require.Equal(t, clash.PhaseOpen, g.phase(id))
+	require.Equal(t, []clash.AccountID{ada}, accounts(g.clash(id).Players))
+	require.Zero(t, g.planet.held())
+	require.ErrorIs(t, g.join.Execute(g.ctx(), bob, id, nil), clash.ErrNoFlag)
+	g.flags[bob] = "de"
+	require.NoError(t, g.join.Execute(g.ctx(), bob, id, nil))
+}
+
 func TestAPlayerWhoPledgedAnotherFlagBeforeTheLockLeaves(t *testing.T) {
 	g := newGame(t)
 	id := g.open(ada, 1, 3)

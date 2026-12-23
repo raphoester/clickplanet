@@ -6,8 +6,11 @@ import (
 	"math"
 	"slices"
 
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpflags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpratelimit"
 )
+
+var ErrBonusesDisabled = errors.New("this flag cannot use bonuses")
 
 type TollStep struct {
 	Share    float64
@@ -15,6 +18,7 @@ type TollStep struct {
 }
 
 type Price struct {
+	Rules    cpflags.PlayRules
 	Slowdown float64
 	Share    float64
 
@@ -87,8 +91,15 @@ func (t *Toll) Steps() []TollStep {
 	return slices.Clone(t.steps())
 }
 
+// A flag that only covers land has no share to tax. Its own rules still
+// apply to the bank, both when showing it and when charging it.
+func PriceWithoutToll(country string) Price {
+	return Price{Rules: cpflags.RulesFor(country), Slowdown: 1}
+}
+
 func (t *Toll) Price(country string) Price {
-	price := Price{Slowdown: 1, Share: t.shares.Share(country)}
+	price := PriceWithoutToll(country)
+	price.Share = t.shares.Share(country)
 
 	for _, step := range t.steps() {
 		if price.Share < step.Share {

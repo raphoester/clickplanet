@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetAccountsRequest, GetAccountsResponse, GetEmailRequest, GetEmailResponse, GetLanguagesRequest, GetLanguagesResponse, GetLastSeenRequest, GetLastSeenResponse, GetLeavingRequest, GetLeavingResponse, GetPlayersRequest, GetPlayersResponse, IntroducePlayerRequest, IntroducePlayerResponse } from "./internal_pb.js";
+import { GetAccountsRequest, GetAccountsResponse, GetEmailRequest, GetEmailResponse, GetLanguagesRequest, GetLanguagesResponse, GetLastSeenRequest, GetLastSeenResponse, GetLeavingRequest, GetLeavingResponse, GetPlayersRequest, GetPlayersResponse, IntroducePlayerRequest, IntroducePlayerResponse, SetPresenceFlagsRequest, SetPresenceFlagsResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -100,6 +100,19 @@ export const InternalService = {
       O: GetLastSeenResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * Replace the temporary flags shown on the roster. A browser cannot grant
+     * itself one. No visit is created or extended by this call.
+     *
+     * @generated from rpc player.v1.InternalService.SetPresenceFlags
+     */
+    setPresenceFlags: {
+      name: "SetPresenceFlags",
+      I: SetPresenceFlagsRequest,
+      O: SetPresenceFlagsResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.Idempotent,
     },
   }
 } as const;

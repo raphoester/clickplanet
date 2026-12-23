@@ -32,7 +32,7 @@
   "worldVoid.seedBirth": "الأولوية للولادة المحلية",
   "worldVoid.join": "انضم إلى Void",
   "worldVoid.leave": "العودة إلى علمي",
-  "worldVoid.pledge": "على اليابسة الملاصقة لـ Void فقط. تكلفة كل حركة {cost} نقرات عادية. بلا مكافآت.",
+  "worldVoid.pledge": "تمدّد على اليابسة الملاصقة لـ Void مقابل {cost} نقرات لكل حركة. تنضم إلى دردشة Void. تتعطّل المكافآت والمهمات ومواجهات Clash.",
   "worldVoid.term": "تختار جانبك لساعة واحدة أو حتى نهاية الغزو.",
   "worldVoid.edge": "المس أرضًا ملاصقة لـ Void",
   "worldVoid.wait": "النمو معلّق",

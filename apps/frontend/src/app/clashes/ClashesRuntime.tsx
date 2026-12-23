@@ -66,7 +66,11 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
 
     useEffect(() => {
         if (!backend || !following || accountId === undefined) return
-        backend.mine().then(useClashes.getState().setMine, (e: unknown) => console.error("could not read the caller's clash", e))
+        let stopped = false
+        backend.mine().then((clash) => {
+            if (!stopped) useClashes.getState().setMine(clash)
+        }, (e: unknown) => console.error("could not read the caller's clash", e))
+        return () => { stopped = true }
     }, [backend, following, accountId])
 
     useEffect(() => {

@@ -10,7 +10,7 @@ import (
 )
 
 type Briefing interface {
-	Of(ctx context.Context, account missions.AccountID, at time.Time) (missions.Slate, error)
+	OfPlayer(ctx context.Context, account missions.AccountID, at time.Time) (missions.Slate, error)
 }
 
 type In struct {
@@ -36,7 +36,7 @@ type UseCase struct {
 
 func (u *UseCase) Execute(ctx context.Context, in In) (Out, error) {
 	at := u.clock.Now()
-	slate, err := u.briefing.Of(ctx, in.Account, at)
+	slate, err := u.briefing.OfPlayer(ctx, in.Account, at)
 	if err != nil {
 		return Out{}, fmt.Errorf("failed to read the account's missions: %w", err)
 	}

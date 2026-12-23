@@ -103,6 +103,21 @@ func TestAClickInsideARallysRingIsToldAtTheTempoItsCostMakes(t *testing.T) {
 	assert.InDelta(t, 3.0, unthrottled.GetTempo(), 1e-9)
 }
 
+func TestFasterFlagAndRallyBothCountTowardsThePermittedTempo(t *testing.T) {
+	play := leaving(10)
+	play.Budget.Price.Rules.RefillMultiplier = 10
+	play.Budget.Spent = 0.5
+	fast, _, err := try(t, t.Context(), answer{out: play}, 42)
+	require.NoError(t, err)
+	assert.InDelta(t, 60, fast.GetTempo(), 1e-9)
+
+	play.Budget.Price.Rules.RefillMultiplier = 0.1
+	play.Budget.Spent = 1
+	slow, _, err := try(t, t.Context(), answer{out: play}, 42)
+	require.NoError(t, err)
+	assert.InDelta(t, 3, slow.GetTempo(), 1e-9)
+}
+
 func leaving(tokens float64) click_usecase.Out {
 	return click_usecase.Out{
 		Outcome: clicks.Taken, Budget: clicks.Budget{State: cpratelimit.State{Tokens: tokens, Capacity: 60}}, Limited: true,

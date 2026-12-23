@@ -9,6 +9,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/players"
 	"github.com/raphoester/clickplanet.lol-backend/internal/player/internal/presence"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpflags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -25,6 +26,7 @@ type Storage struct {
 
 	mu          sync.Mutex
 	visits      map[players.AccountID]presence.Visit
+	flags       map[players.AccountID]string
 	lastKey     uint64
 	subscribers *cpcolls.Set[chan presence.Change]
 }
@@ -42,6 +44,11 @@ func (s *Storage) Record(visit presence.Visit) {
 	defer s.mu.Unlock()
 
 	held, known := s.visits[visit.Account()]
+	// Browsers can report their selected country, never grant themselves
+	// an event flag. Keep the last ordinary country for the return.
+	if cpflags.RulesFor(presence.EntryOf(visit).Country()).Temporary {
+		visit = visit.WithCountry(presence.EntryOf(held).Country())
+	}
 	if known {
 		visit = visit.Keyed(held.Key())
 	} else {
@@ -55,8 +62,34 @@ func (s *Storage) Record(visit presence.Visit) {
 
 	s.visits[visit.Account()] = visit
 
-	if !known || !held.Fresh(s.clock.Now()) || presence.EntryOf(held) != presence.EntryOf(visit) {
-		s.publish(presence.ChangeOf(presence.EntryOf(visit)))
+	if !known || !held.Fresh(s.clock.Now()) || s.entry(held) != s.entry(visit) {
+		s.publish(presence.ChangeOf(s.entry(visit)))
+	}
+}
+
+func (s *Storage) displayed(visit presence.Visit) presence.Visit {
+	if flag := s.flags[visit.Account()]; flag != "" {
+		return visit.WithCountry(flag)
+	}
+	return visit
+}
+
+func (s *Storage) entry(visit presence.Visit) presence.Entry {
+	return presence.EntryOf(s.displayed(visit))
+}
+
+// SetFlags replaces the server's view atomically. A change, even after
+// reconnecting, updates the same roster line without extending its lifetime.
+func (s *Storage) SetFlags(next map[players.AccountID]string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	was := s.flags
+	s.flags = next
+	now := s.clock.Now()
+	for account, visit := range s.visits {
+		if was[account] != next[account] && visit.Fresh(now) {
+			s.publish(presence.ChangeOf(s.entry(visit)))
+		}
 	}
 }
 
@@ -77,8 +110,8 @@ func (s *Storage) Move(from, to players.AccountID, player players.Player) {
 	moved := visit.For(to, player)
 	s.visits[to] = moved
 
-	if presence.EntryOf(visit) != presence.EntryOf(moved) {
-		s.publish(presence.ChangeOf(presence.EntryOf(moved)))
+	if s.entry(visit) != s.entry(moved) {
+		s.publish(presence.ChangeOf(s.entry(moved)))
 	}
 }
 
@@ -94,8 +127,8 @@ func (s *Storage) Rename(account players.AccountID, username players.Name) {
 	renamed := visit.For(account, visit.Player().Renamed(username))
 	s.visits[account] = renamed
 
-	if presence.EntryOf(visit) != presence.EntryOf(renamed) {
-		s.publish(presence.ChangeOf(presence.EntryOf(renamed)))
+	if s.entry(visit) != s.entry(renamed) {
+		s.publish(presence.ChangeOf(s.entry(renamed)))
 	}
 }
 
@@ -133,7 +166,7 @@ func (s *Storage) drop(account players.AccountID) {
 	}
 
 	delete(s.visits, account)
-	s.publish(presence.DepartureOf(presence.EntryOf(visit)))
+	s.publish(presence.DepartureOf(s.entry(visit)))
 }
 
 func (s *Storage) Visits() []presence.Visit {
@@ -153,7 +186,7 @@ func (s *Storage) LastVisitAt(account players.AccountID) time.Time {
 func (s *Storage) held() []presence.Visit {
 	visits := make([]presence.Visit, 0, len(s.visits))
 	for _, visit := range s.visits {
-		visits = append(visits, visit)
+		visits = append(visits, s.displayed(visit))
 	}
 	return visits
 }

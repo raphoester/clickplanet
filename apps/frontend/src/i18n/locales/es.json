@@ -32,7 +32,7 @@
   "worldVoid.seedBirth": "La prioridad es el nacimiento local",
   "worldVoid.join": "Unirme al Void",
   "worldVoid.leave": "Volver a mi bandera",
-  "worldVoid.pledge": "Solo en tierra junto al Void. Cada acción cuesta {cost} clics normales. Sin bonificaciones.",
+  "worldVoid.pledge": "Expande el Void en tierra adyacente por {cost} clics por jugada. Pasas al chat del Void. Se desactivan las bonificaciones, las misiones y los clashes.",
   "worldVoid.term": "Eliges bando durante 1 h o hasta que termine la invasión.",
   "worldVoid.edge": "Toca tierra junto al Void",
   "worldVoid.wait": "Expansión en espera",

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpflags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -108,6 +109,24 @@ func (b Book) FlagOf(ctx context.Context, payer clicks.Payer) (string, error) {
 	return allegiance.TakeSnapshot().Flag, nil
 }
 
+// BonusesAllowed resolves the account's own flag even for powers like a
+// refill, whose request carries no flag. Never trust a code sent by a tab.
+func (b Book) BonusesAllowed(ctx context.Context, payer clicks.Payer) (bool, error) {
+	if b.world != nil {
+		if side := b.world.SupportOf(payer.Account); side.Supporting {
+			return !cpflags.RulesFor(side.Flag).NoBonuses, nil
+		}
+	}
+	if !cpflags.CountryBonusRestrictions() {
+		return true, nil
+	}
+	flag, err := b.FlagOf(ctx, payer)
+	if err != nil {
+		return false, fmt.Errorf("check bonus rights: %w", err)
+	}
+	return !cpflags.RulesFor(flag).NoBonuses, nil
+}
+
 // Played is the flag a play of the caller is for: its allegiance's, so a page that holds a stale flag still plays for
 // the one its account pledged. A caller with no account plays for the flag asked, and so does an account whose flag
 // cannot be read (ErrUnread, which refuses nobody) or that asked for no flag the game plays (the play refuses it).
@@ -115,6 +134,11 @@ func (b Book) Played(ctx context.Context, payer clicks.Payer, asked string) (str
 	account := AccountOf(payer)
 	if account == NoAccount {
 		return asked, nil
+	}
+	if b.world != nil {
+		if side := b.world.SupportOf(payer.Account); side.Supporting {
+			return side.Flag, nil
+		}
 	}
 
 	read, cancel := context.WithTimeout(ctx, readTimeout)

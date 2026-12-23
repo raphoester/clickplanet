@@ -352,6 +352,7 @@ export type Globe = {
     // Every tile read once: a tile can be clicked from then on.
     readonly tilesRead: Promise<void>
     setCountry(country: Country): void
+    setBonusesAllowed(allowed: boolean): void
     setCrowd(count: number | undefined): void
     // A battle runs: no ghost raid, and the ghost tiles go back.
     setBattle(on: boolean): void
@@ -683,6 +684,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     }
 
     let offered: BoxOffer | undefined
+    let bonusesAllowed = true
 
     const ownClicks = new OwnClicks(OWN_CLICK_WINDOW_SECONDS)
     const ownHits = new OwnClicks(OWN_CLICK_WINDOW_SECONDS)
@@ -1008,7 +1010,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     const enclosuresUnlimited = () => rules?.enclosuresUnlimited ?? false
 
     const switchTo = (next: Switches) => {
-        const settled = atRest(next, restSwitchedOff || armed || virusAimed || mineAimed || trapAimed || rallyAimed
+        const settled = !bonusesAllowed ? ALL_OFF : atRest(next, restSwitchedOff || armed || virusAimed || mineAimed || trapAimed || rallyAimed
             ? undefined : restingSwitch(rules))
         if (sameSwitches(settled, switches)) return
         switches = settled
@@ -1598,11 +1600,12 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
     const takeReward = ({reward, charges: held}: ClaimedBonus) => {
         takeCharges(held)
-        onBonusWon(reward)
+        if (bonusesAllowed) onBonusWon(reward)
     }
 
     // Subscribe only once everything it calls exists: a feed may answer at once.
     const stopBoxes = boxCatcher?.listenForBoxes((offer) => {
+        if (!bonusesAllowed) return
         offered = offer
         bonusBox.spawn(offer.seed, (offer.expiresAt - CLAIM_MARGIN_MS) / 1000)
         playSound("bonusSpawn")
@@ -2075,7 +2078,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             boxCatcher?.claimBox(claimed.token)
                 .then((reward) => {
                     if (lifetime.signal.aborted) return
-                    if (reward) onBonusWon(reward)
+                    if (reward && bonusesAllowed) onBonusWon(reward)
                 })
                 .catch((e) => {
                     if (lifetime.signal.aborted) return
@@ -2829,13 +2832,28 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             invalidate()
         },
         takeReward,
-        setArmed: (on: boolean) => on ? arm() : putAway(),
-        setVirusAimed: (on: boolean) => on ? aimVirus() : putVirusAway(),
-        setMineAimed: (on: boolean) => on ? aimMine() : putMineAway(),
-        setTrapAimed: (on: boolean) => on ? aimTrap() : putTrapAway(),
-        setRallyAimed: (on: boolean) => on ? aimRally() : putRallyAway(),
+        setBonusesAllowed: (allowed) => {
+            bonusesAllowed = allowed
+            if (!allowed) {
+                offered = undefined
+                bonusBox.hide()
+                putAway()
+                putVirusAway()
+                putMineAway()
+                putTrapAway()
+                putRallyAway()
+            }
+            switchTo(switches)
+            invalidate()
+        },
+        setArmed: (on: boolean) => on && bonusesAllowed ? arm() : putAway(),
+        setVirusAimed: (on: boolean) => on && bonusesAllowed ? aimVirus() : putVirusAway(),
+        setMineAimed: (on: boolean) => on && bonusesAllowed ? aimMine() : putMineAway(),
+        setTrapAimed: (on: boolean) => on && bonusesAllowed ? aimTrap() : putTrapAway(),
+        setRallyAimed: (on: boolean) => on && bonusesAllowed ? aimRally() : putRallyAway(),
         setPinAimed: (on: boolean) => on ? aimPin() : stopAimingPin(),
         setSwitch: (name: keyof Switches, on: boolean) => {
+            if (!bonusesAllowed) return
             if (name === restingSwitch(rules)) restSwitchedOff = !on
             const next = switchesHeld(switched(switches, name, on), charges, rules)
             if (next[name]) {

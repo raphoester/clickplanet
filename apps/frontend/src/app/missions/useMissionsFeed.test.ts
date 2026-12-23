@@ -35,6 +35,31 @@ afterEach(() => {
 })
 
 describe("useMissionsFeed", () => {
+    it("clears a previous country's missions and ignores late replies until missions reopen", async () => {
+        vi.useFakeTimers()
+        let answer!: (day: MissionSlate) => void
+        const {backend, stop, send} = followable(() => new Promise(resolve => { answer = resolve }))
+        const clicks = acceptedClicks()
+        const {rerender} = renderHook(({disabled}) => useMissionsFeed(backend, "a", disabled ? "void" : "fr",
+            clicks.listenForClicks, false, disabled), {initialProps: {disabled: false}})
+        send({...day, missions: paid.missions.map(mission => ({...mission, paid: false}))})
+        send(paid)
+        expect(useMissions.getState().paid).toBeDefined()
+        rerender({disabled: true})
+        expect(stop).toHaveBeenCalledOnce()
+        send(paid)
+        await act(async () => answer(paid))
+        act(() => clicks.record({country: "void", took: true}))
+        await act(async () => vi.advanceTimersByTime(2 * SETTLE_MS))
+        expect(backend.missions).toHaveBeenCalledOnce()
+        expect(state()).toEqual(NO_MISSIONS.state)
+        expect(useMissions.getState().paid).toBeUndefined()
+        rerender({disabled: false})
+        await act(async () => answer(paid))
+        expect(state()).toEqual({kind: "ready", day: paid})
+        expect(useMissions.getState().paid).toBeUndefined()
+    })
+
     it("reads once the clicks settle, and no more", async () => {
         vi.useFakeTimers({now: Date.UTC(2026, 9, 26, 12, 0)})
         const {backend} = followable(async () => day)

@@ -19,8 +19,8 @@ var callerErrors = []error{
 }
 
 func toConnect(err error, out click_usecase.Out) error {
-	if errors.Is(err, clicks.ErrOccupationTarget) {
-		return connect.NewError(connect.CodeAborted, clicks.ErrOccupationTarget)
+	if errors.Is(err, clicks.ErrOccupationTarget) || errors.Is(err, clicks.ErrBonusesDisabled) {
+		return connect.NewError(connect.CodeAborted, err)
 	}
 	if errors.Is(err, clicks.ErrThrottled) {
 		return throttled(err, out)

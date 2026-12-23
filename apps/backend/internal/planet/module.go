@@ -15,6 +15,7 @@ import (
 
 	mapdata "github.com/raphoester/clickplanet.lol-backend/generated/map"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/player/v1/playerv1connect"
 
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/allegiances"
@@ -23,6 +24,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/allegiances/audit_release"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/allegiances/log_allegiances"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/allegiances/postgres_allegiance_store"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/allegiances/rpc_player_roster"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/archives/postgres_archive_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/archives/s3_archive_bucket"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/archives/usecases/archive_ledger_usecase"
@@ -300,6 +302,10 @@ func NewModule(config Config) cpbootstrap.Module {
 		Enabled: true,
 		DiSequence: func(ctx context.Context, props cpbootstrap.Props) error {
 			clock := cptime.SystemClock{}
+			internal, baseURL, err := props.Internal.Dial()
+			if err != nil {
+				return fmt.Errorf("connect the planet to player presence: %w", err)
+			}
 
 			// Every board this process carries, each one's ground built when first needed: the map in play's at the boot.
 			registry := embedded_board.BuiltIn(mapdata.Carries(), props.Logger)
@@ -519,7 +525,15 @@ func NewModule(config Config) cpbootstrap.Module {
 			pricer := clicks.NewToll(cprules.Reader(inForce, clicks.TollPart), tilesStorage)
 
 			allegianceStore := postgres_allegiance_store.New(db)
-			pledges := allegiances.Tellers{allegiance_facts.New(told), allegiance_streams.New(board)}
+			roster := rpc_player_roster.New(playerv1connect.NewInternalServiceClient(internal, baseURL), tilesStorage.TemporaryFlags, props.Logger)
+			props.Runners.Add(roster)
+			tilesStorage.SupportRestored = roster.Changed
+			changes := allegiance_facts.New(told)
+			tilesStorage.SupportChanged = func(account, flag, previous string) {
+				changes.Temporary(account, flag, previous)
+				roster.Changed()
+			}
+			pledges := allegiances.Tellers{changes, allegiance_streams.New(board)}
 			book := allegiances.NewBook(allegianceStore, flagCatalog, lock, tilesStorage, clock, pledges).
 				WithOccupation(tilesStorage, allegiance_streams.New(board))
 			flags := log_allegiances.New(book, props.Logger)
@@ -615,6 +629,8 @@ func NewModule(config Config) cpbootstrap.Module {
 				Store: moveStore, Flags: flagCatalog, Allegiances: allegianceStore, Map: tilesStorage, Clock: clock,
 				Locked: movesLocked,
 			}
+			activeFlag := get_allegiance_of_handler.New(allegiance_query.NewPostgresQuery(db, lock, flagCatalog))
+			activeFlag.Support = tilesStorage
 			internalService := planetv1controller.InternalService{
 				ReadOccupationHandler:  read_occupation_handler.New(tilesStorage),
 				ApplyOccupationHandler: apply_occupation_handler.New(tilesStorage),
@@ -648,7 +664,7 @@ func NewModule(config Config) cpbootstrap.Module {
 				GetPlayDaysHandler:     get_play_days_handler.New(play_days_query.NewPostgresQuery(db)),
 				GetTerritoriesHandler:  getTerritories,
 				GetCountrySizesHandler: get_country_sizes_handler.New(played),
-				GetAllegianceOfHandler: get_allegiance_of_handler.New(allegiance_query.NewPostgresQuery(db, lock, flagCatalog)),
+				GetAllegianceOfHandler: activeFlag,
 				GetFlagPlayableHandler: get_flag_playable_handler.New(flagCatalog),
 				GetRuleSetNamesHandler: get_rule_set_names_handler.New(rule_set_names_query.NewPostgresQuery(db)),
 				GetRuleSetHandler:      get_rule_set_handler.New(rule_set_query.NewPostgresQuery(db)),
@@ -695,7 +711,7 @@ func NewModule(config Config) cpbootstrap.Module {
 					planetv1controller.NewSessionReaderInterceptor(props.Sessions, clock),
 					planetv1controller.NewHeldTilesLimitInterceptor(heldTilesLimiter),
 					planetv1controller.NewPlayInterceptor(tilesStorage.BeginPlay),
-					planetv1controller.NewSupportInterceptor(tilesStorage))
+					planetv1controller.NewBonusInterceptor(book.BonusesAllowed))
 			}
 
 			dropBomb := prom_drop_bomb.New(

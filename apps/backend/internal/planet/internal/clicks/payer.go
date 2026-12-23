@@ -164,14 +164,17 @@ func (b Buckets) pools(payer Payer, price Price) []pool {
 		pace *= throttle.LinkedMultiplier
 	}
 
+	// A flag can change its player's pace without changing anybody else's
+	// guest bank, the anti-abuse ceiling or the key holding the player's debt.
+	own := pool{key: throttle.own(payer, pace*price.Rules.Refill()), sharedWith: SharedWithNobody}
 	scope := pool{key: cpratelimit.Key{Name: "scope:" + payer.Scope, Scale: throttle.scopeScale(payer.Scope)}, sharedWith: SharedWithScope}
 
 	if payer.Linked {
-		return []pool{{key: throttle.own(payer, pace), sharedWith: SharedWithNobody}, scope}
+		return []pool{own, scope}
 	}
 
 	return []pool{
-		{key: throttle.own(payer, pace), sharedWith: SharedWithNobody},
+		own,
 		{key: cpratelimit.Key{Name: "guests:" + payer.Scope, Scale: throttle.GuestScopeMultiplier, Pace: pace}, sharedWith: SharedWithGuests},
 		scope,
 	}

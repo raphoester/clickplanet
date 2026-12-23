@@ -46,8 +46,11 @@ export default function PlayerCard({player, entry, backend, reporter, onSignIn, 
     const [reporting, setReporting] = useState(false)
     const state = usePlayerInfo(backend, player)
     const badge = useBadge(player.accountId)
-    const country = translator().country(player.countryCode)
-    const online = useRoster((roster) => rosterEntries(roster).some((entry) => entry.accountId === player.accountId))
+    // A card can be opened from an old chat message, then stay open while
+    // the player changes sides. The live roster has the current emblem.
+    const active = useRoster((roster) => rosterEntries(roster).find((entry) => entry.accountId === player.accountId)?.countryCode)
+    const code = active || player.countryCode
+    const country = translator().country(code)
 
     const admin = player.admin || (state.kind === "ready" && state.info.admin)
     const color = state.kind === "ready" ? state.info.color : player.color
@@ -88,14 +91,14 @@ export default function PlayerCard({player, entry, backend, reporter, onSignIn, 
     return <Modal title={title} className={`player-card${frame}`} footer={signIn || report} onClose={onClose}>
         <div className="player-card-who">
             <span className="player-card-country" role="img" aria-label={country} title={country}>
-                <CountryFlag code={player.countryCode}/>
+                <CountryFlag code={code}/>
             </span>
             <span className="player-card-country-name">{country}</span>
-            {online ? <Online/> : info && <LastActive info={info}/>}
+            {active !== undefined ? <Online/> : info && <LastActive info={info}/>}
         </div>
         {info && <PastNames names={info.pastNames}/>}
         {player.accountId && !player.guest && !info?.guest && state.kind !== "missing" &&
-            <WornLook accountId={player.accountId} countryId={player.countryCode}
+            <WornLook accountId={player.accountId} countryId={code}
                       name={player.name} color={color} entry={entry} onClose={onClose}/>}
 
         {state.kind === "loading" && <p className="player-card-note" role="status">{t("common.loading")}</p>}

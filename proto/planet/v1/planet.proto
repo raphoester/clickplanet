@@ -164,6 +164,7 @@ message PledgeAllegianceResponse {}
 // Also the detail of a click, a shield or a pledge refused for its flag: with no
 // country_id, the account plays for no flag yet and must pledge one.
 message Allegiance {
+  // The flag in play, including a temporary flag for the duration of a pledge.
   string country_id = 1;
 
   // When another flag may be played: 0 for a flag never changed.
@@ -175,8 +176,18 @@ message Allegiance {
   // The flag is closed, and no lock holds it: nobody may click for it, its land stays, and the account picks another
   // flag at once, with no wait.
   bool closed = 4;
-  // The country's claims and allegiance remain intact while supporting the occupation.
+  // The original country and its claims are kept privately for the return.
   OccupationPledge occupation = 5;
+  // Absent for normal play. Only the server chooses the rules of the held flag.
+  FlagPolicy policy = 6;
+}
+
+message FlagPolicy {
+  bool no_bonuses = 1;
+  bool no_missions = 2;
+  bool no_stakes = 3;
+  // Zero means the usual rate. The budget reports the resulting rate.
+  double refill_multiplier = 4;
 }
 
 message ClickBudget {

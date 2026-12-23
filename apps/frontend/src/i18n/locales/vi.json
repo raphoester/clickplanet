@@ -32,7 +32,7 @@
   "worldVoid.seedBirth": "Ưu tiên sinh tim tại chỗ",
   "worldVoid.join": "Theo phe Void",
   "worldVoid.leave": "Về với cờ của tôi",
-  "worldVoid.pledge": "Chỉ trên đất liền giáp Void. Mỗi lượt tốn {cost} lần nhấp thường. Không có bổ trợ.",
+  "worldVoid.pledge": "Mở rộng Void sang ô đất liền kề với {cost} lượt nhấp mỗi nước đi. Bạn sẽ vào kênh chat Void. Bổ trợ, nhiệm vụ và Clash sẽ bị tắt.",
   "worldVoid.term": "Giữ phe đã chọn trong 1 giờ hoặc đến khi cuộc xâm lăng kết thúc.",
   "worldVoid.edge": "Chạm vào đất liền giáp Void",
   "worldVoid.wait": "Tạm ngừng mở rộng",

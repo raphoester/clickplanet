@@ -10,7 +10,7 @@ import (
 
 type Occupation interface {
 	clicks.SupportReader
-	SetSupport(account string, opening clicks.MapVersion, join bool, until time.Time) error
+	SetSupport(account, country string, opening clicks.MapVersion, join bool, until time.Time) error
 }
 
 // Keep the country in its own book. The occupation and the temporary
@@ -49,14 +49,14 @@ func (b Book) PledgeSupport(ctx context.Context, payer clicks.Payer, opening cli
 				return a, fmt.Errorf("check flag before joining: %w", err)
 			}
 		}
-		return a, b.world.SetSupport(payer.Account, opening, join, ChangedAt(now).ChangeableAt())
+		return a, b.world.SetSupport(payer.Account, flag, opening, join, ChangedAt(now).ChangeableAt())
 	})
 	if err != nil {
 		return fmt.Errorf("change occupation pledge: %w", err)
 	}
 	if changed && b.streams != nil {
-		// Invalidate other tabs without publishing a country change to
-		// scoring, missions or any other module.
+		// Refresh private streams. Their mine subscription stays on the
+		// returning country and remains muted while the player is away.
 		b.streams.Pledged(account, flag, flag)
 	}
 	return nil

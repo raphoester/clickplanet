@@ -33,6 +33,10 @@ func (s *Storage) countOccupationLocked(id uint32, hidden bool) {
 
 func (s *Storage) applyOccupationLocked(d clicks.OccupationChange) {
 	a := &s.occupation
+	if d.Area == 0 {
+		s.endSupportLocked()
+		d.AdvanceCost, d.AdvancesLeft = 0, 0
+	}
 	if a.header.AdvanceGeneration != d.AdvanceGeneration {
 		a.cleared = nil
 	}
@@ -42,7 +46,6 @@ func (s *Storage) applyOccupationLocked(d clicks.OccupationChange) {
 	}
 	b := s.board
 	if d.Area == 0 {
-		a.endSupport()
 		for id := range b.occupied {
 			s.countOccupationLocked(id, false)
 		}

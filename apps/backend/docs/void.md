@@ -23,7 +23,8 @@ through [two internal operations](../../../proto/planet/v1/internal.proto). A pl
 | Game and backoffice | The globe renders the affected sites. The operator reads a preview, chooses the origin, tunes the event, pauses or releases the land. |
 | Gamemaster and Progression | Season awards run as usual. Progression uses each player's lifetime direct strikes for XP and the Void title track. |
 
-The Void has no country code, player account, stake or donation path. Players on the side of a flag
+The Void has the temporary flag `void`. It owns no underlying territory and has no player account,
+stake or donation path. Players on the side of a country
 may strike any exposed tile anywhere. A player can also choose to [support the invasion](#supporting-the-void).
 The event ends when all tissue is gone.
 A new invasion requires a fresh manual start. There is no fixed territory cap. An ignored invasion can keep
@@ -32,8 +33,9 @@ it has no effect on a season.
 
 ### Supporting the Void
 
-After the 45-second opening and counterattack, the world offers **Join the Void**. The account
-keeps its flag. Its [temporary choice](allegiance.md#temporary-support-for-an-occupation) applies
+After the 45-second opening and counterattack, the world offers **Join the Void**. The player
+wears its emblem and uses its chat room. Country missions and bonuses are unavailable.
+This [temporary choice](allegiance.md#temporary-support-for-an-occupation) applies
 to one invasion and lasts across tabs and restarts. The player gets their flag back when the
 event ends. Only the operator can start an invasion.
 

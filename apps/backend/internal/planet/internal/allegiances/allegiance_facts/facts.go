@@ -26,9 +26,17 @@ type Pledges struct {
 var _ allegiances.Teller = Pledges{}
 
 func (p Pledges) Pledged(account allegiances.Account, flag string, previous string) {
+	p.record(string(account), flag, previous, false)
+}
+
+func (p Pledges) Temporary(account, flag, previous string) {
+	p.record(account, flag, previous, true)
+}
+
+func (p Pledges) record(account, flag, previous string, temporary bool) {
 	p.facts.Tell(func(at time.Time) proto.Message {
 		return &planetv1.AllegiancePledged{
-			AccountId: string(account), Country: flag, Previous: previous, PledgedAt: timestamppb.New(at),
+			AccountId: account, Country: flag, Previous: previous, PledgedAt: timestamppb.New(at), Temporary: temporary,
 		}
 	})
 }

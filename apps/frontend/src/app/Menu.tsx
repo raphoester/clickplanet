@@ -16,7 +16,6 @@ import {useEdge} from "./components/useEdge.ts";
 import {usePanelSound} from "./sound/interfaceSounds.ts";
 import HomeLogo from "./components/HomeLogo.tsx";
 import CountryFlag from "./components/CountryFlag.tsx";
-import {VoidMark} from "./hud/VoidChoice.tsx";
 import {HideIcon, LockIcon, SwapIcon} from "@clickplanet/ui/icons.tsx"
 import Art from "./art/Art.tsx"
 ;
@@ -76,6 +75,7 @@ export type YouPlaceProps = {
 }
 
 export type MenuProps = BoardPlaceProps & YouPlaceProps & SettingsPlaceProps & Omit<SharePlaceProps, "stats"> & {
+    eventArea?: number,
     missions?: MissionsPlaceProps,
     missionsNews?: number,
     clashes?: ReactNode,
@@ -223,7 +223,7 @@ export default function Menu(props: MenuProps) {
                             {shown.id === "board" && <BoardPlace {...props} hallOfFame={undefined} headless={props.standings !== undefined}/>}
                             {shown.id === "missions" && props.missions && <MissionsPlace {...props.missions}/>}
                             {shown.id === "clashes" && props.clashes}
-                            {shown.id === "share" && <SharePlace stats={shareStats(linesShown(props, race), props.country)}
+                            {shown.id === "share" && <SharePlace stats={shareStats(linesShown(props, race), props.country, props.eventArea)}
                                                                  address={props.address}
                                                                  onTakePicture={props.onTakePicture}
                                                                  taking={props.taking}
@@ -298,8 +298,8 @@ function PlayingFor({country, allegiance, rank, changeRef, onChange, slim, pill}
         <div className="menu-playing-what">
             <span className="menu-label">{slim || pill ? t("menu.playingFor") : t("menu.youArePlayingFor")}</span>
             <span className="menu-playing-name">
-                {supporting ? <VoidMark/> : <CountryFlag code={country.code}/>}
-                <span className="menu-playing-country" ref={name}>{supporting ? "Void" : translator().country(country.code)}</span>
+                <CountryFlag code={country.code}/>
+                <span className="menu-playing-country" ref={name}>{translator().country(country.code)}</span>
                 {!supporting && <span className="menu-rank-value" aria-label={rank === null ? t("menu.noRankYet") : t("menu.rank", {rank})}>
                     {rank === null ? "—" : t("board.rankNumber", {rank})}
                 </span>}

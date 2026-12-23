@@ -126,6 +126,7 @@ func TestAFlagThatIsNoCountryIsRefusedAndNotKept(t *testing.T) {
 	require.NoError(t, b.Pledge(t.Context(), payer, "fr"))
 
 	require.ErrorIs(t, b.Pledge(t.Context(), payer, "zz"), clicks.ErrUnknownCountry)
+	require.ErrorIs(t, b.Pledge(t.Context(), payer, "void"), clicks.ErrUnknownCountry)
 
 	assert.Equal(t, "fr", store.Kept(alice).Flag)
 }

@@ -67,6 +67,7 @@ import {
 } from "./backend.ts";
 import {ALL_OFF, BonusReward, BonusRules, Charges, NO_CHARGES, Switches} from "../domain/bonus.ts";
 import {Allegiance} from "../domain/allegiance.ts";
+import {eventFlags, VOID_FLAG} from "../domain/countries.ts";
 import {
     Allegiance as AllegianceMessage,
     BanRefusal,
@@ -611,7 +612,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
                 // A mine laid counts no version: the stream's own stays as it is.
                 const laid = mineLaidOf(event)
                 if (laid) {
-                    if (this.supportingVoid()) return
+                    if (this.allegiance?.policy?.noBonuses) return
                     this.bonusCallbacks.forEach(handlers => handlers.onMineLaid(laid))
                     return
                 }
@@ -619,7 +620,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
                 // A trap laid counts no version either.
                 const trapLaid = trapLaidOf(event)
                 if (trapLaid) {
-                    if (this.supportingVoid()) return
+                    if (this.allegiance?.policy?.noBonuses) return
                     this.bonusCallbacks.forEach(handlers => handlers.onTrapLaid(trapLaid))
                     return
                 }
@@ -760,7 +761,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
 
     // The mines of the flag the server says the caller plays for: no other flag's.
     private async readMines(): Promise<void> {
-        if (this.supportingVoid()) {
+        if (this.allegiance?.policy?.noBonuses) {
             this.bonusCallbacks.forEach(handlers => handlers.onMines({countryId: "", tiles: [], version: {epoch: 0, seq: 0}}))
             return
         }
@@ -771,7 +772,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         const {signal} = this.world
         try {
             const res = await retrying(() => this.client.getMines({}, {headers, signal}), "getMines", signal)
-            if (signal.aborted || this.supportingVoid()) return
+            if (signal.aborted || this.allegiance?.policy?.noBonuses) return
             if (token !== (this.streamToken ?? this.session.heldIdentity())) return
             const mines: Minefield = {countryId: res.countryId, tiles: [...res.tileIds], version: versionOf(res.version)}
             this.bonusCallbacks.forEach(handlers => handlers.onMines(mines))
@@ -783,7 +784,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
 
     // The traps of the flag the server says the caller plays for: no other flag's.
     private async readTraps(): Promise<void> {
-        if (this.supportingVoid()) {
+        if (this.allegiance?.policy?.noBonuses) {
             this.bonusCallbacks.forEach(handlers => handlers.onTraps({countryId: "", tiles: [], version: {epoch: 0, seq: 0}}))
             return
         }
@@ -794,7 +795,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         const {signal} = this.world
         try {
             const res = await retrying(() => this.client.getTraps({}, {headers, signal}), "getTraps", signal)
-            if (signal.aborted || this.supportingVoid()) return
+            if (signal.aborted || this.allegiance?.policy?.noBonuses) return
             if (token !== (this.streamToken ?? this.session.heldIdentity())) return
             const traps: Trapline = {countryId: res.countryId, tiles: [...res.tileIds], version: versionOf(res.version)}
             this.bonusCallbacks.forEach(handlers => handlers.onTraps(traps))
@@ -1000,7 +1001,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     }
 
     private async claimFlagFor(token: string, countryId: string): Promise<void> {
-        if (await this.heldFor(token) === undefined) await this.pledge(token, countryId)
+        if (await this.heldFor(token) === undefined && !eventFlags.has(countryId)) await this.pledge(token, countryId)
     }
 
     private async heldFor(token: string): Promise<Allegiance | undefined> {
@@ -1728,6 +1729,10 @@ export function allegianceOfMessage(message: AllegianceMessage | undefined): All
     if (!message || message.countryId === "") return undefined
 
     const allegiance: Allegiance = {countryId: message.countryId}
+    if (message.policy) {
+        const {noBonuses, noMissions, noStakes, refillMultiplier} = message.policy
+        allegiance.policy = {noBonuses, noMissions, noStakes, refillMultiplier}
+    }
     const changeableAt = Number(message.changeableAtUnixMs)
     if (changeableAt !== 0) allegiance.changeableAt = changeableAt
     if (message.locked) allegiance.locked = true
@@ -1735,6 +1740,14 @@ export function allegianceOfMessage(message: AllegianceMessage | undefined): All
     if (message.occupation?.opening) {
         allegiance.occupation = {opening: versionOf(message.occupation.opening), supporting: message.occupation.supporting,
             changeableAt: Number(message.occupation.changeableAtUnixMs)}
+        // A server from before active flags still returns the country kept
+        // for the return. Keep it out of the game during a rolling update.
+        if (message.occupation.supporting && !message.policy) {
+            allegiance.countryId = VOID_FLAG
+            allegiance.policy = {noBonuses: true, noMissions: true, noStakes: true, refillMultiplier: 0}
+            allegiance.changeableAt = allegiance.occupation.changeableAt || undefined
+            delete allegiance.closed
+        }
     }
     return allegiance
 }

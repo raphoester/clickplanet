@@ -85,6 +85,23 @@ func TestWithNoFlagPledgedThereAreNoMissions(t *testing.T) {
 	assert.Empty(t, out.Slate.Statuses(now))
 }
 
+func TestIneligiblePledgeHidesAnExistingSlateWithoutRerollingIt(t *testing.T) {
+	eligible := pledges{ada: "fr"}
+	useCase, _ := setUp(eligible, rules)
+	read := func() missions.Slate {
+		t.Helper()
+		out, err := useCase.Execute(t.Context(), get_missions_usecase.In{Account: ada})
+		require.NoError(t, err)
+		return out.Slate
+	}
+	first := read()
+	require.NotEmpty(t, first.Statuses(now))
+	eligible[ada] = ""
+	require.Empty(t, read().Statuses(now))
+	eligible[ada] = "fr"
+	require.Equal(t, first.Snapshot(), read().Snapshot())
+}
+
 func TestEachPlayerHasMissionsOfItsOwn(t *testing.T) {
 	useCase, _ := setUp(pledges{ada: "fr", bob: "fr"}, rules)
 

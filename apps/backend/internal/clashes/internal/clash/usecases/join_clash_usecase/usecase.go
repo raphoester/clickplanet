@@ -52,6 +52,9 @@ func (u *UseCase) Execute(ctx context.Context, account clash.AccountID, id clash
 	if err != nil {
 		return err //nolint:wrapcheck // the port names the account.
 	}
+	if country == "" {
+		return clash.ErrNoFlag
+	}
 	level, err := u.ports.Levels.LevelOf(ctx, account)
 	if err != nil {
 		return err //nolint:wrapcheck // the port names the account.

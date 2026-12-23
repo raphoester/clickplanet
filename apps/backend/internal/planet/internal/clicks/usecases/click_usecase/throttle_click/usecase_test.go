@@ -89,6 +89,26 @@ func (c *fakeClick) Execute(_ context.Context, in click_usecase.In) (click_useca
 	return click_usecase.Out{Sprung: c.sprung}, c.err
 }
 
+func TestFlagPolicyAppliesToOrdinaryClicksWithoutAnOccupation(t *testing.T) {
+	ctx := cpctx.AddAccountToContext(cpctx.AddIPToContext(t.Context(), "1.2.3.4"), "account")
+	pricer := onePrice()
+	pricer.price.Rules.NoBonuses = true
+	pricer.price.Rules.RefillMultiplier = 10
+	inner, limiter := &fakeClick{}, &fakeLimiter{allow: true}
+	use := throttle_click.New(inner, limiter, pricer, aRally{flag: "fr", tile: 1, cost: .5}, buckets)
+	for _, click := range []click_usecase.In{{CountryID: "fr", TileID: 1, Spread: true}, {CountryID: "fr", TileID: 1, Enclose: true}} {
+		_, err := use.Execute(ctx, click)
+		require.ErrorIs(t, err, clicks.ErrBonusesDisabled)
+	}
+	require.Empty(t, limiter.spent)
+	require.False(t, inner.ran)
+	_, err := use.Execute(ctx, click_usecase.In{CountryID: "fr", TileID: 1})
+	require.NoError(t, err)
+	require.True(t, inner.ran)
+	require.Equal(t, []float64{1}, limiter.spent, "the flag cannot use the rally discount either")
+	require.InDelta(t, 10, limiter.keys[0][0].Pace, 1e-8)
+}
+
 func TestThrottleClick(t *testing.T) {
 	state := cpratelimit.State{Tokens: 4, Capacity: 5, PerSecond: 2}
 

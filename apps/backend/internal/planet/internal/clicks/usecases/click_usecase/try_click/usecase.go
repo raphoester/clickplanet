@@ -75,13 +75,19 @@ func (u *UseCase) Execute(ctx context.Context, in click_usecase.In) (click_useca
 	return out, err
 }
 
-// A click inside a rally's ring took less than one from the bank, so it came that much sooner: to whoever reads its pace,
-// the bank refilled that much faster.
+// Tell the watchdog about faster refills and rally discounts. A slower
+// refill doesn't reduce the size of the burst a full bank permits.
 func tempoOf(tempo float64, out click_usecase.Out) float64 {
-	if !out.Limited || out.Budget.Spent <= 0 || out.Budget.Spent >= 1 {
+	if !out.Limited {
 		return tempo
 	}
-	return max(tempo, 1) / out.Budget.Spent
+	if refill := out.Budget.Price.Rules.Refill(); refill > 1 {
+		tempo = max(tempo, 1) * refill
+	}
+	if spent := out.Budget.Spent; spent > 0 && spent < 1 {
+		tempo = max(tempo, 1) / spent
+	}
+	return tempo
 }
 
 func outcomeOf(out click_usecase.Out, err error) planetv1.ClickOutcome {

@@ -7,3 +7,8 @@ export const Countries: ReadonlyMap<string, Country> = new Map(Object.keys(count
 export type Country = {
     code: string
 }
+
+// These flags have an identity and a chat room, but can only be joined
+// through their event. Never put them in the country picker or share links.
+export const VOID_FLAG = "void"
+export const eventFlags: ReadonlyMap<string, string> = new Map([[VOID_FLAG, "Void"]])

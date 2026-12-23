@@ -64,6 +64,54 @@ func accounts(visits []presence.Visit) []players.AccountID {
 	return ids
 }
 
+func TestServerFlagsOverrideStaleTabsAndCannotBeForgedByAnAnnouncement(t *testing.T) {
+	clock := cptime.NewFixedClock(start)
+	s := inmemory_visit_storage.New(clock)
+	first, other := visit(1, "one", start), visit(2, "two", start)
+	s.Record(first)
+	roster, changes := s.Subscribe(t.Context())
+	require.Len(t, roster, 1)
+	key := roster[0].Key()
+	s.Record(first.WithCountry("void"))
+	require.Empty(t, changesOf(t, changes))
+	require.Equal(t, "fr", presence.EntryOf(s.Visits()[0]).Country())
+	flags := map[players.AccountID]string{first.Account(): "void", other.Account(): "void"}
+	s.SetFlags(flags)
+	got := changesOf(t, changes)
+	require.Len(t, got, 1)
+	require.Equal(t, key, got[0].Entry().Key())
+	require.Equal(t, "void", got[0].Entry().Country())
+	s.Record(first)
+	s.Record(first.WithCountry("void"))
+	s.SetFlags(flags)
+	require.Empty(t, changesOf(t, changes))
+	now, _ := s.Subscribe(t.Context())
+	require.Len(t, now, 1)
+	require.Equal(t, "void", now[0].Country())
+	clock.Advance(time.Minute)
+	s.SetFlags(nil)
+	got = changesOf(t, changes)
+	require.Len(t, got, 1)
+	require.Equal(t, "fr", got[0].Entry().Country())
+	require.Equal(t, key, got[0].Entry().Key())
+	require.Equal(t, start, s.LastVisitAt(first.Account()))
+	clock.Advance(presence.TTL)
+	s.SetFlags(flags)
+	require.Empty(t, changesOf(t, changes))
+}
+
+func TestAReconnectedRosterUsesRestoredFlagsEvenOnTheFirstVisit(t *testing.T) {
+	s := inmemory_visit_storage.New(cptime.NewFixedClock(start))
+	s.SetFlags(map[players.AccountID]string{account(1): "void"})
+	s.Record(visit(1, "one", start))
+	s.Record(visit(2, "two", start).WithCountry("void"))
+	roster, _ := s.Subscribe(t.Context())
+	require.Len(t, roster, 2)
+	for _, line := range roster {
+		require.Equal(t, line.Account() == account(1), line.Country() == "void")
+	}
+}
+
 func TestALaterVisitReplacesTheAccountsLastOne(t *testing.T) {
 	storage := inmemory_visit_storage.New(cptime.NewFixedClock(start))
 

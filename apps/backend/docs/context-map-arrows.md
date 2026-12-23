@@ -81,6 +81,7 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `missions → player` | event (Redis Streams) | `PlayerForgotten`, `PlayerSignedIn` |
 | `missions → quizzes` | event (Redis Streams) | `QuizAnswered` |
 | `planet → flags` | event (Redis Streams) | `FlagClosed`, `FlagHeld`, `FlagOpened` |
+| `planet → player` | call (sync Connect) | `InternalService/SetPresenceFlags` |
 | `planet → player` | event (Redis Streams) | `PlayerForgotten` |
 | `player → auth` | call (sync Connect) | `InternalService/GetAccount`, `InternalService/GetAccounts`, `InternalService/GetEmail`, `InternalService/SearchEmails` |
 | `player → auth` | event (Redis Streams) | `AccountDeleted`, `AccountDeletionRequested`, `AccountRestored`, `SignedIn`, `SignedOut` |

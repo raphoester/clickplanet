@@ -38,14 +38,23 @@ type UseCase struct {
 }
 
 func (u *UseCase) Execute(ctx context.Context, in click_usecase.In) (click_usecase.Out, error) {
-	price := clicks.Price{Slowdown: 1}
+	var price clicks.Price
 	cost := float64(in.AdvanceCost)
-	if in.Advance == nil {
+	switch {
+	case in.Advance == nil:
 		price = u.pricer.Price(in.CountryID)
-		// A failed read was told by the discount's log, and prices the click whole.
-		cost, _ = u.discount.Cost(ctx, in.CountryID, in.TileID)
-	} else if in.AdvanceCost < 1 {
+		cost = 1
+		if !price.Rules.NoBonuses {
+			// A failed read was told by the discount's log, and prices the click whole.
+			cost, _ = u.discount.Cost(ctx, in.CountryID, in.TileID)
+		}
+	case in.AdvanceCost < 1:
 		return click_usecase.Out{}, clicks.ErrOccupationTarget
+	default:
+		price = clicks.PriceWithoutToll(in.CountryID)
+	}
+	if price.Rules.NoBonuses && (in.Spread || in.Enclose) {
+		return click_usecase.Out{}, clicks.ErrBonusesDisabled
 	}
 
 	payer := clicks.PayerOf(ctx)

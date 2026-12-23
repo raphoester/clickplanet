@@ -32,7 +32,7 @@
   "worldVoid.seedBirth": "Najpierw lokalne narodziny",
   "worldVoid.join": "Dołącz do Void",
   "worldVoid.leave": "Wróć do mojej flagi",
-  "worldVoid.pledge": "Tylko na lądzie obok Void. Każda akcja kosztuje {cost} zwykłe kliknięcia. Bez bonusów.",
+  "worldVoid.pledge": "Rozszerzaj Void na sąsiedni ląd za {cost} kliknięcia na ruch. Dołączysz do czatu Void. Bonusy, misje i starcia Clash będą wyłączone.",
   "worldVoid.term": "Wybierasz stronę na 1 godz. lub do końca inwazji.",
   "worldVoid.edge": "Dotknij lądu obok Void",
   "worldVoid.wait": "Wzrost wstrzymany",
