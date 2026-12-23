@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/auth/v1/authv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpconnect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
 )
@@ -58,11 +59,12 @@ func NewCorsMiddleware(allowedOrigin string) func(http.Handler) http.Handler {
 	}
 }
 
-// A browser can send cookies to reuse the connection that minted the token. Only the token may identify
-// a session-bearing call, even when it fails verification. Keep those cookies out of the RPC handlers.
+// The game sends cookies to reuse the connection that minted the token. Keep them out of game handlers.
+// Auth itself needs the account and sign-in cookies even if the caller also sends a session token.
 func StripSessionCookies(next http.Handler) http.Handler {
+	const authPath = "/" + authv1connect.AuthServiceName + "/"
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get(cpconnect.SessionHeader) != "" {
+		if r.Header.Get(cpconnect.SessionHeader) != "" && !strings.HasPrefix(r.URL.Path, authPath) {
 			r.Header.Del("Cookie")
 		}
 		next.ServeHTTP(w, r)

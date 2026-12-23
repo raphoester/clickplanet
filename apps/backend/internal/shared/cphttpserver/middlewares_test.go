@@ -69,6 +69,11 @@ func TestStripSessionCookies(t *testing.T) {
 	}{
 		{"/auth.v1.AuthService/ResumeSession", "", cookies},
 		{"/auth.v1.AuthService/CreateSession", "", cookies},
+		{"/auth.v1.AuthService/StartSignIn", "click", cookies},
+		{"/auth.v1.AuthService/CompleteSignIn", "click", cookies},
+		{"/auth.v1.AuthService/CreateSession", "expired", cookies},
+		{"/auth.v1.AuthService/ResumeSession", "expired", cookies},
+		{"/auth.v1.AuthServiceOther/GetProfile", "click", ""},
 		{"/planet.v1.ClickService/GetAllegiance", "expired", ""},
 		{"/chat.v1.ChatService/ListenForEvents", "identity", ""},
 		{"/planet.v1.ClickService/Click", "click", ""},
