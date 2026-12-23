@@ -75,6 +75,7 @@ type Status struct {
 	Board                        cpterrain.BoardName
 	Phase                        string
 	Area, Hearts, Live, Pending  int
+	HeartsByLevel                []uint32
 	Regulatory                   organism.Regulation
 	Power                        float64
 	Strikes, Liberated           uint64
@@ -111,6 +112,7 @@ func (f *Front) Status() Status {
 			s.Phase = "eruption"
 		}
 		s.Area, s.Hearts, s.Regulatory = len(v.Cells), len(v.Hearts), v.Regulation()
+		s.HeartsByLevel = v.HeartsByLevel()
 		f.locate(&s)
 		s.Migration = v.Migration()
 		s.Destination = f.pin(s.Migration.To)

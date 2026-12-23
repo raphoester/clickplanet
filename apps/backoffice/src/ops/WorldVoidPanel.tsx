@@ -194,9 +194,10 @@ function Colonies({status}: {status: WorldVoidStatus}) {
     const {migration, destination, colonies} = status
     return <>
         {migration && <div className="void-row">
-            <strong>{migration.remainingBeats > migration.flightBeats ? "Heart gathering" : "Spore in flight"}
+            <strong>{migration.remainingBeats > migration.flightBeats ? "Preparing a new colony" : "Spore in flight"}
                 {" · #" + migration.fromTile + " → #" + migration.toTile}</strong>
-            <span>{migration.held ? "Migration on hold" : "Landing in " + seconds(migration.remainingBeats)}</span>
+            <span>{migration.held ? "Spore on hold" : "Landing in " + seconds(migration.remainingBeats)}</span>
+            <span className="hint">The parent stays in place. The new heart starts with 108 of 144 energy.</span>
             <ResolvedSite pin={destination}/>
         </div>}
         {colonies.length > 0 && <details>
@@ -253,6 +254,12 @@ function Live({status: s, pending, send, samples}: Controls & {samples: Sample[]
             <div><dt>Effective power</dt><dd>{s.effective}%</dd></div>
             <div><dt>Clicks / s</dt><dd>{s.power.toFixed(1)}</dd></div>
         </dl>
+        {s.heartsByLevel.length > 0 && <dl className="void-metrics void-levels" aria-label="Hearts by level">
+            {s.heartsByLevel.map((count, i) => <div key={i}>
+                <dt>Lv {i + 1}</dt>
+                <dd>{count}</dd>
+            </div>)}
+        </dl>}
         <div className="void-row hint">
             <span>{recordOf(s)}</span>
             <span>Sea links · {s.liveFilaments} live · {s.pendingFilaments} pending</span>

@@ -132,7 +132,7 @@ func (v *Invasion) coastPriority(id uint32) int {
 // intercepted tip never takes the rest of the wave's investment with it.
 func (v *Invasion) arm(g *basin) int {
 	h := g.heart
-	if len(v.sea.lanes) == 0 || v.Beat-h.Wounded <= 2 || !v.canOccupy() {
+	if len(v.sea.lanes) == 0 || !v.canUse(h, seaLevel) || v.Beat-h.Wounded <= 2 || !v.canExpand() {
 		return 0
 	}
 	allowance := min(3, (h.Reserve-v.growthReserve(h))/Armor)
@@ -218,19 +218,36 @@ func (v *Invasion) moreBuds(t *tide) bool {
 		}
 		for _, id := range l.ends {
 			if c := v.Cells[id]; c != nil {
-				if c.Isolated == 0 && !v.supply.unsupported.Contains(id) {
+				if c.Isolated == 0 && !v.supply.unsupported.Contains(id) && v.canUse(v.Hearts[c.Source], seaLevel) {
 					return true
 				}
 				continue
 			}
-			if v.landSupport(id) > 0 {
+			if v.canReachShore(id) {
 				return true
 			}
 			for _, n := range v.ground.Neighbours(id) {
-				if _, cut := v.Freed[n]; !cut && v.Cells[n] == nil && v.landSupport(n) > 0 && v.site(n) != Protected {
+				if _, cut := v.Freed[n]; !cut && v.Cells[n] == nil && v.canReachShore(n) && v.site(n) != Protected {
 					return true
 				}
 			}
+		}
+	}
+	return false
+}
+
+// A young neighbour cannot fund another strand. Waiting for its
+// promotion here would trap an already paid volley at the shore.
+func (v *Invasion) canReachShore(id uint32) bool {
+	if v.landSupport(id) == 0 {
+		return false
+	}
+	if !v.tracksLevels() {
+		return true
+	}
+	for _, near := range v.ground.Neighbours(id) {
+		if c := v.Cells[near]; c != nil && c.Isolated == 0 && !v.supply.unsupported.Contains(near) && v.canUse(v.Hearts[c.Source], seaLevel) {
+			return true
 		}
 	}
 	return false
@@ -317,7 +334,7 @@ func (v *Invasion) rescueAt(f *fragment, to uint32) bool {
 				continue
 			}
 			for _, n := range v.ground.Neighbours(from) {
-				if c := v.Cells[n]; c != nil && c.Isolated == 0 && c.Born < v.Beat {
+				if c := v.Cells[n]; c != nil && c.Isolated == 0 && c.Born < v.Beat && v.canUse(v.Hearts[c.Source], seaLevel) {
 					source = c
 					break
 				}
@@ -332,7 +349,7 @@ func (v *Invasion) rescueAt(f *fragment, to uint32) bool {
 			cost += Armor
 		}
 		sap := min(f.sap, Armor)
-		if h == nil || h.spendable() < cost-sap || v.inTransit(h) {
+		if !v.canUse(h, seaLevel) || h.spendable() < cost-sap || v.inTransit(h) {
 			continue
 		}
 		v.spend(f, sap)

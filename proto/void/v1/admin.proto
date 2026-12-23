@@ -115,6 +115,8 @@ message WorldVoidStatus {
   Migration migration = 31;
   VoidCoordinates destination = 32;
   repeated WorldColony colonies = 33;
+  // Living hearts by earned level, starting with level one.
+  repeated uint32 hearts_by_level = 34;
 }
 
 message WorldColony {

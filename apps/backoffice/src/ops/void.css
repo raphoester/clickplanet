@@ -71,6 +71,18 @@
     font-weight: 650;
     margin: 4px 0 0;
 }
+.void-levels {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+}
+.void-levels > div {
+    border-top: 2px solid var(--lab-tiktok);
+    padding-top: 6px;
+}
+.void-levels dd {
+    font-size: 17px;
+    margin-top: 0;
+}
 .void-chart > div {
     display: flex;
     min-width: 0;

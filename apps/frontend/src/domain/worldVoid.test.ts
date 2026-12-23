@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest"
 import type {VoidCell, VoidPatch} from "../backends/backend.ts"
 import {MapClock} from "./mapClock.ts"
-import {eruptionZoom, WorldVoid} from "./worldVoid.ts"
+import {eruptionZoom, sameVoidStatus, WorldVoid} from "./worldVoid.ts"
 
 const version = (seq: number) => ({epoch: 4, seq})
 const cell = (tileId: number, hp = 3): VoidCell => ({
@@ -14,26 +14,52 @@ const patch = (seq: number, data: Partial<VoidPatch> = {}): VoidPatch => ({
 const range = {start: 1, end: 10}
 
 describe("world invasion on a map assembled from separate batches", () => {
+    it("refreshes a held tooltip when only its intent, incoming aid or supplied area changes", () => {
+        const v = new WorldVoid(new MapClock(), 10)
+        const heart = {...cell(2, 144), core: 2, open: false, energyCapacity: 144}
+        v.apply(patch(3, {cells: [heart]}))
+        const press = {spot: 2, point: {x: 4, y: 1}, touch: true}
+        const initial = v.inspect(press)!
+        expect(sameVoidStatus(initial, v.inspect(press))).toBe(true)
+        let seq = 3
+        for (const field of ["budding", "seeding", "aided"] as const) {
+            v.apply(patch(++seq, {cells: [{...heart, [field]: true}]}))
+            expect(sameVoidStatus(initial, v.inspect(press))).toBe(false)
+        }
+        for (const field of ["level", "nextLevelTiles", "levelProgress"] as const) {
+            v.apply(patch(++seq, {cells: [{...heart, [field]: 3}]}))
+            expect(v.inspect(press)?.[field]).toBe(3)
+            expect(sameVoidStatus(initial, v.inspect(press))).toBe(false)
+        }
+        expect(sameVoidStatus({...initial, supplied: 75}, {...initial, supplied: 74})).toBe(false)
+        expect(sameVoidStatus(initial, v.inspect())).toBe(false)
+        expect(sameVoidStatus(v.inspect(), v.inspect())).toBe(true)
+        expect(sameVoidStatus(initial, undefined)).toBe(false)
+    })
+
     it("tracks a migration from a single front without stopping play or resurrecting a stale flight", () => {
         const v = new WorldVoid(new MapClock(), 10)
-        const positions = new Float32Array([1,0,0, 0,1,0, -1,0,0, 0,-1,0])
+        const positions = new Float32Array([1,0,0, 0,1,0, -1,0,0, -1,0.01,0])
         const migration = {fromTile: 1, toTile: 3, remainingBeats: 18, flightBeats: 6, held: false}
         v.apply(patch(4, {migration, cells: [{...cell(1), core: 1, open: false}, cell(2)]}))
         expect(v.status(1)?.migrating).toBe(true)
         expect(v.status(2)?.migrating).toBe(false)
-        expect(v.visit(positions)).toEqual({tile: 1})
+        expect(v.visit(positions)).toEqual({tile: 1, across: 3})
         const flying = patch(5, {migration: {...migration, remainingBeats: 5}})
         v.apply(flying)
         expect(v.visit(positions)).toEqual({tile: 1, across: 3})
         expect(v.target(2)).toEqual({opening: version(3), born: 3})
         expect(v.target(3)).toBeUndefined()
-        v.apply(patch(6, {freed: [1], cells: [cell(3)], colonies: [2, 3]}))
+        v.apply(patch(6, {cells: [{...cell(1, 72), core: 1, open: false, aided: true},
+            {...cell(3, 108), core: 3, open: false}, cell(4)], colonies: [2, 3]}))
         v.read({range, version: version(5), worldVoid: {...flying, cells: [cell(1), cell(2)]}})
         expect(v.head?.migration).toBeUndefined()
         expect(v.target(1)).toBeUndefined()
-        expect(v.visit(positions)).toEqual({tile: 3})
+        expect(v.status(1)).toMatchObject({hits: 72, aided: true, migrating: false})
+        expect(v.status(3)?.hits).toBe(108)
+        expect(v.visit(positions)).toEqual({tile: 4})
         expect(v.visit(positions)).toEqual({tile: 2})
-        v.apply(patch(7, {freed: [3], colonies: [2]}))
+        v.apply(patch(7, {freed: [3, 4], colonies: [2]}))
         expect(v.visit(positions)).toEqual({tile: 2})
     })
 

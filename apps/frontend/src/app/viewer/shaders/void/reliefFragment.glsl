@@ -3,6 +3,7 @@
 uniform sampler2D relief;
 uniform vec2 pixel;
 uniform float scale;
+uniform float inspected;
 varying vec2 vUV;
 
 float heightAt(vec2 uv) {
@@ -30,5 +31,9 @@ void main() {
     float structure = 0.49 + 0.57 * smoothstep(0.0, 0.34, field.g + field.b);
     vec3 highlights = vec3(0.87, 0.8, 1.03) * sheen + vec3(0.52, 0.39, 0.92) * plum;
     vec3 tissue = vec3(0.005, 0.002, 0.012) + structure * highlights * smoothstep(4.0, 19.0, scale);
+    if (inspected > 0.0) {
+        float supplied = smoothstep(0.72, 0.92, field.r);
+        tissue += supplied * (vec3(0.085, 0.038, 0.16) + vec3(0.12, 0.055, 0.19) * structure);
+    }
     gl_FragColor = vec4(tissue * field.a, field.a + shade * (1.0 - field.a));
 }

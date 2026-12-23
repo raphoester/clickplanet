@@ -53,8 +53,9 @@ an unreachable condition for global defeat.
 
 ### Crossing and reconnection
 
-1. A calm heart pays three units of surplus for each bud. Each uses one of its three ordinary growth
-   purchases that beat. While preparing the crossing, it widens the shore inland to give new anchors
+1. In an outbreak a level 3 or higher heart can fund a sea crossing. It pays three units of surplus
+   for each bud. Each uses one of its three ordinary growth purchases that beat. While preparing
+   the crossing, it widens the shore inland to give new anchors
    a second attachment. An unsupported branch cannot launch buds. The group launches when all lanes
    are accounted for or no remaining pair has a usable anchor or a way to widen the shore beside it.
    Payments for intercepted buds still count towards departure. No particular tile controls the group.
@@ -151,73 +152,142 @@ The same rate check covers growth, breach repair, reconnection and widening. The
 shows how much net growth is currently permitted. A value of zero can be temporary even without operator
 intervention.
 
+## Heart levels
+
+Every new heart in an outbreak starts at **level 1**, including a distant founder that arrives with
+108 energy. Each [level](../internal/void/internal/organism/level.go) adds a capability to the previous ones.
+The territory belongs to the individual heart that supplies it. Other hearts in the same colony earn
+their own experience. Protect a particular heart's territory to advance that heart.
+
+| Level | New ability | Local tiles to earn experience | Experience to next level |
+| --- | --- | ---: | ---: |
+| 1 | Expand and defend | 105 | 2,000 |
+| 2 | Begin a local birth | 130 | 14,000 |
+| 3 | Fund sea crossings | 165 | 11,000 |
+| 4 | Share more income and spare energy across colonies | 180 | 30,000 |
+| 5 | Seed a distant colony while staying home | — | — |
+
+After the 45-second opening and counterattack, a living heart meeting its threshold earns one point
+per supplied tile per active 1.5-second beat, up to 182 points per beat. Losing territory below the
+threshold, zero activity, pause and containment suspend progress. Promotion spends that level's
+experience. A cut, a birth or a change of supplier never takes earned levels away. A new ability
+still requires the relevant energy, cover and site. For example, a level 5 parent needs at least
+182 tiles and full energy before it can launch.
+
+Energy remains the only life meter. Physical maturity raises capacity from 36 to 144 independently
+of these unlocks. Scripted teaching encounters keep their preset abilities. Checkpoints retain exact
+experience. Old checkpoints give adult hearts past the opening and counterattack level 2, and any
+parent already committed to seeding level 5. All other hearts start at level 1.
+
+A tap on a heart shows its [current and next ability](../../frontend/docs/void-art.md), supplied tiles
+and progress in 5% steps. Only heart centres carry these fields. The [live operations panel](../../backoffice/docs/ops.md#void-on-the-live-map)
+reports counts in ascending order in `WorldVoidStatus.hearts_by_level`.
+
+### Measuring the level distribution
+
+Run the [balance experiment](../internal/void/internal/organism/world/levels_simulation_test.go)
+from `apps/backend`. It runs in memory and needs no live server or database.
+
+```sh
+go test -count=1 -tags 'testing voidsim' -timeout=40m ./internal/void/internal/organism/world -run '^TestHeartDistribution$' -v
+```
+
+Seventeen deterministic runs use two fronts at 100% on Earth 2. Start in Kansas, near Sofia or in
+Fujian and let the normal placement algorithm pick the second site. Compare quiet and busy play
+without attacks, spaced assaults, focused assaults and varying activity. The busy six-hour run
+and the overnight run start in Kansas only. The latter brackets nine quiet hours with two
+90-minute periods of variable activity and raids. Each raid spends part of the ordinary click
+budget on the highest-level survivor, attacking from exposed tiles. The scenarios omit player
+shields and bonuses.
+
+Each `distribution` line reports the region, profile, beat, occupied tiles, paid strikes, direct
+heart kills, first launch beat (zero until launch), then living hearts at levels 1 through 5.
+Forty beats equal one minute. Counts are snapshots of survivors, so a birth and a death between
+samples can leave the same total. Treat these runs as sensitivity checks against different attack
+patterns. Live players choose their own tactics.
+
 ## Heart migration
 
-Only a world outbreak can [move a heart](../internal/void/internal/organism/migration.go).
-After the opening and counterattack, the clock counts 120 active beats (three minutes) before trying
-the first move. It restarts on landing. A failed search or interception costs 40 beats before another
-attempt. The whole organism gets one flight at a time. Idle play, containment, pause and automatic
-braking hold the clock. Emergency defence cancels a flight. A move has zero net growth, so an exhausted
-growth allowance alone does not stop it.
+Only a world outbreak can [seed a new colony](../internal/void/internal/organism/migration.go).
+The parent, its territory and its fractional energy stay in place. The first attempt requires
+120 active beats (three minutes) after the opening and counterattack. A successful landing restarts
+that clock. An interception or a failed search delays another attempt by 40 beats. Only one spore
+can travel at a time. Idle play, containment, pause and automatic braking hold the clock.
+Emergency defence cancels a flight.
 
-- A mature, well supplied heart needs a companion from its own colony and at least 112 tiles in that
-  colony, enough to move 37 and leave 75. Its three rings must be intact and free of embryos and
-  other hearts. A connectivity check before launch and again on arrival rejects departures that
-  would strand any attached tissue.
+- A parent needs **level 5**, at least **182 locally supplied tiles**, a mature heart,
+  two complete inner rings, a companion from its colony and eight quiet beats at its core.
+  It cannot abandon a local nest or an embryo. The fullest eligible heart saves first, with
+  lower tile ID breaking ties. It stops ordinary expansion and must reach **144/144** to launch.
+- If no level 5 parent can launch, a single eligible level 4 heart can save instead of dividing
+  locally while it completes the last level. This happens only when three or more hearts survive
+  and the waiting period is over. A new loss of cover or territory removes that opportunity. No
+  sponsor commits and no destination is selected until level 5.
+- A successful parent spends 72. Healthy mature helpers anywhere in the world supply another 36
+  for the new heart and three units per surrounding tile. Helpers keep at least 72 each. Richer
+  helpers pledge first. With a shortfall, the two richest eligible helpers also save up.
+  Defence comes first and the pledges are checked again on arrival.
+- A normal landing buys 36 armoured tiles around the new heart. With a rolling maximum of
+  19–36 tiles, only the inner 18 are bought. The price is 216 or 162 energy respectively,
+  including the child's **108/144**. A maximum below 19 prevents seeding. Ordinary expansion
+  leaves room during flight. Repairs can still use that room and delay the last beat.
 - The event seed chooses a range before [sampling open ground](../internal/void/internal/organism/world/continents.go).
   Four in five seed values choose a regional hop (about 900–2,400 km on Earth), including across straits.
   The rest seek a different large landmass about 4,100–9,000 km away. A departure from Antarctica
   always seeks another landmass outside Antarctica. The search compares up to 32 candidates among
   2,048 probes, keeping clear of existing colonies. The opening still uses its own placement rules.
-- The heart gathers for 12 beats and flies for six. During both stages it stays connected to the
-  original map. A hit on any of its 37 tiles or on tissue it supplies interrupts the move. The heart
-  spends and collects no energy in transit. Clicks and bonuses still hit ordinary targets.
-- On the final beat all 37 landing sites have to be free of other tissue, shields, traps, mines,
-  capitals and locks. The map commits departure and arrival together. The former claims resurface
-  without liberation credit. The same heart arrives with its reserve and fractional credit intact.
-  A fresh birth stamp prevents a stale strike from hitting a returning heart. Combat stays open.
+- The parent pulses for 12 beats before the spore flies for six. A hit on the parent or one of
+  its lobes interrupts the flight. Damage to distant skin alone does not. Losing the required
+  mass, the companion or the reserve also cancels it. The parent cannot spend or collect in flight.
+- The destination is fixed at launch. On the final beat the entire three-ring site must still
+  be clear of other tissue, shields, traps, mines, capitals, recent liberations and locks.
+  Planet checks the map revision again before committing the birth. Failure leaves every
+  contribution unspent. The newborn can act from the following beat.
 
-The [new colony](../internal/void/internal/organism/colony.go) steers its paid expansion along a
-[broad shoot](../internal/void/internal/organism/shoot.go). Each step fills a three-ring disk before
-the next. The first tip lies six land steps away, leaving room to move three rings without taking
-the neighbouring heart's two-ring core. A fully covered tip can start gestation at 75
-locally supplied tiles. The ordinary cost of 30 energy and birth reserve of 15 still apply.
-A colony down to one heart uses the same short shoots to raise a replacement. Colonies with a
-pair steer three in ten purchases along legs of eight steps. A cut, blocked site or failed
-direction leaves the normal growth and defence rules in charge.
+### Local reproduction
 
-Each opening site has its own line of colonies in landing order. Every survivor can grow and
-reproduce within the same world budget. Only the newest survivor in each line can send a flight,
-once it has its own pair and enough land. In the back office, a new colony is `settling` until
-its first pair. The latest established colony is `advancing`, older ones are `growing`, and a
-recently attacked colony shows `defending`.
+The [new colony](../internal/void/internal/organism/colony.go) directs ordinary purchases along a
+[broad shoot](../internal/void/internal/organism/shoot.go) six steps long. Each row has three rings.
+Starting at level 2, a single surviving heart can rebuild a pair at 75 locally supplied tiles.
+Losing territory after earning the ability preserves it. Established colonies
+need 182 per parent and steer three in ten purchases along legs of eight steps. A cut or blocked
+direction lets ordinary growth and defence resume.
+
+A sheltered tip takes priority. Otherwise the farthest eligible site in stable supply order wins.
+A nursery needs three complete rings supplied by the same heart. Its marker stays on the selected
+tile as long as that cover and the required mass hold. The parent saves its ordinary expansion
+budget until full. After eight quiet beats it invests the first unit, then up to two per beat.
+The new local heart inherits all 30 paid units and starts young, with a capacity of 36.
 
 ### Reinforcing a colony
 
-[Reinforcement](../internal/void/internal/organism/colony_aid.go) follows the line of living
-colonies. It needs no bridge on the map. A hit anywhere on a receiving colony cuts incoming aid
-and onward transit for eight beats (12 seconds). Every beat the organism checks again for a calm
-receiver with a collecting body and six intact links around a heart. A living, cut-off colony
-blocks the route. If it dies, the survivors reconnect in landing order. No aid builds up during
-an interruption. Reinforcement stops during inactivity, containment, pause, braking and emergency
-defence.
+[Shared energy](../internal/void/internal/organism/colony_aid.go) flows in both directions between
+colonies, including descendants of different opening sites. A receiver must have collecting tissue
+and at least three live neighbours. A single scratch can make it a priority. Attacking a distant
+sibling never switches off circulation worldwide.
 
-- A mature, fully connected donor without recent wounds, damaged tissue or eggs keeps its growth
-  reserve and at least a quarter of its remaining fresh income. Up to a quarter can feed intermediate
-  colonies and the rest of the offer can reach the newest accessible descendant. Unused income stays
-  with donors. Nearby donors pay first. A colony below two hearts or 112 tiles can give only from a
-  heart above 75% capacity.
-- When growth is allowed, one such rich heart can also spend one stored unit on a rebuilding
-  descendant. The poorest eligible receiver gets priority. The limit is **one unit per beat worldwide**.
-  Both kinds of aid fit within collection capacity and stop at one beat of ordinary expansion
-  (nine units) above the receiver's growth reserve, including fractional credit.
+- Healthy, mature donors with six links and no active brood or pledged reserves can share up to
+  half of their fresh income. At level 4 this rises to three quarters. A recovering colony can
+  donate only above 75% energy.
+  Priority goes to repairs, then recovering founders and low reserves, then hearts saving for
+  births. Within each tier the allocation follows unmet capacity. Unused income stays home.
+- Across the entire world, one level 4 or 5 donor above 75% can also transfer one stored unit per beat when
+  growth is allowed. This goes to the most depleted eligible heart in the highest priority tier
+  that still needs a whole unit for repair or recovery.
+- Both sources of aid fit within the receiving links' collection capacity and energy headroom.
+  Ordinary support targets the growth reserve plus nine units. A heart preparing a birth can
+  draw fresh income up to capacity. During automatic defence only repair requests qualify.
+  Idle play, pause, containment and braking suspend this pool. Physical supply routes still
+  follow their own limits.
 
-The private checkpoint retains the destination, remaining time, parentage, directional growth and
-recent pressure. A pre-migration save starts a full waiting period. Existing waits are capped at
-120 beats. Flights keep their target and progress. Five-step shoots that completed a row finish
-their original path. Earlier orders re-aim while keeping all purchased tissue. Six-step shoots use
-an optional field that a rollback can ignore and re-plan. The original launch pins remain
-unchanged. Planet transports the [public appearance](../../../proto/void/v1/void.proto) and checks
+The back office groups descendants by landing. A first pair changes `settling` to `advancing`.
+Earlier established colonies in the same family show `growing`. A recent attack shows `defending`.
+Every qualifying parent can send a spore regardless of that history.
+
+The checkpoint preserves the chosen parent, search sequence, destination, remaining time, parentage,
+local nursery and growth direction. A pre-migration save starts a full waiting period. The server
+cancels legacy relocation orders without spending energy. An older reader ignores the new flight
+field on rollback. Planet transports [public appearance](../../../proto/void/v1/void.proto) and checks
 the ordinary map transaction. The internal map protocol and database schema stay unchanged.
 
 The continent index also measures the largest coordinate change along any land edge. Before searching
@@ -294,12 +364,12 @@ on the same process. There is no failover, durable event log or job that can res
   Replacing a freshly cut neighbour of a heart must wait one full beat, even from the fragment side.
   Repeated cuts do not redirect the route.
   Without a rescue the fragment dies after twelve beats.
-- Outside a [covered migration tip](#heart-migration), a mature heart can start a brood at 182 locally supplied tiles, after eight full beats without losing a
-  tile or taking a core hit. It prefers three full layers of surrounding tissue, then two, then one if
-  necessary. The farthest eligible site wins within a tier. A coastline counts as an exposed edge.
+- World outbreaks follow the [local birth rules](#local-reproduction). In smaller encounters
+  a mature heart can start a brood at 182 locally supplied tiles after eight quiet beats.
+  It prefers three full layers of surrounding tissue and can fall back to two or one.
   Existing eggs stay where they were planted. The egg costs 30 units, funded from surplus over multiple beats. Under attack
   it keeps prior investment. After a distant loss, an egg within three units of birth can still receive
-  energy unless its supplier is defending its core. An isolated egg can finish from stranded energy. A new heart starts with 15 energy. Destroying an egg loses its investment. Without a living heart
+  energy unless its supplier is defending its core. An isolated egg can finish from stranded energy. Rehearsal hearts start with 15 energy. Destroying an egg loses its investment. Without a living heart
   or viable egg, the remaining tissue collapses on the next beat.
 
 ## Activity and calibration

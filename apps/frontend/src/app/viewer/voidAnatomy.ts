@@ -1,8 +1,7 @@
 type Vessel = [x: number, y: number, z: number, radius: number]
 type Vein = [x: number, y: number, radius: number]
 type Warp = (x: number, y: number) => [number, number]
-type Anatomy = "young" | "mature" | "massive"
-const span = 196
+const span = 248
 
 // The muscle is a height field. Each contraction changes the volumes, then
 // the vessels and surface normals are rebuilt in the new pose.
@@ -280,7 +279,78 @@ export function heartAnatomy(d = 2) {
         coronary([[17, 8, 2.8], [26, 19, 2.1], [37, 31, 1.7], [39, 45, 0.4]], warp)
         coronary([[-35, -6, 0.4], [-30, 2, 3.1], [-16, 6, 2.6], [-5, 16, 2], [7, 21, 0.4]], warp)
     }
-    function pose(phase: number, energy: number, anatomy: Anatomy) {
+
+    // The buds sit on the outside of the left atrium. Each gets two
+    // vascular arcs following its own tilted surface.
+    function brood(pulse: number) {
+        function bud(x: number, y: number, z: number, r: number, tilt: number) {
+            vessel([[x * 0.46, y * 0.49, 5, r * 0.5], [x * 0.87, y * 0.91, z * 0.46, r * 0.33], [x, y, z, 1]])
+            lobe(x, y, z, r * 0.84 * pulse, r * 1.14, r * 0.95, tilt, 5, 1.6)
+            for (const dir of [-1, 1]) {
+                const arc: Vessel[] = []
+                for (let i = 0; i <= 8; i++) {
+                    const t = i / 8, a = t * Math.PI
+                    const u = sin(a) * dir * 0.75 * r, v = cos(a) * 1.13 * r
+                    arc.push([x + cos(tilt) * u - sin(tilt) * v, y + sin(tilt) * u + cos(tilt) * v, z + sin(a) * 0.48 * r, (1 - 0.6 * t) * r * 0.16])
+                }
+                vessel(arc, 4)
+            }
+        }
+        bud(-66, -15, 7, 18, -0.66)
+        bud(-66, 22, 10, 23, -0.31)
+        bud(-38, 48, 9, 19, 0.42)
+        bud(-38, 13, 30, 18, -0.18)
+        vessel([[-27, -15, 28, 8], [-46, -44, 20, 7], [-72, -52, 8, 4], [-91, -34, 5, 2], [-99, -28, 1, 0]])
+        vessel([[-25, 16, 34, 6], [-47, 42, 27, 4], [-68, 47, 19, 4], [-96, 38, 12, 2], [-105, 54, 1, 0]])
+    }
+
+    // Long, swept-back feelers from the aortic arch fan out to sea.
+    function feelers(pulse: number) {
+        for (let i = 0; i < 4; i++) {
+            const y = i * 27 - 43
+            vessel([[4, y * 0.54, 18, 9], [36, y * 0.74, 25, 9], [72, y - 14, 17, 9 - i], [94, y - 30, 7, 5], [111 - i * 3, y - 62, 4, 0]], 6, pulse)
+            vessel([[9, y * 0.73, 31, 5], [44, y * 0.88, 29, 5], [76, y - 11, 19, 3], [105, y - 16, 1, 1], [116, y - 23, -2, 0]], 4)
+        }
+        vessel([[1, -18, 14, 8], [32, -56, 21, 11], [62, -76, 5, 6], [82, -103, 1, 0]], 6)
+    }
+
+    // Paired arteries and their forks. The lit strands are raised over
+    // the older feelers so they remain visible at map scale.
+    function arteries(pulse: number) {
+        for (const s of [-1, 1]) {
+            for (let i = 0; i < 3; i++) {
+                const y = (i - 1) * 43 - 8 * s
+                vessel([[s * 17, i * 16 - 27, 24, 10], [s * 47, y * 0.55, 30, 10], [s * 71, y * 0.82, 22, 7], [s * 98, y * 1.38, 3, 3], [s * 118, y * 1.19, 0, 0]], 7, pulse)
+                vessel([[s * 57, y * 0.64, 24, 3.5], [s * 76, y * 0.6 - 14, 18, 2.8], [s * 95, y - 19, 4, 1.3], [s * 111, y - 29, 1, 0]], 7)
+                vessel([[s * 66, y * 0.7, 15, 4], [s * 87, y * 0.67 + 12, 14, 2.7], [s * 114, y + 22, 0, 0]], 4)
+            }
+            vessel([[s * 21, -22, 7, 9], [s * 38, -45, 9, 9], [s * 47, -67, 14, 6], [s * 75, -74, 6, 3], [s * 91, -94, 1, 0]], 7)
+            vessel([[s * 24, 9, 42, 4], [s * 57, 34, 30, 6], [s * 75, 58, 21, 4], [s * 83, 78, 7, 2.3], [s * 109, 88, 0, 0]], 7)
+        }
+    }
+
+    // The last crown splays into unequal hooked spikes above the arch.
+    function crown(pulse: number) {
+        for (let i = 0; i < 9; i++) {
+            const a = i / 8 * 2.7 - 1.35, x = sin(a), y = -cos(a), reach = 116 - (i % 2) * 18
+            vessel([[x * 22, y * 14, 13, 9], [x * 47, y * 51, 4, 13], [x * 76, y * 77, 3, 7], [x * reach * 0.9, y * reach * 0.89, -2, 3.2], [x * reach + 7 * cos(a), y * reach + sin(a) * 6, 2, 0]], 4)
+            vessel([[x * 35, y * 32, 19, 5], [x * 53, y * 57, 17, 5], [x * 78, y * 78, 10, 3], [x * reach * 0.94, y * reach * 0.92, 0, 0]], 5)
+        }
+        for (const s of [-1, 1]) {
+            vessel([[s * 11, -18, 19, 13], [s * 36, -52, 18, 12], [s * 32, -81, 11, 6], [s * 41, -108, 6, 0]], 5)
+            vessel([[s * 32, 0, 7, 13], [s * 67, -11, 22, 9], [s * 93, -23, 12, 6], [s * 117, -47, -3, 0]], 3)
+            vessel([[s * 21, -10, 20, 9], [s * 56, -29, 26, 15], [s * 76, -60, 19, 11], [s * 72, -89, 8, 5], [s * 85, -114, 2, 0]], 3, pulse)
+            vessel([[s * 13, 17, 35, 11], [s * 46, 4, 31, 9], [s * 68, -19, 22, 5], [s * 77, -54, 23, 0]], 5)
+            for (let j = 0; j < 4; j++) {
+                const y = j * 18 + 35
+                vessel([[s * 32, 6, 11, 9], [s * 62, 18, 9, 8], [s * 79, y * 0.75, 11, 7], [s * (86 - j * 12), y, 1, 2.4], [s * (113 - j * 11), y + 18, -1, 0]], j % 2 ? 4 : 3)
+            }
+            vessel([[s * 21, 26, 14, 12], [s * 48, 56, 17, 9], [s * 37, 82, 8, 8], [s * 15, 101, 2, 3], [s * 9, 117, 1, 0]], 4)
+        }
+        vessel([[-32, 24, 34, 4], [0, -9, 41, 4], [4, -42, 33, 8], [-3, -78, 14, 6], [0, -115, -3, 0]], 5)
+    }
+
+    function pose(phase: number, energy: number, level: number) {
         depth.fill(-20)
         kind.fill(0)
         veins.fill(0)
@@ -289,7 +359,7 @@ export function heartAnatomy(d = 2) {
         const beat = (c: number, w: number) => exp(-(((F - c) / w) ** 2))
         const A = (beat(0.062, 0.052) + beat(1.062, 0.052)) * (0.46 + 0.54 * energy)
         const V = (beat(0.2, 0.104) + 0.24 * beat(0.36, 0.091)) * (0.24 + 0.76 * energy * energy)
-        if (anatomy === "young") return young(V, energy)
+        if (level <= 1) return young(V, energy)
         const surge = beat(0.268, 0.099) * energy
         const H = 1 + 0.1 * surge - 0.04 * V
         const lift = 2.9 * V - 1.6 * A
@@ -673,10 +743,15 @@ export function heartAnatomy(d = 2) {
             [16, 8, 0.61],
             [21, 13, 0.08],
         ])
-        if (anatomy === "massive") mantle(warp)
+        const pulse = 1 + 0.09 * V
+        brood(pulse)
+        if (level === 3) feelers(pulse)
+        if (level >= 4) mantle(warp)
+        if (level === 4) arteries(pulse)
+        if (level >= 5) crown(pulse)
     }
-    function paint(phase: number, energy: number, anatomy: Anatomy = "mature") {
-        pose(phase, energy, anatomy)
+    function paint(phase: number, energy: number, level = 2) {
+        pose(phase, energy, level)
         rgba.fill(0)
         for (let i = 0; i < N; i++) {
             const k = kind[i]
@@ -737,6 +812,12 @@ export function heartAnatomy(d = 2) {
                 rgba[t] = (spec * 0.94 + surface * tone * 1.14 + violet * 0.58 + 1.5) * shade
                 rgba[t + 1] = (spec * 0.9 + surface * tone * 0.41 + violet * 0.47 + 1.5) * shade
                 rgba[t + 2] = (spec * 0.98 + surface * tone * 0.76 + violet * 1.36 + 3) * shade
+                if (k === 5 || k === 6 || k === 7) {
+                    const gloss = (0.32 + 0.68 * light) * shade
+                    rgba[t] += (k === 5 ? (level >= 5 ? 84 : 45) : 26) * gloss
+                    rgba[t + 1] += (k === 7 ? 43 : 6) * gloss
+                    rgba[t + 2] += (k === 7 ? 92 : 46) * gloss
+                }
                 rgba[t + 3] = 255 * clamp((h + 9) / 12)
             }
         g.putImageData(im, 0, 0)
@@ -745,18 +826,16 @@ export function heartAnatomy(d = 2) {
     return {paint, span}
 }
 
-// Bake three reliefs once per layer. The same painter reuses its scratch
-// buffers, and the atlas is shared by every heart, including during a beat.
+// Five reliefs baked once per layer. The painter reuses all its scratch
+// buffers. A promotion changes one per-instance value on the globe.
 export function heartAtlas() {
-    const {paint} = heartAnatomy(224 / span)
+    const side = 224
+    const {paint} = heartAnatomy(side / span)
     const atlas = document.createElement("canvas")
-    const young = paint(0.5, 1, "young")
-    atlas.width = young.width * 3
-    atlas.height = young.height
+    atlas.width = side * 5
+    atlas.height = side
     const context = atlas.getContext("2d")!
-    context.drawImage(young, 0, 0)
-    context.drawImage(paint(0.5, 1), young.width, 0)
-    context.drawImage(paint(0.5, 1, "massive"), 2 * young.width, 0)
+    for (let i = 0; i < 5; i++) context.drawImage(paint(0.5, 1, i + 1), i * side, 0)
     return atlas
 }
 

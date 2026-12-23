@@ -1,5 +1,9 @@
 // The sign of tissue.x carries exposure. Negative y is a heart's energy
-// fraction, positive y is a bud's progress. Negative z marks a contraction.
+// fraction, positive y is a bud's progress. Negative z is the supplying
+// heart on tissue and a contraction signal in the organ buffer.
+#ifdef TISSUE
+uniform float inspected;
+#endif
 attribute vec4 tissue;
 #ifndef STRAND
 attribute vec4 growth;
@@ -62,7 +66,10 @@ void main() {
         }
     #endif
     #ifdef MARK
-        if (tissue.x <= 0.0 || tissue.y < 0.0 || pointSize < 8.0 * pixelRatio) facing = -1.0;
+        // The same pass highlights a sheltered nest and its gestation.
+        // On exposed tissue the ordinary hit marks always take priority.
+        if (tissue.x == 0.0 || (tissue.x < 0.0 && tissue.y <= 0.0) ||
+            tissue.y < 0.0 || pointSize < 8.0 * pixelRatio) facing = -1.0;
     #endif
     if (facing < 0.0 || progress * formed < 0.001) {
         gl_Position = vec4(3.0, 3.0, 3.0, 1.0);
@@ -74,6 +81,11 @@ void main() {
     vGrowth = progress;
     progress *= formed;
     vCell = tissue;
+    #ifdef TISSUE
+        // Compare IDs once per point, before interpolation. Never light
+        // a retraction, even when its old supplier is still selected.
+        if (tissue.z < 0.0) vCell.z = tissue.x != 0.0 && -tissue.z == inspected ? -1.0 : 0.0;
+    #endif
     float t = motion * time * 4.18879;
     vBeat = pow(max(0.0, sin(t - tissue.w)), 4.0);
     vSize = max(pointSize, 1.2 * pixelRatio);
@@ -83,10 +95,11 @@ void main() {
         float energy = clamp(-tissue.y, 0.0, 1.0);
         float force = motion * mix(0.42, 1.0, energy);
         vBeat *= force;
-        vHeart = vec2(maturity, force * pow(max(0.0, sin(t - tissue.w + 0.93)), 12.0));
-        float size = maturity < 1.0 ? 1.84 + 0.52 * maturity : 2.56 + 0.92 * (maturity - 1.0);
+        float stage = floor(maturity);
+        vHeart = vec2(stage, force * pow(max(0.0, sin(t - tissue.w + 0.93)), 12.0));
+        float size = 2.36 + 0.39 * stage + 0.53 * fract(maturity);
         // Exposed targets and their labels stay on their own tile.
-        float minimum = 11.5 + 3.0 * maturity;
+        float minimum = 14.0 + 1.9 * stage;
         if (tissue.x >= 0.0) {
             size = 1.24;
             minimum = 13.0;
@@ -95,7 +108,8 @@ void main() {
         }
         if (departure.w > 0.0 && distance(tile, departure.xyz) < 0.00001 && tissue.x < 0.0) {
             vCell.z = -2.0;
-            size *= 1.0 - departure.w * (0.24 + 0.26 * vBeat);
+            // The spore leaves. Its parent remains at the same site.
+            size *= 1.0 + departure.w * (0.04 + 0.10 * vBeat);
         }
         float diameter = progress * max(minimum * pixelRatio, pointSize * size);
         // A small fixed lean breaks up repeated silhouettes in a colony.
@@ -107,7 +121,9 @@ void main() {
     #elif defined(STRAND)
         gl_PointSize = max(1.7 * pixelRatio * ratio, scale * (0.35 + 0.08 * vBeat));
     #elif defined(MARK)
-        gl_PointSize = clamp(pointSize * 0.41, 7.0 * pixelRatio, 22.0 * pixelRatio) * (1.0 + 0.20 * vDamage);
+        gl_PointSize = tissue.x < 0.0
+            ? clamp(pointSize * 0.82, 10.0 * pixelRatio, 50.0 * pixelRatio)
+            : clamp(pointSize * 0.41, 7.0 * pixelRatio, 22.0 * pixelRatio) * (1.0 + 0.20 * vDamage);
     #else
         gl_PointSize = max(1.8 * pixelRatio * ratio, scale * 1.42) * (0.41 + 0.59 * progress);
     #endif

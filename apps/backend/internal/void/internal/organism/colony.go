@@ -18,13 +18,9 @@ type colony struct {
 	colonyState
 	// Rebuilt from the current partition. Never saved or carried over a cut.
 	hearts, size int
-	pressured    bool
-	next         *colony
-	aid          colonyAid
 }
 
-// A migration can leave either end with just one heart. Its past success
-// should not make a replacement harder to raise than the first pair.
+// A colony reduced to one heart gets the same priority as a new one.
 func (c *colony) needsPair() bool {
 	return c.hearts < 2
 }
@@ -52,15 +48,15 @@ func (m *migration) nearest(tile uint32) uint32 {
 	return site
 }
 
-// Flights progress along one line per opening site. Older colonies still
-// grow and breed. Only the next flight belongs to the newest survivor.
+// Family records survive a separation. Circulation is calculated from the
+// current state of each heart, independently of its line or arrival order.
 func (v *Invasion) prepareColonies(groups []*basin) {
 	m := v.motion
 	if m == nil {
 		return
 	}
 	for _, c := range m.colonies {
-		*c = colony{colonyState: c.colonyState, pressured: v.Beat-c.Attacked <= quietBeats}
+		*c = colony{colonyState: c.colonyState}
 	}
 	for _, g := range groups {
 		h := g.heart
@@ -74,10 +70,7 @@ func (v *Invasion) prepareColonies(groups []*basin) {
 		g.colony = c
 		c.hearts++
 		c.size += len(g.cells)
-		c.pressured = c.pressured || v.Beat-h.Wounded <= quietBeats
 	}
-	clear(m.order)
-	m.order = m.order[:0]
 	for id, c := range m.colonies {
 		if c.hearts == 0 {
 			delete(m.colonies, id)
@@ -86,25 +79,10 @@ func (v *Invasion) prepareColonies(groups []*basin) {
 		if c.hearts >= 2 {
 			c.Established = true
 		}
-		m.order = append(m.order, c)
-	}
-	// Each arrival follows the previous survivor on the same line, even
-	// when an intermediate colony falls. Use the same order after a restore.
-	slices.SortFunc(m.order, func(a, b *colony) int {
-		return cmp.Or(cmp.Compare(a.Line, b.Line), cmp.Compare(a.Arrived, b.Arrived), cmp.Compare(a.Site, b.Site))
-	})
-	for i := 1; i < len(m.order); i++ {
-		if prev, c := m.order[i-1], m.order[i]; prev.Line == c.Line {
-			prev.next = c
-		}
-	}
-	if m.Wait == 0 && m.Flight.From == 0 && v.canMigrate() {
-		v.planFlight(groups)
 	}
 	for _, g := range groups {
 		if v.inTransit(g.heart) {
-			// Its collectors are in the spore. Other hearts keep their
-			// existing shares of the world income while it is away.
+			// Keep its commitment intact without redistributing its share.
 			g.body = 0
 		}
 	}

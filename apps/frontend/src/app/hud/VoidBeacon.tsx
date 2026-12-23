@@ -26,16 +26,28 @@ export default function VoidBeacon({status: {area, hearts}, go}: {status: VoidSt
     </button>
 }
 
+const abilities = [
+    "worldVoid.growth", "worldVoid.brood", "worldVoid.bridges", "worldVoid.supply", "worldVoid.metastasis",
+] as const
+
 // A tap still strikes an exposed heart. The tip follows server acknowledgments
 // and is transparent to the next click, including a fast second touch.
 export function VoidHeartTip({status}: {status: VoidStatus}) {
     const {pressedHeart, paused, remainingBeats, sealedHeart, hits: energy, energyCapacity: capacity} = status
+    const {level, supplied, nextLevelTiles, levelProgress} = status
+    const unlocked = level ? abilities[level - 1] : undefined
+    const next = level ? abilities[level] : undefined
+    const short = !!next && !!nextLevelTiles && supplied !== undefined && supplied < nextLevelTiles
     const tip = useRef<HTMLDivElement>(null)
     const hint = paused ? t("worldVoid.paused")
         : remainingBeats ? t("worldVoid.eruption", {seconds: Math.ceil(remainingBeats * 1.5)})
         : !sealedHeart ? t("worldVoid.exposed")
         : status.migrating ? t("worldVoid.migrating")
-        : status.contracting ? t("worldVoid.contracting") : t("worldVoid.sealed")
+        : status.contracting ? t("worldVoid.contracting")
+        : status.budding ? t("worldVoid.budding")
+        : status.seeding ? t("worldVoid.seeding")
+        : t("worldVoid.sealed")
+    const aided = status.aided && sealedHeart && !paused && !remainingBeats
     useLayoutEffect(() => {
         const node = tip.current
         if (!node || !pressedHeart) return
@@ -44,10 +56,14 @@ export function VoidHeartTip({status}: {status: VoidStatus}) {
             {width: window.innerWidth, height: window.innerHeight}, touch)
         node.style.left = `${x}px`
         node.style.top = `${y}px`
-    }, [pressedHeart, hint, energy, capacity])
+    }, [pressedHeart, hint, energy, capacity, aided, level, supplied, short, levelProgress, nextLevelTiles])
     if (!pressedHeart || !energy || !capacity) return null
     const label = t("worldVoid.energy")
     return <div ref={tip} role="tooltip" className="void-heart-tip">
+        {level !== undefined && unlocked && <div className="void-heart-level">
+            <span>{t("level.short", {level})}</span>
+            {t(unlocked)}
+        </div>}
         <strong><Heart/>{label}
             <bdi dir="ltr">{translator().number(energy)} / {translator().number(capacity)}</bdi>
         </strong>
@@ -55,6 +71,18 @@ export function VoidHeartTip({status}: {status: VoidStatus}) {
             aria-valuemin={0} aria-valuemax={capacity} aria-valuenow={energy}>
             <span style={{width: `${100 * energy / capacity}%`}}/>
         </div>
+        {!!next && <div className="void-heart-next">
+            <span aria-hidden="true">→</span>
+            {t(next)}
+            <bdi>{translator().number((levelProgress ?? 0) / 100, {style: "percent"})}</bdi>
+        </div>}
+        {supplied !== undefined && supplied > 0 && <span className="void-heart-area">
+            {short && nextLevelTiles
+                ? <>{translator().number(supplied)} / {t("common.tiles", {count: nextLevelTiles})}
+                    <span>{t("worldVoid.xpPaused")}</span></>
+                : t("common.tiles", {count: supplied})}
+        </span>}
         <span className="void-heart-hint">{hint}</span>
+        {aided && <span className="void-heart-aid">{t("worldVoid.aided")}</span>}
     </div>
 }

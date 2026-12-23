@@ -3,7 +3,7 @@ import * as THREE from "three"
 import {createSpores} from "./voidSpore.ts"
 
 describe("opening flights", () => {
-    it("contracts only the donor, flies one new route, freezes on hold and clears an intercepted flight", () => {
+    it("traces the route while the parent charges, flies one new spore, freezes on hold and clears an intercepted flight", () => {
         const positions = new Float32Array([1,0,0, 0,1,0, -1,0,0, 0,-1,0, 0,0,1])
         const spores = createSpores(positions, {pixelRatio: {value: 1}, pixelsPerRadian: {value: 500}})
         const version = {epoch: 6, seq: 2}
@@ -13,8 +13,12 @@ describe("opening flights", () => {
         spores.sync({...head, migration: {...migration, remainingBeats: 18}}, 0)
         spores.frame(0, true)
         expect(spores.departure.value.toArray()).toEqual([0, -1, 0, 1/3])
-        expect(spores.object.visible).toBe(false)
+        expect(spores.object.visible).toBe(true)
+        const planned = spores.object.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>
+        expect(planned.material.uniforms.forecast.value).toBe(true)
+        expect(planned.material.uniforms.travel.value).toBe(0)
         spores.frame(1, false)
+        expect(planned.material.uniforms.travel.value).toBe(0)
         expect(spores.departure.value.w).toBe(1)
         spores.sync({...head, migration}, 18)
         spores.frame(18.75, true)

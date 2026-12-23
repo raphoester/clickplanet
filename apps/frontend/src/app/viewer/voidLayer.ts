@@ -87,7 +87,7 @@ function surface(material: THREE.ShaderMaterial, positions: Float32Array, order:
     // Leave its energy, wound and animation clocks untouched in that case.
     function resizeHeart(cell: VoidCell, at = slots.get(cell.tileId)) {
         if (!maturity || !supplied || at === undefined) return
-        const mass = Math.fround(heartGrowth(cell.energyCapacity, supplied(cell.tileId)))
+        const mass = Math.fround(heartGrowth(cell.energyCapacity, supplied(cell.tileId), cell.level))
         if (maturity.getX(at) === mass) return
         maturity.setX(at, mass)
         touch(maturity, at)
@@ -164,11 +164,15 @@ function surface(material: THREE.ShaderMaterial, positions: Float32Array, order:
             }
             // Negative values identify a heart and carry its fullness into
             // the pulse. Retraction keeps this value after the hit count clears.
-            const stage = cell.core === id ? -hits / (cell.energyCapacity || hits) : cell.gestation / 100
+            // A reserved site is distinct from a paid bud (0 < stage <= 1).
+            const stage = cell.core === id ? -hits / (cell.energyCapacity || hits)
+                : cell.nursery ? 2 : cell.gestation / 100
             if (maturity) resizeHeart(cell, at)
-            // A heart can't be necrotic. A negative countdown signals an inward pulse.
-            const decay = cell.contracting ? -1 : cell.dying
-            data.setXYZW(at, cell.open ? hits : -hits, stage, decay, id * 1.618 % (2 * Math.PI))
+            // A living tile with a supplier cannot be necrotic. Reuse its
+            // unused countdown for the supplier ID in the membrane pass.
+            // In the separate organ buffer a negative value means contraction.
+            const state = supplied ? (cell.contracting ? -1 : 0) : cell.dying || -cell.source
+            data.setXYZW(at, cell.open ? hits : -hits, stage, state, id * 1.618 % (2 * Math.PI))
             touch(data, at)
         },
     }
@@ -220,7 +224,7 @@ export function createVoidLayer(
     const spores = createSpores(positions, shared)
     const uniforms = {
         pointSize, pixelRatio, time, motion, ratio, scale, pixel, spacing: {value: spacing},
-        departure: spores.departure,
+        departure: spores.departure, inspected: {value: 0},
         organ: {value: muscle}, digits: {value: digits}, relief: {value: target.texture},
         retractionSeconds: {value: retractionSeconds},
     }
@@ -293,6 +297,10 @@ export function createVoidLayer(
     return {
         object,
         get empty() { return body.cloud.geometry.drawRange.count === 0 },
+        supplied: arms.supplied,
+        inspect(heart?: number) {
+            uniforms.inspected.value = heart ?? 0
+        },
         sync(patch?: Pick<VoidPatch, "freed" | "cells">) {
             const now = seconds()
             spores.sync(world.head, now)

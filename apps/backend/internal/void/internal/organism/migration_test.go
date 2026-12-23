@@ -26,8 +26,8 @@ func (f migrationField) LandingSites(from, _ uint32) []uint32 {
 
 func (f migrationField) LandingSite(id uint32) Site { return f.Site(id) }
 
-// Two disjoint plains. A mature interior donor and a nearby companion can
-// support the original land. A full flight requires no paid expansion.
+// Two disjoint plains. Two helpers have exactly enough surplus to
+// finance the landing when the central heart is full.
 func flightFixture(t *testing.T) (*Invasion, migrationField) {
 	t.Helper()
 	field := hexes()
@@ -39,8 +39,8 @@ func flightFixture(t *testing.T) (*Invasion, migrationField) {
 		}
 	}
 	g := migrationField{field}
-	origin, other := at(0, 0), at(8, 0)
-	v, err := Start(g, OutbreakRules(), origin, other)
+	origin, other := at(0, 0), at(9, 0)
+	v, err := Start(g, OutbreakRules(), origin, other, at(-9, 0))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,13 +51,14 @@ func flightFixture(t *testing.T) (*Invasion, migrationField) {
 		}
 	}
 	for _, h := range v.Hearts {
-		h.Home, h.Mature = origin, true
+		h.Home, h.Mature, h.Reserve, h.Level = origin, true, matureCapacity, seedLevel
 		v.markCore(h)
 	}
-	v.Hearts[origin].Reserve, v.Hearts[origin].Credit = 99, 0.625
+	v.Hearts[origin].Reserve, v.Hearts[origin].Credit = matureCapacity, 0.625
 	v.Beat = OpeningBeats + CounterBeats + 1
 	v.event = &event{origin: origin, single: true, settings: DefaultSettings()}
-	v.event.startCombat(len(v.Cells), 2)
+	v.event.settings.Automatic = true
+	v.event.startCombat(len(v.Cells), 3)
 	v.motion = newMigration(g)
 	v.motion.found(origin, origin, 0)
 	v.motion.Wait = 1
@@ -74,39 +75,46 @@ func takeOff(t *testing.T, v *Invasion) Flight {
 	return f
 }
 
-func TestMigrationMovesOneHeartAndThreeRingsExactlyOnce(t *testing.T) {
+func TestMigrationPlantsAPaidDaughterWithoutMovingHerParent(t *testing.T) {
 	v, _ := flightFixture(t)
 	size := len(v.Cells)
-	h := v.Hearts[at(0, 0)]
+	parent := v.Hearts[at(0, 0)]
 	f := takeOff(t, v)
+	before := v.Cells[f.From].Born
 	for left := f.Remaining; left > 0; left-- {
-		if v.Migration().Remaining != left || v.Hearts[f.From] != h || v.Cells[f.To] != nil || len(v.Cells) != size {
+		if v.Migration().Remaining != left || v.Hearts[f.From] != parent || v.Cells[f.To] != nil || len(v.Cells) != size || parent.Reserve != matureCapacity {
 			t.Fatalf("partial transfer with %d beats remaining", left)
 		}
 		v.Step(1)
 	}
-	if v.Migration() != (Flight{}) || v.Hearts[f.To] != h || len(v.Hearts) != 2 || len(v.Cells) != size ||
-		!h.Mature || h.Reserve != 99 || h.Credit != 0.625 || h.Home != f.To || h.Tile != f.To || v.motion.Wait != migrationRest {
-		t.Fatalf("changed heart, energy or area on landing: %+v area=%d", h, len(v.Cells))
+	child := v.Hearts[f.To]
+	if v.Migration() != (Flight{}) || v.Hearts[f.From] != parent || child == nil || child == parent || len(v.Hearts) != 4 || len(v.Cells) < size+matureSize ||
+		!child.Mature || child.Reserve != seedEnergy+seedAid || child.Credit != 0 || child.Home != f.To || child.Tile != f.To || v.motion.Wait != migrationRest ||
+		v.Cells[f.From].Born != before || parent.Reserve < seedEnergy || parent.Reserve > seedEnergy+1 {
+		t.Fatalf("unexpected birth: parent=%+v child=%+v area=%d", parent, child, len(v.Cells))
+	}
+	var arrived int
+	for id := range v.Cells {
+		if id >= nextLand {
+			arrived++
+		}
+	}
+	if arrived != matureSize {
+		t.Fatalf("new footprint contains %d tiles", arrived)
 	}
 	dst, _ := v.disk(f.To)
 	src, _ := v.disk(f.From)
 	for i, id := range dst {
 		c := v.Cells[id]
-		if c == nil || c.Source != f.To || c.Born != v.Beat || v.Cells[src[i]] != nil || v.Freed[src[i]] != v.Beat ||
-			(i != 0 && c.HP != Armor) || (c.Core == f.To) != (i < 19) {
-			t.Fatalf("moved ring %d incorrectly: %+v", i, c)
+		if c == nil || c.Source != f.To || c.Born != v.Beat || v.Cells[src[i]] == nil || (i != 0 && c.HP != Armor) || (c.Core == f.To) != (i < 19) {
+			t.Fatalf("wrong source or destination at ring index %d: %+v", i, c)
 		}
 	}
 	if !v.Exposed(dst[36]) || v.Exposed(f.To) || v.Erupting() {
-		t.Fatal("a migration changed the normal attack rules")
+		t.Fatal("lost normal attack rules")
 	}
-	if got := v.Colonies(); !reflect.DeepEqual(got, []Colony{{f.From, 1, "advancing"}, {f.To, 1, "settling"}}) {
-		t.Fatalf("premature handover: %+v", got)
-	}
-	v.Step(1)
-	if len(v.Cells) <= size || h.Reserve >= 99 {
-		t.Fatal("the new front never paid for growth")
+	if got := v.Colonies(); !reflect.DeepEqual(got, []Colony{{f.From, 3, "advancing"}, {f.To, 1, "settling"}}) {
+		t.Fatalf("wrong birth: %+v", got)
 	}
 }
 
@@ -180,10 +188,10 @@ func TestMigrationNeverEscapesASiegeOrStealsProtectedLand(t *testing.T) {
 		name   string
 		change func(*Invasion, migrationField, Flight)
 	}{
-		{"strike on collecting ring", func(v *Invasion, _ migrationField, f Flight) { v.Enclose(f.From + 3) }},
+		{"strike on lobe", func(v *Invasion, _ migrationField, f Flight) { v.Enclose(f.From + 2) }},
 		{"direct hit", func(v *Invasion, _ migrationField, f Flight) { v.Enclose(f.From) }},
 		{"shield on arrival", func(_ *Invasion, g migrationField, f Flight) { g.blocked.Add(f.To + 3) }},
-		{"last companion lost", func(v *Invasion, _ migrationField, _ Flight) { v.release(at(8, 0)) }},
+		{"last companion lost", func(v *Invasion, _ migrationField, _ Flight) { v.release(at(9, 0)); v.release(at(-9, 0)) }},
 		{"killed in flight", func(v *Invasion, _ migrationField, f Flight) {
 			for v.Hearts[f.From] != nil {
 				v.Enclose(f.From)
@@ -211,35 +219,48 @@ func TestMigrationNeverEscapesASiegeOrStealsProtectedLand(t *testing.T) {
 	}
 }
 
-func TestMigrationRejectsOrphanedBranchAndOccupiedCargo(t *testing.T) {
-	v, _ := flightFixture(t)
+func TestFlightChargesOnlyMaximumHeartsAndKeepsItsTarget(t *testing.T) {
+	v, g := flightFixture(t)
 	h := v.Hearts[at(0, 0)]
-	tiles := v.cargo(h)
-	if len(tiles) != matureSize || !v.safeDeparture(h, tiles) {
-		t.Fatal("fixture cannot travel")
+	h.Reserve = matureCapacity - 2
+	v.Step(1)
+	if v.Migration().From != 0 || v.motion.Charge != h.Tile {
+		t.Fatal("launched before reaching full energy")
 	}
-	v.Cells[at(2, 0)].Investment = 1
-	if v.cargo(h) != nil {
-		t.Fatal("moved an embryo")
+	cloned, err := Restore(g, 8000, v.Checkpoint())
+	if err != nil {
+		t.Fatal(err)
 	}
-	// Leave exactly one route from the outside of the disk into the
-	// western branch. It would die if the centre moved away.
-	for _, id := range v.ground.Neighbours(at(-4, 0)) {
-		if id != at(-3, 0) {
-			delete(v.Cells, id)
+	for range 40 {
+		v.Step(2)
+		cloned.Step(2)
+		if v.Migration() != cloned.Migration() {
+			t.Fatal("reloading changed the planned birth")
+		}
+		if trip := v.Migration(); trip.From != 0 {
+			if trip.From != h.Tile || h.Reserve != matureCapacity {
+				t.Fatal("wrong parent or level")
+			}
+			if !v.Enclose(at(0, 6)).Hit || v.Migration() != trip {
+				t.Fatal("peripheral scratch aborted a protected birth")
+			}
+			return
 		}
 	}
-	if v.safeDeparture(h, tiles) {
-		t.Fatal("abandoned an attached fragment")
-	}
+	t.Fatal("expansion prevented the heart from filling")
 }
 
 func TestMigrationCheckpointGuardsAndLegacySaves(t *testing.T) {
 	v, g := flightFixture(t)
 	f := takeOff(t, v)
 	for _, mutate := range []func(*Checkpoint){
-		func(s *Checkpoint) { s.Motion.Flight.To = f.From },
-		func(s *Checkpoint) { s.Motion.Flight.Remaining = -1 },
+		func(s *Checkpoint) { s.Motion.Seed.To = f.From },
+		func(s *Checkpoint) { s.Motion.Seed.Remaining = -1 },
+		func(s *Checkpoint) { s.Motion.Charge = 0 },
+		func(s *Checkpoint) { s.Motion.Charge = at(-9, 0) },
+		func(s *Checkpoint) { s.Motion.Flight = s.Motion.Seed },
+		func(s *Checkpoint) { s.Motion.Seed.Held = true },
+		func(s *Checkpoint) { s.Hearts[0].Nest = 8001 },
 		func(s *Checkpoint) { s.Motion.Wait = 1 },
 		func(s *Checkpoint) { s.Motion.Colonies[0].Shoot.Length = fullLeg + 1 },
 		func(s *Checkpoint) { s.Motion.Colonies[0].Shoot = shoot{Leader: f.From, Length: fullLeg} },
@@ -299,44 +320,52 @@ func TestMigrationCountsThreeActiveMinutes(t *testing.T) {
 	if v.motion.Wait != migrationRest {
 		t.Fatal("idle clock consumed the wait")
 	}
+	// Isolate the clock so local births cannot spend the test reserve.
+	v.Power = 5
 	for beat := 1; beat <= 120; beat++ {
-		v.Step(5)
-		if flying := v.Migration().From != 0; flying != (beat == 120) {
-			t.Fatalf("unexpected departure state at beat %d: %+v", beat, v.Migration())
+		v.advanceMigration()
+		if v.motion.Wait != 120-beat {
+			t.Fatalf("unexpected wait at beat %d: %d", beat, v.motion.Wait)
 		}
+	}
+	groups, _ := v.partition()
+	v.prepareColonies(groups)
+	v.seed(groups)
+	if v.Migration().From == 0 {
+		t.Fatal("the end of the rest period did not unlock seeding")
 	}
 }
 
-func TestMigrationLeavesEnoughTissueForAnotherBrood(t *testing.T) {
-	for _, remaining := range []int{74, 75} {
-		v, g := flightFixture(t)
-		origin, other := at(0, 0), at(8, 0)
-		disk, _ := v.disk(origin)
-		keep, _ := routes(g, []uint32{other}, 5)
-		clear(v.Cells)
-		for _, id := range disk {
-			v.Cells[id] = &Cell{HP: Armor}
-		}
-		for _, id := range keep {
-			if len(v.Cells) == matureSize+remaining {
-				break
+func TestMigrationRequiresMaximumMassAndCollectiveProtection(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		size, help int
+		want       bool
+	}{
+		{"too small", 181, matureCapacity, false}, {"missing one unit", 182, matureCapacity - 1, false}, {"full price", 182, matureCapacity, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			v, _ := flightFixture(t)
+			v.Power, v.motion.Wait = 5, 0
+			groups, _ := v.partition()
+			v.prepareColonies(groups)
+			for _, g := range groups {
+				if g.heart.Tile == at(0, 0) {
+					if len(g.cells) < tc.size {
+						t.Fatalf("fixture supplies only %d", len(g.cells))
+					}
+					g.cells = g.cells[:tc.size]
+				}
 			}
-			v.Cells[id] = &Cell{HP: Armor}
-		}
-		for _, h := range v.Hearts {
-			v.Cells[h.Tile].HP = 0
-			v.markCore(h)
-		}
-		v.Hearts[other].Reserve = 5
-		v.Power, v.motion.Wait = 5, 0
-		groups, fragments := v.partition()
-		if len(fragments) != 0 || !v.safeDeparture(v.Hearts[origin], disk[:]) {
-			t.Fatal("broken departure fixture")
-		}
-		v.prepareColonies(groups)
-		if launched := v.Migration().From == origin; launched != (remaining == 75) {
-			t.Fatalf("departure with %d tiles left: %v", remaining, launched)
-		}
+			v.Hearts[at(9, 0)].Reserve = tc.help
+			v.seed(groups)
+			if launched := v.Migration().From != 0; launched != tc.want {
+				t.Fatalf("launch %t", launched)
+			}
+			if v.Hearts[at(9, 0)].Reserve != tc.help {
+				t.Fatal("charged a sponsor before arrival")
+			}
+		})
 	}
 }
 
@@ -382,5 +411,91 @@ func TestMigrationShootUpgradeAndRollback(t *testing.T) {
 		if step == 0 && p.Length != 0 || step > 0 && p != old {
 			t.Fatalf("wrong five-row order after upgrade at step %d: %+v", step, p)
 		}
+	}
+}
+
+func TestSeedCostAndAreaAreCommittedOnceAtLanding(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		power, size int
+	}{
+		{"three rings", 100, matureSize}, {"two rings", 75, compactSize}, {"operator below two rings", 10, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			v, _ := flightFixture(t)
+			if err := v.Tune(Settings{Strength: tc.power}); err != nil {
+				t.Fatal(err)
+			}
+			v.Power = 8
+			v.motion.Wait = 0
+			step := func() bool {
+				groups, _ := v.partition()
+				v.prepareColonies(groups)
+				return v.seed(groups)
+			}
+			amount := func() int {
+				var total int
+				for _, h := range v.Hearts {
+					total += h.Reserve
+				}
+				for _, cell := range v.Cells {
+					total += cell.HP
+				}
+				return total
+			}
+			before, n := amount(), len(v.Cells)
+			if step() || amount() != before {
+				t.Fatal("early charge")
+			}
+			flight := v.Migration()
+			if tc.size == 0 {
+				if flight.From != 0 || v.motion.Charge != 0 {
+					t.Fatal("saved for an impossible birth")
+				}
+				return
+			}
+			if flight.From == 0 || !v.Tissue(flight.From).Seeding {
+				t.Fatal("missing launch")
+			}
+			v.motion.Flight.Remaining = 1
+			v.event.windowLimit = n + tc.size - 1
+			if !v.Migration().Held || step() || amount() != before || len(v.Cells) != n {
+				t.Fatal("overspent the rolling limit")
+			}
+			v.event.windowLimit++
+			if v.Migration().Held || !step() || amount() != before || len(v.Cells) != n+tc.size {
+				t.Fatalf("expected a balanced purchase of %d tiles, got %+d energy and %d tiles", tc.size, amount()-before, len(v.Cells)-n)
+			}
+			if v.Hearts[flight.From].Reserve != 72 || v.Hearts[flight.To].Reserve != 108 || v.Tissue(flight.From).Seeding {
+				t.Fatal("wrong parent or child energy")
+			}
+			for _, h := range v.Hearts {
+				if h.Reserve < 72 {
+					t.Fatal("a helper was drained below half")
+				}
+			}
+			if step() || amount() != before {
+				t.Fatal("a completed birth charged twice")
+			}
+		})
+	}
+}
+
+func TestOldFlightIsCancelledWithoutMovingOrBillingItsParent(t *testing.T) {
+	v, ground := flightFixture(t)
+	f := takeOff(t, v)
+	state := v.Checkpoint()
+	if state.Motion.Flight != (Flight{}) || state.Motion.Seed != f {
+		t.Fatal("a rollback reader could turn a seed into a move")
+	}
+	state.Motion.Flight, state.Motion.Seed = f, Flight{}
+	state.Motion.Charge = 0
+	state.Motion.Attempts = 0
+	resumed, err := Restore(ground, 8000, state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resumed.motion.Wait != retryRest || resumed.Migration() != (Flight{}) || resumed.Hearts[f.From].Reserve != matureCapacity || resumed.Cells[f.To] != nil || len(resumed.Cells) != len(v.Cells) {
+		t.Fatal("resumed an unfunded legacy move")
 	}
 }

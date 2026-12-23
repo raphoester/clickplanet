@@ -29,9 +29,9 @@ function combat() {
 }
 
 describe("Void on the live map", () => {
-    it("keeps the original eruption separate from migrating hearts and current colonies", async () => {
+    it("keeps the original eruption separate from new spores and current colonies", async () => {
         const a = combat()
-        a.worldVoid = new WorldVoidStatus({board: "earth-2", phase: "combat", origin: 1, hearts: 3, area: 800,
+        a.worldVoid = new WorldVoidStatus({board: "earth-2", phase: "combat", origin: 1, hearts: 3, area: 800, heartsByLevel: [1, 0, 1, 0, 1],
             migration: {fromTile: 70, toTile: 220, remainingBeats: 4, flightBeats: 6},
             destination: {latitude: 30, longitude: 44},
             colonies: [{site: {tile: 1}, hearts: 1, phase: "defending"},
@@ -39,6 +39,9 @@ describe("Void on the live map", () => {
         render(<WorldVoidPanel invasion={a}/>)
         expect(await screen.findByText("Spore in flight · #70 → #220")).toBeTruthy()
         expect(screen.getByText("Landing in 6s")).toBeTruthy()
+        const levels = screen.getByLabelText("Hearts by level")
+        expect(Array.from(levels.querySelectorAll("dd"), n => n.textContent)).toEqual(["1", "0", "1", "0", "1"])
+        expect(screen.getByText(/The parent stays in place/)).toBeTruthy()
         expect(screen.getByText("In combat · #1")).toBeTruthy()
         fireEvent.click(screen.getByText("Living colonies · 2"))
         expect(screen.getByText("#1 · defending · 1 heart")).toBeTruthy()

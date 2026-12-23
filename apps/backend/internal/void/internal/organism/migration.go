@@ -1,9 +1,8 @@
 package organism
 
 import (
+	"cmp"
 	"slices"
-
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 )
 
 const (
@@ -31,12 +30,13 @@ type Flight struct {
 }
 
 type migration struct {
-	ground   migrationGround
-	Flight   Flight
-	cargo    [matureSize]uint32
-	Wait     int
-	colonies map[uint32]*colony
-	order    []*colony
+	ground migrationGround
+	Flight Flight
+	// Charge pins a prospective parent while it saves up. Attempts only
+	// advance on a real search, never with click volume or process time.
+	Charge, Attempts uint32
+	Wait             int
+	colonies         map[uint32]*colony
 }
 
 func newMigration(g migrationGround) *migration {
@@ -45,19 +45,18 @@ func newMigration(g migrationGround) *migration {
 
 func (m *migration) abort() {
 	m.Flight = Flight{}
+	m.Charge = 0
 	m.Wait = retryRest
 }
 
 // A rescue that strands or recovers sap takes priority over a departure.
 func (v *Invasion) recall(h *Heart) {
-	if v.motion != nil && v.motion.Flight.From == h.Tile {
+	if v.motion != nil && v.motion.Charge == h.Tile {
 		v.motion.abort()
 	}
 }
 
 func (v *Invasion) canMigrate() bool {
-	// A move is area-neutral. Exhausting the rolling allowance for new
-	// ground must not indefinitely pin a large colony to one continent.
 	e := v.event
 	return v.Power > 0 && e != nil && e.response == Steady && !e.settings.Contain && !e.settings.Paused
 }
@@ -67,12 +66,12 @@ func (v *Invasion) Migration() Flight {
 		return Flight{}
 	}
 	f := v.motion.Flight
-	f.Held = f.From != 0 && !v.canMigrate()
+	f.Held = f.From != 0 && (!v.canMigrate() || f.Remaining == 1 && !v.landingRoom())
 	return f
 }
 
-// Keep the reserve and its fractional credit intact until the first beat
-// after landing. A strike cancels the order before normal defence resumes.
+// A full parent commits to a single seed. All of its tiles remain in play.
+// The new heart begins collecting on the beat after it takes root.
 func (v *Invasion) inTransit(h *Heart) bool {
 	if v.motion == nil {
 		return false
@@ -95,14 +94,13 @@ func (v *Invasion) interrupt(id uint32) {
 			c.Attacked = v.Beat
 		}
 	}
-	if m.Flight.From != 0 && (source == m.Flight.From || slices.Contains(m.cargo[:], id)) {
+	// Damage to the parent or its lobes can stop a launch. A single
+	// distant click must not interrupt a whole colony.
+	if m.Flight.From != 0 && v.Cells[id].Core == m.Flight.From {
 		m.abort()
 	}
 }
 
-// The spore stays tethered to the living source until it takes root.
-// All 37 tiles remain real targets. No temporary immunity, second heart or
-// partial copy can appear, including across a crash between flight beats.
 func (v *Invasion) advanceMigration() {
 	e := v.event
 	if e == nil || !e.outbreak() || v.Beat <= OpeningBeats+CounterBeats {
@@ -126,66 +124,194 @@ func (v *Invasion) advanceMigration() {
 		}
 		return
 	}
-	f := &m.Flight
-	h := v.Hearts[f.From]
-	if h == nil || len(v.Hearts) < 2 || v.Beat-h.Wounded <= quietBeats || v.defending() {
+	if v.defending() || v.Hearts[m.Flight.From] == nil {
 		m.abort()
-		return
 	}
-	if !v.canMigrate() {
-		return
-	}
-	f.Remaining--
-	if f.Remaining > 0 {
-		return
-	}
-	from := v.cargo(h)
-	to, _ := v.landing(f.To)
-	if from == nil || to == nil || !v.safeDeparture(h, from) {
-		m.abort()
-		return
-	}
-	v.transplant(h, from, to)
 }
 
-// Check just one candidate in depth at a time. In particular we never
-// run a separate connectivity flood for every heart on a large planet.
-func (v *Invasion) planFlight(groups []*basin) {
-	m := v.motion
-	m.Wait = retryRest
-	if len(groups) < 2 {
-		return
+// The parent keeps half its energy. Allies pay one unit per point of
+// armour and give the child another quarter tank. That leaves it able
+// to survive two full 60-click banks even when they arrive in one beat.
+const (
+	seedEnergy  = matureCapacity / 2
+	seedAid     = matureCapacity / 4
+	compactSize = 1 + 6 + 12
+)
+
+// The operator's rolling limit can be smaller than a full disk. Always
+// land whole rings, never reduce the child's energy or bypass that limit.
+func (v *Invasion) seedSize() int {
+	if v.event == nil {
+		return 0
 	}
-	seed := uint32(v.Beat)*2246822519 + v.event.origin*2654435761 + uint32(len(v.Cells))
-	var donor *Heart
-	var from []uint32
-	var best uint32
+	switch n := v.event.allowance(); {
+	case n >= matureSize:
+		return matureSize
+	case n >= compactSize:
+		return compactSize
+	default:
+		return 0
+	}
+}
+
+func (v *Invasion) landingRoom() bool {
+	size := v.seedSize()
+	return size > 0 && v.event.windowLimit-len(v.Cells) >= size
+}
+
+// Leave the next footprint within the existing rolling window. Emergency
+// repairs still have priority. Never spend the allowance ahead of delivery.
+func (v *Invasion) canExpand() bool {
+	if v.motion != nil && v.motion.Flight.From != 0 {
+		return v.event != nil && v.event.windowLimit-len(v.Cells) > v.seedSize()
+	}
+	return v.canOccupy()
+}
+
+// The parent is chosen before local nurseries. Once a site is marked for
+// a local birth it cannot be traded for a remote one halfway through.
+func (v *Invasion) seedParent(groups []*basin, level int) *basin {
+	var best *basin
 	for _, g := range groups {
-		h, c := g.heart, g.colony
-		// Leave at least a brood's worth of tissue after moving the disk.
-		// safeDeparture also checks that no branch would lose its supply.
-		if !c.Established || c.next != nil || c.hearts < 2 || c.size < broodSize+matureSize ||
-			len(g.buds) > 0 || len(g.injured) > 0 || len(g.cells) < matureSize || !v.fullRing(h.Tile) {
+		h := g.heart
+		if !h.Mature || !v.canUse(h, level) || len(g.cells) < nurserySize || g.colony.hearts < 2 || h.Nest != 0 || len(g.buds) > 0 ||
+			!v.readyToBreed(h) || !v.fullRing(h.Tile) {
 			continue
 		}
-		// Prefer a heart inside a well-fed body. Break ties reproducibly,
-		// including when restoring the same beat under another map epoch.
-		score := ((h.Tile ^ seed) * 3266489917) >> 1
-		if len(g.edge) == 0 {
-			score += 1 << 31
+		if h.Tile == v.motion.Charge {
+			return g
 		}
-		if donor == nil || score > best {
-			if tiles := v.cargo(h); tiles != nil {
-				donor, best, from = h, score, tiles
+		if best == nil || h.Reserve > best.heart.Reserve || h.Reserve == best.heart.Reserve && h.Tile < best.heart.Tile {
+			best = g
+		}
+	}
+	return best
+}
+
+// Recompute offers from the live partition. Helpers keep half a full
+// reserve, and may always spend on defence instead. Nothing is debited
+// until both source and destination pass their final checks.
+func (v *Invasion) fundSeed(groups []*basin, parent *basin, size int) (saving, funded bool) {
+	var helpers []*basin
+	for _, g := range groups {
+		h := g.heart
+		if g != parent && h.Mature && h.Nest == 0 && g.body > 0 && len(g.buds) == 0 && len(g.injured) == 0 &&
+			v.Beat-h.Wounded > quietBeats && v.fullRing(h.Tile) && !g.colony.needsPair() {
+			helpers = append(helpers, g)
+		}
+	}
+	if len(helpers) < 2 {
+		return false, false
+	}
+	// The fullest reserves commit first. Only the helpers needed to cover
+	// the shortfall suspend ordinary expansion while saving.
+	slices.SortFunc(helpers, func(a, b *basin) int {
+		if n := b.heart.Reserve - a.heart.Reserve; n != 0 {
+			return n
+		}
+		return cmp.Compare(a.heart.Tile, b.heart.Tile)
+	})
+	left := seedAid + (size-1)*Armor
+	for _, g := range helpers {
+		g.pledge = min(left, max(0, g.heart.Reserve-seedEnergy))
+		left -= g.pledge
+		if left == 0 {
+			break
+		}
+	}
+	if left > 0 {
+		// Avoid freezing a large population for a few missing units.
+		for _, g := range helpers {
+			g.pledge = 0
+		}
+		for _, g := range helpers[:2] {
+			g.saving = true
+		}
+	}
+	return true, left == 0
+}
+
+func (v *Invasion) seed(groups []*basin) bool {
+	m := v.motion
+	if m == nil || m.Wait != 0 {
+		return false
+	}
+	size := v.seedSize()
+	if size == 0 {
+		if m.Flight.From != 0 {
+			m.abort()
+		}
+		m.Charge = 0
+		return false
+	}
+	if !v.canMigrate() {
+		return false
+	}
+	parent := v.seedParent(groups, seedLevel)
+	f := &m.Flight
+	if f.From != 0 && (parent == nil || parent.heart.Tile != f.From || parent.heart.Reserve != matureCapacity) {
+		m.abort()
+		return false
+	}
+	if parent == nil {
+		m.Charge = 0
+		// A ready site normally divides as soon as it reaches 182 cells.
+		// Let one sheltered adult keep its territory long enough to finish
+		// level four. No flight, destination or sponsor is committed yet.
+		if len(groups) >= 3 {
+			if leader := v.seedParent(groups, aidLevel); leader != nil {
+				leader.saving = true
 			}
 		}
+		return false
 	}
-	if donor == nil || !v.safeDeparture(donor, from) {
-		return
+	h := parent.heart
+	saving, funded := v.fundSeed(groups, parent, size)
+	if f.From == 0 {
+		// With too few helpers, let the colony breed locally first.
+		m.Charge = 0
+		if saving {
+			m.Charge = h.Tile
+			if funded && h.Reserve == matureCapacity {
+				v.planFlight(h)
+			}
+		}
+		return false
 	}
+	// Helpers can replace a missing offer until landing. Keep the target
+	// fixed even if a sponsor has to repair itself during the flight.
+	if f.Remaining > 1 {
+		f.Remaining--
+		return false
+	}
+	if !v.landingRoom() {
+		return false
+	}
+	if !funded {
+		m.abort()
+		return false
+	}
+	to, _ := v.landing(f.To)
+	if to == nil {
+		m.abort()
+		return false
+	}
+	for _, g := range groups {
+		g.heart.Reserve -= g.pledge
+	}
+	v.plant(h, to[:size])
+	return true
+}
+
+// Stable across reloads, attacks and changes in click rate. The geography
+// sampler still favours regional hops with occasional ocean crossings.
+func (v *Invasion) planFlight(donor *Heart) {
+	m := v.motion
+	seed := v.event.origin*2654435761 + donor.Tile*2246822519 + m.Attempts*3266489917
+	m.Attempts++
 	var target uint32
 	most := -1
-	for _, id := range m.ground.LandingSites(donor.Tile, seed^donor.Tile) {
+	for _, id := range m.ground.LandingSites(donor.Tile, seed) {
 		if m.crowded(id) {
 			continue
 		}
@@ -196,11 +322,11 @@ func (v *Invasion) planFlight(groups []*basin) {
 			}
 		}
 	}
-	if target != 0 {
-		copy(m.cargo[:], from)
-		m.Flight = Flight{From: donor.Tile, To: target, Remaining: gatherBeats + FlightBeats}
-		m.Wait = 0
+	if target == 0 {
+		m.abort()
+		return
 	}
+	m.Flight = Flight{From: donor.Tile, To: target, Remaining: gatherBeats + FlightBeats}
 }
 
 func (m *migration) crowded(id uint32) bool {
@@ -266,83 +392,17 @@ func (v *Invasion) landing(id uint32) ([]uint32, int) {
 	return tiles[:], open
 }
 
-func (v *Invasion) cargo(h *Heart) []uint32 {
-	if !h.Mature || h.Reserve < v.growthReserve(h) || v.Beat-h.Wounded <= quietBeats {
-		return nil
-	}
-	tiles, ok := v.disk(h.Tile)
-	if !ok {
-		return nil
-	}
-	for _, t := range tiles {
-		c := v.Cells[t]
-		if c == nil || c.Isolated != 0 || c.Investment > 0 || c.Sap != 0 || c.Core != 0 && c.Core != h.Tile ||
-			t != h.Tile && c.HP != Armor || len(v.ground.Neighbours(t)) < 6 || v.Beat-c.Hit <= quietBeats {
-			return nil
-		}
-	}
-	return tiles[:]
-}
-
-func (v *Invasion) safeDeparture(h *Heart, tiles []uint32) bool {
-	// Removing the footprint must leave every adjacent piece supplied.
-	// Existing orphaned fragments elsewhere are irrelevant to this test.
-	seen := cpcolls.NewSet(tiles...)
-	queue := make([]uint32, 0, len(v.Cells))
-	companion := false
-	for id, other := range v.Hearts {
-		if id != h.Tile {
-			companion = companion || other.Home == h.Home
-			queue = append(queue, id)
-			seen.Add(id)
-		}
-	}
-	if !companion {
-		return false
-	}
-	for i := 0; i < len(queue); i++ {
-		for _, n := range v.connected(queue[i]) {
-			if v.Cells[n] != nil && !seen.Contains(n) {
-				seen.Add(n)
-				queue = append(queue, n)
-			}
-		}
-	}
-	attached := false
-	for _, t := range tiles {
-		for _, n := range v.ground.Neighbours(t) {
-			if v.Cells[n] == nil || slices.Contains(tiles, n) {
-				continue
-			}
-			if !seen.Contains(n) {
-				return false
-			}
-			attached = true
-		}
-	}
-	return attached
-}
-
-// Reuse the same objects and reserves. A new birth stamp invalidates stale
-// strikes. The next partition reassigns the old territory before income.
-func (v *Invasion) transplant(h *Heart, from, to []uint32) {
+func (v *Invasion) plant(parent *Heart, to []uint32) {
 	m := v.motion
-	old := m.colonies[h.Home]
+	parent.Reserve -= seedEnergy
 	m.Flight = Flight{}
+	m.Charge = 0
 	m.Wait = migrationRest
-	if old.Shoot.Leader == h.Tile {
-		old.Shoot = shoot{}
+	for _, id := range to {
+		v.Cells[id] = &Cell{HP: Armor, Source: to[0], Born: v.Beat, Hit: -2}
 	}
-	for i, t := range from {
-		cell := v.Cells[t]
-		v.release(t)
-		cell.Core = 0
-		cell.Source = to[0]
-		cell.Born = v.Beat
-		v.Cells[to[i]] = cell
-	}
-	h.Tile, h.Home = to[0], to[0]
-	v.Hearts[h.Tile] = h
-	v.markCore(h)
-	m.found(h.Tile, old.Line, v.Beat)
+	child := v.addHeart(to[0], seedEnergy+seedAid)
+	child.Mature, child.Home = true, to[0]
+	v.markCore(child)
+	m.found(child.Home, m.colonies[parent.Home].Line, v.Beat)
 }

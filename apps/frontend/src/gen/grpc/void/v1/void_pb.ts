@@ -529,6 +529,23 @@ export class VoidHeart extends Message<VoidHeart> {
    */
   mature = false;
 
+  /**
+   * Development is independent of energy capacity. Zero on older worlds.
+   *
+   * @generated from field: uint32 level = 6;
+   */
+  level = 0;
+
+  /**
+   * @generated from field: uint32 level_progress = 7;
+   */
+  levelProgress = 0;
+
+  /**
+   * @generated from field: uint32 next_level_tiles = 8;
+   */
+  nextLevelTiles = 0;
+
   constructor(data?: PartialMessage<VoidHeart>) {
     super();
     proto3.util.initPartial(data, this);
@@ -541,6 +558,9 @@ export class VoidHeart extends Message<VoidHeart> {
     { no: 2, name: "energy", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 3, name: "capacity", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 5, name: "mature", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "level", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "level_progress", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 8, name: "next_level_tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): VoidHeart {
@@ -703,7 +723,7 @@ export class Migration extends Message<Migration> {
   toTile = 0;
 
   /**
-   * The heart gathers its tissue until only the flight beats remain.
+   * The parent stays put while a new spore gathers and flies.
    *
    * @generated from field: uint32 remaining_beats = 3;
    */
@@ -785,6 +805,50 @@ export class Tissue extends Message<Tissue> {
    */
   contracting = false;
 
+  /**
+   * A reserved nursery is still ordinary, attackable tissue until gestation.
+   *
+   * @generated from field: bool nursery = 7;
+   */
+  nursery = false;
+
+  /**
+   * A heart saving for a local birth or a distant spore, respectively.
+   *
+   * @generated from field: bool budding = 8;
+   */
+  budding = false;
+
+  /**
+   * @generated from field: bool seeding = 9;
+   */
+  seeding = false;
+
+  /**
+   * This heart received shared energy on the latest beat.
+   *
+   * @generated from field: bool aided = 10;
+   */
+  aided = false;
+
+  /**
+   * Heart only. Level 1–5, progress in 5% steps and the minimum local
+   * supply to keep progressing. The latter two are zero at level 5.
+   *
+   * @generated from field: uint32 level = 11;
+   */
+  level = 0;
+
+  /**
+   * @generated from field: uint32 level_progress = 12;
+   */
+  levelProgress = 0;
+
+  /**
+   * @generated from field: uint32 next_level_tiles = 13;
+   */
+  nextLevelTiles = 0;
+
   constructor(data?: PartialMessage<Tissue>) {
     super();
     proto3.util.initPartial(data, this);
@@ -799,6 +863,13 @@ export class Tissue extends Message<Tissue> {
     { no: 4, name: "dying", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 5, name: "energy_capacity", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 6, name: "contracting", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 7, name: "nursery", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 8, name: "budding", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 9, name: "seeding", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 10, name: "aided", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 11, name: "level", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 12, name: "level_progress", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 13, name: "next_level_tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Tissue {

@@ -23,18 +23,84 @@ func (s *shoot) tip() uint32 {
 	return s.Path[s.Length-1]
 }
 
-func (v *Invasion) broodSite(g *basin) uint32 {
-	if c := g.colony; c != nil && c.Shoot.Leader == g.heart.Tile && c.Shoot.Length > 0 {
-		s := &c.Shoot
-		if s.Step == s.Length && len(g.cells) >= broodSize {
-			id := s.tip()
-			if v.canIncubate(id, s.Leader) {
-				if _, complete := v.nextRow(id, s.Leader); complete {
-					return id
-				}
-			}
-			*s = shoot{}
+// Local nests are promises of a site, never a free embryo. Keep the
+// selected centre while its three rings are supplied. Growing in a new
+// direction cannot change a location players are already defending.
+func (v *Invasion) planNurseries(groups []*basin) {
+	if v.motion == nil {
+		return
+	}
+	for _, g := range groups {
+		h := g.heart
+		if !h.Mature || !v.canUse(h, broodLevel) || len(g.buds) > 0 || v.motion.Charge == h.Tile || v.inTransit(h) {
+			h.Nest = 0
+			continue
 		}
+		required := nurserySize
+		if g.colony.needsPair() {
+			required = broodSize
+		}
+		if len(g.cells) < required {
+			h.Nest = 0
+			continue
+		}
+		if h.Nest != 0 && v.sheltered(h.Nest, h.Tile) {
+			continue
+		}
+		h.Nest = 0
+		if !v.canMigrate() || g.saving || g.pledge > 0 {
+			continue
+		}
+		// Prefer the visible end of a broad shoot. Otherwise the reverse
+		// supply flood gives the farthest safe tile in stable board order.
+		if s := &g.colony.Shoot; s.Leader == h.Tile && s.tip() != 0 {
+			if v.sheltered(s.tip(), h.Tile) {
+				h.Nest = s.tip()
+				continue
+			}
+			// Finish the planned sleeve before selecting a nearby fallback.
+			if g.colony.needsPair() && s.Step < s.Length {
+				continue
+			}
+		}
+		for i := len(g.cells) - 1; i >= 0; i-- {
+			if id := g.cells[i]; v.sheltered(id, h.Tile) {
+				h.Nest = id
+				break
+			}
+		}
+	}
+}
+
+func (v *Invasion) sheltered(id, parent uint32) bool {
+	if !v.canIncubate(id, parent) {
+		return false
+	}
+	// Reject an exposed second or third ring before building a full disk.
+	for _, n := range v.ground.Neighbours(id) {
+		if v.edge(n) {
+			return false
+		}
+	}
+	row, ok := v.disk(id)
+	if !ok {
+		return false
+	}
+	for _, tile := range row {
+		if c := v.Cells[tile]; c == nil || c.Source != parent || c.Isolated > 0 || c.Investment > 0 {
+			return false
+		}
+	}
+	return true
+}
+
+func (v *Invasion) broodSite(g *basin) uint32 {
+	if g.colony != nil {
+		h := g.heart
+		if h.Reserve == h.Capacity() && h.Nest != 0 && v.canMigrate() && v.sheltered(h.Nest, h.Tile) {
+			return h.Nest
+		}
+		return 0
 	}
 	if len(g.cells) < nurserySize {
 		return 0

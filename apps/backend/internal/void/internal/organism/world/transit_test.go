@@ -26,8 +26,10 @@ func TestVoidCheckpointInTransit(t *testing.T) {
 	f, err := world.New(b, organism.OutbreakRules())
 	require.NoError(t, err)
 	require.NoError(t, f.Erupt(world.MapVersion{Epoch: 1, Seq: 1}, 79722))
+	// Start with a busy map so a coastal heart earns level 3 within
+	// this opening. Replay the crossing at low activity as before.
 	for range 600 {
-		f.Beat(3)
+		f.Beat(30)
 		if f.Status().Pending > 1 {
 			break
 		}
@@ -41,6 +43,11 @@ func TestVoidCheckpointInTransit(t *testing.T) {
 	require.NoError(t, err)
 	require.Greater(t, f.Status().Pending, 1)
 	require.NotEmpty(t, saved.Live.Lanes)
+	var developed bool
+	for _, h := range saved.Live.Hearts {
+		developed = developed || h.Level >= 3
+	}
+	require.True(t, developed, "a crossing started without any seafaring heart")
 	for range 15 {
 		f.Beat(3)
 	}

@@ -21,15 +21,20 @@ export function createSpores(positions: Float32Array, projection: Projection) {
             if (i) indices.push(k - 2, k - 1, k, k, k - 1, k + 1)
         }
     }
+    // A screen-facing bud sits exactly at the chosen landing site. Reuse
+    // this strip's draw call and hide the quad during opening flights.
+    const tip = vertices.length / 3
+    vertices.push(-1, -1, 3, 1, -1, 3, 1, 1, 3, -1, 1, 3)
+    indices.push(tip, tip + 1, tip + 2, tip, tip + 2, tip + 3)
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3))
     geometry.setIndex(indices)
     const object = new THREE.Group()
     object.visible = false
     const source = new THREE.Vector3()
-    // The donor stays on the board until arrival. A header change alone
-    // can start or cancel its contraction without touching the cell buffer.
+    // The parent stays put, even after landing. The header starts or
+    // cancels the pulse without rebuilding the colony's geometry.
     const departure = {value: new THREE.Vector4(0, 0, 0, 0)}
-    const travel = {value: 0}, opacity = {value: 1}
+    const travel = {value: 0}, opacity = {value: 1}, forecast = {value: false}
     const trails: THREE.ShaderMaterial[] = []
     function clear() {
         object.clear()
@@ -52,7 +57,7 @@ export function createSpores(positions: Float32Array, projection: Projection) {
         const material = new THREE.ShaderMaterial({
             uniforms: {
                 pixelRatio: projection.pixelRatio, pixelsPerRadian: projection.pixelsPerRadian,
-                source: {value: source}, tangentDir: {value: tangent}, angle: {value: angle}, travel, opacity,
+                source: {value: source}, tangentDir: {value: tangent}, angle: {value: angle}, travel, opacity, forecast,
             },
             transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
             forceSinglePass: true, vertexShader, fragmentShader,
@@ -96,7 +101,8 @@ export function createSpores(positions: Float32Array, projection: Projection) {
             at = now - frozen
         }
         prior = head
-        object.visible = trails.length > 0 && (trip ? trip.remainingBeats <= trip.flightBeats :
+        forecast.value = !!trip
+        object.visible = trails.length > 0 && (!!trip ||
             (head.sporeInBeats ?? 0) <= 3 && head.remainingBeats >= 2)
     }
     function frame(now: number, motion: boolean) {
@@ -108,7 +114,7 @@ export function createSpores(positions: Float32Array, projection: Projection) {
         if (!object.visible) return
         const left = trip?.remainingBeats ?? prior.sporeInBeats ?? 0
         const duration = trip?.flightBeats ?? 3
-        const t = motion ? Math.min(1, (duration - left + part) / duration) : 1
+        const t = left > duration ? 0 : motion ? Math.min(1, (duration - left + part) / duration) : 1
         travel.value = t * t * (3 - 2 * t)
         opacity.value = left ? 1 : Math.max(0, (prior.remainingBeats - part - 1) / 5)
     }

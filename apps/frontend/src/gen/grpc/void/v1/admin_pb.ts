@@ -480,6 +480,13 @@ export class WorldVoidStatus extends Message<WorldVoidStatus> {
    */
   colonies: WorldColony[] = [];
 
+  /**
+   * Living hearts by earned level, starting with level one.
+   *
+   * @generated from field: repeated uint32 hearts_by_level = 34;
+   */
+  heartsByLevel: number[] = [];
+
   constructor(data?: PartialMessage<WorldVoidStatus>) {
     super();
     proto3.util.initPartial(data, this);
@@ -520,6 +527,7 @@ export class WorldVoidStatus extends Message<WorldVoidStatus> {
     { no: 31, name: "migration", kind: "message", T: Migration },
     { no: 32, name: "destination", kind: "message", T: VoidCoordinates },
     { no: 33, name: "colonies", kind: "message", T: WorldColony, repeated: true },
+    { no: 34, name: "hearts_by_level", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorldVoidStatus {

@@ -24,6 +24,16 @@ func (v *Invasion) defendingCore(h *Heart) bool {
 	return v.Beat-h.Wounded <= 2 && v.Beat-v.Cells[h.Tile].Hit <= 2
 }
 
+// A world birth needs a quiet core and a sheltered site. Losing distant
+// skin requests help without resetting the clock of the entire basin.
+func (v *Invasion) readyToBreed(h *Heart) bool {
+	last := h.Wounded
+	if v.motion != nil {
+		last = v.Cells[h.Tile].Hit
+	}
+	return v.Beat-last > quietBeats
+}
+
 // A power cut must not suddenly release savings for land or sea expansion.
 // Repairs, support and gestation can still draw on this buffer.
 func (v *Invasion) growthReserve(h *Heart) int {
@@ -140,26 +150,32 @@ func (v *Invasion) tend(g *basin) {
 	if len(g.buds) > 0 {
 		id := g.buds[0]
 		due := Gestation - v.Cells[id].Investment
-		if !threatened || due <= 3 {
+		interrupted := threatened
+		if v.motion != nil {
+			interrupted = v.defendingCore(h) || v.Beat-v.Cells[id].Hit <= 2
+		}
+		if !interrupted || due <= 3 {
 			spend := min(2, due, max(0, h.Reserve-h.emergency()))
 			h.Reserve -= spend
 			v.incubate(id, spend)
 		}
-	} else if h.Mature && v.Beat-h.Wounded > quietBeats && h.Reserve >= h.emergency()+Armor {
-		// Commit only after twelve seconds without losing ground or taking
-		// a direct hit. A short lull lets an existing egg resume first.
-		// At low activity a heart receives at most one unit per beat.
-		// A strict greater-than test would always buy a tile first.
+	} else if h.Mature && v.canUse(h, broodLevel) && v.readyToBreed(h) && h.Reserve >= h.emergency()+Armor {
 		if id := v.broodSite(g); id != 0 {
+			h.Nest = 0
 			h.Reserve--
 			v.incubate(id, 1)
 		}
+	}
+	// A heart that keeps buying tiles at its normal floor can never
+	// fill. Protect the planned birth only after emergency work.
+	if g.saving || g.pledge > 0 || h.Nest != 0 || v.motion != nil && v.motion.Charge == h.Tile {
+		return
 	}
 	if threatened && len(g.injured) > 0 {
 		return
 	}
 	reserve := v.growthReserve(h)
-	for n := v.arm(g); n < 3 && h.Reserve >= reserve+Armor && v.canOccupy(); n++ {
+	for n := v.arm(g); n < 3 && h.Reserve >= reserve+Armor && v.canExpand(); n++ {
 		id := v.growthSite(g)
 		if id == 0 {
 			break
@@ -255,7 +271,11 @@ func (v *Invasion) incubate(id uint32, units int) {
 		return
 	}
 	c.Investment = 0
-	child := v.addHeart(id, Gestation/2)
+	energy := Gestation / 2
+	if v.motion != nil {
+		energy = Gestation
+	}
+	child := v.addHeart(id, energy)
 	v.markCore(child)
 	if v.motion == nil {
 		return
@@ -328,6 +348,7 @@ func (v *Invasion) nurseryCover(id uint32) int {
 func (v *Invasion) growthSite(g *basin) uint32 {
 	var selected uint32
 	best := -1
+	seafaring := v.canUse(g.heart, seaLevel)
 	// A site needs two attachments that don't depend on a single cut.
 	// A stable tie break avoids a bias to low tile ids on the globe.
 	for _, id := range g.edge {
@@ -349,7 +370,10 @@ func (v *Invasion) growthSite(g *basin) uint32 {
 			if site == Protected {
 				continue
 			}
-			score := support*100 + v.coastPriority(t)
+			score := support * 100
+			if seafaring {
+				score += v.coastPriority(t)
+			}
 			if site == Vacant {
 				score += 150
 			}
@@ -422,6 +446,7 @@ func (v *Invasion) support(groups []*basin) {
 			amount := min(need, 2, donor.Reserve-donor.emergency())
 			donor.Reserve -= amount
 			h.Reserve += amount
+			h.Aided = true
 			need -= amount
 			busy.Add(path[1 : len(path)-1]...)
 			v.Transfers = append(v.Transfers, Transfer{Path: path, Energy: amount})

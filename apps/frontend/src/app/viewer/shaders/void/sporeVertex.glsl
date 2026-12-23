@@ -11,12 +11,21 @@ varying float vFacing;
 void main() {
     float t = position.x;
     float lane = position.z;
+    float px = pixelRatio / max(1.0, pixelsPerRadian);
+    if (lane > 2.5) {
+        vec3 end = source * cos(angle) + tangentDir * sin(angle);
+        vFacing = (normalMatrix * end).z;
+        vec4 landing = modelViewMatrix * vec4(end, 1.0);
+        landing.xy += position.xy * (10.0 * px);
+        gl_Position = projectionMatrix * landing;
+        vTrail = vec4(position.xy, lane, 1.0);
+        return;
+    }
     float s = angle * t;
     vec3 n = source * cos(s) + tangentDir * sin(s);
     vec3 along = tangentDir * cos(s) - source * sin(s);
     float arch = sin(3.14159265 * t);
     float lift = 1.0 + 0.075 * arch;
-    float px = pixelRatio / max(1.0, pixelsPerRadian);
     vec3 normal = normalMatrix * n;
     vFacing = normal.z;
     vec2 axis = (normalMatrix * (along * lift + n * (0.075 * 3.14159265 / angle * cos(3.14159265 * t)))).xy;

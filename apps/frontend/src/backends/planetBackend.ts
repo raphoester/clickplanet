@@ -1761,8 +1761,10 @@ export function voidPatchOf(message: Occupation): VoidPatch {
         counterattackBeats: outbreak.counterattackBeats, remainingBeats: outbreak.remainingBeats,
         paused: message.paused, freed: message.freed, disarmed: message.disarmed,
         cells: message.cells.map(({tileId, born, hp, open, appearance}) => {
-            const {core, source, gestation, dying, energyCapacity, contracting} = Tissue.fromBinary(appearance)
-            return {tileId, born, hp, open, core, source, gestation, dying, energyCapacity, contracting}
+            const {core, source, gestation, dying, energyCapacity, contracting, nursery, budding, seeding, aided,
+                level, levelProgress, nextLevelTiles} = Tissue.fromBinary(appearance)
+            return {tileId, born, hp, open, core, source, gestation, dying, energyCapacity, contracting,
+                nursery, budding, seeding, aided, level, levelProgress, nextLevelTiles}
         }),
         routes: message.routesChanged ? message.links : undefined,
     }

@@ -13,13 +13,19 @@ export const retractionSeconds = 0.72
 type Cut = {start: number, anchor: THREE.Vector3, mesh?: PatchMesh}
 const ribbon = new THREE.PlaneGeometry(1, 2, 22, 1)
 
-// The two capacity bands are authoritative. Within them the visual
-// scale follows the footprints for maturity and reproduction.
+// The integer selects one of five server-earned anatomies. Its fractional
+// part lets the organ swell with its local supply without changing level.
+// Pre-progression replays only know the two energy capacities.
 const youngCapacity = 36, matureTiles = 37, nurseryTiles = 182
-export function heartGrowth(capacity: number, supplied: number) {
-    if (capacity <= youngCapacity) return 0.6 * Math.min(1, supplied / matureTiles)
-    const fill = Math.min(1, Math.max(0, (supplied - matureTiles) / (nurseryTiles - matureTiles)))
-    return 1 + fill * (2 - fill)
+export function heartGrowth(capacity: number, supplied: number, level?: number) {
+    const young = capacity <= youngCapacity
+    const ranked = level !== undefined && level >= 1 && level <= 5
+    const stage = ranked ? level - 1 : young ? 0 : 1
+    // A capacity upgrade at 37 tiles must not shrink a level 1 heart.
+    const start = ranked || young ? 0 : matureTiles
+    const limit = ranked || !young ? nurseryTiles : matureTiles
+    const fill = Math.min(1, Math.max(0, (supplied - start) / (limit - start)))
+    return stage + 0.55 * fill * (2 - fill)
 }
 
 function bundle(material: THREE.ShaderMaterial, strokes: number[], bounds: THREE.Sphere, cutAt = -1): PatchMesh {
