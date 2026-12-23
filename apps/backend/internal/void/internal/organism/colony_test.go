@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestNewColonyPaysForASleeveBeforeTheHandover(t *testing.T) {
+func TestNewColonyPaysForASleeveAndItsParentKeepsGrowing(t *testing.T) {
 	v, _ := flightFixture(t)
 	f := takeOff(t, v)
 	for range f.Remaining {
@@ -17,8 +17,8 @@ func TestNewColonyPaysForASleeveBeforeTheHandover(t *testing.T) {
 		if daughter.hearts >= 2 {
 			break
 		}
-		if v.motion.colonies[f.From].resting() {
-			t.Fatal("abandoned the parent before the second heart")
+		if v.motion.colonies[f.From].next != daughter {
+			t.Fatal("lost contact with the new colony")
 		}
 		v.Step(7)
 		if tip == 0 && daughter.Shoot.Length == firstLeg {
@@ -37,7 +37,7 @@ func TestNewColonyPaysForASleeveBeforeTheHandover(t *testing.T) {
 			}
 		}
 	}
-	if tip == 0 || v.Hearts[tip] == nil || v.Hearts[tip].Home != f.To || !daughter.Established || !v.motion.colonies[f.From].resting() {
+	if tip == 0 || v.Hearts[tip] == nil || v.Hearts[tip].Home != f.To || !daughter.Established || v.motion.colonies[f.From].next != daughter {
 		t.Fatalf("missing second heart, tip=%d colonies=%+v", tip, v.Colonies())
 	}
 	if daughter.Shoot.Leader != tip || daughter.Shoot.Behind != f.To {
@@ -56,9 +56,10 @@ func TestNewColonyPaysForASleeveBeforeTheHandover(t *testing.T) {
 	for range 40 {
 		v.Step(7)
 	}
-	if cells() != held {
-		t.Fatal("the previous colony kept purchasing new land")
+	if cells() <= held || v.Colonies()[0].Phase != "growing" {
+		t.Fatal("the previous colony froze after its daughter established")
 	}
+	held = cells()
 	for id := range v.Cells {
 		if id >= nextLand {
 			v.release(id)
@@ -67,14 +68,50 @@ func TestNewColonyPaysForASleeveBeforeTheHandover(t *testing.T) {
 	for range 30 {
 		v.Step(7)
 	}
-	if cells() <= held || len(v.Colonies()) != 1 || v.motion.colonies[f.From].resting() {
+	if cells() <= held || len(v.Colonies()) != 1 || v.motion.colonies[f.From].next != nil {
 		t.Fatal("the surviving colony never took over after the front was cleared")
 	}
 }
 
-func TestColonyOnlySharesFreshIncomeAndOneHitCutsTheFlow(t *testing.T) {
+func TestColonySharesFreshIncomeAndOneHitCutsTheFlow(t *testing.T) {
 	t.Run("settling", func(t *testing.T) { checkColonyIncome(t, false) })
 	t.Run("established", func(t *testing.T) { checkColonyIncome(t, true) })
+}
+
+// Regression for an old landing left with 57 tiles and one heart. Its
+// successor already has a pair, so it must rebuild on local income alone.
+func TestOldColonyRebuildsItsPairAfterTheNextLanding(t *testing.T) {
+	v, g := flightFixture(t)
+	f := takeOff(t, v)
+	for range f.Remaining {
+		v.Step(1)
+	}
+	v.markCore(v.addHeart(f.To+3, 15))
+	remaining := v.Hearts[at(8, 0)]
+	remaining.Reserve = matureReserve
+	for id := range v.Cells {
+		if id < nextLand && id != remaining.Tile {
+			v.release(id)
+		}
+	}
+	tiles, _ := routes(g, []uint32{remaining.Tile}, 4)
+	for _, id := range tiles[1:57] {
+		v.Cells[id] = &Cell{HP: Armor, Source: remaining.Tile}
+	}
+	v.markCore(remaining)
+	v.event.startCombat(len(v.Cells), len(v.Hearts))
+	v.motion.colonies[f.From].Arrived = v.Beat - gatherBeats
+	for range 400 {
+		v.Step(6)
+		c := v.motion.colonies[f.From]
+		if c == nil || c.next == nil || c.next.Site != f.To {
+			t.Fatal("lost the original colony or its successor")
+		}
+		if c.hearts >= 2 && c.size >= broodSize {
+			return
+		}
+	}
+	t.Fatalf("the old colony never replaced its second heart: %+v", v.Colonies())
 }
 
 func checkColonyIncome(t *testing.T, established bool) {
@@ -83,11 +120,12 @@ func checkColonyIncome(t *testing.T, established bool) {
 	for range f.Remaining {
 		v.Step(1)
 	}
-	// Only the second chamber retires the parent from expansion.
+	// Contact persists beyond the birth of the second heart.
 	if established {
 		child := v.addHeart(f.To+3, 15)
 		v.markCore(child)
 	}
+	v.Hearts[f.To].Reserve = 30
 	v.Hearts[at(8, 0)].Reserve = matureCapacity
 	v.Power = 8
 	check := func(extra bool) {
@@ -110,15 +148,14 @@ func checkColonyIncome(t *testing.T, established bool) {
 				away += g.income
 			}
 		}
-		if v.motion.colonies[f.From].resting() != established {
-			t.Fatal("wrong donor phase")
+		if v.motion.colonies[f.To].Established != established {
+			t.Fatal("wrong recipient phase")
 		}
 		want := share
-		if extra && !established {
+		if extra {
 			want = share / 4
 		}
-		if math.Abs(total-income) > 1e-8 || (home < share-1e-8) != extra ||
-			!established && math.Abs(home-want) > 1e-8 {
+		if math.Abs(total-income) > 1e-8 || math.Abs(home-want) > 1e-8 {
 			t.Fatalf("wrong transfer, extra=%v home=%g, away=%g, pool=%g", extra, home, away, income)
 		}
 	}
@@ -128,21 +165,32 @@ func checkColonyIncome(t *testing.T, established bool) {
 	}
 	for range quietBeats {
 		check(false)
+		if got := v.Colonies()[1].Phase; got != "defending" {
+			t.Fatalf("the cut colony reported %q during an interruption", got)
+		}
 	}
 	check(true)
+	if v.Colonies()[1].Phase == "defending" {
+		t.Fatal("the colony still reported a cut after contact resumed")
+	}
 	v.Hearts[at(8, 0)].Reserve = 5
 	check(false)
 }
 
-func TestColonyIncomeGoesToOneFounderWithoutRelay(t *testing.T) {
+func TestColonyIncomeReachesTheYoungestWithoutDoubleCounting(t *testing.T) {
 	v, _ := flightFixture(t)
 	v.Power = 8
 	old, parent, child := &colony{}, &colony{}, &colony{}
-	old.successor, parent.founding = parent, child
+	old.Established, parent.Established = true, true
+	old.hearts, parent.hearts = 2, 2
+	old.size, parent.size = 200, 200
+	parent.Arrived, child.Arrived = 1, 2
+	old.next, parent.next = parent, child
+	v.motion.order = []*colony{old, parent, child}
 	groups := []*basin{
-		{colony: old, heart: &Heart{Mature: true, Reserve: matureCapacity}, body: 9, capacity: 9, income: 2},
-		{colony: parent, heart: &Heart{Mature: true, Reserve: matureCapacity}, body: 9, capacity: 9, income: 2},
-		{colony: child, heart: &Heart{Mature: true, Reserve: 45}, body: 9, capacity: 9, income: 2},
+		{colony: old, heart: &Heart{Mature: true, Reserve: 90}, links: 6, body: 9, capacity: 9, income: 2},
+		{colony: parent, heart: &Heart{Mature: true, Reserve: 90}, links: 6, body: 9, capacity: 9, income: 2},
+		{colony: child, heart: &Heart{Mature: true, Reserve: 45}, links: 6, body: 9, capacity: 9, income: 2},
 	}
 	v.redirectIncome(groups)
 	for i, want := range []float64{.5, .5, 5} {
@@ -150,14 +198,14 @@ func TestColonyIncomeGoesToOneFounderWithoutRelay(t *testing.T) {
 			t.Fatalf("group %d got %g, want %g", i, got, want)
 		}
 	}
-	// A nearly full founder returns unused income proportionally.
-	child.offer, child.room = 0, 0
-	groups[2].heart.Reserve = matureCapacity - 3
+	// A nearly full founder draws only what fits, nearest parent first.
+	groups[2].heart.Reserve = v.growthReserve(groups[2].heart) + 3*Armor - 3
 	for _, g := range groups {
+		g.colony.aid = colonyAid{}
 		g.income = 2
 	}
 	v.redirectIncome(groups)
-	if groups[0].income != 1.5 || groups[1].income != 1.5 || groups[2].income != 3 {
+	if groups[0].income != 2 || groups[1].income != 1 || groups[2].income != 3 {
 		t.Fatal("founder consumed more than it could store")
 	}
 }
@@ -189,7 +237,7 @@ func TestFirstBirthSurvivesAHitBeforeTheNextPartition(t *testing.T) {
 		t.Fatal(err)
 	}
 	resumed.Step(1)
-	if !resumed.motion.colonies[f.From].resting() || !resumed.motion.colonies[f.To].Established {
+	if resumed.motion.colonies[f.From].next != resumed.motion.colonies[f.To] || !resumed.motion.colonies[f.To].Established {
 		t.Fatal("forgot the first birth after an immediate loss")
 	}
 }

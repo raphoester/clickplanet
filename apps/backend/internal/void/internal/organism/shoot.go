@@ -48,7 +48,7 @@ func (v *Invasion) broodSite(g *basin) uint32 {
 func (v *Invasion) aim(c *colony, leader uint32) bool {
 	s := &c.Shoot
 	length := fullLeg
-	if !c.Established {
+	if c.needsPair() {
 		length = firstLeg
 	}
 	sites, walk := routes(v.ground, []uint32{leader}, length)
@@ -92,11 +92,11 @@ func (v *Invasion) aim(c *colony, leader uint32) bool {
 // back to the ordinary growth site on the same beat.
 func (v *Invasion) steer(g *basin, normal uint32) (uint32, uint32) {
 	c, h := g.colony, g.heart
-	if c == nil || v.Beat-h.Wounded <= quietBeats || c.resting() {
+	if c == nil || v.Beat-h.Wounded <= quietBeats {
 		return normal, h.Tile
 	}
 	s := &c.Shoot
-	if c.Established {
+	if !c.needsPair() {
 		s.Share += 3
 		if s.Share < 10 {
 			return normal, h.Tile
