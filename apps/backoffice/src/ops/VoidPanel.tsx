@@ -225,7 +225,8 @@ function Power({s, controls: c, ...actions}: {s: VoidRehearsal, controls: VoidCo
             <Command {...actions} label={c.automatic ? "Use manual" : "Use automatic"} order={tune(c, {automatic: !c.automatic})}
                 question={c.automatic ? "End any active correction and keep the base power?" : "Enable temporary corrections?"}/>
         </div>
-        <p className="hint">Weaken and Strengthen adjust power by 25 points, from {min}% to {max}%. Energy income changes on the next beat. Both fronts share a growth allowance of up to 60 tiles per rolling 30 seconds. Total occupation is uncapped.</p>
+        <p className="hint">Weaken and Strengthen adjust power by 25 points, from {min}% to {max}%. 100% is the baseline.
+            All fronts share a growth allowance of up to 60 tiles per rolling 30 seconds. Total occupation is uncapped.</p>
         <details><summary>Automatic responses</summary>
             <p className="hint">Losing 10% of the area in 30 seconds or a heart in the first 30 seconds raises income by 40%, capped at {max}%. Expansion stops. Mature hearts convert shields on connected outer tiles into energy. A hit costs one energy. At zero, the heart dies. Below half the opening area, defence cannot trigger again.</p>
             <p className="hint">Gaining 6% in 30 seconds blocks new occupation and cuts income by 45%, with a floor of {min}%. Both thresholds use at least the opening area. Each response lasts up to 18 seconds, then rests for 30 seconds.</p>

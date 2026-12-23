@@ -124,7 +124,7 @@ timing, as does the Channel exercise.
 | --- | --- |
 | Loss of at least 10% over 20 beats, or a lost heart in the first 30 seconds | Contract and suspend expansion. Multiply base income by 1.4, up to 300% power. The response starts on the qualifying strike and moves energy on the next beat. The defence cannot trigger below half the opening area. |
 | Gain of at least 6% over 20 beats | Multiply base income by 0.55, down to 10% power. Block new occupation, including reconnections. |
-| Any mode, including manual at 300% | All colonies share a rolling 30-second allowance of at most 60 tiles or 12% of actual opening area, whichever is smaller. Below 75% base power, multiply this by base power / 75 and round down. The Channel drill retains its original allowance. |
+| Any mode, including manual at 300% | All colonies share a rolling 30-second allowance of at most 60 tiles or 12% of actual opening area, whichever is smaller. Below 100% base power, scale this by base power / 100 and round down, keeping at least one tile for a positive allowance. The Channel drill retains its original allowance. |
 
 Both automatic thresholds compare against the level 30 seconds ago, using the opening area until the first
 window fills. The denominator is the greater of that reference and the opening area. A response expires on the
@@ -200,8 +200,9 @@ on the same process. There is no failover, durable event log or job that can res
   inside that patch makes it independent. When possible, the supplying heart spends its growth on a
   second path around the neck. Links between hearts come first, followed by the largest dependent
   branch. Each alternate route costs one or two fully armoured tiles.
-- A threatened heart can receive up to two units per living route on up to three routes per beat. The engine
-  greedily finds shortest routes, excluding intermediate cells already used. Supply is settled on that beat.
+- A threatened heart can receive up to two units per living route on up to three routes per beat, subject
+  to the [activity limit](#activity-and-calibration). The engine greedily finds shortest routes, excluding
+  intermediate cells already used. Supply is settled on that beat.
   The travelling pulse shows the route. Cutting it stops subsequent deliveries. Two surviving hearts
   on opposite sides keep circulating locally and try to rejoin over a shortest land gap of up to
   eight eligible tiles. They share three purchases per beat and each can fund at most one such rescue.
@@ -239,21 +240,31 @@ share = 0.40 for outbreak, 0.41 for the older campaign
 global income per beat = 1.5 × share × reference × (short average / reference)^0.90
 ```
 
-In regulated events, multiply that income by `effective × 2 / 75`. Base power is a whole percentage from
-10 to 300, initially 100. The previous 200% corresponds to 75% now. The maximum supplies four times
-that budget. Checkpoints with no `MaxStrength` convert the old percentage once, rounding to the nearest
-whole point. The back office echoes `controls.max_strength` when sending settings. Reload an old tab
-before changing power. Pause, resume and stop do not take a power setting.
+In regulated events, multiply that income by `effective / 100`. Base power is a whole percentage from
+10 to 300, initially 100. At typical activity and 100%, a world outbreak earns 0.40 energy per accepted
+click. A saved event retains the operator's percentage and all stored energy. On restart the server
+recalculates the growth allowance using the saved rolling lows, so growth already spent still counts.
+The back office echoes `controls.max_strength` when sending settings. Pause, resume and stop do not
+take a power setting.
 
 All living hearts divide that budget, retaining fractional credit. With six neighbours the supply limit
 is four units per beat when young and nine when mature, multiplied by the same income factor. Each
 missing link removes one sixth of this capacity. Each connected tile outside the core and embryos can
 collect at most one unit per beat. Income lost to disconnection stays lost.
 
-In automatic outbreaks, hearts hit in the core or lobes in the past two beats get priority for fresh
-bonus energy. Each donor keeps at least its unboosted share and at least half the available rate.
-The transfer is limited by the recipient's supply and storage capacity. No stored energy moves between
-continents. Mature hearts keep 36 to 72 units in reserve before buying new land or sea crossings.
+**Stored aid** requires a living route. In regulated events, each wounded heart can receive energy
+from other hearts at 60% of the current global income rate, up to six units per beat. The engine
+carries only the fraction of a unit left after each beat, including across restarts. A burst cannot
+change the allowance for previous beats. Unused whole units expire. At zero activity there is no aid.
+Every delivered unit comes out of a donor's surplus. This keeps a large connected colony from
+refilling a single target faster than a small group of players can damage it at low power.
+
+In automatic outbreaks above 100% effective power, hearts hit in the core or lobes in the past two
+beats get priority for fresh bonus energy. Each donor keeps at least its unboosted share and at least
+half the available rate. The recipient's supply and storage capacity limit the transfer.
+Mature hearts keep a fixed 72 units before buying ordinary land or sea crossings. Cutting power
+cannot release that reserve for a burst of expansion. Repairs, aid and reproduction still have
+access to it. Manual mode keeps the usual 36-unit emergency reserve.
 With at least 37 connected body tiles, a threatened or depleted mature heart can spend up to three
 energy per beat to finish its most advanced embryo once it reaches 20 of 30 units. The parent always
 retains at least one unit. After a cut, an embryo can only use its fragment's stored sap.
@@ -263,8 +274,8 @@ regrow lobes, but they cannot pay for themselves. One restored link to a large b
 of the full rate on the next beat. Existing energy from a reattached fragment, a living donor or reclaimed
 shields is still limited to what the connected tissue actually holds. Reproduction adds a store and another
 active front without multiplying income.
-The sublinear exponent makes the cost per click fall as more players engage. The original 40% territorial
-equilibrium estimate used the old income rate. It does not predict heart survival against focused attacks.
+The sublinear exponent makes the cost per click fall as more players engage. The 40% share sets the
+energy budget. Heart survival also depends on attack timing, existing reserves and the paths to donors.
 
 ### Eruption trials
 

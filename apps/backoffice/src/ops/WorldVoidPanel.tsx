@@ -257,8 +257,9 @@ function Live({status: s, pending, send, samples}: Controls & {samples: Sample[]
                     value={target} onChange={e => setTarget(e.target.value)} disabled={pending}/></label>
                 {action("Set power", "Set base power to " + value + "%?", tune(c, {strength: value}), !valid || value === c.strength)}
             </div>
-            <p className="hint">{min}–{max}% · {c.maxStrength === 300 && "75% matches the previous maximum. "}
-                Income changes on the next beat. All fronts share the same 30-second growth allowance.</p>
+            <p className="hint">{min}–{max}% · 100% is the baseline. {c.maxStrength ?
+                "Power changes income and aid between hearts on the next beat. Below 100%, all fronts share a smaller 30-second growth allowance." :
+                "Income changes on the next beat. All fronts share the same 30-second growth allowance."}</p>
         </div>}
         <TerritoryChart points={series} label="Observed time"/>
     </section>

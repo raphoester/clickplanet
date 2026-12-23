@@ -131,7 +131,7 @@ func TestIncomeTracksLivingBodyAndAttachments(t *testing.T) {
 		t.Fatal(err)
 	}
 	v.Power, v.Beat = 100, 100
-	v.event = &event{origin: root, settings: Settings{Strength: 75}}
+	v.event = &event{origin: root, settings: Settings{Strength: 200}}
 	h := v.Hearts[root]
 	near := v.ground.Neighbours(root)
 	// A full colony receives its usual 18 units. Reopening just

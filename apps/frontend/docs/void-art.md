@@ -44,8 +44,8 @@ claims. Reloading discards the match. The regular site build has no entry point 
 1. **Éruption** opens on a single tile. Press **Déclencher l’éruption** to start a 15-second wave. The player
    can watch, pan and zoom. The first 507 tiles and six hearts are protected until combat begins. The chart
    button or R opens the live controls without pausing. The clock there starts combat at zero. Adjust power
-   by 25 points, press the displayed power to reset to 100%, or choose **Max** for 300%. The old
-   maximum income now corresponds to 75%. Try turning off
+   by 25 points, press the displayed power to reset to the 100% baseline, or choose **Max** for 300%.
+   Power changes income and how quickly connected hearts can help one another. Try turning off
    corrections or blocking new growth. The desk shows the remaining growth allowance for the rolling
    30-second window. Total occupation can keep growing across windows. Pause stops the wave too.
    Ending the match clears the invasion.
