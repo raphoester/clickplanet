@@ -93,6 +93,7 @@ var (
 // start version identifies an event without a second global version counter.
 type Front struct {
 	board              Board
+	upgrade, rollback  organism.CrossingMap
 	continents         func() []uint32
 	rules              organism.Rules
 	history            organism.Activity
@@ -107,7 +108,9 @@ func New(board Board, rules organism.Rules) (*Front, error) {
 		return nil, ErrBoard
 	}
 	board.chart = shoreline.Chart(board.Ground, nil)
+	upgrade, rollback := organism.CrossingMaps(shoreline.OriginalChart(board.Ground), board.chart)
 	return &Front{
+		upgrade: upgrade, rollback: rollback,
 		board: board, rules: rules, history: organism.Activity{Average: rules.Typical},
 		continents: sync.OnceValue(func() []uint32 { return continents(board.Ground) }),
 	}, nil

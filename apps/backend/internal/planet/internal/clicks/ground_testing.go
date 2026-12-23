@@ -76,6 +76,7 @@ func groundAt(name BoardName, borders *Borders, capitals *Capitals, provinces *P
 type NoSea struct{}
 
 func (NoSea) Sea(Vec3, uint32, float64) Sea { return Sea{} }
+func (NoSea) Waters(uint32) []int32         { return nil }
 
 // OneGround is the same ground on every board.
 type OneGround struct {

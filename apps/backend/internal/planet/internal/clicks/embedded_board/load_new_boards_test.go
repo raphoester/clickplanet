@@ -29,7 +29,7 @@ var newBoards = map[clicks.BoardName]struct {
 	pieces  int
 }{
 	"earth-2": {
-		asset:   "board-4cbbd3d4.json",
+		asset:   "board-75d53f89.json",
 		tiles:   1004682,
 		edges:   2966323,
 		degrees: [clicks.MaxDegree + 1]uint32{391, 1021, 2534, 10116, 16340, 14831, 959449},
@@ -51,7 +51,10 @@ func TestTheNewBoardsLoadEveryTileWhereThePagePutsIt(t *testing.T) {
 		t.Run(string(name), func(t *testing.T) {
 			board, err := cpboards.Named(cpboards.Files(), string(name))
 			require.NoError(t, err)
-			assert.Equal(t, want.asset, board.Asset, "regenerating the board renumbers every tile")
+			assert.Equal(t, want.asset, board.Asset, "unexpected board manifest")
+			if name == "earth-2" {
+				assert.Equal(t, uint32(1516355850), board.Manifest.PositionsHash, "bridge changes must preserve tile ids")
+			}
 			assert.Equal(t, "canonical", board.Manifest.Lattice.Order)
 
 			ground, err := embedded_board.Shipped(name)

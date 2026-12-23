@@ -11,6 +11,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/embedded_board"
 	organism "github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/void/shoreline"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 )
 
@@ -43,6 +44,7 @@ func TestWorldCoasts(t *testing.T) {
 		t.Fatal("missing route", len(chart))
 	}
 	seen := cpcolls.NewSet[[2]uint32]()
+	shore := g.Shore()
 	for _, strip := range chart {
 		if len(strip) == 0 || len(strip) > organism.MaxFilaments || !slices.Contains(g.Bridges().Across(strip[0][0]), strip[0][1]) {
 			t.Fatal("invalid crossing", strip)
@@ -54,6 +56,15 @@ func TestWorldCoasts(t *testing.T) {
 		}
 		local := cpcolls.NewSet[uint32]()
 		for i, p := range strip {
+			shared := false
+			for _, water := range shore.Waters(strip[0][0]) {
+				if slices.Contains(shore.Waters(strip[0][1]), water) && slices.Contains(shore.Waters(p[0]), water) && slices.Contains(shore.Waters(p[1]), water) {
+					shared = true
+				}
+			}
+			if !shared {
+				t.Fatal("strand left its original body of water", strip[0], p)
+			}
 			if slices.Contains(board.Neighbours(p[0]), p[1]) {
 				t.Fatal("sea link on land", p)
 			}
@@ -77,6 +88,21 @@ func TestWorldCoasts(t *testing.T) {
 			seen.Add(p)
 		}
 	}
+	for _, local := range [][2]uint32{{136209, 136465}, {136466, 136726}} {
+		if !slices.Contains(g.Bridges().Across(local[0]), local[1]) {
+			t.Fatal("missing local Lake of the Woods crossing", local)
+		}
+	}
+	for _, jump := range [][2]uint32{{136726, 139956}, {136465, 139955}, {123162, 124082}} {
+		if seen.Contains(jump) {
+			t.Fatal("cross-lake passage", jump)
+		}
+		for _, water := range shore.Waters(jump[0]) {
+			if slices.Contains(shore.Waters(jump[1]), water) {
+				t.Fatal("separate lakes merged in the coast index", jump)
+			}
+		}
+	}
 	// Take the same route as the calibrated rehearsal on the uncropped
 	// board. One UK claim acquires a shield just before landfall.
 	if err = f.start(opening, func(g organism.Ground, r organism.Rules, ids ...uint32) (*organism.Invasion, error) {
@@ -94,6 +120,42 @@ func TestWorldCoasts(t *testing.T) {
 	}
 	if len(wave) != organism.MaxFilaments || wave[0].Remaining != 1 {
 		t.Fatal("no broad natural wave", wave)
+	}
+	// A paid wave on an unaffected coast must continue on the exact same
+	// beat, even though distant bridge replacements changed its save slots.
+	original := shoreline.OriginalChart(g)
+	if len(original) != 1422 || original[232][0] != [2]uint32{136726, 139956} || len(slices.Concat(original...)) != 3999 {
+		t.Fatal("version 1 bridge order changed")
+	}
+	removed := 0
+	for _, strip := range original {
+		if !slices.Contains(g.Bridges().Across(strip[0][0]), strip[0][1]) {
+			removed++
+		}
+	}
+	if removed != 7 || len(chart) != len(original) {
+		t.Fatal("unexpected bridge replacements", removed, len(chart))
+	}
+	legacy := f.Save()
+	if legacy.Format != 1 || legacy.Coastal == nil {
+		t.Fatal("missing backward-compatible save")
+	}
+	// A server from before the change sees only the old fields.
+	prior := f.board
+	prior.chart = original
+	if _, err = organism.Restore(openingBoard{prior}, g.Tiles(), legacy.Live); err != nil {
+		t.Fatal("previous build cannot restore wave", err)
+	}
+	legacy.Coastal = nil
+	if err = f.Restore(legacy, opening); err != nil || !slices.Equal(wave, f.invasion.Filaments()) {
+		t.Fatal("lost a wave on upgrade", err)
+	}
+	current := f.Save()
+	if current.Coastal == nil {
+		t.Fatal("unsaved upgrade")
+	}
+	if err = f.Restore(current, opening); err != nil || !slices.Equal(wave, f.invasion.Filaments()) {
+		t.Fatal("upgrade ran twice", err)
 	}
 	shielded = wave[1].To
 	f.Beat(3)

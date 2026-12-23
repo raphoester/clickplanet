@@ -88,7 +88,9 @@ async function main() {
     }
 
     const crossings = {at: edges.at, to: edges.to, tileOf}
-    const drawn = bridgesOf({positions: tiles.positions, ...crossings, capitals}, lanesOf(tiles.manifest.name), snapKmOf(tiles.manifest.spacing)).bridges
+    const drawn = bridgesOf({
+        boardName: tiles.manifest.name, positions: tiles.positions, ...crossings, capitals,
+    }, lanesOf(tiles.manifest.name), snapKmOf(tiles.manifest.spacing)).bridges
     const {bridges} = readBridges(tiles)
     const kept = new Set(bridges.map((pair) => pair.join(",")))
     faults.bridgesAstray = drawn.filter((pair) => !kept.has(pair.join(","))).length

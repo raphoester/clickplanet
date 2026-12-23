@@ -93,7 +93,7 @@ export const BOARDS: Readonly<Record<string, BoardAsset>> = {
             "runs": "runs-e8e9ed89.bin",
             "borders": "borders-0ae1a037.bin",
             "capitals": "capitals-4341096e.json",
-            "bridges": "bridges-ea57ae09.json",
+            "bridges": "bridges-cd688326.json",
             "terrain": "terrain-b7b508e8.bin",
             "provinces": "provinces-286f4c3e.bin"
         },
@@ -107,7 +107,7 @@ export const BOARDS: Readonly<Record<string, BoardAsset>> = {
             "runs": "/static/boards/earth-2/runs-e8e9ed89.bin",
             "borders": "/static/boards/earth-2/borders-0ae1a037.bin",
             "capitals": "/static/boards/earth-2/capitals-4341096e.json",
-            "bridges": "/static/boards/earth-2/bridges-ea57ae09.json",
+            "bridges": "/static/boards/earth-2/bridges-cd688326.json",
             "terrain": "/static/boards/earth-2/terrain-b7b508e8.bin",
             "provinces": "/static/boards/earth-2/provinces-286f4c3e.bin",
             "borderLines": "/static/boards/earth-2/borderLines-71e8dfa9.bin",

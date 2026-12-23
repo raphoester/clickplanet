@@ -5,6 +5,7 @@ import (
 	"math"
 	"slices"
 	"sort"
+	"sync"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
@@ -20,6 +21,7 @@ type sea struct {
 	points []int32
 	// The tiles in canonical order: nil when the board numbers them in it.
 	byPoint []uint32
+	coasts  func() map[uint32][]int32
 }
 
 func newSea(shape latticeShape, geography *clicks.Geography, points []int32) *sea {
@@ -33,6 +35,7 @@ func newSea(shape latticeShape, geography *clicks.Geography, points []int32) *se
 		}
 		slices.SortFunc(s.byPoint, func(a, b uint32) int { return cmp.Compare(points[a-1], points[b-1]) })
 	}
+	s.coasts = sync.OnceValue(s.coastalWaters)
 	return s
 }
 

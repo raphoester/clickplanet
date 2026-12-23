@@ -32,13 +32,16 @@ it has no effect on a season.
 
 The sea has no tiles. The [board's bridges](reach.md) locate potential crossings. The
 [shoreline walk](../internal/planet/internal/void/shoreline/chart.go) extends each pair along both
-coasts in matching directions, stopping at a cape or at 24 pairs. Each anchor occurs only once within
+coasts in matching directions, stopping at a cape or at 24 pairs. Each pair must touch a connected
+body of water shared by the original anchors. Adjacent coastal tiles can face separate lakes.
+The board builds the water components once from lattice edges and keeps only the coastal memberships.
+Each anchor occurs only once within
 its crossing. Two different passages may touch the same small island. The rehearsal crops this chart
 after the walk, so the edge of its viewport cannot manufacture a coast.
 
-Earth 2 has 1,422 passages covering 3,999 distinct pairs. All 718 single-pair crossings touch a one-tile
+Earth 2 has 1,422 passages covering 3,987 distinct pairs. All 718 single-pair crossings touch a one-tile
 island. Before protection checks, every passage between two larger land masses offers at least two
-anchors per shore. Only 22 reach the full width of 24. A volley can still be narrower if the Void holds
+anchors per shore. Only 21 reach the full width of 24. A volley can still be narrower if the Void holds
 only part of the coast or targets are protected.
 
 A flood from tile 301477 reaches 539,785 of
@@ -432,6 +435,12 @@ rehearsal has no way to modify this state.
   become dirty again. Each operator order flushes before the reply. A lost reply can still mean success.
   Restart resumes from the last successful flush without simulating offline time. A fresh epoch invalidates
   pre-restart targets, and a fresh control revision rejects delayed orders.
+- **Crossing compatibility.** The old checkpoint numbered launch groups and strands by their position in
+  the chart. Changing one bridge can shift many later indices. The world matches groups by their original
+  two anchors and strands by their own endpoints. A retired route disappears without transferring its
+  charge or moving its tiles. The `Coastal` field holds the current routes. The original fields keep
+  the shared routes in their old slots so the previous server can resume after a rollback. A new
+  crossing with no old equivalent is unavailable on that server.
 - **Limits.** Real-time age and effort estimates come from the server. No user identity is included in the Void
   layer. There is no fixed territory cap, automatic season loss, automatic victory award or automatic restart.
   A global defeat without titles would need a separate decision and a path around the ordinary

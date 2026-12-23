@@ -24,7 +24,26 @@ func Chart(board *clicks.Ground, inside func(uint32) bool) []organism.Passage {
 			if a >= b || (inside != nil && (!inside(a) || !inside(b))) {
 				continue
 			}
-			strip := walk(geo, a, b)
+			// A strip must stay on the water its original two shores share.
+			// Adjacent coast tiles can face entirely different lakes.
+			shore := board.Shore()
+			var bodies []int32
+			for _, water := range shore.Waters(a) {
+				if slices.Contains(shore.Waters(b), water) {
+					bodies = append(bodies, water)
+				}
+			}
+			if len(bodies) == 0 {
+				continue
+			}
+			strip := walk(geo, a, b, func(x, y uint32) bool {
+				for _, water := range bodies {
+					if slices.Contains(shore.Waters(x), water) && slices.Contains(shore.Waters(y), water) {
+						return true
+					}
+				}
+				return false
+			})
 			if inside != nil {
 				strip = slices.DeleteFunc(strip, func(p [2]uint32) bool { return !inside(p[0]) || !inside(p[1]) })
 			}
@@ -39,7 +58,7 @@ func Chart(board *clicks.Ground, inside func(uint32) bool) []organism.Passage {
 // Widen both ends along true coastal neighbours. Similar displacements
 // keep the strands in order across a strait, including at the date line.
 // The smaller island limits the width. Never reuse an anchor to fill it.
-func walk(g *clicks.Geography, a, b uint32) organism.Passage {
+func walk(g *clicks.Geography, a, b uint32, across func(uint32, uint32) bool) organism.Passage {
 	origin := [2]uint32{a, b}
 	bank := organism.Passage{origin}
 	used := cpcolls.NewSet(a, b)
@@ -66,7 +85,7 @@ func walk(g *clicks.Geography, a, b uint32) organism.Passage {
 					continue
 				}
 				for _, y := range g.Neighbours(edge[1]) {
-					if y == x || !open(edge[1], y) || slices.Contains(g.Neighbours(x), y) {
+					if y == x || !open(edge[1], y) || slices.Contains(g.Neighbours(x), y) || !across(x, y) {
 						continue
 					}
 					p := [2]uint32{x, y}

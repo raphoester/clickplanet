@@ -4,11 +4,12 @@ import {EARTH_1_SPACING} from "@clickplanet/globe/domain/boardScale.ts"
 import {SNAP_KM, bridgesOf, piecesApart, snapKmOf} from "./bridges.mjs"
 import {positionOf} from "./seats.mjs"
 
-// Tiles at the [lon, lat] given, then one sea vertex that every tile in `coast` touches; `land` pairs tiles that touch.
-const mapOf = (points, {land = [], coast = points.map((_, t) => t)} = {}) => {
+// Tiles first, followed by water vertices. Each shore lists the land neighbours of one water vertex.
+const mapOf = (points, {land = [], coast = points.map((_, t) => t), shores = [coast], water = []} = {}) => {
     const sea = points.length
-    const around = Array.from({length: sea + 1}, () => [])
-    for (const [a, b] of [...land, ...coast.map((t) => [t, sea])]) {
+    const around = Array.from({length: sea + shores.length}, () => [])
+    const beaches = shores.flatMap((tiles, i) => tiles.map((t) => [t, sea + i]))
+    for (const [a, b] of [...land, ...beaches, ...water.map(([i, j]) => [sea + i, sea + j])]) {
         around[a].push(b)
         around[b].push(a)
     }
@@ -18,7 +19,7 @@ const mapOf = (points, {land = [], coast = points.map((_, t) => t)} = {}) => {
         positions: Float64Array.from(points.flatMap((point) => positionOf(Array.isArray(point) ? point : [point, 0]))),
         at,
         to: Uint32Array.from(around.flat()),
-        tileOf: Int32Array.from([...points.map((_, t) => t), -1]),
+        tileOf: Int32Array.from([...points.map((_, t) => t), ...shores.map(() => -1)]),
     }
 }
 
@@ -50,6 +51,24 @@ describe("bridgesOf", () => {
         const {bridges} = bridgesOf({...map, capitals: {aa: 1, bb: 3}}, {})
         expect(bridges).toContainEqual([2, 3])
         expect(bridges).not.toContainEqual([1, 3])
+    })
+
+    it("keeps a two-tile island's second beach on its lake, even if the only distant beach is on another", () => {
+        const lakes = mapOf([0, 0.3, 3, 0.1, 0.2], {
+            land: [[0, 1], [1, 2], [3, 4]],
+            shores: [[0, 3], [1, 4], [2]], water: [[0, 1]],
+        })
+        const {bridges, seconds} = bridgesOf({...lakes, capitals: {}}, {})
+        expect(bridges).toEqual([[1, 4], [2, 5]])
+        expect(seconds).toBe(1)
+        expect(piecesApart(lakes, 5, bridges)).toBe(0)
+    })
+
+    it("allows a one-tile island two local crossings, including a coast facing two lakes", () => {
+        const lakes = mapOf([0, 0.4, 3, 0.1], {land: [[0, 1], [1, 2]], shores: [[1, 2], [0, 1, 3]]})
+        const {bridges} = bridgesOf({...lakes, capitals: {}}, {})
+        expect(bridges).toEqual([[1, 4], [2, 4]])
+        expect(() => bridgesOf({...lakes, capitals: {}}, {jump: [[3, 0], [0.1, 0]]})).toThrow(/share any water/)
     })
 
     it("adds each sea lane, snapped to the nearest coast that is no capital", () => {
