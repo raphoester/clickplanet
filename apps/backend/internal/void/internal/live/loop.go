@@ -42,6 +42,7 @@ type Loop struct {
 	front              *world.Front
 	visible            projection
 	replayed, sampling int
+	refreshHearts      bool
 }
 
 func New(planet Planet, load Ground, log *slog.Logger) *Loop {
@@ -80,6 +81,8 @@ func (l *Loop) bind(v *planetv1.ReadOccupationResponse) error {
 		return fmt.Errorf("create world front: %w", err)
 	}
 	l.board, l.front, l.epoch, l.batch, l.sampling = t, f, epoch, "", 0
+	// Legacy recovery already republishes every cell.
+	l.refreshHearts = v.GetActive() && !v.GetRecovering()
 	return nil
 }
 
@@ -133,7 +136,17 @@ func (l *Loop) syncFront(ctx context.Context, sites bool) (*planetv1.ReadOccupat
 		}
 		l.visible = projection{}
 		if !v.GetRecovering() {
-			l.visible.apply(l.front.Changes(nil, nil))
+			previous := l.front.Changes(nil, nil)
+			if l.refreshHearts {
+				// Planet restores the public tiles independently. They may
+				// predate levels even after the private checkpoint upgraded.
+				// Keep identity and HP for hit replay, then send just the
+				// hearts again on the first successful patch of this epoch.
+				for i := range previous.Cells {
+					previous.Cells[i].Development = organism.Development{}
+				}
+			}
+			l.visible.apply(previous)
 		}
 		l.batch, l.replayed = v.GetBatch(), 0
 	}
@@ -233,7 +246,8 @@ func (l *Loop) Pulse(ctx context.Context) error {
 		if !active && (v.GetPaid() > 0 || sample > 0) {
 			sample++
 		}
-		persist := active || sample >= int(time.Minute/organism.Period)
+		// The first patch after restore also repairs paused, idle hearts.
+		persist := active || l.refreshHearts || sample >= int(time.Minute/organism.Period)
 		if !persist && v.GetPaid() == 0 && l.replayed == 0 {
 			l.sampling = sample
 			return nil
@@ -283,6 +297,7 @@ func (l *Loop) commit(ctx context.Context, v *planetv1.ReadOccupationResponse, o
 	}
 	l.front.Published(version(res.Msg.GetOpening()))
 	l.visible.apply(d)
+	l.refreshHearts = false
 	l.batch, l.replayed = p.Batch, 0
 	return res.Msg.GetRevision(), nil
 }
