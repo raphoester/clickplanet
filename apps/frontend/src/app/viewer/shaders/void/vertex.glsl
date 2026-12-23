@@ -3,6 +3,7 @@
 // heart on tissue and a contraction signal in the organ buffer.
 #ifdef TISSUE
 uniform float inspected;
+attribute float localSource;
 #endif
 attribute vec4 tissue;
 #ifndef STRAND
@@ -84,7 +85,13 @@ void main() {
     #ifdef TISSUE
         // Compare IDs once per point, before interpolation. Never light
         // a retraction, even when its old supplier is still selected.
-        if (tissue.z < 0.0) vCell.z = tissue.x != 0.0 && -tissue.z == inspected ? -1.0 : 0.0;
+        if (tissue.z < 0.0) {
+            vCell.z = 0.0;
+            if (tissue.x != 0.0 && inspected > 0.0) {
+                if (-tissue.z == inspected) vCell.z = -1.0;
+                else if (localSource == inspected) vCell.z = -2.0;
+            }
+        }
     #endif
     float t = motion * time * 4.18879;
     vBeat = pow(max(0.0, sin(t - tissue.w)), 4.0);

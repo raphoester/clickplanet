@@ -67,6 +67,9 @@ func TestInteriorHeartPaysForOneRealTileAndLosesItOnACut(t *testing.T) {
 			if c.Source == heart.Tile || c.Core != 0 || c.HP != Armor || v.landSupport(id) < 2 {
 				t.Fatal("bad front", id, c)
 			}
+			if seen := v.Tissue(id); seen.Source != heart.Tile || seen.LocalSource != c.Source || seen.LocalSource == 0 {
+				t.Fatal("the inspection lost the physical heart or the paying heart", seen)
+			}
 			tile = id
 		}
 	}
@@ -93,7 +96,7 @@ func TestInteriorHeartPaysForOneRealTileAndLosesItOnACut(t *testing.T) {
 		}
 	}
 	after.partition()
-	if after.Cells[tile].Sponsor != 0 || after.Tissue(tile).Source == heart.Tile || after.Tissue(tile).Source == 0 {
+	if after.Cells[tile].Sponsor != 0 || after.Tissue(tile).LocalSource != 0 || after.Tissue(tile).Source == heart.Tile || after.Tissue(tile).Source == 0 {
 		t.Fatal("the frontier must take over a severed purchase", after.Cells[tile])
 	}
 }

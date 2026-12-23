@@ -37,10 +37,13 @@ type migration struct {
 	Charge, Attempts uint32
 	Wait             int
 	colonies         map[uint32]*colony
+	// Reasons from the last parent selection. Never consulted by the
+	// simulation or saved with the flight.
+	blocks map[uint32]SeedBlock
 }
 
 func newMigration(g migrationGround) *migration {
-	return &migration{ground: g, Wait: migrationRest, colonies: make(map[uint32]*colony)}
+	return &migration{ground: g, Wait: migrationRest, colonies: make(map[uint32]*colony), blocks: make(map[uint32]SeedBlock)}
 }
 
 func (m *migration) abort() {
@@ -68,6 +71,24 @@ func (v *Invasion) Migration() Flight {
 	f := v.motion.Flight
 	f.Held = f.From != 0 && (!v.canMigrate() || f.Remaining == 1 && !v.landingRoom())
 	return f
+}
+
+// One shared wait for the whole outbreak. It is the earliest time a
+// parent can be chosen. Only a flight has a scheduled arrival.
+type SeedWindow struct {
+	MinimumTiles, Wait int
+	Charging           uint32
+	Suspended          bool
+}
+
+func (v *Invasion) SeedWindow() SeedWindow {
+	if v.motion == nil {
+		return SeedWindow{}
+	}
+	return SeedWindow{
+		MinimumTiles: nurserySize, Wait: v.motion.Wait, Charging: v.motion.Charge,
+		Suspended: !v.canMigrate() || v.seedSize() == 0,
+	}
 }
 
 // A full parent commits to a single seed. All of its tiles remain in play.
@@ -168,14 +189,49 @@ func (v *Invasion) canExpand() bool {
 	return v.canOccupy()
 }
 
+type SeedBlock uint8
+
+const (
+	SeedReady SeedBlock = iota
+	SeedMaturity
+	SeedCompanion
+	SeedLocalBirth
+	SeedRecovery
+	SeedCover
+	SeedHelpers
+)
+
+func (v *Invasion) parentBlock(g *basin) SeedBlock {
+	h := g.heart
+	switch {
+	case !h.Mature:
+		return SeedMaturity
+	case g.colony.hearts < 2:
+		return SeedCompanion
+	case h.Nest != 0 || len(g.buds) > 0:
+		return SeedLocalBirth
+	case !v.readyToBreed(h):
+		return SeedRecovery
+	case !v.fullRing(h.Tile):
+		return SeedCover
+	default:
+		return SeedReady
+	}
+}
+
 // The parent is chosen before local nurseries. Once a site is marked for
 // a local birth it cannot be traded for a remote one halfway through.
 func (v *Invasion) seedParent(groups []*basin, level int) *basin {
 	var best *basin
 	for _, g := range groups {
 		h := g.heart
-		if !h.Mature || !v.canUse(h, level) || g.territory() < nurserySize || g.colony.hearts < 2 || h.Nest != 0 || len(g.buds) > 0 ||
-			!v.readyToBreed(h) || !v.fullRing(h.Tile) {
+		if !v.canUse(h, level) || g.territory() < nurserySize {
+			continue
+		}
+		if block := v.parentBlock(g); block != SeedReady {
+			if level == seedLevel {
+				v.motion.blocks[h.Tile] = block
+			}
 			continue
 		}
 		if h.Tile == v.motion.Charge {
@@ -233,7 +289,11 @@ func (v *Invasion) fundSeed(groups []*basin, parent *basin, size int) (saving, f
 
 func (v *Invasion) seed(groups []*basin) bool {
 	m := v.motion
-	if m == nil || m.Wait != 0 {
+	if m == nil {
+		return false
+	}
+	clear(m.blocks)
+	if m.Wait != 0 {
 		return false
 	}
 	size := v.seedSize()
@@ -275,6 +335,8 @@ func (v *Invasion) seed(groups []*basin) bool {
 			if funded && h.Reserve == matureCapacity {
 				v.planFlight(h)
 			}
+		} else {
+			m.blocks[h.Tile] = SeedHelpers
 		}
 		return false
 	}

@@ -139,11 +139,12 @@ func (l *Loop) syncFront(ctx context.Context, sites bool) (*planetv1.ReadOccupat
 			previous := l.front.Changes(nil, nil)
 			if l.refreshHearts {
 				// Planet restores the public tiles independently. They may
-				// predate levels even after the private checkpoint upgraded.
-				// Keep identity and HP for hit replay, then send just the
-				// hearts again on the first successful patch of this epoch.
+				// predate heart levels or the local supplier of a sponsored
+				// tile. Keep identity and HP for hit replay, then republish
+				// only these sites on the first patch of this epoch.
 				for i := range previous.Cells {
 					previous.Cells[i].Development = organism.Development{}
+					previous.Cells[i].LocalSource = 0
 				}
 			}
 			l.visible.apply(previous)

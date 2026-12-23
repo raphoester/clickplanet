@@ -33,6 +33,7 @@ function surface(material: THREE.ShaderMaterial, positions: Float32Array, order:
     let data: THREE.BufferAttribute
     let growth: THREE.BufferAttribute
     let wound: THREE.BufferAttribute
+    let localSource: THREE.BufferAttribute | undefined
     let maturity: THREE.BufferAttribute | undefined
     function updateCount() {
         const geometry = cloud.geometry
@@ -61,7 +62,11 @@ function surface(material: THREE.ShaderMaterial, positions: Float32Array, order:
             next.setAttribute("centre", xyz)
             maturity = attribute(maturity, 1)
             next.setAttribute("maturity", maturity)
-        } else next.setAttribute("position", xyz)
+        } else {
+            next.setAttribute("position", xyz)
+            localSource = attribute(localSource, 1)
+            next.setAttribute("localSource", localSource)
+        }
         next.setAttribute("tissue", data)
         growth = attribute(growth, 4)
         next.setAttribute("growth", growth)
@@ -101,6 +106,7 @@ function surface(material: THREE.ShaderMaterial, positions: Float32Array, order:
             data?.clearUpdateRanges()
             growth?.clearUpdateRanges()
             wound?.clearUpdateRanges()
+            localSource?.clearUpdateRanges()
             maturity?.clearUpdateRanges()
             ids.length = 0
             slots.clear()
@@ -129,7 +135,7 @@ function surface(material: THREE.ShaderMaterial, positions: Float32Array, order:
                 if (last !== id) {
                     slots.set(last, at)
                     ids[at] = last
-                    for (const attr of [xyz, data, growth, wound, maturity]) {
+                    for (const attr of [xyz, data, growth, wound, maturity, localSource]) {
                         if (!attr) continue
                         attr.copyAt(at, attr, ids.length)
                         touch(attr, at)
@@ -168,6 +174,10 @@ function surface(material: THREE.ShaderMaterial, positions: Float32Array, order:
             const stage = cell.core === id ? -hits / (cell.energyCapacity || hits)
                 : cell.nursery ? 2 : cell.gestation / 100
             if (maturity) resizeHeart(cell, at)
+            if (localSource && localSource.getX(at) !== (cell.localSource ?? 0)) {
+                localSource.setX(at, cell.localSource ?? 0)
+                touch(localSource, at)
+            }
             // A living tile with a supplier cannot be necrotic. Reuse its
             // unused countdown for the supplier ID in the membrane pass.
             // In the separate organ buffer a negative value means contraction.
@@ -298,6 +308,8 @@ export function createVoidLayer(
         object,
         get empty() { return body.cloud.geometry.drawRange.count === 0 },
         supplied: arms.supplied,
+        creditedElsewhere: arms.creditedElsewhere,
+        creditedRemotely: arms.creditedRemotely,
         inspect(heart?: number) {
             uniforms.inspected.value = heart ?? 0
         },

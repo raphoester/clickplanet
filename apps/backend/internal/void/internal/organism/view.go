@@ -26,6 +26,8 @@ type Tissue struct {
 	Development
 	HP, Capacity, Gestation, Dying   int
 	Core, Source                     uint32
+	LocalSource                      uint32 // physical supplier when credit goes to a sponsor
+	SeedBlock                        SeedBlock
 	Born                             int
 	Open, Contracting                bool
 	Nursery, Budding, Seeding, Aided bool
@@ -68,6 +70,7 @@ func (v *Invasion) Tissue(id uint32) Tissue {
 	}
 	t := Tissue{ID: id, HP: c.HP, Gestation: c.Investment * 100 / Gestation, Core: c.Core, Source: c.Source, Born: c.Born, Open: v.Exposed(id)}
 	if c.Sponsor != 0 {
+		t.LocalSource = c.Source
 		t.Source = c.Sponsor
 	}
 	if c.Core == id {
@@ -77,6 +80,9 @@ func (v *Invasion) Tissue(id uint32) Tissue {
 			t.Contracting = h.Contracting && v.defending() && !v.Paused()
 			t.Budding = h.Nest != 0 && v.Cells[h.Nest] != nil
 			t.Seeding = v.motion != nil && v.motion.Charge == id
+			if v.motion != nil && h.Level == seedLevel && v.motion.Charge == 0 && v.motion.Wait == 0 {
+				t.SeedBlock = v.motion.blocks[id]
+			}
 			t.Aided = h.Aided && !v.Paused()
 		}
 	} else if v.motion != nil && c.Core == 0 {

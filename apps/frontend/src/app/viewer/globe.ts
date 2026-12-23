@@ -618,12 +618,14 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         // report a partial count while a range read is still catching up.
         if (status?.pressedHeart && !redrawVoid && invasion.cells.size === status.area) {
             status.supplied = voidLayer?.supplied(status.pressedHeart.spot)
+            status.creditedElsewhere = voidLayer?.creditedElsewhere(status.pressedHeart.spot)
+            status.creditedRemotely = voidLayer?.creditedRemotely(status.pressedHeart.spot)
         }
         if (announced?.pressedHeart !== status?.pressedHeart) {
             voidLayer?.inspect(status?.pressedHeart?.spot)
             invalidate()
             clearTimeout(heartTimer)
-            if (status?.pressedHeart) heartTimer = setTimeout(() => showVoid(), 3200)
+            if (status?.pressedHeart) heartTimer = setTimeout(() => showVoid(), status.level === 5 ? 8000 : 5000)
         }
         if (sameVoidStatus(announced, status)) return
         announced = status

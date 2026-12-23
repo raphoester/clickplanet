@@ -216,7 +216,7 @@ experience. Old checkpoints give adult hearts past the opening and counterattack
 parent already committed to seeding level 5. All other hearts start at level 1.
 
 A tap on a heart shows its [current and next ability](../../frontend/docs/void-art.md), supplied tiles,
-the shortfall to earn XP and earned progress in 5% steps. Only heart centres carry these fields.
+the XP threshold or shortfall and earned progress in 5% steps. Only heart centres carry these fields.
 The [live operations panel](../../backoffice/docs/ops.md#void-on-the-live-map)
 reports counts in ascending order in `WorldVoidStatus.hearts_by_level`.
 
@@ -235,6 +235,8 @@ continue along the shortest route. A liberation removes the tile. A cut, the fun
 death or incorporation into a core or embryo ends the assignment. The next supply flood resolves
 cuts before XP and restores local credit. No tile counts twice. Local reproduction requires both
 the physical space and the credited territory. The ability to seed still needs a sheltered full heart.
+On the public map, `source` receives the credit. Only sponsored tiles also publish a `local_source`
+so a local inspection can distinguish them from disconnected tissue. Both IDs are planet tile IDs.
 
 ### Measuring the level distribution
 
@@ -268,7 +270,7 @@ that clock. An interception or a failed search delays another attempt by 40 beat
 can travel at a time. Idle play, containment, pause and automatic braking hold the clock.
 Emergency defence cancels a flight.
 
-- A parent needs **level 5**, at least **182 locally supplied tiles**, a mature heart,
+- A parent needs **level 5**, at least **182 credited tiles**, a mature heart,
   two complete inner rings, a companion from its colony and eight quiet beats at its core.
   It cannot abandon a local nest or an embryo. The fullest eligible heart saves first, with
   lower tile ID breaking ties. It stops ordinary expansion and must reach **144/144** to launch.
@@ -296,6 +298,11 @@ Emergency defence cancels a flight.
   be clear of other tissue, shields, traps, mines, capitals, recent liberations and locks.
   Planet checks the map revision again before committing the birth. Failure leaves every
   contribution unspent. The newborn can act from the following beat.
+
+The public `SeedWindow` shares the minimum, remaining wait, suspension and charging parent once per
+map update. Parent selection records why a large enough heart was skipped. These reasons last one
+decision and never enter a checkpoint. Only a fixed destination has an arrival countdown. The
+client takes its time from the server's remaining beats, including the gathering phase.
 
 ### Local reproduction
 

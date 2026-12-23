@@ -1,4 +1,4 @@
-import {Outbreak, Tissue} from "../gen/grpc/void/v1/void_pb.ts"
+import {Outbreak, SeedBlock, Tissue} from "../gen/grpc/void/v1/void_pb.ts"
 import type {GamemasterService} from "../gen/grpc/gamemaster/v1/gamemaster_connect.ts"
 import {
     AllegianceLockedError,
@@ -39,6 +39,7 @@ import {
     Update,
     UpdatesListener,
     VoidPatch,
+    VoidSeedBlock,
     VoidTarget,
     VPNBlockedError,
     FrozenError,
@@ -1807,6 +1808,16 @@ function targetOf({opening, born}: VoidTarget) {
     return {opening: openingOf(opening), born}
 }
 
+const seedBlocks: Record<SeedBlock, VoidSeedBlock | undefined> = {
+    [SeedBlock.UNSPECIFIED]: undefined,
+    [SeedBlock.MATURITY]: "maturity",
+    [SeedBlock.COMPANION]: "companion",
+    [SeedBlock.LOCAL_BIRTH]: "birth",
+    [SeedBlock.RECOVERY]: "recovery",
+    [SeedBlock.COVER]: "cover",
+    [SeedBlock.HELPERS]: "helpers",
+}
+
 // Planet owns the map clock, cover and hit targets. Only this adapter
 // interprets the Void presentation carried by a matching occupation.
 export function voidPatchOf(message: Occupation): VoidPatch {
@@ -1816,14 +1827,15 @@ export function voidPatchOf(message: Occupation): VoidPatch {
         origin: outbreak.origin, area: message.area, hearts: message.anchors,
         ...(message.advanceCost ? {support: {opening: versionOf(message.opening), cost: message.advanceCost, left: message.advancesLeft}} : {}),
         spore: outbreak.spore, extraSpores: outbreak.extraSpores, sporeInBeats: outbreak.sporeInBeats,
-        migration: outbreak.migration, colonies: outbreak.colonies,
+        migration: outbreak.migration, colonies: outbreak.colonies, seedWindow: outbreak.seedWindow,
         counterattackBeats: outbreak.counterattackBeats, remainingBeats: outbreak.remainingBeats,
         paused: message.paused, freed: message.freed, disarmed: message.disarmed,
         cells: message.cells.map(({tileId, born, hp, open, appearance}) => {
             const {core, source, gestation, dying, energyCapacity, contracting, nursery, budding, seeding, aided,
-                level, levelProgress, nextLevelTiles} = Tissue.fromBinary(appearance)
+                level, levelProgress, nextLevelTiles, localSource, seedBlock} = Tissue.fromBinary(appearance)
             return {tileId, born, hp, open, core, source, gestation, dying, energyCapacity, contracting,
-                nursery, budding, seeding, aided, level, levelProgress, nextLevelTiles}
+                nursery, budding, seeding, aided, level, levelProgress, nextLevelTiles,
+                localSource: localSource || undefined, seedBlock: seedBlocks[seedBlock]}
         }),
         routes: message.routesChanged ? message.links : undefined,
     }

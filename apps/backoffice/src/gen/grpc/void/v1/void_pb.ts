@@ -7,6 +7,56 @@ import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialM
 import { Message, proto3 } from "@bufbuild/protobuf";
 
 /**
+ * @generated from enum void.v1.SeedBlock
+ */
+export enum SeedBlock {
+  /**
+   * @generated from enum value: SEED_BLOCK_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: SEED_BLOCK_MATURITY = 1;
+   */
+  MATURITY = 1,
+
+  /**
+   * @generated from enum value: SEED_BLOCK_COMPANION = 2;
+   */
+  COMPANION = 2,
+
+  /**
+   * @generated from enum value: SEED_BLOCK_LOCAL_BIRTH = 3;
+   */
+  LOCAL_BIRTH = 3,
+
+  /**
+   * @generated from enum value: SEED_BLOCK_RECOVERY = 4;
+   */
+  RECOVERY = 4,
+
+  /**
+   * @generated from enum value: SEED_BLOCK_COVER = 5;
+   */
+  COVER = 5,
+
+  /**
+   * @generated from enum value: SEED_BLOCK_HELPERS = 6;
+   */
+  HELPERS = 6,
+}
+// Retrieve enum metadata with: proto3.getEnumType(SeedBlock)
+proto3.util.setEnumType(SeedBlock, "void.v1.SeedBlock", [
+  { no: 0, name: "SEED_BLOCK_UNSPECIFIED" },
+  { no: 1, name: "SEED_BLOCK_MATURITY" },
+  { no: 2, name: "SEED_BLOCK_COMPANION" },
+  { no: 3, name: "SEED_BLOCK_LOCAL_BIRTH" },
+  { no: 4, name: "SEED_BLOCK_RECOVERY" },
+  { no: 5, name: "SEED_BLOCK_COVER" },
+  { no: 6, name: "SEED_BLOCK_HELPERS" },
+]);
+
+/**
  * @generated from message void.v1.GetVoidFrontRequest
  */
 export class GetVoidFrontRequest extends Message<GetVoidFrontRequest> {
@@ -673,6 +723,13 @@ export class Outbreak extends Message<Outbreak> {
    */
   colonies: number[] = [];
 
+  /**
+   * Shared by all level-five hearts. Only a Migration has a known arrival.
+   *
+   * @generated from field: void.v1.SeedWindow seed_window = 9;
+   */
+  seedWindow?: SeedWindow;
+
   constructor(data?: PartialMessage<Outbreak>) {
     super();
     proto3.util.initPartial(data, this);
@@ -689,6 +746,7 @@ export class Outbreak extends Message<Outbreak> {
     { no: 6, name: "extra_spores", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
     { no: 7, name: "migration", kind: "message", T: Migration },
     { no: 8, name: "colonies", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 9, name: "seed_window", kind: "message", T: SeedWindow },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Outbreak {
@@ -705,6 +763,61 @@ export class Outbreak extends Message<Outbreak> {
 
   static equals(a: Outbreak | PlainMessage<Outbreak> | undefined, b: Outbreak | PlainMessage<Outbreak> | undefined): boolean {
     return proto3.util.equals(Outbreak, a, b);
+  }
+}
+
+/**
+ * @generated from message void.v1.SeedWindow
+ */
+export class SeedWindow extends Message<SeedWindow> {
+  /**
+   * @generated from field: uint32 minimum_tiles = 1;
+   */
+  minimumTiles = 0;
+
+  /**
+   * @generated from field: uint32 wait_beats = 2;
+   */
+  waitBeats = 0;
+
+  /**
+   * @generated from field: bool suspended = 3;
+   */
+  suspended = false;
+
+  /**
+   * @generated from field: uint32 charging_tile = 4;
+   */
+  chargingTile = 0;
+
+  constructor(data?: PartialMessage<SeedWindow>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "void.v1.SeedWindow";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "minimum_tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "wait_beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "suspended", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "charging_tile", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SeedWindow {
+    return new SeedWindow().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SeedWindow {
+    return new SeedWindow().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SeedWindow {
+    return new SeedWindow().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SeedWindow | PlainMessage<SeedWindow> | undefined, b: SeedWindow | PlainMessage<SeedWindow> | undefined): boolean {
+    return proto3.util.equals(SeedWindow, a, b);
   }
 }
 
@@ -849,6 +962,20 @@ export class Tissue extends Message<Tissue> {
    */
   nextLevelTiles = 0;
 
+  /**
+   * Only for a sponsored tile. Source receives its territory credit.
+   *
+   * @generated from field: uint32 local_source = 14;
+   */
+  localSource = 0;
+
+  /**
+   * The latest parent selection can rule out an otherwise large enough heart.
+   *
+   * @generated from field: void.v1.SeedBlock seed_block = 15;
+   */
+  seedBlock = SeedBlock.UNSPECIFIED;
+
   constructor(data?: PartialMessage<Tissue>) {
     super();
     proto3.util.initPartial(data, this);
@@ -870,6 +997,8 @@ export class Tissue extends Message<Tissue> {
     { no: 11, name: "level", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 12, name: "level_progress", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 13, name: "next_level_tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 14, name: "local_source", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 15, name: "seed_block", kind: "enum", T: proto3.getEnumType(SeedBlock) },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Tissue {

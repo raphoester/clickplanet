@@ -1,4 +1,4 @@
-import {Outbreak, Tissue} from "../gen/grpc/void/v1/void_pb.ts"
+import {Outbreak, SeedBlock, Tissue} from "../gen/grpc/void/v1/void_pb.ts"
 import {GetMoveOfferResponse, MoveTilesResponse} from "../gen/grpc/gamemaster/v1/gamemaster_pb.ts"
 import {describe, expect, it, vi} from "vitest"
 import {
@@ -355,6 +355,26 @@ describe("PlanetBackend.getOwnerships", () => {
                 migration: {fromTile: 1, toTile: 42, remainingBeats: 8, flightBeats: 6, held: true},
                 cells: [{tileId: 1, core: 1, hp: 123, energyCapacity: 144, open: false, contracting: true, aided: true,
                     seeding: true, budding: false, nursery: false, born: 2, level: 5, levelProgress: 0, nextLevelTiles: 0}], routes: []},
+        })
+        backend.close()
+    })
+
+    it("keeps physical supply and the cause of a blocked departure on separate cells", async () => {
+        const getMap = getMapMock(async () => new GetMapResponse({
+            startTileId: 1, codes: ["", "fr"], tiles: tileBytes([1, 0]), version: versionAt(21),
+            occupation: {kind: "void", version: versionAt(21), opening: versionAt(15), area: 2, anchors: 1,
+                appearance: new Outbreak({origin: 1, seedWindow: {minimumTiles: 182}}).toBinary(),
+                cells: [
+                    {tileId: 1, hp: 144, appearance: new Tissue({core: 1, level: 5, seedBlock: SeedBlock.COVER}).toBinary()},
+                    {tileId: 2, hp: 3, appearance: new Tissue({source: 4, localSource: 1}).toBinary()},
+                ]},
+        }))
+        const backend = backendWith(getMap)
+        const seen = vi.fn()
+        await backend.getOwnerships([{start: 1, end: 2}], seen)
+        expect(seen.mock.calls[0][0].worldVoid).toMatchObject({
+            seedWindow: {minimumTiles: 182, waitBeats: 0, chargingTile: 0, suspended: false},
+            cells: [{seedBlock: "cover"}, {source: 4, localSource: 1}],
         })
         backend.close()
     })
