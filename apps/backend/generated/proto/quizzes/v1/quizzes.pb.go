@@ -109,8 +109,10 @@ type OpenQuizResponse struct {
 	Choices        []string               `protobuf:"bytes,2,rep,name=choices,proto3" json:"choices,omitempty"`
 	DeadlineUnixMs int64                  `protobuf:"varint,3,opt,name=deadline_unix_ms,json=deadlineUnixMs,proto3" json:"deadline_unix_ms,omitempty"`
 	AnswerSeconds  float64                `protobuf:"fixed64,4,opt,name=answer_seconds,json=answerSeconds,proto3" json:"answer_seconds,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Time left on the original deadline at reply, including on a second open.
+	LeftMs        *int64 `protobuf:"varint,5,opt,name=left_ms,json=leftMs,proto3,oneof" json:"left_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *OpenQuizResponse) Reset() {
@@ -167,6 +169,13 @@ func (x *OpenQuizResponse) GetDeadlineUnixMs() int64 {
 func (x *OpenQuizResponse) GetAnswerSeconds() float64 {
 	if x != nil {
 		return x.AnswerSeconds
+	}
+	return 0
+}
+
+func (x *OpenQuizResponse) GetLeftMs() int64 {
+	if x != nil && x.LeftMs != nil {
+		return *x.LeftMs
 	}
 	return 0
 }
@@ -329,7 +338,9 @@ type QuizEvent struct {
 	//	*QuizEvent_Heartbeat
 	//	*QuizEvent_QuizOffered
 	//	*QuizEvent_QuizWon
-	Event         isQuizEvent_Event `protobuf_oneof:"event"`
+	Event isQuizEvent_Event `protobuf_oneof:"event"`
+	// The stream's clock for banner expiry, including on the initial heartbeat.
+	SentAtUnixMs  int64 `protobuf:"varint,4,opt,name=sent_at_unix_ms,json=sentAtUnixMs,proto3" json:"sent_at_unix_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -396,6 +407,13 @@ func (x *QuizEvent) GetQuizWon() *QuizWon {
 		}
 	}
 	return nil
+}
+
+func (x *QuizEvent) GetSentAtUnixMs() int64 {
+	if x != nil {
+		return x.SentAtUnixMs
+	}
+	return 0
 }
 
 type isQuizEvent_Event interface {
@@ -574,12 +592,15 @@ const file_quizzes_v1_quizzes_proto_rawDesc = "" +
 	"quizzes.v1\"\x0f\n" +
 	"\rFrozenRefusal\"'\n" +
 	"\x0fOpenQuizRequest\x12\x14\n" +
-	"\x05token\x18\x01 \x01(\tR\x05token\"\x99\x01\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\"\xc3\x01\n" +
 	"\x10OpenQuizResponse\x12\x1a\n" +
 	"\bquestion\x18\x01 \x01(\tR\bquestion\x12\x18\n" +
 	"\achoices\x18\x02 \x03(\tR\achoices\x12(\n" +
 	"\x10deadline_unix_ms\x18\x03 \x01(\x03R\x0edeadlineUnixMs\x12%\n" +
-	"\x0eanswer_seconds\x18\x04 \x01(\x01R\ranswerSeconds\"`\n" +
+	"\x0eanswer_seconds\x18\x04 \x01(\x01R\ranswerSeconds\x12\x1c\n" +
+	"\aleft_ms\x18\x05 \x01(\x03H\x00R\x06leftMs\x88\x01\x01B\n" +
+	"\n" +
+	"\b_left_ms\"`\n" +
 	"\x11AnswerQuizRequest\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12\x16\n" +
 	"\x06choice\x18\x02 \x01(\rR\x06choice\x12\x1d\n" +
@@ -588,11 +609,12 @@ const file_quizzes_v1_quizzes_proto_rawDesc = "" +
 	"\x12AnswerQuizResponse\x12\x18\n" +
 	"\acorrect\x18\x01 \x01(\bR\acorrect\x12%\n" +
 	"\x0ecorrect_choice\x18\x02 \x01(\rR\rcorrectChoice\"\x18\n" +
-	"\x16ListenForEventsRequest\"\xbb\x01\n" +
+	"\x16ListenForEventsRequest\"\xe2\x01\n" +
 	"\tQuizEvent\x125\n" +
 	"\theartbeat\x18\x01 \x01(\v2\x15.quizzes.v1.HeartbeatH\x00R\theartbeat\x12<\n" +
 	"\fquiz_offered\x18\x02 \x01(\v2\x17.quizzes.v1.QuizOfferedH\x00R\vquizOffered\x120\n" +
-	"\bquiz_won\x18\x03 \x01(\v2\x13.quizzes.v1.QuizWonH\x00R\aquizWonB\a\n" +
+	"\bquiz_won\x18\x03 \x01(\v2\x13.quizzes.v1.QuizWonH\x00R\aquizWon\x12%\n" +
+	"\x0fsent_at_unix_ms\x18\x04 \x01(\x03R\fsentAtUnixMsB\a\n" +
 	"\x05event\"\v\n" +
 	"\tHeartbeat\"P\n" +
 	"\vQuizOffered\x12\x14\n" +
@@ -658,6 +680,7 @@ func file_quizzes_v1_quizzes_proto_init() {
 	if File_quizzes_v1_quizzes_proto != nil {
 		return
 	}
+	file_quizzes_v1_quizzes_proto_msgTypes[2].OneofWrappers = []any{}
 	file_quizzes_v1_quizzes_proto_msgTypes[6].OneofWrappers = []any{
 		(*QuizEvent_Heartbeat)(nil),
 		(*QuizEvent_QuizOffered)(nil),

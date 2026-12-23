@@ -15,6 +15,8 @@ that looking the answer up is not worth it. The rest makes it real:
   wait unopened for its whole life without burning a second.
 - **The deadline is the server's**, checked when the answer lands: a page that holds its countdown open gains nothing.
 - **Opening twice gives the same question and the same deadline**: a reload is no second window and no second question.
+- **A device clock can be seconds off.** Each stream message carries the server's send time for banner expiry.
+  Each opening reports the milliseconds left on the original deadline, including zero when it has passed.
 - **An answer to a token never opened fails**: that page guessed among choices it was never sent.
 - **Both calls are session-gated**: the caller that opened, which started the window, must be the one that answers.
 - **The page forfeits a question the player leaves** (the frontend's rule). The server cannot see the focus, and reads

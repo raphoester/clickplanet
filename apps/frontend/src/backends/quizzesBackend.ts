@@ -10,14 +10,16 @@ import {asBonusError} from "./planetBackend.ts"
 import {NoSession, SESSION_HEADER, SessionProvider} from "./session.ts"
 import {WorldOffers} from "./worldOffers.ts"
 
-export function quizOf(event: QuizEvent, at = budgetNow(), wallClock = Date.now()): QuizOffer | undefined {
+export function quizOf(event: QuizEvent, at = budgetNow(), serverNow = Date.now()): QuizOffer | undefined {
     if (event.event.case !== "quizOffered") return undefined
 
     const offered = event.event.value
+    const left = Number(offered.expiresAtUnixMs) - serverNow
+    if (left <= 0) return undefined
 
     return {
         token: offered.token,
-        expiresAt: at + (Number(offered.expiresAtUnixMs) - wallClock),
+        expiresAt: at + left,
     }
 }
 
@@ -33,11 +35,17 @@ export class QuizzesBackend implements QuizMaster {
         sessions: SessionSource,
         private session: SessionProvider = new NoSession(),
     ) {
+        let serverOffset: number | undefined
         this.offers = new WorldOffers(
             session, sessions,
             options => client.listenForEvents({}, options),
             event => {
-                const offer = quizOf(event)
+                // A buffered frame can only be late. Keep the least delayed reading, starting with the first heartbeat.
+                const at = budgetNow()
+                if (event.sentAtUnixMs > 0n) {
+                    serverOffset = Math.max(serverOffset ?? -Infinity, Number(event.sentAtUnixMs) - at)
+                }
+                const offer = quizOf(event, at, serverOffset === undefined ? undefined : at + serverOffset)
                 if (offer) this.quizCallbacks.forEach(callback => callback(offer))
             },
             "quiz events",
@@ -89,12 +97,16 @@ export class QuizzesBackend implements QuizMaster {
         const at = budgetNow()
         const wallClock = Date.now()
         const res = await this.client.openQuiz({token}, {headers})
+        // Estimate the return trip as half the round trip. Only an older server needs the device's date.
+        const deadline = res.leftMs === undefined
+            ? at + (Number(res.deadlineUnixMs) - wallClock)
+            : (at + budgetNow()) / 2 + Number(res.leftMs)
         this.offers.followSession(sessionToken)
 
         return {
             text: res.question,
             choices: [...res.choices],
-            deadline: at + (Number(res.deadlineUnixMs) - wallClock),
+            deadline,
             window: res.answerSeconds * 1000,
         }
     }

@@ -168,10 +168,11 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 
 	freeze := rpc_planet_freeze.New(planet)
 	service := quizzesv1controller.QuizService{
-		OpenQuizHandler:   open_quiz_handler.New(open_quiz_usecase.New(registry)),
+		OpenQuizHandler:   open_quiz_handler.New(open_quiz_usecase.New(registry), clock),
 		AnswerQuizHandler: answer_quiz_handler.New(answer),
 		ListenForEventsHandler: listen_for_events_handler.New(
-			listen_for_events_usecase.New(registry, props.Server.StreamHeartbeat)),
+			listen_for_events_usecase.New(registry, props.Server.StreamHeartbeat), clock,
+		),
 	}
 	if err := props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return quizzesv1connect.NewQuizServiceHandler(service, options...)

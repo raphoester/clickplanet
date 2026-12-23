@@ -23,8 +23,10 @@ The page's side of the backend's [Quizzes](../../backend/docs/quizzes-module.md)
 
 ## The countdown
 
-- **It starts at what is left, not at full**: the seconds are the server's and began when it answered, so a slow round
-  trip spent some.
+- **A fast device clock can erase a whole question.** The page uses `performance.now()` for both timers.
+  For banners it estimates server time from the least delayed stream message, so a buffered offer can expire in transit.
+  For questions it uses the time left on the server's original deadline, allowing half the measured round trip for
+  delivery. A second open gets only the remaining time. Only an older server requires the device's wall clock.
 - **One CSS animation on `transform`**, started part way in with a negative `animation-delay`: it runs on the compositor
   and costs nothing beside the WebGL globe, where a `width` transition would lay out the page every frame. An animation,
   not a transition, so a pressed choice pauses it where the answer was given.
