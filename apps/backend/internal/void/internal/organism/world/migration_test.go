@@ -3,13 +3,75 @@
 package world
 
 import (
+	"math"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpterrain"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpterrain/embedded"
 	"github.com/raphoester/clickplanet.lol-backend/internal/void/internal/organism"
 )
+
+func TestMigrationRangesOnEarth(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full board")
+	}
+	g, err := embedded.Shipped("earth-2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const (
+		iowa       = 137445
+		antarctica = 784143
+	)
+	index := continents(g)
+	var shield uint32
+	b := Board{Ground: g, land: func() landIndex { return index }, Read: func(id uint32) TileSnapshot {
+		site := TileSnapshot{ID: id, Settled: true}
+		if id == shield {
+			site.Shields = 1
+		}
+		return site
+	}}
+	regional := 0
+	for seed := uint32(2000); seed < 2100; seed++ {
+		sites := b.LandingSites(iowa, seed)
+		if len(sites) == 0 || len(sites) > 32 || !slices.Equal(sites, b.LandingSites(iowa, seed)) {
+			t.Fatalf("unstable or empty sample for %d", seed)
+		}
+		short := b.Proximity(iowa, sites[0]) >= .93
+		if short {
+			regional++
+		}
+		for _, id := range sites {
+			km := 6371 * math.Acos(b.Proximity(iowa, id))
+			if short {
+				if km < 900 || km > 2400 {
+					t.Fatalf("regional search offered a %.0f km jump", km)
+				}
+			} else if km < 4090 || km > 9000 || index.roots[id] == index.roots[iowa] {
+				t.Fatalf("overseas search offered %d at %.0f km", id, km)
+			}
+		}
+	}
+	if regional != 80 {
+		t.Fatalf("%d of 100 searches were regional", regional)
+	}
+	exits := b.LandingSites(antarctica, 2001)
+	if len(exits) == 0 {
+		t.Fatal("no way out of Antarctica")
+	}
+	for _, id := range exits {
+		if g.Borders().CountryOf(id) == "aq" || index.roots[id] == index.roots[antarctica] || b.Proximity(antarctica, id) <= .16 {
+			t.Fatalf("invalid exit from Antarctica to %d", id)
+		}
+	}
+	shield = exits[0]
+	if slices.Contains(b.LandingSites(antarctica, 2001), shield) {
+		t.Fatal("shielded site returned as a candidate")
+	}
+}
 
 func TestWorldMigrationOnlyHandsOverItsOwnLine(t *testing.T) {
 	if testing.Short() {
@@ -39,10 +101,15 @@ func TestWorldMigrationOnlyHandsOverItsOwnLine(t *testing.T) {
 	}
 	header := f.Header()
 	trip := header.Migration
-	if trip.From == 0 || header.Remaining != 0 || len(header.Colonies) != 2 || !f.across(trip.From, trip.To) {
-		t.Fatalf("no independent continental destination: %+v", header)
+	if trip.From == 0 || header.Remaining != 0 || len(header.Colonies) != 2 {
+		t.Fatalf("no independent migration: %+v", header)
 	}
-	// A foreign colony cannot reconnect overland. Include both ends of a
+	dot := f.board.Proximity(trip.From, trip.To)
+	regional := dot >= .93 && dot <= .99
+	if !regional && (!f.across(trip.From, trip.To) || dot <= .16) {
+		t.Fatalf("unexpected flight distance: %v", trip)
+	}
+	// A distant colony cannot reconnect overland. Include both ends of a
 	// component with a sea link when checking the maximum rescue distance.
 	const steps = organism.MaxBridge + 1
 	near := trip.To

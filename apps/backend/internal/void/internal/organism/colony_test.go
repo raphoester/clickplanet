@@ -73,15 +73,21 @@ func TestNewColonyPaysForASleeveBeforeTheHandover(t *testing.T) {
 }
 
 func TestColonyOnlySharesFreshIncomeAndOneHitCutsTheFlow(t *testing.T) {
+	t.Run("settling", func(t *testing.T) { checkColonyIncome(t, false) })
+	t.Run("established", func(t *testing.T) { checkColonyIncome(t, true) })
+}
+
+func checkColonyIncome(t *testing.T, established bool) {
 	v, _ := flightFixture(t)
 	f := takeOff(t, v)
 	for range f.Remaining {
 		v.Step(1)
 	}
-	// A second chamber on this front, even while young, activates the
-	// transfer. The whole world's available income is still fixed.
-	child := v.addHeart(f.To+3, 15)
-	v.markCore(child)
+	// Only the second chamber retires the parent from expansion.
+	if established {
+		child := v.addHeart(f.To+3, 15)
+		v.markCore(child)
+	}
 	v.Hearts[at(8, 0)].Reserve = matureCapacity
 	v.Power = 8
 	check := func(extra bool) {
@@ -104,7 +110,15 @@ func TestColonyOnlySharesFreshIncomeAndOneHitCutsTheFlow(t *testing.T) {
 				away += g.income
 			}
 		}
-		if math.Abs(total-income) > 1e-8 || (away > 2*share+1e-8) != extra || (home < share-1e-8) != extra {
+		if v.motion.colonies[f.From].resting() != established {
+			t.Fatal("wrong donor phase")
+		}
+		want := share
+		if extra && !established {
+			want = share / 4
+		}
+		if math.Abs(total-income) > 1e-8 || (home < share-1e-8) != extra ||
+			!established && math.Abs(home-want) > 1e-8 {
 			t.Fatalf("wrong transfer, extra=%v home=%g, away=%g, pool=%g", extra, home, away, income)
 		}
 	}
@@ -118,6 +132,34 @@ func TestColonyOnlySharesFreshIncomeAndOneHitCutsTheFlow(t *testing.T) {
 	check(true)
 	v.Hearts[at(8, 0)].Reserve = 5
 	check(false)
+}
+
+func TestColonyIncomeGoesToOneFounderWithoutRelay(t *testing.T) {
+	v, _ := flightFixture(t)
+	v.Power = 8
+	old, parent, child := &colony{}, &colony{}, &colony{}
+	old.successor, parent.founding = parent, child
+	groups := []*basin{
+		{colony: old, heart: &Heart{Mature: true, Reserve: matureCapacity}, body: 9, capacity: 9, income: 2},
+		{colony: parent, heart: &Heart{Mature: true, Reserve: matureCapacity}, body: 9, capacity: 9, income: 2},
+		{colony: child, heart: &Heart{Mature: true, Reserve: 45}, body: 9, capacity: 9, income: 2},
+	}
+	v.redirectIncome(groups)
+	for i, want := range []float64{.5, .5, 5} {
+		if got := groups[i].income; got != want {
+			t.Fatalf("group %d got %g, want %g", i, got, want)
+		}
+	}
+	// A nearly full founder returns unused income proportionally.
+	child.offer, child.room = 0, 0
+	groups[2].heart.Reserve = matureCapacity - 3
+	for _, g := range groups {
+		g.income = 2
+	}
+	v.redirectIncome(groups)
+	if groups[0].income != 1.5 || groups[1].income != 1.5 || groups[2].income != 3 {
+		t.Fatal("founder consumed more than it could store")
+	}
 }
 
 func TestMigrationNeedsACompanionInItsOwnColony(t *testing.T) {

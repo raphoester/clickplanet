@@ -8,15 +8,15 @@ import (
 
 const (
 	quietBeats = 8
-	// Fifteen minutes of active play between departures. A blocked or
+	// Three minutes of active play between departures. A blocked or
 	// cancelled attempt gets a shorter rest, with no change of target in air.
-	migrationRest = 600
+	migrationRest = 120
 	retryRest     = 40
 	gatherBeats   = 12
 	FlightBeats   = 6
 )
 
-// Only a world has intercontinental destinations. Small encounters and
+// Only a world has migration destinations. Small encounters and
 // cropped rehearsals cannot fly into parts of the globe they don't own.
 type migrationGround interface {
 	Proximity(from, to uint32) float64
@@ -162,7 +162,9 @@ func (v *Invasion) planFlight(groups []*basin) {
 	var best uint32
 	for _, g := range groups {
 		h, c := g.heart, g.colony
-		if !c.Established || c.resting() || c.awaitingDaughter || c.hearts < 2 || c.size < 2*nurserySize ||
+		// Leave at least a brood's worth of tissue after moving the disk.
+		// safeDeparture also checks that no branch would lose its supply.
+		if !c.Established || c.resting() || c.founding != nil || c.hearts < 2 || c.size < broodSize+matureSize ||
 			len(g.buds) > 0 || len(g.injured) > 0 || len(g.cells) < matureSize || !v.fullRing(h.Tile) {
 			continue
 		}
