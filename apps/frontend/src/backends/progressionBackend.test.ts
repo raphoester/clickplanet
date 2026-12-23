@@ -301,6 +301,7 @@ describe("ConnectProgressionBackend progression stream", () => {
                 gains: [
                     new XpGainPb({source: XpSourcePb.TILES_TAKEN, xp: 1n}),
                     new XpGainPb({source: XpSourcePb.DAYS_PLAYED, xp: 100n}),
+                    new XpGainPb({source: XpSourcePb.VOID_STRIKES, xp: 3n}),
                     new XpGainPb({source: 99 as XpSourcePb, xp: 5n}),
                 ],
                 level: new LevelPb({level: 9, xp: 7300n, levelXp: 7168n, nextLevelXp: 10206n}),
@@ -320,7 +321,7 @@ describe("ConnectProgressionBackend progression stream", () => {
         stop()
 
         expect(gained[0]).toEqual({
-            gains: [{source: "tilesTaken", xp: 1}, {source: "daysPlayed", xp: 100}],
+            gains: [{source: "tilesTaken", xp: 1}, {source: "daysPlayed", xp: 100}, {source: "voidStrikes", xp: 3}],
             level: {level: 9, xp: 7300, levelXp: 7168, nextLevelXp: 10206},
         })
     })
@@ -368,6 +369,7 @@ describe("the level read", () => {
             ],
             xpRates: [
                 new XpRatePb({source: XpSourcePb.TILES_TAKEN, xp: 1, per: 1}),
+                new XpRatePb({source: XpSourcePb.VOID_STRIKES, xp: 1, per: 1}),
                 new XpRatePb({source: XpSourcePb.TILES_FORTIFIED, xp: 1, per: 5}),
                 new XpRatePb({source: XpSourcePb.UNSPECIFIED, xp: 9, per: 1}),
                 new XpRatePb({source: XpSourcePb.BOXES_CAUGHT, xp: 30, per: 0}),
@@ -379,7 +381,7 @@ describe("the level read", () => {
             level: {level: 3, xp: 222, levelXp: 112, nextLevelXp: 378},
             unlocks: {encloseClicks: 4, bomb: 5},
             missionRates: {takeFrom: {xp: 3, per: 2}, bombIn: {xp: 150, per: 1}},
-            xpRates: {tilesTaken: {xp: 1, per: 1}, tilesFortified: {xp: 1, per: 5}},
+            xpRates: {tilesTaken: {xp: 1, per: 1}, voidStrikes: {xp: 1, per: 1}, tilesFortified: {xp: 1, per: 5}},
         })
         expect(getLevel).toHaveBeenCalledTimes(1)
         expect(headersOf(getLevel).headers.get(SESSION_HEADER)).toBe("token-1")

@@ -219,10 +219,11 @@ func (s *testSuite) TestWorldVoid() {
 		track := player.on(c).track("void")
 		require.Len(c, track.GetSteps(), 5)
 		assert.Equal(c, scout, track.GetProgress())
+		assert.Equal(c, scout, player.on(c).xp().GetVoidStrikes())
 		assert.Equal(c, "void_scout", track.GetSteps()[0].GetTitle().GetId())
 		assert.True(c, track.GetSteps()[0].GetEarned())
 		assert.False(c, track.GetSteps()[1].GetEarned())
-	}, 10*time.Second, 100*time.Millisecond, "the fighter keeps their direct hits and title after the invasion")
+	}, 10*time.Second, 100*time.Millisecond, "the fighter keeps their direct hits, XP and title after the invasion")
 	require.EventuallyWithT(t, func(c *assert.CollectT) {
 		after := s.game.roundStandingOf(tickOf(t, c), flag)
 		assert.InEpsilon(c, 2*during.GetShare(), after.GetShare(), 1e-9)

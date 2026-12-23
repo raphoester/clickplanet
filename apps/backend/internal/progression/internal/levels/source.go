@@ -12,6 +12,7 @@ type Record interface {
 	BonusesClaimed() uint64
 	RightAnswers() uint64
 	TilesFortified() uint64
+	VoidStrikes() uint64
 }
 
 // SourceName is a source's name: progression.v1.XpSource without its prefix, in lower case.
@@ -101,6 +102,15 @@ func (TilesFortified) Name() SourceName { return "tiles_fortified" }
 func (TilesFortified) Rate() Rate { return Rate{XP: 1, Per: 5} }
 
 func (s TilesFortified) XP(record Record) XP { return s.Rate().XPOf(record.TilesFortified()) }
+
+// Each direct hit counts, including hits that leave the Void on the tile.
+type VoidStrikes struct{}
+
+func (VoidStrikes) Name() SourceName { return "void_strikes" }
+
+func (VoidStrikes) Rate() Rate { return Rate{XP: 1, Per: 1} }
+
+func (s VoidStrikes) XP(record Record) XP { return s.Rate().XPOf(record.VoidStrikes()) }
 
 // A message sent gives nothing: XP for messages would fill the chat with spam.
 type MessagesSent struct{}

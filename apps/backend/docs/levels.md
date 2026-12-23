@@ -9,6 +9,8 @@ server answers (see the frontend's [The level](../../frontend/docs/level.md)).
 - **Each source of XP is one type that reads one count of the stats row**, and is named on the wire (`XpSource`). A
   test fails for a source that gives XP with no wire name, and for a wire name no source gives. A new source also needs
   its line on the page.
+- **Each direct hit on the [world Void](void.md#binding-the-world-adapter) gives 1 XP.** The same lifetime count
+  drives the title track, so previously recorded hits count too. A strike leaves the first-take bonus untouched.
 - **Messages give no XP**: XP for messages would fill the chat with spam.
 - **Integer math only**: every fraction is floored.
 

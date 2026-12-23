@@ -747,6 +747,11 @@ export class XpBreakdown extends Message<XpBreakdown> {
    */
   tilesFortified = protoInt64.zero;
 
+  /**
+   * @generated from field: uint64 void_strikes = 9;
+   */
+  voidStrikes = protoInt64.zero;
+
   constructor(data?: PartialMessage<XpBreakdown>) {
     super();
     proto3.util.initPartial(data, this);
@@ -763,6 +768,7 @@ export class XpBreakdown extends Message<XpBreakdown> {
     { no: 6, name: "boxes_caught", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
     { no: 7, name: "right_answers", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
     { no: 8, name: "tiles_fortified", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 9, name: "void_strikes", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): XpBreakdown {

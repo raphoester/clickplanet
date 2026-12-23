@@ -180,6 +180,8 @@ function xpSourceOf(source: XpSourcePb): XpSource | undefined {
     switch (source) {
         case XpSourcePb.TILES_TAKEN:
             return "tilesTaken"
+        case XpSourcePb.VOID_STRIKES:
+            return "voidStrikes"
         case XpSourcePb.DAYS_PLAYED:
             return "daysPlayed"
         case XpSourcePb.MISSIONS_DONE:

@@ -14,6 +14,7 @@ func (Scale) Sources() []Source {
 		BoxesCaught{},
 		RightAnswers{},
 		TilesFortified{},
+		VoidStrikes{},
 		MessagesSent{},
 	}
 }

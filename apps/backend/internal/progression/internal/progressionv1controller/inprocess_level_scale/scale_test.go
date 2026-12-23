@@ -25,10 +25,11 @@ func TestEachSourceHasItsOwnFieldAndTheyAddUpToTheTotal(t *testing.T) {
 		BonusesClaimed: 4,
 		RightAnswers:   2,
 		TilesFortified: 1_234,
+		VoidStrikes:    17,
 	})
 
 	assert.True(t, proto.Equal(&progressionv1.XpBreakdown{
-		Total:          600 + 200 + 380 + 150 + 120 + 60 + 246,
+		Total:          600 + 200 + 380 + 150 + 120 + 60 + 246 + 17,
 		TilesTaken:     600,
 		DaysPlayed:     200,
 		MissionsDone:   380,
@@ -36,6 +37,7 @@ func TestEachSourceHasItsOwnFieldAndTheyAddUpToTheTotal(t *testing.T) {
 		BoxesCaught:    120,
 		RightAnswers:   60,
 		TilesFortified: 246,
+		VoidStrikes:    17,
 	}, xp), "got %v", xp)
 }
 
@@ -98,6 +100,7 @@ func TestEachRatedSourceSaysWhatItPaysOnTheWire(t *testing.T) {
 		{Source: progressionv1.XpSource_XP_SOURCE_BOXES_CAUGHT, Xp: 30, Per: 1},
 		{Source: progressionv1.XpSource_XP_SOURCE_RIGHT_ANSWERS, Xp: 30, Per: 1},
 		{Source: progressionv1.XpSource_XP_SOURCE_TILES_FORTIFIED, Xp: 1, Per: 5},
+		{Source: progressionv1.XpSource_XP_SOURCE_VOID_STRIKES, Xp: 1, Per: 1},
 	}}, &progressionv1.GetLevelResponse{XpRates: rates}), "got %v", rates)
 }
 
@@ -105,7 +108,7 @@ func TestEachRatedSourceSaysWhatItPaysOnTheWire(t *testing.T) {
 func TestEverySourceThatGivesXPIsNamedOnTheWire(t *testing.T) {
 	everything := stats.StatsSnapshot{
 		TilesTaken: 100, DaysPlayed: 100, BombsDropped: 100, BonusesClaimed: 100, RightAnswers: 100, TilesFortified: 100,
-		MessagesSent:   100,
+		VoidStrikes: 100, MessagesSent: 100,
 		MissionsByKind: map[stats.MissionKind]stats.MissionTally{"take_for": {Done: 1, Goals: 100}},
 	}.Restore()
 

@@ -19,26 +19,26 @@ export type XpPops = {
 
 export const NO_POPS: XpPops = {waiting: [], next: 1}
 
-// A take is the common gain: its pop counts up while the player clicks, and lasts less once the clicks stop.
-export const TILES_HOLD_MS = 1800
+export const CLICK_HOLD_MS = 1800
 export const HOLD_MS = 3200
 
+export function isClickGain(source: XpSource): boolean {
+    return source === "tilesTaken" || source === "voidStrikes"
+}
+
 export function holdOf(pop: XpPop): number {
-    return pop.source === "tilesTaken" ? TILES_HOLD_MS : HOLD_MS
+    return isClickGain(pop.source) ? CLICK_HOLD_MS : HOLD_MS
 }
 
-// The gains of one fact, the tiles last: the day's first take shows its day before its tile. A source other than the
-// tiles takes the line from the tiles at once, which wait their turn and keep counting: a player who keeps clicking
-// would never let a box caught show.
+// Clicks keep counting while rarer gains take the line, so the first take of the day shows its day before its tile.
 export function poppedIn(pops: XpPops, gains: readonly XpGain[]): XpPops {
-    const ordered = [...gains.filter((gain) => gain.source !== "tilesTaken"), ...gains.filter((gain) => gain.source === "tilesTaken")]
-    return ordered.reduce(added, pops)
+    return gains.reduce(added, pops)
 }
 
-// The pop shown is done: the next one waiting shows.
+// Keep the same priority in the queue, where a run of hits could otherwise hide another reward.
 export function poppedOut(pops: XpPops): XpPops {
-    const [shown, ...waiting] = pops.waiting
-    return {...pops, shown, waiting}
+    const shown = pops.waiting.find((pop) => !isClickGain(pop.source)) ?? pops.waiting[0]
+    return {...pops, shown, waiting: pops.waiting.filter((pop) => pop !== shown)}
 }
 
 function added(pops: XpPops, gain: XpGain): XpPops {
@@ -53,7 +53,9 @@ function added(pops: XpPops, gain: XpGain): XpPops {
     const pop: XpPop = {source: gain.source, xp: gain.xp, key: pops.next, bumps: 0}
     const next = pops.next + 1
     if (!pops.shown) return {...pops, shown: pop, next}
-    if (pops.shown.source === "tilesTaken") return {shown: pop, waiting: [...pops.waiting, pops.shown], next}
+    if (isClickGain(pops.shown.source) && !isClickGain(gain.source)) {
+        return {shown: pop, waiting: [...pops.waiting, pops.shown], next}
+    }
     return {...pops, waiting: [...pops.waiting, pop], next}
 }
 

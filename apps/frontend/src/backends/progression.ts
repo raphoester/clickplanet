@@ -36,6 +36,7 @@ export type CountryTiles = {
 // What gives XP, as the server's scale names it. A message gives none.
 export type XpSource =
     | "tilesTaken"
+    | "voidStrikes"
     | "daysPlayed"
     | "missionsDone"
     | "bombsDropped"

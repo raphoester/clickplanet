@@ -58,6 +58,7 @@ const progress = `
 		COALESCE(stats.bonuses_claimed, 0),
 		COALESCE(stats.right_answers, 0),
 		COALESCE(stats.tiles_fortified, 0),
+		COALESCE(stats.void_strikes, 0),
 		COALESCE(stats.missions_by_kind, '{}'),
 		COALESCE(levels.level, 0),
 		COALESCE(worn_titles.title, ''),
@@ -82,7 +83,7 @@ func (q *PostgresQuery) Progress(ctx context.Context, account accounts.AccountID
 	if err := q.db.On(ctx).QueryRowContext(ctx, progress, uuid.UUID(account), q.clock.Now().UTC().Format(time.DateOnly)).Scan(
 		&answer.Stats.TilesTaken, &answer.Stats.StreakCurrent, &answer.Stats.StreakBest, &answer.Stats.StreakLastDay,
 		&answer.Stats.FreezesHeld, pq.Array(&answer.Stats.FrozenDays), &answer.MessagesSent, &answer.DaysPlayed, &record.BombsDropped, &record.BonusesClaimed, &record.RightAnswers,
-		&record.TilesFortified, &missions, &answer.Level, &choice, pq.Array(&held),
+		&record.TilesFortified, &record.VoidStrikes, &missions, &answer.Level, &choice, pq.Array(&held),
 	); err != nil {
 		return nil, fmt.Errorf("failed to read the progress: %w", err)
 	}

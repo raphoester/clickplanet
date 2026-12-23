@@ -13,6 +13,7 @@ afterEach(() => {
 const LADDER = {spreadClicks: 2, shields: 3, encloseClicks: 5, bomb: 7, virus: 10, mine: 13, rally: 15}
 const RATES = {
     tilesTaken: {xp: 1, per: 1},
+    voidStrikes: {xp: 1, per: 1},
     daysPlayed: {xp: 100, per: 1},
     bombsDropped: {xp: 50, per: 1},
     boxesCaught: {xp: 30, per: 1},
@@ -42,7 +43,7 @@ describe("XpHelp", () => {
 
         expect(ways()?.textContent).toBe("XP to level 131,366 / 5,558 XPNext: Mine, unlocks at level 13" +
             "Each level up also fills all your bonusesHow to gain XP" +
-            "Take tiles+1 XPFirst take of each day+100 XPComplete missionsShown on eachDrop bombs+50 XP" +
+            "Take tiles+1 XPHit the Void directly+1 XPFirst take of each day+100 XPComplete missionsShown on eachDrop bombs+50 XP" +
             "Catch boxes+30 XPAnswer quizzes right+30 XPFortify tiles+0.2 XP")
         expect(help().getAttribute("aria-expanded")).toBe("true")
 

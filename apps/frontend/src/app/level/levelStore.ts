@@ -53,7 +53,7 @@ export const useLevel = create<LevelStore>()((set) => ({
     }),
     gained: ({gains, level}) => set((state) => {
         const pops = poppedIn(state.pops, gains)
-        return {own: gainedOn(state.own, level), pops: pops === state.pops ? pops : timed(pops)}
+        return {own: gainedOn(state.own, level), pops: pops.shown === state.pops.shown ? pops : timed(pops)}
     }),
     popOut: () => set((state) => ({pops: timed(poppedOut(state.pops))})),
     forget: () => set({own: undefined, unlocks: NO_UNLOCKS, missionRates: NO_RATES, xpRates: NO_XP_RATES, pops: timed(NO_POPS)}),

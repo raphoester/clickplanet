@@ -178,6 +178,8 @@ enum XpSource {
   XP_SOURCE_RIGHT_ANSWERS = 6;
   // A tile a fortify shielded.
   XP_SOURCE_TILES_FORTIFIED = 7;
+  // A direct hit on the world Void.
+  XP_SOURCE_VOID_STRIKES = 8;
 }
 
 // Each one of the source's count pays xp / per XP, floored on the total.

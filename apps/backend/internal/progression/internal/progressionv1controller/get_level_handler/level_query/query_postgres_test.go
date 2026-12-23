@@ -63,11 +63,12 @@ func (s *testSuite) took(account accounts.AccountID) {
 
 func (s *testSuite) TestALinkedAccountReadsItsLevelKeptWithTheXPItsStatsGiveNow() {
 	s.took(ada)
+	s.Require().NoError(s.stats.Record(s.T().Context(), ada, stats.VoidStrikes(17)))
 	s.Require().NoError(s.levels.RaiseAll(s.T().Context(), levels.ByAccount{ada: 4}, monday))
 
 	level := s.level(ada).GetLevel()
 
-	s.True(proto.Equal(&progressionv1.Level{Level: 4, Xp: 1 + 100 + 121 + 150, LevelXp: 378, NextLevelXp: 896}, level), "%v", level)
+	s.True(proto.Equal(&progressionv1.Level{Level: 4, Xp: 1 + 100 + 121 + 150 + 17, LevelXp: 378, NextLevelXp: 896}, level), "%v", level)
 }
 
 func (s *testSuite) TestALinkedAccountWithNoLevelKeptReadsNone() {

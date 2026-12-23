@@ -38,6 +38,7 @@ func (s Scale) XP(read progressionread.Record) *progressionv1.XpBreakdown {
 		BoxesCaught:    uint64(levels.BoxesCaught{}.XP(record)),
 		RightAnswers:   uint64(levels.RightAnswers{}.XP(record)),
 		TilesFortified: uint64(levels.TilesFortified{}.XP(record)),
+		VoidStrikes:    uint64(levels.VoidStrikes{}.XP(record)),
 	}
 }
 
@@ -110,5 +111,6 @@ func recordOf(read progressionread.Record) stats.Stats {
 		BonusesClaimed: read.BonusesClaimed,
 		RightAnswers:   read.RightAnswers,
 		TilesFortified: read.TilesFortified,
+		VoidStrikes:    read.VoidStrikes,
 	}.Restore()
 }

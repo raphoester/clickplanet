@@ -22,6 +22,7 @@ const FAKE_UNLOCKS = {spreadClicks: 2, shields: 3, encloseClicks: 5, bomb: 7, vi
 // The server's scale: what each source of XP but the missions pays.
 export const FAKE_XP_RATES: XpRates = {
     tilesTaken: {xp: 1, per: 1},
+    voidStrikes: {xp: 1, per: 1},
     daysPlayed: {xp: 100, per: 1},
     bombsDropped: {xp: 50, per: 1},
     boxesCaught: {xp: 30, per: 1},
