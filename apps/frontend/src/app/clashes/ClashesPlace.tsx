@@ -202,7 +202,7 @@ function ListRow({clash, ground, country, mostCountries, shown, kicked, cost, on
                 : ownFull
                 ? <span className="chip clashes-full"><CountryFlag code={country}/><span className="clashes-full-count">{t("clashes.seatsTaken", {taken: own.players.length, seats: clash.teamSize})}</span></span>
                 : joining && <button type="button" className="button button-action display clash-poster-join"
-                                     aria-describedby={clash.buyIn !== undefined ? terms : undefined} onClick={onJoin}>{t("clashes.join")}</button>}
+                                     aria-describedby={clash.buyIn !== undefined ? terms : undefined} onClick={onJoin}>{t("common.join")}</button>}
         </div>
         {joining && cost && <p className="clash-cost">{cost}</p>}
     </li>

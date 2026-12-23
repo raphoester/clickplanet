@@ -13,6 +13,8 @@ import {useDisplaySettings} from "./settings/displaySettingsStore.ts"
 import {useSoundSettings} from "./sound/soundSettingsStore.ts"
 import {useBoardGuide} from "./boardGuideStore.ts"
 import {useScreen} from "./hud/screenStore.ts"
+import VoidBeacon from "./hud/VoidBeacon.tsx"
+import {VoidChoice} from "./hud/VoidChoice.tsx"
 import {useShopPanel} from "./shop/shopPanelStore.ts"
 import {useShop} from "./shop/shopStore.ts"
 import {SMALL_FRAME} from "./compact.ts"
@@ -43,6 +45,20 @@ const RACE: Race = {
     scores: [{rank: 1, countryCode: "fr", points: 43, roundsWon: 1}],
 }
 const entry = (code: string, tiles: number) => ({country: Countries.get(code)!, tiles})
+function voidBoard() {
+    const opening = {epoch: 11, seq: 47}
+    const allegiance = {countryId: "void", occupation: {opening, supporting: true, changeableAt: 0}}
+    const status = {area: 10718, hearts: 79, paused: false, remainingBeats: 0, support: {opening, cost: 4, left: 3}}
+    const choose = vi.fn(async () => {})
+    const locate = vi.fn()
+    const offer = {allegiance, status, choose, disabled: false}
+    const props = {
+        allegiance, country: {code: "void"}, setCountry: vi.fn(), leaderboard: [entry("fr", 500)], tilesCount: 90000,
+        voidChoice: <VoidChoice {...offer}/>,
+        voidLocator: <VoidChoice {...offer}><VoidBeacon status={status} go={locate}/></VoidChoice>,
+    }
+    return {props, choose, locate}
+}
 const NO_PLAYER: PlayerInfoBackend = {playerInfo: async () => undefined}
 function backends() {
     const account = new FakeAccountBackend()
@@ -166,6 +182,22 @@ describe("Menu", () => {
         await user.click(button("Change"))
 
         expect(countryPanel()).not.toBeNull()
+    })
+
+    it("keeps one exit on the board, other tabs and the folded flag while supporting the Void", async () => {
+        const {props, choose} = voidBoard()
+        const user = userEvent.setup()
+        render(<Menu {...backends()} {...props}/>)
+        expect(button("Leave")).toBeTruthy()
+        expect(button(/Find the Void/)).toBeTruthy()
+        await user.click(tab("Settings"))
+        expect(screen.queryByRole("button", {name: "Change"})).toBeNull()
+        expect(button("Leave")).toBeTruthy()
+        await user.click(button("Hide the panel"))
+        await user.click(button("Leave"))
+        await user.click(button("Confirm"))
+        expect(choose).toHaveBeenCalledWith(false)
+        expect(props.setCountry).not.toHaveBeenCalled()
     })
 
     it("offers the Hall of Fame as an icon in the board's header", () => {
@@ -414,6 +446,26 @@ describe("Menu", () => {
 
             const line = screen.getByText("Playing for").closest(".menu-playing")!
             expect(within(line as HTMLElement).getByText("France")).toBeDefined()
+        })
+
+        it("lets a supporter locate or leave directly without opening an empty picker", async () => {
+            const {props, choose, locate} = voidBoard()
+            const user = userEvent.setup()
+            const view = render(<BoardSheet {...props} standings={standings} onClose={vi.fn()}/>)
+            expect(screen.queryByRole("button", {name: "Change"})).toBeNull()
+            await user.click(button(/Find the Void.*10,718.*79/))
+            expect(locate).toHaveBeenCalledOnce()
+            expect(choose).not.toHaveBeenCalled()
+            await user.click(button("Leave"))
+            expect(screen.getByRole("dialog", {name: "Return to my flag"})).toBeTruthy()
+            expect(countryPanel()).toBeNull()
+            await user.keyboard("{Escape}")
+            expect(choose).not.toHaveBeenCalled()
+            expect(document.activeElement).toBe(button("Leave"))
+            view.rerender(<BoardSheet {...props} country={france} allegiance={{countryId: "fr"}}
+                                      voidChoice={undefined} voidLocator={undefined} onClose={vi.fn()}/>)
+            await user.click(button("Change"))
+            expect(countryPanel()).not.toBeNull()
         })
 
         it("ranks the country on that line in the order picked", () => {

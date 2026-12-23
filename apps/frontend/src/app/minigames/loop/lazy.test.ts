@@ -19,15 +19,15 @@ describe("the loop and flag battles", () => {
         expect(found).toEqual([])
     })
 
-    it("keep the solo entries behind the tester switches", () => {
+    it("keep the solo entries behind clash access and the tester switches", () => {
         const loaders = outside.filter((file) => readFileSync(SRC + file, "utf8").includes(`import("../minigames/loop/`))
         const screen = readFileSync(`${SRC}app/play/PlayScreen.tsx`, "utf8")
         const main = readFileSync(`${SRC}main.tsx`, "utf8")
 
         expect(loaders).toEqual(["app/play/PlayScreen.tsx"])
-        expect(screen).toContain("{ready && backends.flagTest")
+        expect(screen).toContain("{ready && canClash && backends.flagTest && !clashSeated && !watched && <Suspense")
         expect(main.match(/flagTest: page\.searchParams\.get\("flagTest"\) === "1"/g)).toHaveLength(2)
-        expect(screen).toContain("{ready && backends.loopTest && <Suspense")
+        expect(screen).toContain("{ready && canClash && backends.loopTest && <Suspense")
         expect(main.match(/loopTest: page\.searchParams\.get\("loopTest"\) === "1"/g)).toHaveLength(2)
     })
 })

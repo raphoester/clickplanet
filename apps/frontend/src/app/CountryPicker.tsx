@@ -80,7 +80,7 @@ export default function CountryPicker(props: CountryPickerProps) {
         }
     }
 
-    if (supporting) return <>{props.voidChoice ?? <p className="country-picker-rule">{t("worldVoid.paused")}</p>}</>
+    if (supporting) return null
     return <>
         {!moving && props.voidChoice}
         <p className="country-picker-rule" role="status">{ruleLineOf(locked, now)}</p>

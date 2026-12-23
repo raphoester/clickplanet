@@ -2,6 +2,7 @@ import {useLayoutEffect, useRef} from "react"
 import {cardPlacement} from "../../domain/cardPlacement.ts"
 import type {VoidStatus} from "../../domain/worldVoid.ts"
 import {t, translator} from "../../i18n/page.ts"
+import mark from "../components/void-flag.svg"
 import "./VoidBeacon.css"
 
 function Heart() {
@@ -14,11 +15,16 @@ function Heart() {
 export default function VoidBeacon({status: {area, hearts}, go}: {status: VoidStatus, go: () => void}) {
     const label = t("worldVoid.go", {area, hearts})
     return <button type="button" className="void-beacon panel-box" onClick={go} aria-label={label} title={label}>
-        <strong>Void</strong>
-        <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0 15 4V12L8 16 1 12V4Z"/></svg>
-        {translator().number(area)}
-        <Heart/>
-        {translator().number(hearts)}
+        <img className="void-beacon-mark" src={mark} alt=""/>
+        <span className="void-beacon-overview">
+            <strong>Void</strong>
+            <span className="void-beacon-counts">
+                <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0 15 4V12L8 16 1 12V4Z"/></svg>
+                {translator().number(area)}
+                <Heart/>
+                {translator().number(hearts)}
+            </span>
+        </span>
         <svg className="void-beacon-aim" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
             <circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1"/>
             <path d="M12 0V6M12 18V24M0 12H6M18 12H24"/>

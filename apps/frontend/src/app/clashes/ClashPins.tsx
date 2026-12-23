@@ -309,7 +309,7 @@ function Card({clash, look, region, now, canJoin, cost, onJoin, onWatch}: CardPr
         {look.kind === "waiting" && clash.buyIn !== undefined && <ClashBuyIn count={clash.buyIn} joinDescriptionId={canJoin ? terms : undefined}/>}
         {(canJoin || onWatch) && <span className="clash-pin-card-foot">
             {canJoin && <button type="button" className="button button-action button-mini display"
-                               aria-describedby={clash.buyIn !== undefined ? terms : undefined} onClick={onJoin}>{t("clashes.join")}</button>}
+                               aria-describedby={clash.buyIn !== undefined ? terms : undefined} onClick={onJoin}>{t("common.join")}</button>}
             {onWatch && <button type="button" className="button button-secondary button-mini display" onClick={onWatch}>{t("clashes.pin.watch")}</button>}
         </span>}
         {canJoin && cost && <span className="clash-cost">{cost}</span>}

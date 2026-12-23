@@ -163,6 +163,13 @@
     padding: 10px 10px 10px var(--space-3);
 }
 
+.menu-playing-event {
+    display: grid;
+    flex: none;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
 .menu-playing-what {
     display: flex;
     flex-direction: column;

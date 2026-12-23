@@ -6,34 +6,35 @@
     flex-shrink: 0;
 }
 
-.void-choice {
+.void-choice-row,
+.void-choice-actions {
     flex: none;
-    display: grid;
-    gap: var(--space-2);
-    margin-bottom: var(--space-2);
-    min-width: 0;
-}
-
-.void-choice-row {
     display: flex;
     gap: var(--space-2);
-    align-items: stretch;
+    align-items: center;
     flex-wrap: wrap;
 }
 
+/* Leave the action at its natural width. At narrow widths the counts move
+   under the name, then the whole button moves to its own line. */
 .void-choice-row > .void-beacon {
-    flex: 1 1 auto;
+    flex: 100 1 min-content;
 }
 
-.void-choice-row > .button {
-    flex: 1 1 min-content;
-    min-height: 44px;
-    overflow-wrap: anywhere;
-    white-space: normal;
-    text-wrap: balance;
+.void-choice-open {
+    flex: 0 0 auto;
+    white-space: nowrap;
 }
 
-.void-choice-row > .void-choice-open,
+.void-choice-row > .void-choice-open {
+    flex: 1 0 max-content;
+}
+
+.void-choice-actions > .button {
+    flex: 1 0 max-content;
+    white-space: nowrap;
+}
+
 .void-dock.panel-box {
     display: flex;
     align-items: center;
@@ -44,18 +45,19 @@
     cursor: pointer;
 }
 
-.void-choice-detail {
-    display: grid;
-    gap: var(--space-2);
-    padding: var(--space-3);
-    font-size: var(--text-s);
-    font-weight: var(--weight-body);
-    line-height: 1.3;
-    color: var(--text-soft);
+.void-choice-modal .modal-header h2 {
+    text-wrap: balance;
 }
 
-.void-choice-detail p {
+.void-choice-modal p {
     margin: 0;
+    font-weight: var(--weight-body);
+    line-height: 1.3;
+    text-wrap: pretty;
+}
+
+.void-choice-modal p + p {
+    margin-top: var(--space-2);
 }
 
 .void-dock.panel-box {
