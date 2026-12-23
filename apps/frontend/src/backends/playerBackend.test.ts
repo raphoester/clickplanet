@@ -168,6 +168,7 @@ describe("ConnectPlayerBackend", () => {
 
         expect(await backend.setName("ana")).toMatchObject({name: "ana"})
         expect(session.invalidate).toHaveBeenCalledTimes(1)
+        expect(session.invalidate).toHaveBeenCalledWith("stale")
         expect(headersOf(setName, 0).headers.get(SESSION_HEADER)).toBe("stale")
         expect(headersOf(setName, 1).headers.get(SESSION_HEADER)).toBe("fresh")
     })
@@ -278,6 +279,7 @@ describe("ConnectPlayerBackend presence", () => {
 
         expect(announce).toHaveBeenCalledTimes(1)
         expect(session.invalidate).toHaveBeenCalledTimes(1)
+        expect(session.invalidate).toHaveBeenCalledWith("stale")
         expect(session.token).not.toHaveBeenCalled()
         expect(backend.heldSession()).toBeUndefined()
     })

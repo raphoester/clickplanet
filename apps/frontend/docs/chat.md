@@ -66,7 +66,8 @@ sheet; a key took up to 200 ms to show.
   whether it is the whole chat or the GIFs.
 - **The composer clears the box when the send starts**, and puts the text back only when the box is still empty at a
   refusal. Clearing on success wiped what a fast typer typed meanwhile.
-- **A history that cannot load hides the panel** rather than show a broken box.
+- **A history that cannot load hides its room.** The first successful catch-up restores it and initializes the
+  seen mark. Leaving a room cancels pending reads, and a late send or reaction from it cannot hide the next room.
 
 ## Names
 

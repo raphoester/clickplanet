@@ -636,7 +636,8 @@ describe("ChatServiceBackend.sendMessage", () => {
             .sendMessage(outgoing)
 
         expect(sent.id).toBe("message-1")
-        expect(provider.invalidate).toHaveBeenCalledTimes(1)
+        expect(provider.invalidate).toHaveBeenCalledOnce()
+        expect(provider.invalidate).toHaveBeenCalledWith("token-1")
         expect(sendMessage).toHaveBeenCalledTimes(2)
     })
 
@@ -701,6 +702,28 @@ describe("ChatServiceBackend.sendMessage", () => {
 })
 
 describe("ChatServiceBackend.getHistory", () => {
+    it("retries a country history once with a renewed identity and never mints a click token", async () => {
+        const getHistory = refusedOnce().mockResolvedValue({messages: [proto()], announcements: []})
+        const client = {getHistory} as unknown as PromiseClient<typeof ChatService>
+        const provider = {...session(), recoverIdentity: vi.fn(async () => "fresh")}
+        const france = new ChatServiceBackend(client, provider, unusedKeepalive).flagRoom("fr")
+
+        expect((await france.getHistory()).messages).toHaveLength(1)
+        expect(provider.recoverIdentity.mock.calls).toEqual([["token-1"]])
+        expect(getHistory.mock.calls.map(([room, {headers}]) => [room.flagRoom, headers.get(SESSION_HEADER)]))
+            .toEqual([["fr", "token-1"], ["fr", "fresh"]])
+        expect(provider.token).not.toHaveBeenCalled()
+    })
+
+    it("stops after the replacement is refused", async () => {
+        const getHistory = vi.fn().mockRejectedValue(new ConnectError("refused", Code.Unauthenticated))
+        const provider = {...session(), recoverIdentity: vi.fn(async () => "fresh")}
+        const france = new ChatServiceBackend({getHistory} as never, provider, unusedKeepalive).flagRoom("fr")
+        await expect(france.getHistory()).rejects.toBeInstanceOf(ChatNoSessionError)
+        expect(getHistory).toHaveBeenCalledTimes(2)
+        expect(provider.recoverIdentity).toHaveBeenCalledOnce()
+    })
+
     it("reads as the identity the cookie resumes when no click token is held, and never mints", async () => {
         const getHistory = vi.fn().mockResolvedValue({messages: [], announcements: []})
         const client = {getHistory} as unknown as PromiseClient<typeof ChatService>
@@ -862,6 +885,54 @@ describe("ChatServiceBackend's flag room", () => {
         expect(request).toEqual({flagRoom: "fr"})
         expect(options.headers.get(SESSION_HEADER)).toBe("identity-1")
         expect(provider.token).not.toHaveBeenCalled()
+    })
+
+    it("only tries one identity recovery during repeated stream refusals", async () => {
+        vi.useFakeTimers()
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        const {listenForEvents, client} = streamThat(new ConnectError("expired", Code.Unauthenticated))
+        const provider = {...session(), recoverIdentity: vi.fn(async () => "fresh")}
+        const stop = new ChatServiceBackend(client, provider, unusedKeepalive).flagRoom("fr").listenForMessages(() => {})
+        try {
+            await vi.advanceTimersByTimeAsync(10_000)
+            expect(listenForEvents.mock.calls.length).toBeGreaterThan(1)
+            expect(provider.recoverIdentity).toHaveBeenCalledOnce()
+            expect(provider.token).not.toHaveBeenCalled()
+        } finally {
+            stop()
+            vi.useRealTimers()
+        }
+    })
+
+    it("catches up once when the first successful room stream follows a refused opening", async () => {
+        vi.useFakeTimers()
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        let opened = false
+        const listenForEvents = async function* () {
+            if (!opened) {
+                opened = true
+                throw new ConnectError("expired", Code.Unauthenticated)
+            }
+            yield new ChatEvent({event: {case: "heartbeat", value: new Heartbeat()}})
+            yield new ChatEvent({event: {case: "heartbeat", value: new Heartbeat()}})
+        }
+        const client = {listenForEvents} as unknown as PromiseClient<typeof ChatService>
+        const provider = {...session(), identity: vi.fn().mockResolvedValueOnce("old").mockResolvedValue("fresh"),
+            recoverIdentity: vi.fn(async () => undefined)}
+        const onResumed = vi.fn()
+        const stop = new ChatServiceBackend(client, provider, unusedKeepalive).flagRoom("fr")
+            .listenForMessages(() => {}, undefined, undefined, onResumed)
+        try {
+            await vi.advanceTimersByTimeAsync(500)
+            expect(provider.recoverIdentity).toHaveBeenCalledWith("old")
+            expect(onResumed).toHaveBeenCalledOnce()
+            await vi.advanceTimersByTimeAsync(500)
+            expect(onResumed).toHaveBeenCalledTimes(2)
+            expect(provider.token).not.toHaveBeenCalled()
+        } finally {
+            stop()
+            vi.useRealTimers()
+        }
     })
 
     it("stops listening for good once the player left the flag, and says so", async () => {

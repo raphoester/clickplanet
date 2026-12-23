@@ -7,18 +7,20 @@ import {rich} from "../../i18n/rich.tsx";
 import "./SessionUnavailableModal.css"
 
 export default function SessionUnavailableModal() {
-    const unavailable = useRefusedClicks((refused) => refused.sessionUnavailable)
+    const reason = useRefusedClicks((refused) => refused.sessionFailure)
     const dismiss = useRefusedClicks((refused) => refused.dismissSessionUnavailable)
-    if (!unavailable) return null
+    if (!reason) return null
 
     return <Modal
-        title={t("dialog.browserCheckTitle")}
+        title={t(reason === "verification" ? "dialog.browserCheckTitle" : "dialog.browserCheckHead")}
         footer={<button type="button" className="button button-action" onClick={dismiss}>{t("dialog.gotIt")}</button>}
         onClose={dismiss}>
         <div className="session-unavailable-text">
-            <RefusalHead icon={<BotIcon size={26}/>}>{t("dialog.browserCheckHead")}</RefusalHead>
-            <p>{t("dialog.browserCheckWhy")}</p>
-            <p>{rich("dialog.browserCheckFix", {host: <code>challenges.cloudflare.com</code>})}</p>
+            {reason === "verification" ? <>
+                <RefusalHead icon={<BotIcon size={26}/>}>{t("dialog.browserCheckHead")}</RefusalHead>
+                <p>{t("dialog.browserCheckWhy")}</p>
+                <p>{rich("dialog.browserCheckFix", {host: <code>challenges.cloudflare.com</code>})}</p>
+            </> : <p>{t(reason === "rate-limited" ? "auth.tooManyTries" : "support.failure.noSession")}</p>}
         </div>
     </Modal>
 }

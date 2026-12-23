@@ -25,7 +25,7 @@ import {
     RosterEntry,
     RosterEvent,
 } from "./player.ts"
-import {SESSION_HEADER, SessionProvider} from "./session.ts"
+import {SESSION_HEADER, SessionProvider, withClickSession} from "./session.ts"
 import {NO_TIMEOUT, openStream, retrying} from "@clickplanet/net/transport.ts"
 import {Recruiters} from "../domain/landing.ts"
 
@@ -96,7 +96,7 @@ export class ConnectPlayerBackend implements PlayerBackend, PresenceBackend, Pla
             await this.client.announce({countryId: presence.countryCode}, {headers})
             return true
         } catch (e) {
-            if (e instanceof ConnectError && e.code === Code.Unauthenticated) this.session.invalidate()
+            if (e instanceof ConnectError && e.code === Code.Unauthenticated) this.session.invalidate(token)
             const failure = e instanceof ConnectError ? FAILURES[e.code] : undefined
             throw new PlayerError(failure ?? "failed", {cause: e})
         }
@@ -145,28 +145,13 @@ export class ConnectPlayerBackend implements PlayerBackend, PresenceBackend, Pla
 
     private async authenticated<T>(call: (headers: Headers) => Promise<T>): Promise<T> {
         try {
-            try {
-                return await call(await this.headers())
-            } catch (e) {
-                if (!(e instanceof ConnectError) || e.code !== Code.Unauthenticated) throw e
-
-                this.session.invalidate()
-                return await call(await this.headers())
-            }
+            return await withClickSession(this.session, call)
         } catch (e) {
             const tooSoon = e instanceof ConnectError ? e.findDetails(RenameRefusal)[0] : undefined
             if (tooSoon) throw new RenameTooSoonError(Number(tooSoon.renamableAtUnixMs), {cause: e})
             const failure = e instanceof ConnectError ? FAILURES[e.code] : undefined
             throw new PlayerError(failure ?? "failed", {cause: e})
         }
-    }
-
-    private async headers(): Promise<Headers> {
-        const token = await this.session.token()
-
-        const headers = new Headers()
-        if (token) headers.set(SESSION_HEADER, token)
-        return headers
     }
 }
 

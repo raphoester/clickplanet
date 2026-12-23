@@ -98,7 +98,7 @@ import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrp
 import {clientTransport} from "./clientTransport.ts";
 import {v4 as generateUUID} from 'uuid';
 import {Config, NO_TIMEOUT, openStream, retrying, retryingAtOnce} from "@clickplanet/net/transport.ts";
-import {NoSession, SESSION_HEADER, SessionProvider, SessionUnavailableError} from "./session.ts";
+import {NoSession, SESSION_HEADER, SessionProvider, SessionUnavailableError, withClickSession} from "./session.ts";
 import type {BoardChanges} from "./boards.ts";
 
 export type {Config}
@@ -191,7 +191,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         private moves?: Pick<PromiseClient<typeof GamemasterService>, "getMoveOffer" | "moveTiles">,
     ) {
         this.startWorld()
-        // A kept token the server refuses reads as nobody's: the flag, the charges and the stream wait for the next one.
+        // A new token, including one recovered after a network change, reopens the stream and reloads the flag.
         this.stopFollowingTokens = session.listenForTokens?.((token) => this.followSession(token)) ?? (() => {})
 
         this.listenForUpdates((update) => {
@@ -268,31 +268,20 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         this.reportBudget()
 
         try {
-            await this.click(tileId, countryId, switches, target)
+            await withClickSession(this.session, (headers, token) =>
+                this.click(headers, token, tileId, countryId, switches, target))
         } catch (e) {
-            if (!(e instanceof ConnectError) || e.code !== Code.Unauthenticated) {
-                throw asClickError(e)
-            }
-
-            this.session.invalidate()
-
-            try {
-                await this.click(tileId, countryId, switches, target)
-            } catch (retried) {
-                throw asClickError(retried)
-            }
+            throw asClickError(e)
         } finally {
             this.inFlight -= cost
             this.reportBudget()
         }
     }
 
-    private async click(tileId: number, countryId: string, {spread, enclose}: Switches, target?: VoidTarget): Promise<void> {
-        const token = await this.session.token()
+    private async click(
+        headers: Headers, token: string | undefined, tileId: number, countryId: string, {spread, enclose}: Switches, target?: VoidTarget,
+    ): Promise<void> {
         await this.ensureFlag(token, countryId)
-
-        const headers = new Headers()
-        if (token) headers.set(SESSION_HEADER, token)
 
         try {
             // A lost success response must not spend a second hit on the same living cell.
@@ -800,7 +789,8 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         this.stopListening = this.openEventStream()
 
         void this.readCharges(token)
-        void this.readAllegiance(token)
+        // A refused replacement must not recursively trigger another resume through the token listener.
+        void this.readAllegiance(token, false)
     }
 
     private async readRules(): Promise<void> {
@@ -905,7 +895,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         this.bonusCallbacks.forEach(handlers => handlers.onCharges(charges))
     }
 
-    private async readAllegiance(token: string | undefined): Promise<void> {
+    private async readAllegiance(token: string | undefined, canRecover = true): Promise<void> {
         const headers = new Headers()
         if (token) headers.set(SESSION_HEADER, token)
         const asked = ++this.allegianceAsked
@@ -920,6 +910,11 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
             if (held && token) this.flagged = {token, ready: Promise.resolve()}
         } catch (e) {
             if (signal.aborted || (e instanceof ConnectError && e.code === Code.Unimplemented)) return
+            if (canRecover && token && e instanceof ConnectError && e.code === Code.Unauthenticated) {
+                // The token listener issues the new read. Keep the last confirmed flag in the meantime.
+                await this.session.recoverIdentity?.(token)
+                return
+            }
             console.error("could not read the flag played for", e)
         }
     }

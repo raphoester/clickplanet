@@ -60,12 +60,12 @@ describe("reportClickFailure", () => {
         expect(h.onSessionUnavailable).not.toHaveBeenCalled()
     })
 
-    it("sends a session that could not be obtained to its own dialog, and nowhere else", () => {
+    it.each(["session", "rate-limited", "verification"] as const)("sends the session failure reason %s to its own dialog", reason => {
         const h = handlers()
 
-        expect(reportClickFailure(new SessionUnavailableError(), h)).toBe(true)
+        expect(reportClickFailure(new SessionUnavailableError({reason}), h)).toBe(true)
 
-        expect(h.onSessionUnavailable).toHaveBeenCalledTimes(1)
+        expect(h.onSessionUnavailable).toHaveBeenCalledWith(reason)
         expect(h.onRateLimited).not.toHaveBeenCalled()
         expect(h.onVPNBlocked).not.toHaveBeenCalled()
     })
@@ -99,6 +99,15 @@ describe("reportClickFailure", () => {
 })
 
 describe("reportClaimFailure", () => {
+    it("keeps the browser verification failure when a bonus is refused", () => {
+        const h = handlers()
+
+        reportClaimFailure(new SessionUnavailableError({reason: "verification"}), h)
+
+        expect(h.onSessionUnavailable).toHaveBeenCalledWith("verification")
+        expect(h.onBanned).not.toHaveBeenCalled()
+    })
+
     it("sends a bomb or a shield refused for a ban to the ban dialog", () => {
         const h = {onSessionUnavailable: vi.fn(), onBanned: vi.fn()}
         const until = Date.now() + 3600_000

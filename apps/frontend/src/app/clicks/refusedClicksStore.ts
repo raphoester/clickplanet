@@ -1,4 +1,5 @@
 import {create} from "zustand"
+import type {SessionFailureReason} from "../../backends/session.ts"
 import {Allegiance} from "../../domain/allegiance.ts"
 import {BUBBLE_MS} from "@clickplanet/ui/Bubble.tsx"
 
@@ -9,13 +10,13 @@ type RefusedClicksStore = {
     dryTaps: number
     vpnBlocked: boolean
     bannedUntil?: number
-    sessionUnavailable: boolean
+    sessionFailure?: SessionFailureReason
     lockedOut?: {allegiance: Allegiance, id: number}
     outOfReach?: {id: number}
     refuse: () => void
     blockVPN: () => void
     ban: (until: number) => void
-    failSession: () => void
+    failSession: (reason: SessionFailureReason) => void
     lockOut: (allegiance: Allegiance) => void
     refuseOutOfReach: () => void
     dismissVPNBlocked: () => void
@@ -31,11 +32,10 @@ export const useRefusedClicks = create<RefusedClicksStore>()((set) => {
         refusals: 0,
         dryTaps: 0,
         vpnBlocked: false,
-        sessionUnavailable: false,
         refuse: () => set(({refusals, dryTaps}) => ({refusals: refusals + 1, dryTaps: dryTaps + 1})),
         blockVPN: () => set({vpnBlocked: true}),
         ban: (until) => set({bannedUntil: until}),
-        failSession: () => set({sessionUnavailable: true}),
+        failSession: (reason) => set({sessionFailure: reason}),
         lockOut: (allegiance) => {
             const lockedOut = {allegiance, id: ++lockOuts}
             set({lockedOut})
@@ -48,6 +48,6 @@ export const useRefusedClicks = create<RefusedClicksStore>()((set) => {
         },
         dismissVPNBlocked: () => set({vpnBlocked: false}),
         dismissBanned: () => set({bannedUntil: undefined}),
-        dismissSessionUnavailable: () => set({sessionUnavailable: false}),
+        dismissSessionUnavailable: () => set({sessionFailure: undefined}),
     }
 })

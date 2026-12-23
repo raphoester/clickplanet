@@ -8,6 +8,7 @@ import (
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/allegiances"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpconnect"
 )
 
 type Query interface {
@@ -24,9 +25,15 @@ type GetAllegianceHandler struct {
 
 func (h GetAllegianceHandler) GetAllegiance(
 	ctx context.Context,
-	_ *connect.Request[planetv1.GetAllegianceRequest],
+	req *connect.Request[planetv1.GetAllegianceRequest],
 ) (*connect.Response[planetv1.GetAllegianceResponse], error) {
-	allegiance, err := h.query.Allegiance(ctx, allegiances.AccountOf(clicks.PayerOf(ctx)))
+	account := allegiances.AccountOf(clicks.PayerOf(ctx))
+	// An empty answer would tell the page to drop the player's flag and its chat room.
+	if account == allegiances.NoAccount && req.Header().Get(cpconnect.SessionHeader) != "" {
+		return nil, connect.NewError(connect.CodeUnauthenticated, allegiances.ErrNoAccount)
+	}
+
+	allegiance, err := h.query.Allegiance(ctx, account)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // the error net answers what is not the caller's fault.
 	}

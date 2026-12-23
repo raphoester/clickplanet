@@ -1698,6 +1698,41 @@ describe("ChatPanel's flag room", () => {
         await waitFor(() => expect(playSound).toHaveBeenCalledWith("chat"))
     })
 
+    it("restores the country tab and seen mark when history succeeds after a disconnect", async () => {
+        const {world, flag} = rooms()
+        const failed = vi.spyOn(console, "error").mockImplementation(() => {})
+        flag.backend.getHistory.mockRejectedValueOnce(new ChatNoSessionError())
+        try {
+            const {user} = show(world, flag)
+            await screen.findByText("hello world")
+            expect(screen.queryByRole("tab", {name: /France/})).toBeNull()
+            const resume = flag.backend.listenForMessages.mock.calls[0][3]!
+            await act(async () => resume())
+            act(() => flag.broadcast(message("new", "we are back", T + 1_000)))
+            await user.click(await screen.findByRole("tab", {name: "France, 1 new message"}))
+            expect(await screen.findByText("push from the east")).toBeDefined()
+            expect(screen.getByText("we are back")).toBeDefined()
+        } finally {
+            failed.mockRestore()
+        }
+    })
+
+    it("ignores an old room's delayed send refusal after switching flags", async () => {
+        const {world, flag} = rooms()
+        const germany = stubBackend([message("g", "wir halten", T)], [], T)
+        let refuse!: (error: Error) => void
+        flag.backend.sendMessage.mockImplementationOnce(() => new Promise<never>((_, reject) => refuse = reject))
+        const {user, rerender} = show(world, flag)
+        await user.click(await screen.findByRole("tab", {name: "France"}))
+        await send(user, "Still here?")
+        const country = Countries.get("de")!
+        rerender(<ChatPanel backend={world.backend} reporter={SUPPORT} country={country}
+                            flagRoom={{country, backend: germany.backend}}/>)
+        await screen.findByText("wir halten")
+        await act(async () => refuse(new ChatNotInRoomError()))
+        expect(screen.getByRole("tab", {name: "Germany"}).getAttribute("aria-selected")).toBe("true")
+    })
+
     it("has no flag tab, and tells the page once, when the room refuses the player", async () => {
         const {world, flag} = rooms()
         flag.backend.getHistory.mockRejectedValue(new ChatNotInRoomError())

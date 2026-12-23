@@ -27,6 +27,13 @@ script that only reads the proto and POSTs `Click` must now drive a real browser
 - **A click with no valid click token is refused `Unauthenticated` (401)**, and the client mints and retries.
 - **Public map reads and streams need no token.** A visitor loads the planet, watches it and reads the chat with none.
   `GetMap` is a cached GET, and a per-session header would defeat the cache.
+- **The public RPC listener strips cookies from game calls carrying `X-Session-Token`** before they reach the services.
+  `AuthService` keeps its account and sign-in cookies even when the caller also supplies a token.
+  The [browser](../../frontend/docs/sessions.md) uses the same connection pool as auth for these calls.
+  The token still has to verify against the caller's network. A cookie never substitutes for that proof.
+- **`GetAllegiance` distinguishes a rejected token from an unpledged account.** An unrecognized token gets
+  `Unauthenticated` so the page can resume its identity after a network change. A request without a token and a
+  recognized account with no pledge both get an empty answer. Treating every case as empty hid the country chat.
 - **A strike on the [world Void](void.md#binding-the-world-adapter) is an ordinary authenticated `Click`.**
   The client includes `void_target` with the opening version and growth beat. An accepted hit costs one
   click at the current rally price. `UseVirus` requires the same target to infect tissue. A stale or sealed

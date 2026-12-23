@@ -93,6 +93,7 @@ import {
 import {AllegianceLockedError, BankFullError, BannedError, BombRefusedError, BonusLostError, FrozenError, MineRefusedError, TrapRefusedError, Minefield, Trapline, TrapSprung, OutOfReachError, RallyRefusedError, ShieldRefusedError, RateLimitedError, VirusRefusedError, VPNBlockedError} from "./backend.ts"
 import {GetGrantRulesResponse} from "../gen/grpc/bonuses/v1/bonuses_pb.ts"
 import {NoSession, SESSION_HEADER, type SessionProvider, SessionUnavailableError} from "./session.ts"
+import {SessionClient} from "./turnstileSession.ts"
 import type {ClickBudget} from "./clickBudget.ts"
 import type {BonusReward, BonusRules, Charges} from "../domain/bonus.ts"
 import {ALL_OFF} from "../domain/bonus.ts"
@@ -2452,8 +2453,7 @@ describe("PlanetBackend allegiance", () => {
         backend.close()
     })
 
-    it("reads the flag again under the token the session renews, so a kept token the server refuses costs no click", async () => {
-        // A token kept from another network is read as nobody's, who holds no flag.
+    it("follows a new token even if an older server answered a refused token with no flag", async () => {
         const getAllegiance = vi.fn(async (_req: object, {headers}: {headers: Headers}) =>
             headers.get(SESSION_HEADER) === "identity-2" ? held("fr") : new GetAllegianceResponse())
         const session = renewingSession("identity-1")
@@ -2465,6 +2465,55 @@ describe("PlanetBackend allegiance", () => {
 
         await vi.waitFor(() => expect(seen.at(-1)).toEqual({countryId: "fr"}))
         backend.close()
+    })
+
+    it.each([true, false])("renews a stale network identity once, without a click or a pledge (accepted=%s)", async accepted => {
+        const resumeSession = vi.fn(async () => ({token: "current", expiresAtUnixMs: BigInt(Date.now() + 3600000)}))
+        const attest = vi.fn()
+        const store = {read: () => ({value: "old", expiresAt: Date.now() + 3600000}), write: vi.fn(), clear: vi.fn()}
+        const session = new SessionClient({resumeSession} as never, attest, {store})
+        const getAllegiance = vi.fn(async (_: object, {headers}: {headers: Headers}) => {
+            if (accepted && headers.get(SESSION_HEADER) === "current") return held("fr")
+            throw new ConnectError("session refused", Code.Unauthenticated)
+        })
+        const pledgeAllegiance = vi.fn()
+        const failed = vi.spyOn(console, "error").mockImplementation(() => {})
+        const backend = new PlanetBackend(clientWith({getAllegiance, pledgeAllegiance}), 1_000, session)
+        const seen = follow(backend)
+        try {
+            await vi.waitFor(() => expect(getAllegiance).toHaveBeenCalledTimes(2))
+            expect(seen.at(-1)?.countryId).toBe(accepted ? "fr" : undefined)
+            expect(resumeSession).toHaveBeenCalledOnce()
+            expect(pledgeAllegiance).not.toHaveBeenCalled()
+            expect(attest).not.toHaveBeenCalled()
+        } finally {
+            backend.close()
+            failed.mockRestore()
+        }
+    })
+
+    it("shares one attested replacement when concurrent clicks hit a refused flag read", async () => {
+        const createSession = vi.fn(async () => ({token: "current", expiresAtUnixMs: BigInt(Date.now() + 3600000)}))
+        const attest = vi.fn(async () => "proof")
+        const store = {read: () => ({value: "old", expiresAt: Date.now() + 3600000}), write: vi.fn(), clear: vi.fn()}
+        const session = new SessionClient({createSession} as never, attest, {store})
+        const getAllegiance = vi.fn().mockResolvedValueOnce(new GetAllegianceResponse())
+            .mockRejectedValueOnce(new ConnectError("different network", Code.Unauthenticated))
+            .mockResolvedValue(held("fr"))
+        const click = vi.fn().mockResolvedValue({})
+        const pledgeAllegiance = vi.fn()
+        const backend = new PlanetBackend(clientWith({getAllegiance, click, pledgeAllegiance}), 1_000, session)
+        try {
+            await vi.waitFor(() => expect(getAllegiance).toHaveBeenCalledOnce())
+            await Promise.all([backend.clickTile(1, "fr"), backend.clickTile(2, "fr")])
+            expect(attest).toHaveBeenCalledOnce()
+            expect(createSession).toHaveBeenCalledOnce()
+            expect(pledgeAllegiance).not.toHaveBeenCalled()
+            expect(click).toHaveBeenCalledTimes(2)
+            for (const [, {headers}] of click.mock.calls) expect(headers.get(SESSION_HEADER)).toBe("current")
+        } finally {
+            backend.close()
+        }
     })
 
     it("follows no token once closed", async () => {

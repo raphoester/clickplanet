@@ -125,7 +125,7 @@ describe("ConnectMissionsBackend.follow", () => {
         stop()
         vi.useRealTimers()
 
-        expect(provider.invalidate).toHaveBeenCalled()
+        expect(provider.invalidate).toHaveBeenCalledWith("token-1")
     })
 })
 

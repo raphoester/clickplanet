@@ -66,15 +66,15 @@ export function useRoomLog({backend, accountId, onLeft, asleep}: UseRoomLogOptio
 
     const leaving = useRef(onLeft)
     leaving.current = onLeft
+    const room = useRef<AbortController>()
     const leave = useCallback(() => {
+        room.current?.abort()
         setStatus('unavailable')
         leaving.current?.()
     }, [])
 
-    const room = useRef<AbortSignal>()
-
     // A message shows once its names are read, so none shows a blank name; a read that hangs holds it 2 s at most.
-    const receive = useCallback((incoming: ChatMessage[], signal: AbortSignal | undefined, source: 'stream' | 'history' | 'sent') =>
+    const receive = useCallback((incoming: ChatMessage[], signal: AbortSignal | undefined, source: 'stream' | 'sent') =>
         useNameplates.getState().whenRead(authorsOf(incoming)).then(() => {
             if (signal?.aborted) return
             if (source === 'stream') {
@@ -101,8 +101,9 @@ export function useRoomLog({backend, accountId, onLeft, asleep}: UseRoomLogOptio
         setSeenAtLoad(undefined)
 
         const abort = new AbortController()
-        room.current = abort.signal
+        room.current = abort
 
+        let loaded = false
         let told = 0
         let shut = false
         const apply = (access: RoomAccess) => {
@@ -112,7 +113,8 @@ export function useRoomLog({backend, accountId, onLeft, asleep}: UseRoomLogOptio
         }
         const fromHistory = (history: ChatHistory) => ({mayWrite: history.mayWrite === true, closed: history.closed === true})
 
-        const catchUp = (before = told) => backend.getHistory(abort.signal)
+        // The first successful history may be a catch-up after the phone changed networks.
+        const readHistory = (before = told) => backend.getHistory(abort.signal)
             .then(async history => {
                 if (abort.signal.aborted) return
                 if (told === before) apply(fromHistory(history))
@@ -120,17 +122,25 @@ export function useRoomLog({backend, accountId, onLeft, asleep}: UseRoomLogOptio
                 if (abort.signal.aborted) return
                 setMessages(current => withNewerReactions(addMessages(current, history.messages), history.messages))
                 setAnnouncements(current => addAnnouncements(current, history.announcements))
+                if (loaded) return
+                loaded = true
+                setSeenAtLoad(history.seenUntil !== undefined
+                    ? {until: history.seenUntil, kept: true}
+                    : {until: newestAt(history.messages, history.announcements) ?? 0, kept: false})
+                setStatus('ready')
             })
             .catch(e => {
                 if (abort.signal.aborted) return
-                console.error("The chat could not catch up", e)
+                if (e instanceof ChatNotInRoomError) return leave()
+                console.error("The chat history could not be loaded", e)
+                if (!loaded) setStatus('unavailable')
             })
 
         const stopListening = backend.listenForMessages(
             message => void receive([message], abort.signal, 'stream'),
             change => setMessages(current => applyReactionsChange(current, change)),
             announcement => setAnnouncements(current => addAnnouncements(current, [announcement])),
-            () => void catchUp(),
+            () => void readHistory(),
             messageId => setMessages(current => withRemoved(current, messageId)),
             () => {
                 if (!abort.signal.aborted) leave()
@@ -141,40 +151,21 @@ export function useRoomLog({backend, accountId, onLeft, asleep}: UseRoomLogOptio
             },
         )
 
-        const before = told
-        backend.getHistory(abort.signal)
-            .then(async history => {
-                if (abort.signal.aborted) return
-                await receive(history.messages, abort.signal, 'history')
-                if (abort.signal.aborted) return
-                setAnnouncements(current => addAnnouncements(current, history.announcements))
-                if (told === before) apply(fromHistory(history))
-                setSeenAtLoad(history.seenUntil !== undefined
-                    ? {until: history.seenUntil, kept: true}
-                    : {until: newestAt(history.messages, history.announcements) ?? 0, kept: false})
-                setStatus('ready')
-            })
-            .catch(e => {
-                if (abort.signal.aborted) return
-                if (e instanceof ChatNotInRoomError) {
-                    leave()
-                    return
-                }
-                console.error("The chat history could not be loaded", e)
-                setStatus('unavailable')
-            })
-
-        return () => {
-            abort.abort()
+        if (abort.signal.aborted) {
             stopListening()
+            return
         }
+        abort.signal.addEventListener("abort", stopListening, {once: true})
+        void readHistory()
+
+        return () => abort.abort()
     }, [backend, receive, leave, asleep])
 
     const send = useCallback(async (message: OutgoingMessage): Promise<ChatSendFailure | undefined> => {
         if (!backend) return 'failed'
 
         setFailure(undefined)
-        const signal = room.current
+        const signal = room.current?.signal
 
         try {
             const sent = await backend.sendMessage(message)
@@ -183,6 +174,7 @@ export function useRoomLog({backend, accountId, onLeft, asleep}: UseRoomLogOptio
             void receive([sent], signal, 'sent')
             return undefined
         } catch (e) {
+            if (signal?.aborted) return undefined
             console.error("The message could not be sent", e)
             if (e instanceof ChatMutedError) setMutedUntil(e.until)
             if (e instanceof ChatNotInRoomError) leave()
@@ -194,6 +186,7 @@ export function useRoomLog({backend, accountId, onLeft, asleep}: UseRoomLogOptio
 
     const react = useCallback(async (reaction: OutgoingReaction) => {
         if (!backend) return
+        const signal = room.current?.signal
 
         const toggle = (on: boolean) => setMessages(current =>
             withReactions(current, reaction.messageId,
@@ -202,8 +195,10 @@ export function useRoomLog({backend, accountId, onLeft, asleep}: UseRoomLogOptio
         toggle(reaction.on)
         try {
             const answer = await backend.react(reaction)
+            if (signal?.aborted) return
             setMessages(current => applyReactionsAnswer(current, answer))
         } catch (e) {
+            if (signal?.aborted) return
             console.error("The reaction could not be sent", e)
             toggle(!reaction.on)
             if (e instanceof ChatMutedError) {

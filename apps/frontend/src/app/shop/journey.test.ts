@@ -74,7 +74,7 @@ describe("the shop journey", () => {
         trackShop("auth_return")
     })
 
-    it("sends a bounded keepalive POST only with a held token, without cookies", async () => {
+    it("sends a bounded keepalive POST only with a held token, on the auth connection pool", async () => {
         const sent: RequestInit[] = []
         vi.stubGlobal("fetch", async (_input: string, init: RequestInit) => {
             sent.push(init)
@@ -87,7 +87,7 @@ describe("the shop journey", () => {
         expect(sent).toHaveLength(0)
         await Promise.all(Array.from({length: 50}, () => send(r)))
         expect(sent).toHaveLength(16)
-        expect(sent[0]).toMatchObject({method: "POST", keepalive: true, credentials: "same-origin"})
+        expect(sent[0]).toMatchObject({method: "POST", keepalive: true, credentials: "include"})
         expect(new Headers(sent[0].headers).get(SESSION_HEADER)).toBe("held")
         expect(RecordJourneyRequest.fromBinary(sent[0].body as Uint8Array)).toMatchObject(r)
     })

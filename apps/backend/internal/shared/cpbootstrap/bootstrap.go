@@ -231,6 +231,7 @@ func run(ctx context.Context, options Options, listen listenFunc) error {
 
 	router := http.NewServeMux()
 	routes.mountOn(router, cphttpserver.MiddlewareStack(
+		cphttpserver.StripSessionCookies,
 		cphttpserver.NewLoggingMiddleware(options.Logger),
 		cphttpserver.IPReaderMiddleware,
 		cphttpserver.NewCorsMiddleware(options.Server.AllowedOrigin),

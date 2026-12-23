@@ -1,4 +1,4 @@
-import {createPromiseClient, PromiseClient} from "@connectrpc/connect"
+import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect"
 import {clientTransport} from "./clientTransport.ts"
 import {AuthService} from "../gen/grpc/auth/v1/auth_connect.ts"
 import {SessionProvider, SessionUnavailableError} from "./session.ts"
@@ -86,17 +86,31 @@ export class SessionClient implements SessionProvider {
         return this.fresh()?.value
     }
 
+    public async recoverIdentity(rejected: string): Promise<string | undefined> {
+        // A late refusal cannot discard a newer token, interrupt a click mint or undo a sign-out.
+        if (this.current?.value === rejected) {
+            this.invalidate(rejected)
+            await this.resume()
+        } else if (this.resuming) {
+            await this.resuming
+        }
+        return this.heldIdentity()
+    }
+
     public listenForTokens(onToken: (token: string) => void): () => void {
         this.tokenListeners.add(onToken)
         return () => this.tokenListeners.delete(onToken)
     }
 
-    public invalidate(): void {
+    public invalidate(rejected?: string): void {
+        if (rejected !== undefined && this.current?.value !== rejected) return
         this.current = undefined
-        this.pending = undefined
-        this.resuming = undefined
-        this.generation++
         this.store.clear()
+        if (rejected === undefined) {
+            this.pending = undefined
+            this.resuming = undefined
+            this.generation++
+        }
     }
 
     private fresh(): HeldSession | undefined {
@@ -144,8 +158,10 @@ export class SessionClient implements SessionProvider {
     }
 
     private async createSession(generation: number): Promise<string> {
+        let verifiedInBrowser = false
         try {
             const attestationToken = await this.attest()
+            verifiedInBrowser = true
             const res = await this.client.createSession({attestationToken, landing: await this.landing})
 
             if (generation === this.generation) {
@@ -158,7 +174,10 @@ export class SessionClient implements SessionProvider {
                 this.current = undefined
                 this.store.clear()
             }
-            throw new SessionUnavailableError({cause: e})
+            const code = e instanceof ConnectError ? e.code : undefined
+            const reason = !verifiedInBrowser || code === Code.PermissionDenied ? "verification"
+                : code === Code.ResourceExhausted ? "rate-limited" : "session"
+            throw new SessionUnavailableError({cause: e, reason})
         }
     }
 
