@@ -44,6 +44,7 @@ import {
     FrozenError,
     GrantSource,
     Infector,
+    OccupationChangedError,
     OutOfReachError,
     SessionSource,
     VirusRefusedError,
@@ -146,6 +147,8 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     private opening = false
 
     private budgetAnchor: ClickBudget | undefined
+    // The same account bank is reported in different units after a side switch.
+    private sideRevision = 0
 
     // What the clicks in flight take from the bank, as the page counts them.
     private inFlight = 0
@@ -260,11 +263,20 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         return this.spendClick(tileId, countryId, switches, cost, target)
     }
 
+    public supportingVoid(): MapVersion | undefined {
+        const side = this.allegiance?.occupation
+        return side?.supporting ? side.opening : undefined
+    }
+
+    public advanceWorldVoid(tileId: number, countryId: string, opening: MapVersion) {
+        return this.spendClick(tileId, countryId, ALL_OFF, WHOLE_CLICK, {advance: opening})
+    }
+
     public clickTile(tileId: number, countryId: string, switches: Switches = ALL_OFF, cost = WHOLE_CLICK) {
         return this.spendClick(tileId, countryId, switches, cost)
     }
 
-    private async spendClick(tileId: number, countryId: string, switches: Switches, cost: number, target?: VoidTarget) {
+    private async spendClick(tileId: number, countryId: string, switches: Switches, cost: number, target?: VoidTarget | {advance: MapVersion}) {
         this.inFlight += cost
         this.reportBudget()
 
@@ -272,6 +284,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
             await withClickSession(this.session, (headers, token) =>
                 this.click(headers, token, tileId, countryId, switches, target))
         } catch (e) {
+            if (target && e instanceof ConnectError && e.code === Code.Aborted) throw new OccupationChangedError({cause: e})
             throw asClickError(e)
         } finally {
             this.inFlight -= cost
@@ -280,27 +293,30 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     }
 
     private async click(
-        headers: Headers, token: string | undefined, tileId: number, countryId: string, {spread, enclose}: Switches, target?: VoidTarget,
+        headers: Headers, token: string | undefined, tileId: number, countryId: string, {spread, enclose}: Switches, target?: VoidTarget | {advance: MapVersion},
     ): Promise<void> {
         await this.ensureFlag(token, countryId)
 
+        const side = this.sideRevision
         try {
             // A lost success response must not spend a second hit on the same living cell.
             const res = target
                 ? await this.client.click({
-                    tileId, countryId, spread, enclose, occupationTarget: targetOf(target),
+                    tileId, countryId, spread, enclose, ...("advance" in target
+                        ? {advanceOccupation: openingOf(target.advance)}
+                        : {occupationTarget: targetOf(target)}),
                 }, {headers})
                 : await retryingAtOnce(
                     () => this.client.click({tileId, countryId, spread, enclose}, {headers}),
                     `click ${tileId}`,
                 )
-            this.anchorBudget(res.budget, countryId)
+            if (side === this.sideRevision) this.anchorBudget(res.budget, countryId)
             this.followSession(token)
             if (spread && !this.rules?.spreadUnlimited && !this.rules?.spreadOff && this.charges.spreadClicksLeft > 0) {
                 this.holdCharges({...this.charges, spreadClicksLeft: this.charges.spreadClicksLeft - 1})
             }
         } catch (e) {
-            this.anchorBudget(budgetDetailOf(e), countryId)
+            if (side === this.sideRevision) this.anchorBudget(budgetDetailOf(e), countryId)
             this.holdRefusal(e)
             throw e
         }
@@ -310,6 +326,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         const {signal} = this.world
         if (signal.aborted) return
         const countryId = this.budgetCountry
+        const side = this.sideRevision
 
         const headers = new Headers()
         const token = await this.session.identity()
@@ -318,7 +335,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
 
         try {
             const res = await this.client.getBudget({countryId}, {headers, signal})
-            if (!signal.aborted) this.anchorBudget(res.budget, countryId)
+            if (!signal.aborted && side === this.sideRevision) this.anchorBudget(res.budget, countryId)
         } catch (e) {
             if (signal.aborted) return
             if (e instanceof ConnectError && e.code === Code.Unimplemented) return
@@ -489,6 +506,10 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
                     }
                     const change = voidPatchOf(event.event.value)
                     this.streamVersion = change.version
+                    const side = this.allegiance?.occupation?.opening
+                    if (side && (!change.area || side.epoch !== change.opening.epoch || side.seq !== change.opening.seq)) {
+                        void this.refreshAllegiance()
+                    }
                     this.voidListeners.forEach(callback => callback(change))
                     return
                 }
@@ -589,6 +610,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
                 // A mine laid counts no version: the stream's own stays as it is.
                 const laid = mineLaidOf(event)
                 if (laid) {
+                    if (this.supportingVoid()) return
                     this.bonusCallbacks.forEach(handlers => handlers.onMineLaid(laid))
                     return
                 }
@@ -596,6 +618,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
                 // A trap laid counts no version either.
                 const trapLaid = trapLaidOf(event)
                 if (trapLaid) {
+                    if (this.supportingVoid()) return
                     this.bonusCallbacks.forEach(handlers => handlers.onTrapLaid(trapLaid))
                     return
                 }
@@ -736,6 +759,10 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
 
     // The mines of the flag the server says the caller plays for: no other flag's.
     private async readMines(): Promise<void> {
+        if (this.supportingVoid()) {
+            this.bonusCallbacks.forEach(handlers => handlers.onMines({countryId: "", tiles: [], version: {epoch: 0, seq: 0}}))
+            return
+        }
         const token = this.streamToken ?? this.session.heldIdentity()
         const headers = new Headers()
         if (token) headers.set(SESSION_HEADER, token)
@@ -743,7 +770,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         const {signal} = this.world
         try {
             const res = await retrying(() => this.client.getMines({}, {headers, signal}), "getMines", signal)
-            if (signal.aborted) return
+            if (signal.aborted || this.supportingVoid()) return
             if (token !== (this.streamToken ?? this.session.heldIdentity())) return
             const mines: Minefield = {countryId: res.countryId, tiles: [...res.tileIds], version: versionOf(res.version)}
             this.bonusCallbacks.forEach(handlers => handlers.onMines(mines))
@@ -755,6 +782,10 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
 
     // The traps of the flag the server says the caller plays for: no other flag's.
     private async readTraps(): Promise<void> {
+        if (this.supportingVoid()) {
+            this.bonusCallbacks.forEach(handlers => handlers.onTraps({countryId: "", tiles: [], version: {epoch: 0, seq: 0}}))
+            return
+        }
         const token = this.streamToken ?? this.session.heldIdentity()
         const headers = new Headers()
         if (token) headers.set(SESSION_HEADER, token)
@@ -762,7 +793,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         const {signal} = this.world
         try {
             const res = await retrying(() => this.client.getTraps({}, {headers, signal}), "getTraps", signal)
-            if (signal.aborted) return
+            if (signal.aborted || this.supportingVoid()) return
             if (token !== (this.streamToken ?? this.session.heldIdentity())) return
             const traps: Trapline = {countryId: res.countryId, tiles: [...res.tileIds], version: versionOf(res.version)}
             this.bonusCallbacks.forEach(handlers => handlers.onTraps(traps))
@@ -933,6 +964,22 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         if (token) await this.pledge(token, countryId)
     }
 
+    public async pledgeVoid(countryId: string, opening: MapVersion, supporting: boolean): Promise<void> {
+        const token = await this.session.identity() ?? await this.session.token()
+        if (!token) throw new SessionUnavailableError()
+        await this.ensureFlag(token, countryId)
+        const headers = new Headers({[SESSION_HEADER]: token})
+        try {
+            await this.client.pledgeAllegiance({occupation: {opening: openingOf(opening), supporting}}, {headers})
+        } catch (error) {
+            // A lost reply can still have changed sides. Reconcile without replaying it.
+            const held = (await this.heldFor(token))?.occupation
+            if (held?.supporting !== supporting || held.opening.epoch !== opening.epoch || held.opening.seq !== opening.seq) throw error
+            return
+        }
+        await this.heldFor(token)
+    }
+
     // The page's flag is the one its clicks are priced for.
     public async claimFlag(): Promise<void> {
         if (this.budgetCountry === "") return
@@ -989,9 +1036,12 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         if (asked < this.allegianceHeld) return false
         this.allegianceHeld = asked
         const moved = allegiance?.countryId !== this.allegiance?.countryId
+        const changedSide = !!allegiance?.occupation?.supporting !== !!this.allegiance?.occupation?.supporting
+        if (changedSide) this.sideRevision++
         this.allegiance = allegiance
         this.allegianceCallbacks.forEach(callback => callback(allegiance))
-        if (moved) {
+        if (changedSide) void this.readBudget()
+        if (moved || changedSide) {
             void this.readMines()
             void this.readTraps()
         }
@@ -1681,6 +1731,10 @@ export function allegianceOfMessage(message: AllegianceMessage | undefined): All
     if (changeableAt !== 0) allegiance.changeableAt = changeableAt
     if (message.locked) allegiance.locked = true
     if (message.closed) allegiance.closed = true
+    if (message.occupation?.opening) {
+        allegiance.occupation = {opening: versionOf(message.occupation.opening), supporting: message.occupation.supporting,
+            changeableAt: Number(message.occupation.changeableAtUnixMs)}
+    }
     return allegiance
 }
 
@@ -1745,8 +1799,12 @@ export function versionOf(version: MapVersionMessage | undefined): MapVersion {
     return {epoch: version?.epoch ?? 0, seq: Number(version?.seq ?? 0)}
 }
 
+function openingOf(opening: MapVersion) {
+    return {epoch: opening.epoch, seq: BigInt(opening.seq)}
+}
+
 function targetOf({opening, born}: VoidTarget) {
-    return {opening: {epoch: opening.epoch, seq: BigInt(opening.seq)}, born}
+    return {opening: openingOf(opening), born}
 }
 
 // Planet owns the map clock, cover and hit targets. Only this adapter
@@ -1756,6 +1814,7 @@ export function voidPatchOf(message: Occupation): VoidPatch {
     return {
         version: versionOf(message.version), opening: versionOf(message.opening),
         origin: outbreak.origin, area: message.area, hearts: message.anchors,
+        ...(message.advanceCost ? {support: {opening: versionOf(message.opening), cost: message.advanceCost, left: message.advancesLeft}} : {}),
         spore: outbreak.spore, extraSpores: outbreak.extraSpores, sporeInBeats: outbreak.sporeInBeats,
         migration: outbreak.migration, colonies: outbreak.colonies,
         counterattackBeats: outbreak.counterattackBeats, remainingBeats: outbreak.remainingBeats,

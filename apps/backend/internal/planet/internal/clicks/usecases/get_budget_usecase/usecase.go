@@ -20,6 +20,7 @@ func New(budgets ClickBudgetReader, pricer Pricer, buckets clicks.Buckets, freez
 }
 
 type UseCase struct {
+	Support clicks.SupportReader
 	budgets ClickBudgetReader
 	pricer  Pricer
 	buckets clicks.Buckets
@@ -31,9 +32,17 @@ func (u *UseCase) Execute(ctx context.Context, country string) (clicks.Budget, b
 		return clicks.Budget{}, false
 	}
 
-	price := u.pricer.Price(country)
-
 	payer := clicks.PayerOf(ctx)
+	var cost int
+	if u.Support != nil {
+		if side := u.Support.SupportOf(payer.Account); side.Supporting {
+			cost = side.Cost
+		}
+	}
+	price := clicks.Price{Slowdown: 1}
+	if cost == 0 {
+		price = u.pricer.Price(country)
+	}
 	keys := u.buckets.Keys(payer, price)
 	states := make([]cpratelimit.State, len(keys))
 	for i, key := range keys {
@@ -42,5 +51,5 @@ func (u *UseCase) Execute(ctx context.Context, country string) (clicks.Budget, b
 
 	budget := u.buckets.BudgetOf(payer, states, price)
 	budget.Frozen = u.freeze()
-	return budget, true
+	return budget.InActions(cost), true
 }

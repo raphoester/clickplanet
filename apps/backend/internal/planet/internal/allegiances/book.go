@@ -41,6 +41,8 @@ func NewBook(
 }
 
 type Book struct {
+	world     Occupation
+	streams   Teller
 	store     Store
 	countries clicks.Flags
 	lock      func() Lock
@@ -63,6 +65,9 @@ func (b Book) Pledge(ctx context.Context, payer clicks.Payer, flag string) error
 	var previous string
 	changed := false
 	if err := b.store.Change(ctx, account, func(allegiance Allegiance) (Allegiance, error) {
+		if allegiance.flag != flag && b.world != nil && b.world.SupportOf(payer.Account).Supporting {
+			return allegiance, clicks.ErrOccupationTarget
+		}
 		pledged, err := allegiance.Pledged(flag, at, lock, standing)
 		previous, changed = allegiance.flag, err == nil && pledged.flag != allegiance.flag
 		return pledged, err

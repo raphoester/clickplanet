@@ -14,18 +14,19 @@ import "./ClicksPanel.css"
 export type ClicksPanelProps = {
     share?: number
     toll: readonly TollStep[]
+    voidCost?: number
     onSignIn?: () => void
 }
 
-export default function ClicksPanel({share, toll, onSignIn}: ClicksPanelProps) {
+export default function ClicksPanel({share, toll, voidCost, onSignIn}: ClicksPanelProps) {
     const budget = useClickBudget((store) => store.budget)
     const countryCode = useCountry((store) => store.country.code)
     useNow()
 
     const count = budget ? Math.floor(tokensAt(budget, now())) : 0
     const warning = count < 0 ? "debt" : count <= LOW_CLICK_BALANCE ? "low" : undefined
-    const price = budget?.price
-    const held = price?.share ?? share
+    const price = voidCost ? undefined : budget?.price
+    const held = voidCost ? undefined : price?.share ?? share
     const note = priceNote(price)
     const rows = held === undefined ? [] : tollRows(toll, held)
     const speedUp = onSignIn && budget?.linkedMultiplier
@@ -39,6 +40,7 @@ export default function ClicksPanel({share, toll, onSignIn}: ClicksPanelProps) {
             })}
         </div>}
 
+        {voidCost !== undefined && <p className="clicks-detail">{t("worldVoid.pledge", {cost: voidCost})}</p>}
         {held !== undefined && <p className="clicks-headline">
             {t("clicks.holdsShare", {country: translator().country(countryCode), share: percent(held)})}
         </p>}

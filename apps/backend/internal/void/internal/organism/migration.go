@@ -174,7 +174,7 @@ func (v *Invasion) seedParent(groups []*basin, level int) *basin {
 	var best *basin
 	for _, g := range groups {
 		h := g.heart
-		if !h.Mature || !v.canUse(h, level) || len(g.cells) < nurserySize || g.colony.hearts < 2 || h.Nest != 0 || len(g.buds) > 0 ||
+		if !h.Mature || !v.canUse(h, level) || g.territory() < nurserySize || g.colony.hearts < 2 || h.Nest != 0 || len(g.buds) > 0 ||
 			!v.readyToBreed(h) || !v.fullRing(h.Tile) {
 			continue
 		}

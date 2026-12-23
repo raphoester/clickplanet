@@ -21,9 +21,16 @@ import (
 const ada = "01926c6e-7a4b-7c3d-8e9f-0a1b2c3d4e5f"
 
 type stubBook struct {
-	err   error
-	flags []string
-	payer clicks.Payer
+	opening clicks.MapVersion
+	join    bool
+	err     error
+	flags   []string
+	payer   clicks.Payer
+}
+
+func (s *stubBook) PledgeSupport(_ context.Context, payer clicks.Payer, opening clicks.MapVersion, join bool) error {
+	s.payer, s.opening, s.join = payer, opening, join
+	return s.err
 }
 
 func (s *stubBook) Pledge(_ context.Context, payer clicks.Payer, flag string) error {
@@ -47,6 +54,38 @@ func TestAPledgeIsForTheCallersAccount(t *testing.T) {
 
 	assert.Equal(t, []string{"de"}, book.flags)
 	assert.Equal(t, ada, book.payer.Account)
+}
+
+func TestOccupationPledgeOnlyAcceptsTheOpeningAndSide(t *testing.T) {
+	book := &stubBook{}
+	h := pledge_allegiance_handler.New(book)
+	ctx := cpctx.AddAccountToContext(t.Context(), ada)
+	side := &planetv1.OccupationPledge{Opening: &planetv1.MapVersion{Epoch: 20, Seq: 37}, Supporting: true}
+	req := connect.NewRequest(&planetv1.PledgeAllegianceRequest{Occupation: side})
+	_, err := h.PledgeAllegiance(ctx, req)
+	require.NoError(t, err)
+	require.Equal(t, ada, book.payer.Account)
+	require.True(t, book.join)
+	require.Equal(t, clicks.MapVersion{Epoch: 20, Seq: 37}, book.opening)
+	require.Empty(t, book.flags)
+	side.Supporting = false
+	_, err = h.PledgeAllegiance(ctx, req)
+	require.NoError(t, err)
+	require.False(t, book.join)
+	book.err = clicks.ErrOccupationTarget
+	_, err = h.PledgeAllegiance(ctx, req)
+	require.Equal(t, connect.CodeAborted, connect.CodeOf(err))
+	req.Msg.CountryId = "fr"
+	_, err = h.PledgeAllegiance(ctx, req)
+	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+	req.Msg.CountryId = ""
+	side.ChangeableAtUnixMs = 1
+	_, err = h.PledgeAllegiance(ctx, req)
+	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+	side.ChangeableAtUnixMs = 0
+	side.Opening = nil
+	_, err = h.PledgeAllegiance(ctx, req)
+	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 }
 
 func TestAPledgeRefusedSaysWhichFlagAndUntilWhen(t *testing.T) {

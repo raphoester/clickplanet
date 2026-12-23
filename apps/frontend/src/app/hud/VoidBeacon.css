@@ -132,11 +132,6 @@
     transform: scaleX(-1);
 }
 
-.void-heart-area > span {
-    margin-inline-start: auto;
-    color: var(--text-muted);
-}
-
 .void-heart-area {
     display: flex;
     align-items: center;

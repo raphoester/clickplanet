@@ -67,6 +67,9 @@ func (v *Invasion) Tissue(id uint32) Tissue {
 		return Tissue{}
 	}
 	t := Tissue{ID: id, HP: c.HP, Gestation: c.Investment * 100 / Gestation, Core: c.Core, Source: c.Source, Born: c.Born, Open: v.Exposed(id)}
+	if c.Sponsor != 0 {
+		t.Source = c.Sponsor
+	}
 	if c.Core == id {
 		if h := v.Hearts[id]; h != nil {
 			t.HP, t.Capacity = h.Reserve, h.Capacity()

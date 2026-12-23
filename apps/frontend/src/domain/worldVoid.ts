@@ -3,7 +3,7 @@ import type {MapClock} from "./mapClock.ts"
 import type {Peeked} from "./tilePeek.ts"
 
 type Head = Omit<VoidPatch, "cells" | "freed" | "routes">
-export type VoidStatus = Pick<Head, "area" | "hearts" | "remainingBeats" | "paused"> & {
+export type VoidStatus = Pick<Head, "area" | "hearts" | "remainingBeats" | "paused" | "support"> & {
     hits?: number
     energyCapacity?: number
     level?: number
@@ -24,7 +24,9 @@ export type VoidStatus = Pick<Head, "area" | "hearts" | "remainingBeats" | "paus
 export function sameVoidStatus(a?: VoidStatus, b?: VoidStatus) {
     if (a === b) return true
     if (!a || !b || a.area !== b.area || a.hearts !== b.hearts || a.paused !== b.paused ||
-        a.remainingBeats !== b.remainingBeats || a.pressedHeart !== b.pressedHeart) return false
+        a.remainingBeats !== b.remainingBeats || a.pressedHeart !== b.pressedHeart ||
+        a.support?.cost !== b.support?.cost || a.support?.left !== b.support?.left ||
+        a.support?.opening.epoch !== b.support?.opening.epoch || a.support?.opening.seq !== b.support?.opening.seq) return false
     return !a.pressedHeart || (a.hits === b.hits && a.energyCapacity === b.energyCapacity &&
         a.level === b.level && a.levelProgress === b.levelProgress && a.nextLevelTiles === b.nextLevelTiles &&
         a.supplied === b.supplied && a.sealedHeart === b.sealedHeart && a.contracting === b.contracting &&
@@ -64,6 +66,14 @@ export class WorldVoid {
         const c = this.tissue.get(tile)
         if (!this.state || this.state.paused || this.state.remainingBeats || !c?.open) return
         return {opening: this.state.opening, born: c.born}
+    }
+
+    canAdvance(tile: number, side: MapVersion, neighbours: Iterable<number>): boolean {
+        const head = this.state
+        if (!head?.support?.left || head.paused || head.remainingBeats || !head.hearts || this.tissue.has(tile) ||
+            side.epoch !== head.opening.epoch || side.seq !== head.opening.seq) return false
+        for (const id of neighbours) if (this.tissue.has(id)) return true
+        return false
     }
 
     // The origin may have been liberated long ago. Find a live front on
@@ -122,17 +132,17 @@ export class WorldVoid {
 
     status(tile?: number): VoidStatus | undefined {
         if (!this.state) return
-        const {area, hearts, remainingBeats, paused} = this.state
+        const {area, hearts, remainingBeats, paused, migration} = this.state
         const cell = tile === undefined ? undefined : this.tissue.get(tile)
         const heart = !!cell && cell.core === tile
         return {
-            area, hearts, remainingBeats, paused,
+            area, hearts, remainingBeats, paused, support: this.state.support,
             sealedHeart: heart && !cell.open,
             contracting: heart && cell.contracting,
             budding: heart && cell.budding,
             seeding: heart && cell.seeding,
             aided: heart && cell.aided,
-            migrating: heart && this.state.migration?.fromTile === tile,
+            migrating: heart && !!migration && migration.fromTile === tile && migration.remainingBeats <= migration.flightBeats,
             hits: cell && (heart || cell.open) ? cell.hp : undefined,
             energyCapacity: heart ? cell.energyCapacity : undefined,
             level: heart ? cell.level : undefined,
@@ -176,11 +186,11 @@ export class WorldVoid {
             this.latest = seq
             const {version, opening, area, hearts, origin, remainingBeats, paused} = patch
             const {spore, extraSpores, sporeInBeats, counterattackBeats} = patch
-            const {migration, colonies} = patch
+            const {migration, colonies, support} = patch
             const destination = this.state?.migration?.toTile
             if (destination && !migration && colonies?.includes(destination)) this.nextFront = colonies.indexOf(destination)
             this.state = {version, opening, area, hearts, origin, remainingBeats, paused, spore, extraSpores,
-                sporeInBeats, counterattackBeats, migration, colonies}
+                sporeInBeats, counterattackBeats, migration, colonies, support}
         }
         // Only the first range includes the route list. The others can arrive later
         // or earlier, and a strike without route changes leaves the list alone.

@@ -60,6 +60,9 @@ func (s *Storage) BeginPlay(account string) func() {
 func (s *Storage) Movable(account cpsession.AccountID, flag string) (int, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
+	if s.occupation.sides[account.String()].Supporting {
+		return 0, false
+	}
 	return len(s.selectedLocked(account, flag)), s.stage.Map == clicks.World
 }
 

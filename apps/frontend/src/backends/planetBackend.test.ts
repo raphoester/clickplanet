@@ -91,7 +91,7 @@ import {
     MoveOfferChanged,
     ArenaFinished,
 } from "../gen/grpc/planet/v1/planet_pb.ts"
-import {AllegianceLockedError, BankFullError, BannedError, BombRefusedError, BonusLostError, FrozenError, MineRefusedError, TrapRefusedError, Minefield, Trapline, TrapSprung, OutOfReachError, RallyRefusedError, ShieldRefusedError, RateLimitedError, VirusRefusedError, VPNBlockedError} from "./backend.ts"
+import {AllegianceLockedError, BankFullError, BannedError, BombRefusedError, BonusLostError, FrozenError, MineRefusedError, TrapRefusedError, Minefield, Trapline, TrapSprung, OccupationChangedError, OutOfReachError, RallyRefusedError, ShieldRefusedError, RateLimitedError, VirusRefusedError, VPNBlockedError} from "./backend.ts"
 import {GetGrantRulesResponse} from "../gen/grpc/bonuses/v1/bonuses_pb.ts"
 import {NoSession, SESSION_HEADER, type SessionProvider, SessionUnavailableError} from "./session.ts"
 import {SessionClient} from "./turnstileSession.ts"
@@ -338,6 +338,7 @@ describe("PlanetBackend.getOwnerships", () => {
         const getMap = getMapMock(async () => new GetMapResponse({
             startTileId: 1, codes: ["", "fr"], tiles: tileBytes([1, 0]), version: versionAt(21),
             occupation: {kind: "void", version: versionAt(21), opening: versionAt(15), area: 1, anchors: 1, routesChanged: true,
+                advanceCost: 4, advancesLeft: 3,
                 appearance: new Outbreak({origin: 1, spore: 12, extraSpores: [18, 19, 20], colonies: [1, 21],
                     migration: {fromTile: 1, toTile: 42, remainingBeats: 8, flightBeats: 6, held: true}}).toBinary(),
                 cells: [{tileId: 1, hp: 123, open: false, born: 2,
@@ -349,6 +350,7 @@ describe("PlanetBackend.getOwnerships", () => {
         await backend.getOwnerships([{start: 1, end: 2}], seen)
         expect(seen.mock.calls[0][0]).toMatchObject({
             bindings: new Map([[1, "fr"]]), worldVoid: {opening: {seq: 15}, version: {seq: 21},
+                support: {opening: {seq: 15}, cost: 4, left: 3},
                 spore: 12, extraSpores: [18, 19, 20], colonies: [1, 21],
                 migration: {fromTile: 1, toTile: 42, remainingBeats: 8, flightBeats: 6, held: true},
                 cells: [{tileId: 1, core: 1, hp: 123, energyCapacity: 144, open: false, contracting: true, aided: true,
@@ -703,6 +705,26 @@ describe("PlanetBackend.clickTile", () => {
         expect(click).toHaveBeenCalledOnce()
         expect(click.mock.calls[0][0]).toEqual({
             tileId: 42, countryId: "fr", spread: false, enclose: false, occupationTarget: {opening: {epoch: 11, seq: 47n}, born: 2},
+        })
+        expect(headersOf(click).get(SESSION_HEADER)).toBe("world-1")
+        backend.close()
+    })
+
+    it("recognises a competing placement on the same tile without a second debit", async () => {
+        const click = vi.fn().mockRejectedValue(new ConnectError("changed", Code.Aborted))
+        const backend = backendWith(click, fixedSession("world-1"))
+        await expect(backend.advanceWorldVoid(42, "fr", {epoch: 11, seq: 47})).rejects.toBeInstanceOf(OccupationChangedError)
+        expect(click).toHaveBeenCalledOnce()
+        backend.close()
+    })
+
+    it("never retries a lost advance or sends it as a strike or country click", async () => {
+        const click = vi.fn().mockRejectedValue(new ConnectError("offline", Code.Unavailable))
+        const backend = backendWith(click, fixedSession("world-1"))
+        await expect(backend.advanceWorldVoid(42, "fr", {epoch: 11, seq: 47})).rejects.toThrow(/offline/)
+        expect(click).toHaveBeenCalledOnce()
+        expect(click.mock.calls[0][0]).toEqual({
+            tileId: 42, countryId: "fr", spread: false, enclose: false, advanceOccupation: {epoch: 11, seq: 47n},
         })
         expect(headersOf(click).get(SESSION_HEADER)).toBe("world-1")
         backend.close()
@@ -2484,6 +2506,77 @@ describe("PlanetBackend allegiance", () => {
         backend.listenForAllegiance((allegiance) => seen.push(allegiance))
         return seen
     }
+
+    const opening = {epoch: 1_790_000_000, seq: 47}
+    const pledged = (supporting: boolean) => new GetAllegianceResponse({
+        allegiance: {countryId: "fr", occupation: {opening: versionAt(47), supporting, changeableAtUnixMs: 2000n}},
+    })
+
+    it("keeps the flag, switches budget units and ignores a late budget from the old side", async () => {
+        let isVoid = false
+        let release!: () => void
+        const first = new Promise<void>(resolve => { release = resolve })
+        const normal = {budget: new ClickBudgetMessage({tokens: 40, capacity: 60, refillPerSecond: 0.4})}
+        const reduced = {budget: new ClickBudgetMessage({tokens: 10, capacity: 15, refillPerSecond: 0.1})}
+        const getBudget = vi.fn(async () => isVoid ? reduced : normal).mockImplementationOnce(async () => {
+            await first
+            return normal
+        })
+        const pledgeAllegiance = vi.fn(async ({occupation}: {occupation: {supporting: boolean}}, {headers}: {headers: Headers}) => {
+            expect(headers.get(SESSION_HEADER)).toBe("world-1")
+            isVoid = occupation.supporting
+        })
+        const backend = new PlanetBackend(clientWith({
+            getAllegiance: async () => pledged(isVoid), getBudget, pledgeAllegiance,
+        }), 1_000, fixedSession("world-1"))
+        const seen = follow(backend)
+        const budgets: ClickBudget[] = []
+        backend.watchClickBudget(budget => budgets.push(budget))
+        await vi.waitFor(() => expect(seen.at(-1)?.countryId).toBe("fr"))
+        await backend.pledgeVoid("fr", opening, true)
+        expect(pledgeAllegiance.mock.calls[0][0]).toEqual({occupation: {opening: {...opening, seq: 47n}, supporting: true}})
+        expect(seen.at(-1)).toEqual({countryId: "fr", occupation: {opening, supporting: true, changeableAt: 2000}})
+        expect(backend.supportingVoid()).toEqual(opening)
+        await vi.waitFor(() => expect(budgets.at(-1)).toMatchObject({capacity: 15, perSecond: 0.1}))
+        release()
+        await first
+        await Promise.resolve()
+        expect(budgets.at(-1)?.capacity).toBe(15)
+        await backend.pledgeVoid("fr", opening, false)
+        expect(backend.supportingVoid()).toBeUndefined()
+        expect(seen.at(-1)?.countryId).toBe("fr")
+        await vi.waitFor(() => expect(budgets.at(-1)).toMatchObject({capacity: 60, perSecond: 0.4}))
+        backend.close()
+    })
+
+    it("reconciles an accepted pledge after a lost response and restores the flag when the event ends", async () => {
+        let finish!: () => void
+        const ends = new Promise<void>(resolve => { finish = resolve })
+        const listenForEvents = vi.fn(async function* () {
+            yield heartbeatAt(47)
+            await ends
+            yield new PlanetEvent({event: {case: "occupation", value: new Occupation({
+                version: versionAt(49), opening: versionAt(47), kind: "void", area: 0,
+            })}})
+            await new Promise(() => {})
+        })
+        const getAllegiance = vi.fn().mockResolvedValue(held("fr"))
+        const pledgeAllegiance = vi.fn(async () => {
+            getAllegiance.mockResolvedValue(pledged(true))
+            throw new ConnectError("offline", Code.Unavailable)
+        })
+        const backend = new PlanetBackend(clientWith({getAllegiance, pledgeAllegiance, listenForEvents}), 1_000, fixedSession("world-1"))
+        const seen = follow(backend)
+        await vi.waitFor(() => expect(seen.at(-1)?.countryId).toBe("fr"))
+        await backend.pledgeVoid("fr", opening, true)
+        expect(pledgeAllegiance).toHaveBeenCalledOnce()
+        expect(backend.supportingVoid()).toEqual(opening)
+        getAllegiance.mockResolvedValue(held("fr"))
+        finish()
+        await vi.waitFor(() => expect(seen.at(-1)).toEqual({countryId: "fr"}))
+        expect(backend.supportingVoid()).toBeUndefined()
+        backend.close()
+    })
 
     it("reads the flag played for at load, as the identity the player holds", async () => {
         const getAllegiance = vi.fn().mockResolvedValue(held("fr"))

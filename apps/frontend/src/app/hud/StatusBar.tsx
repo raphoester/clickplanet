@@ -1,5 +1,6 @@
 import {ReactNode, useEffect, useRef, useState} from "react"
 import CountryFlag from "../components/CountryFlag.tsx"
+import {VoidMark} from "./VoidChoice.tsx"
 import HomeLogo from "../components/HomeLogo.tsx"
 import Art from "../art/Art.tsx"
 import {useCountry} from "../countryStore.ts"
@@ -18,10 +19,11 @@ const NAME_STEPS = ["status-bar-name--s", "status-bar-name--xs", "status-bar-nam
 
 export type StatusBarProps = {
     rank: number | null
+    supportingVoid?: boolean
     trailing?: ReactNode
 }
 
-export default function StatusBar({rank, trailing}: StatusBarProps) {
+export default function StatusBar({rank, trailing, supportingVoid}: StatusBarProps) {
     const country = useCountry((store) => store.country)
     const [bar, setBar] = useState<HTMLElement | null>(null)
     useBarEdge(bar, rank)
@@ -32,7 +34,7 @@ export default function StatusBar({rank, trailing}: StatusBarProps) {
     const {selling, promo} = useShopDoor()
     const shopDoor = useShopDisplay<HTMLSpanElement>("exposure", {entry: "menu", promo}, selling)
 
-    const name = translator().country(country.code)
+    const name = supportingVoid ? "Void" : translator().country(country.code)
 
     // Held sideways the bar is two pills over the globe, this lead and the trailing chip: see docs/screen.md.
     return <header ref={setBar} className="status-bar panel">
@@ -44,7 +46,7 @@ export default function StatusBar({rank, trailing}: StatusBarProps) {
                     aria-label={rank === null ? t("hud.countryNoRank", {country: name}) : t("hud.countryRank", {country: name, rank})}
                     aria-expanded={boardOpen}
                     onClick={() => toggleSheet("board")}>
-                <CountryFlag code={country.code}/>
+                {supportingVoid ? <VoidMark/> : <CountryFlag code={country.code}/>}
                 <span ref={nameRef} className="display status-bar-name">{name}</span>
                 {rank !== null && <span className="chip chip-display status-bar-rank" aria-hidden="true">{t("board.rankNumber", {rank})}</span>}
             </button>

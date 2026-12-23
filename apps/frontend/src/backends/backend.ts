@@ -9,6 +9,8 @@ export interface TileClicker {
     clickTile(tileId: number, countryId: string, switches?: Switches, cost?: number): Promise<void>
     // A vanished PvE target must never turn into a conquest.
     strikeWorldVoid?(tileId: number, countryId: string, target: VoidTarget, switches?: Switches, cost?: number): Promise<void>
+    supportingVoid?(): MapVersion | undefined
+    advanceWorldVoid?(tileId: number, countryId: string, opening: MapVersion): Promise<void>
 }
 
 // Every write of the map counts one in seq; epoch is the second the server started, when seq started from 0.
@@ -37,6 +39,7 @@ export type VoidMigration = {
 }
 export type VoidPatch = {
     version: MapVersion, opening: MapVersion, area: number, hearts: number, origin: number,
+    support?: {opening: MapVersion, cost: number, left: number}
     spore?: number, extraSpores?: readonly number[], sporeInBeats?: number, counterattackBeats?: number,
     migration?: VoidMigration, colonies?: readonly number[],
     remainingBeats: number, paused: boolean, cells: readonly VoidCell[], freed: readonly number[],
@@ -412,6 +415,7 @@ export interface AllegianceSource {
     listenForAllegiance(callback: (allegiance: Allegiance | undefined) => void): () => void
 
     pledgeAllegiance(countryId: string): Promise<void>
+    pledgeVoid?(countryId: string, opening: MapVersion, supporting: boolean): Promise<void>
 
     refreshAllegiance(): Promise<void>
 }
@@ -526,6 +530,14 @@ export class FrozenError extends Error {
     constructor(options?: {cause?: unknown}) {
         super("the map is frozen", options)
         this.name = "FrozenError"
+    }
+}
+
+// The front moved after the local hit test and before the server could debit it.
+export class OccupationChangedError extends Error {
+    constructor(options?: {cause?: unknown}) {
+        super("the occupied area changed", options)
+        this.name = "OccupationChangedError"
     }
 }
 

@@ -424,6 +424,13 @@ export class PledgeAllegianceRequest extends Message<PledgeAllegianceRequest> {
    */
   countryId = "";
 
+  /**
+   * Temporary service in the current occupation. Mutually exclusive with country_id.
+   *
+   * @generated from field: planet.v1.OccupationPledge occupation = 2;
+   */
+  occupation?: OccupationPledge;
+
   constructor(data?: PartialMessage<PledgeAllegianceRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -433,6 +440,7 @@ export class PledgeAllegianceRequest extends Message<PledgeAllegianceRequest> {
   static readonly typeName = "planet.v1.PledgeAllegianceRequest";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "country_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "occupation", kind: "message", T: OccupationPledge },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PledgeAllegianceRequest {
@@ -449,6 +457,57 @@ export class PledgeAllegianceRequest extends Message<PledgeAllegianceRequest> {
 
   static equals(a: PledgeAllegianceRequest | PlainMessage<PledgeAllegianceRequest> | undefined, b: PledgeAllegianceRequest | PlainMessage<PledgeAllegianceRequest> | undefined): boolean {
     return proto3.util.equals(PledgeAllegianceRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message planet.v1.OccupationPledge
+ */
+export class OccupationPledge extends Message<OccupationPledge> {
+  /**
+   * @generated from field: planet.v1.MapVersion opening = 1;
+   */
+  opening?: MapVersion;
+
+  /**
+   * @generated from field: bool supporting = 2;
+   */
+  supporting = false;
+
+  /**
+   * Set by the server, including the wait after returning to the flag.
+   *
+   * @generated from field: int64 changeable_at_unix_ms = 3;
+   */
+  changeableAtUnixMs = protoInt64.zero;
+
+  constructor(data?: PartialMessage<OccupationPledge>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.OccupationPledge";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "opening", kind: "message", T: MapVersion },
+    { no: 2, name: "supporting", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 3, name: "changeable_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): OccupationPledge {
+    return new OccupationPledge().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): OccupationPledge {
+    return new OccupationPledge().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): OccupationPledge {
+    return new OccupationPledge().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: OccupationPledge | PlainMessage<OccupationPledge> | undefined, b: OccupationPledge | PlainMessage<OccupationPledge> | undefined): boolean {
+    return proto3.util.equals(OccupationPledge, a, b);
   }
 }
 
@@ -517,6 +576,13 @@ export class Allegiance extends Message<Allegiance> {
    */
   closed = false;
 
+  /**
+   * The country's claims and allegiance remain intact while supporting the occupation.
+   *
+   * @generated from field: planet.v1.OccupationPledge occupation = 5;
+   */
+  occupation?: OccupationPledge;
+
   constructor(data?: PartialMessage<Allegiance>) {
     super();
     proto3.util.initPartial(data, this);
@@ -529,6 +595,7 @@ export class Allegiance extends Message<Allegiance> {
     { no: 2, name: "changeable_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
     { no: 3, name: "locked", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 4, name: "closed", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "occupation", kind: "message", T: OccupationPledge },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Allegiance {
@@ -689,6 +756,13 @@ export class ClickRequest extends Message<ClickRequest> {
    */
   occupationTarget?: OccupationTarget;
 
+  /**
+   * Explicit intent to extend this occupation. Never falls back to a normal claim.
+   *
+   * @generated from field: planet.v1.MapVersion advance_occupation = 6;
+   */
+  advanceOccupation?: MapVersion;
+
   constructor(data?: PartialMessage<ClickRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -702,6 +776,7 @@ export class ClickRequest extends Message<ClickRequest> {
     { no: 3, name: "spread", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 4, name: "enclose", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 5, name: "occupation_target", kind: "message", T: OccupationTarget },
+    { no: 6, name: "advance_occupation", kind: "message", T: MapVersion },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ClickRequest {
@@ -2177,6 +2252,18 @@ export class Occupation extends Message<Occupation> {
    */
   kind = "";
 
+  /**
+   * A nonzero cost permits players to pledge. Each advance spends this many ordinary clicks.
+   *
+   * @generated from field: uint32 advance_cost = 19;
+   */
+  advanceCost = 0;
+
+  /**
+   * @generated from field: uint32 advances_left = 20;
+   */
+  advancesLeft = 0;
+
   constructor(data?: PartialMessage<Occupation>) {
     super();
     proto3.util.initPartial(data, this);
@@ -2197,6 +2284,8 @@ export class Occupation extends Message<Occupation> {
     { no: 12, name: "disarmed", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
     { no: 17, name: "appearance", kind: "scalar", T: 12 /* ScalarType.BYTES */ },
     { no: 18, name: "kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 19, name: "advance_cost", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 20, name: "advances_left", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Occupation {

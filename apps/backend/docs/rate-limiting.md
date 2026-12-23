@@ -76,6 +76,15 @@ header only forwarded would let a client send its own and get a fresh bucket per
 backend's port directly bypasses the throttle and the VPN block. With no header, the peer address is used, so a
 missing header gives a bucket per connection, not one bucket for the whole game.
 
+## Supporting an occupation
+
+`GetBudget` and `Click` express the same account, guest and network balances in whole actions
+using the price set by the occupation. At four clicks per action, a 60-click reserve refilling at
+0.4 per second becomes 15 actions at 0.1 per second. A switch preserves credit and debt.
+The occupation sets a single price independent of the flag toll and rally discounts. The map
+checks the side, opening, live allowance, defences and land adjacency before invoking the debit
+under its lock. See [the world rules](void.md#supporting-the-void).
+
 ## A trap leaves a debt
 
 **A trap sprung drains the taker's bank below 0, down to minus one bank** (`Limiter.Drain`, see [The trap](charges.md#trap)):

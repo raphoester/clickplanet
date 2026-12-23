@@ -1,7 +1,9 @@
 import {Standing, stands} from "./standing.ts";
+import type {MapVersion} from "../backends/backend.ts";
 
 export type Allegiance = {
     countryId: string
+    occupation?: {opening: MapVersion, supporting: boolean, changeableAt: number}
 
     // Milliseconds since the epoch; undefined for a flag never changed.
     changeableAt?: number

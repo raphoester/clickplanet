@@ -3,6 +3,7 @@ package get_allegiance_handler_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/stretchr/testify/assert"
@@ -10,6 +11,7 @@ import (
 
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/allegiances"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/get_allegiance_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpconnect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
@@ -17,11 +19,41 @@ import (
 
 type stubQuery struct {
 	asked []allegiances.Account
+	flag  string
 }
 
 func (s *stubQuery) Allegiance(_ context.Context, account allegiances.Account) (*planetv1.GetAllegianceResponse, error) {
 	s.asked = append(s.asked, account)
+	if s.flag != "" {
+		return &planetv1.GetAllegianceResponse{Allegiance: &planetv1.Allegiance{CountryId: s.flag}}, nil
+	}
 	return &planetv1.GetAllegianceResponse{}, nil
+}
+
+type supports string
+
+func (s supports) SupportOf(account string) clicks.Support {
+	if account != string(s) {
+		return clicks.Support{}
+	}
+	return clicks.Support{Opening: clicks.MapVersion{Epoch: 20, Seq: 37}, Supporting: true, ChangeableAt: time.Unix(60, 0)}
+}
+
+func TestActiveSideIsPrivateToThePledgedAccountAndKeepsItsFlag(t *testing.T) {
+	h := get_allegiance_handler.New(&stubQuery{flag: "fr"})
+	h.Support = supports("one")
+	req := connect.NewRequest(&planetv1.GetAllegianceRequest{})
+	res, err := h.GetAllegiance(cpctx.AddAccountToContext(t.Context(), "one"), req)
+	require.NoError(t, err)
+	require.Equal(t, "fr", res.Msg.GetAllegiance().GetCountryId())
+	side := res.Msg.GetAllegiance().GetOccupation()
+	require.True(t, side.GetSupporting())
+	require.EqualValues(t, 20, side.GetOpening().GetEpoch())
+	require.EqualValues(t, 37, side.GetOpening().GetSeq())
+	require.EqualValues(t, 60000, side.GetChangeableAtUnixMs())
+	other, err := h.GetAllegiance(cpctx.AddAccountToContext(t.Context(), "two"), req)
+	require.NoError(t, err)
+	require.Nil(t, other.Msg.GetAllegiance().GetOccupation())
 }
 
 func TestARejectedSessionDoesNotReadAsNoFlag(t *testing.T) {

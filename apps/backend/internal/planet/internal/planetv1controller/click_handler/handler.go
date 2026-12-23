@@ -36,6 +36,9 @@ func (h ClickHandler) Click(
 		v := t.GetOpening()
 		in.Occupation = &clicks.OccupationTarget{Tile: in.TileID, Opening: clicks.MapVersion{Epoch: v.GetEpoch(), Seq: v.GetSeq()}, Born: int(t.GetBorn())}
 	}
+	if v := req.Msg.GetAdvanceOccupation(); v != nil {
+		in.Advance = &clicks.MapVersion{Epoch: v.GetEpoch(), Seq: v.GetSeq()}
+	}
 	out, err := h.useCase.Execute(ctx, in)
 	if err != nil {
 		return nil, toConnect(err, out)

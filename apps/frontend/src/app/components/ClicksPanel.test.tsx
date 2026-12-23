@@ -30,6 +30,15 @@ const steps = () => screen.getAllByRole("row").slice(1).map((row) => within(row)
 const here = () => screen.getAllByRole("row").filter((row) => row.getAttribute("aria-current") === "true")
 
 describe("ClicksPanel", () => {
+    it("replaces the old flag's toll with the cost of a Void action", () => {
+        const price = {share: 0.21, slowdown: 2.5}
+        render(panel(reading({tokens: 8, capacity: 15, price}), "fr", <ClicksPanel toll={TOLL} share={0.21} voidCost={4}/>))
+        expect(screen.getByText("of 15")).toBeTruthy()
+        expect(screen.getByText(/4 normal clicks/)).toBeTruthy()
+        expect(screen.queryByText(/France/)).toBeNull()
+        expect(screen.queryByRole("table")).toBeNull()
+    })
+
     it("shows the clicks in hand against the bank", () => {
         render(panel(reading(), "fr", <ClicksPanel toll={TOLL}/>))
 

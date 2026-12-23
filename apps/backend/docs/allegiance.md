@@ -3,11 +3,12 @@
 - **An account plays for one flag, and may change it once an hour** (`allegiances.Allegiance`). Before this, a player
   could paint for one country and defend another, click to click. The first flag and the next change are free; the
   change starts the wait.
-- **`PledgeAllegiance` and a successful territory move set the flag. Every play is for the flag held, whatever flag the page names**: a
+- **A country pledge and a successful territory move set the flag.** The server uses the held flag for a
   click, a shield, a bomb, a virus, a mine, a trap and a rally. The server reads the play's `country_id` only for an
   account that holds no flag yet. A tab left open on the old flag plays for the new one, and its stream tells it to
   follow (`allegiance_changed`). Before, such a tab was refused at every click, and a bomb, which checked nothing, was
   announced under the page's stale flag.
+- An active world occupation can offer [temporary support](#temporary-support-for-an-occupation).
 - **A rule set may lock the flags** (`allegianceLocked`): a battle's set does, so no player switches sides in the middle
   of a fight. Planet never hears of a battle: the lock is a rule of the set in force, like a freeze. A first flag and the
   same flag still go, so a newcomer joins mid-battle. The hour's wait is not touched by the lock. A play is never
@@ -38,3 +39,19 @@
 - **A row is never deleted, not even with its account.** Without the row the next flag is a first flag again, which
   would hand out a free change.
 - **Guests are held per account**, like the bank: a private tab is a new guest and a new first flag.
+
+## Temporary support for an occupation
+
+`PledgeAllegiance.occupation` names the opening version and the desired side. A player with an
+existing flag can join once the flag wait has elapsed. The flag lock and a frozen world prevent
+a switch. The server serializes the choice with country changes and refuses it while the same
+account has a play in progress. Repeating the same request leaves the deadline unchanged.
+
+Joining starts a one-hour wait. Returning to the original flag starts the same wait before rejoining.
+An operator pause permits an early return. The end of the occupation clears both the choice and
+its deadline. The world saves them with its surface. Each tab reads its own choice and deadline
+from `GetAllegiance` after the existing private allegiance notification.
+
+The country row stays unchanged. A supporter cannot switch countries, move territory, use flag
+bonuses, inspect the flag's mines or traps, strike the occupation or send a normal flag click.
+The [occupation rules](void.md#supporting-the-void) determine the price and available land.

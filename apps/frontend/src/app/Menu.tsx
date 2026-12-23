@@ -16,6 +16,7 @@ import {useEdge} from "./components/useEdge.ts";
 import {usePanelSound} from "./sound/interfaceSounds.ts";
 import HomeLogo from "./components/HomeLogo.tsx";
 import CountryFlag from "./components/CountryFlag.tsx";
+import {VoidMark} from "./hud/VoidChoice.tsx";
 import {HideIcon, LockIcon, SwapIcon} from "@clickplanet/ui/icons.tsx"
 import Art from "./art/Art.tsx"
 ;
@@ -62,6 +63,7 @@ export type BoardPlaceProps = {
     onCountryOrder?: (order: CountryOrder) => void,
     hallOfFame?: HallOfFameSeasons,
     voidLocator?: ReactNode,
+    voidChoice?: ReactNode,
 }
 
 export type YouPlaceProps = {
@@ -103,7 +105,7 @@ export default function Menu(props: MenuProps) {
     const more = useMoreBelow(body)
     const {selling, promo} = useShopDoor()
     const shopDoor = useShopDisplay<HTMLSpanElement>("exposure", {entry: "menu", promo}, selling)
-    const picker = usePicker()
+    const picker = usePicker(!!props.allegiance?.occupation?.supporting)
     const [shell, setShell] = useState<HTMLElement | null>(null)
     useEdge(shell, MENU_RIGHT, "right")
 
@@ -185,7 +187,7 @@ export default function Menu(props: MenuProps) {
             ? <aside className="menu panel" id={panelId} aria-label={shown.title}>
                 {picker.picking
                     ? <MenuPanel title={t("picker.changeCountry")} onClose={picker.close}>
-                        <CountryPicker country={props.country} allegiance={props.allegiance} setCountry={async (country) => {
+                        <CountryPicker country={props.country} allegiance={props.allegiance} voidChoice={props.voidChoice} setCountry={async (country) => {
                             await props.setCountry(country)
                             picker.close()
                         }}/>
@@ -248,10 +250,12 @@ export default function Menu(props: MenuProps) {
     </div>
 }
 
-function usePicker() {
+function usePicker(supporting: boolean) {
     const [picking, setPicking] = useState(false)
     const opener = useRef<HTMLButtonElement>(null)
     const cameFrom = useRef(false)
+
+    useEffect(() => setPicking(false), [supporting])
 
     useEffect(() => {
         if (picking || !cameFrom.current) return
@@ -284,6 +288,7 @@ type PlayingForProps = {
 const COUNTRY_STEPS = ["menu-playing-country--down"] as const
 
 function PlayingFor({country, allegiance, rank, changeRef, onChange, slim, pill}: PlayingForProps) {
+    const supporting = allegiance?.occupation?.supporting
     const name = useRef<HTMLSpanElement>(null)
     useFitText(name, COUNTRY_STEPS)
     const className = slim ? "menu-playing menu-playing--slim"
@@ -293,11 +298,11 @@ function PlayingFor({country, allegiance, rank, changeRef, onChange, slim, pill}
         <div className="menu-playing-what">
             <span className="menu-label">{slim || pill ? t("menu.playingFor") : t("menu.youArePlayingFor")}</span>
             <span className="menu-playing-name">
-                <CountryFlag code={country.code}/>
-                <span className="menu-playing-country" ref={name}>{translator().country(country.code)}</span>
-                <span className="menu-rank-value" aria-label={rank === null ? t("menu.noRankYet") : t("menu.rank", {rank})}>
+                {supporting ? <VoidMark/> : <CountryFlag code={country.code}/>}
+                <span className="menu-playing-country" ref={name}>{supporting ? "Void" : translator().country(country.code)}</span>
+                {!supporting && <span className="menu-rank-value" aria-label={rank === null ? t("menu.noRankYet") : t("menu.rank", {rank})}>
                     {rank === null ? "—" : t("board.rankNumber", {rank})}
-                </span>
+                </span>}
             </span>
         </div>
         <ChangeButton allegiance={allegiance} changeRef={changeRef} onChange={onChange}/>
@@ -370,7 +375,7 @@ export function BoardPlace(props: BoardPlaceProps & {headless?: boolean}) {
 }
 
 export function BoardSheet({onClose, ...props}: BoardPlaceProps & {onClose: () => void}) {
-    const picker = usePicker()
+    const picker = usePicker(!!props.allegiance?.occupation?.supporting)
     const race = useRace((standings) => standings.race)
     const standings = props.standings
     const head = standings && !picker.picking
@@ -383,7 +388,7 @@ export function BoardSheet({onClose, ...props}: BoardPlaceProps & {onClose: () =
                   className="board-sheet"
                   onClose={onClose}>
         {picker.picking
-            ? <CountryPicker country={props.country} allegiance={props.allegiance} setCountry={async (country) => {
+            ? <CountryPicker country={props.country} allegiance={props.allegiance} voidChoice={props.voidChoice} setCountry={async (country) => {
                 await props.setCountry(country)
                 picker.close()
             }}/>

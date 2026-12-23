@@ -19,6 +19,11 @@ type basin struct {
 	colony                  *colony
 	priority                int
 
+	// Rebuilt with the flood. A paid frontier tile contributes to
+	// exactly one territory while the two hearts are still connected.
+	parent, sponsor *basin
+	balance         int
+
 	// Recomputed each beat. These never prevent a repair or spend money.
 	saving   bool
 	pledge   int
@@ -35,6 +40,7 @@ type fragment struct {
 
 func (v *Invasion) partition() ([]*basin, []fragment) {
 	queue := sorted(v.Hearts)
+	var funded []uint32
 	groups := make([]*basin, 0, len(queue))
 	owner := make(map[uint32]*basin, len(v.Cells))
 	for _, id := range queue {
@@ -56,7 +62,13 @@ func (v *Invasion) partition() ([]*basin, []fragment) {
 			c.Core = 0
 		}
 		g.cells = append(g.cells, id)
-		if id != h.Tile && c.HP < Armor {
+		if c.Sponsor != 0 {
+			funded = append(funded, id)
+		}
+		if c.Core != 0 {
+			c.Thin = false
+		}
+		if id != h.Tile && c.HP < Armor && !c.Thin {
 			g.injured = append(g.injured, id)
 		}
 		if c.Investment > 0 {
@@ -68,14 +80,27 @@ func (v *Invasion) partition() ([]*basin, []fragment) {
 		for _, n := range v.connected(id) {
 			if v.Cells[n] == nil {
 				edge = true
-			} else if owner[n] == nil {
+			} else if other := owner[n]; other == nil {
 				owner[n] = g
 				queue = append(queue, n)
+			} else if other != g {
+				g.connect(other)
 			}
 		}
 		if edge {
 			g.edge = append(g.edge, id)
 		}
+	}
+	for _, id := range funded {
+		c, local := v.Cells[id], owner[id]
+		paid := owner[c.Sponsor]
+		if paid == nil || paid == local || paid.heart.Tile != c.Sponsor || c.Core != 0 || c.Investment > 0 ||
+			paid.root() != local.root() {
+			c.Sponsor = 0
+			continue
+		}
+		paid.balance++
+		local.balance--
 	}
 	if len(queue) == len(v.Cells) {
 		return groups, nil
@@ -100,7 +125,7 @@ func (v *Invasion) partition() ([]*basin, []fragment) {
 				}
 				c.Isolated = v.Beat
 			}
-			c.Core, c.Source = 0, 0
+			c.Core, c.Source, c.Sponsor = 0, 0, 0
 			f.sap += c.Sap
 			f.oldest = min(f.oldest, c.Isolated)
 			if c.Investment > 0 && (f.bud == 0 || c.Investment > v.Cells[f.bud].Investment) {

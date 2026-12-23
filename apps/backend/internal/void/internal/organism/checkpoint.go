@@ -12,6 +12,7 @@ import (
 // The host may encode it after releasing the map lock. Topology belongs to the
 // board, so only paid routes and their recent scars need to travel with it.
 type Checkpoint struct {
+	Support       support
 	Activity      Activity
 	Rules         Rules
 	Beat          int
@@ -178,6 +179,7 @@ func (v *Invasion) Checkpoint() *Checkpoint {
 	}
 	e := v.event
 	s := &Checkpoint{
+		Support:  e.support,
 		Activity: v.Activity, Rules: v.Rules, Beat: v.Beat, Cells: make([]savedCell, 0, len(v.Cells)),
 		Freed: maps.Clone(v.Freed), Origin: e.origin, Single: e.single, Settings: e.settings, MaxStrength: MaxStrength,
 		Opening: e.opening, InitialHearts: e.initialHearts, WindowLimit: e.windowLimit,
@@ -328,7 +330,8 @@ func Restore(g Ground, last uint32, s *Checkpoint) (*Invasion, error) {
 		return nil, ErrCheckpoint
 	}
 	e := &event{
-		origin: s.Origin, single: s.Single, settings: settings, opening: s.Opening, initialHearts: s.InitialHearts,
+		support: s.Support,
+		origin:  s.Origin, single: s.Single, settings: settings, opening: s.Opening, initialHearts: s.InitialHearts,
 		supplyRemainder: s.SupplyRemainder, history: s.History, lows: s.Lows, reference: s.Reference, cursor: s.Cursor,
 		response: s.Response, hold: s.Hold, cooldown: s.Cooldown, defences: s.Defences, brakes: s.Brakes,
 	}
@@ -344,7 +347,7 @@ func Restore(g Ground, last uint32, s *Checkpoint) (*Invasion, error) {
 	}
 	for _, saved := range s.Cells {
 		id, c := saved.ID, saved.Cell
-		if v.Cells[id] != nil || id == 0 || id > last || g.Site(id) == Protected || c.HP < 0 || c.HP > Armor || (c.HP == 0 && c.Core != id) || c.Source > last || c.Core > last || c.Born < 0 || c.Born > v.Beat {
+		if v.Cells[id] != nil || id == 0 || id > last || g.Site(id) == Protected || c.HP < 0 || c.HP > Armor || (c.HP == 0 && c.Core != id) || c.Source > last || c.Sponsor > last || c.Core > last || c.Born < 0 || c.Born > v.Beat {
 			return nil, ErrCheckpoint
 		}
 		v.Cells[id] = &c

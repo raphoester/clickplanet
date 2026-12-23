@@ -25,6 +25,11 @@ type liveFront struct {
 	claims, hits int
 }
 
+func (*liveFront) SupportOf(string) clicks.Support { return clicks.Support{} }
+func (*liveFront) AdvanceOccupation(uint32, clicks.MapVersion, clicks.Payer, int, func() bool, clicks.Snare) (clicks.Impact, bool) {
+	panic("unexpected advance")
+}
+
 func (f *liveFront) Covered(id uint32) bool { return id == f.cell.Tile }
 func (f *liveFront) PaidWorldClick()        { f.claims++ }
 func (f *liveFront) StrikeOccupation(aim clicks.OccupationTarget, _ cpsession.AccountID, pay func() bool) bool {

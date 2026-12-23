@@ -40,7 +40,9 @@ func (v *Invasion) planNurseries(groups []*basin) {
 		if g.colony.needsPair() {
 			required = broodSize
 		}
-		if len(g.cells) < required {
+		// A nursery needs both real space and its own supply. Crediting a
+		// sponsored tile again here makes the local heart divide too soon.
+		if len(g.cells) < required || g.territory() < required {
 			h.Nest = 0
 			continue
 		}

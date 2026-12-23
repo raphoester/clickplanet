@@ -9,7 +9,9 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 
+	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpconnect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
@@ -18,6 +20,30 @@ import (
 var ErrNoSession = errors.New("clicks require a session; call auth.v1.AuthService/CreateSession first")
 
 type ClickSessionVerifier = cpconnect.SessionVerifier
+
+// Runs inside BeginPlay. The click chain checks intent and prices advances.
+// The remaining flag powers and private defence reads stay with the flag.
+func NewSupportInterceptor(world clicks.SupportReader) connect.Interceptor {
+	return connect.UnaryInterceptorFunc(func(next connect.UnaryFunc) connect.UnaryFunc {
+		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+			procedure := req.Spec().Procedure
+			account := cpctx.GetAccount(ctx)
+			guarded := procedure == planetv1connect.ClickServiceGetMinesProcedure ||
+				procedure == planetv1connect.ClickServiceGetTrapsProcedure ||
+				procedure != planetv1connect.ClickServiceClickProcedure && slices.Contains(playProcedures, procedure)
+			if guarded && account != "" && world.SupportOf(account).Supporting {
+				switch procedure {
+				case planetv1connect.ClickServiceGetMinesProcedure:
+					return connect.NewResponse(&planetv1.GetMinesResponse{}), nil
+				case planetv1connect.ClickServiceGetTrapsProcedure:
+					return connect.NewResponse(&planetv1.GetTrapsResponse{}), nil
+				}
+				return nil, connect.NewError(connect.CodeAborted, clicks.ErrOccupationTarget)
+			}
+			return next(ctx, req)
+		}
+	})
+}
 
 // After session verification, cover every play that can read an allegiance.
 func NewPlayInterceptor(begin func(account string) func()) connect.Interceptor {

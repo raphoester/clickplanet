@@ -38,9 +38,15 @@ type UseCase struct {
 }
 
 func (u *UseCase) Execute(ctx context.Context, in click_usecase.In) (click_usecase.Out, error) {
-	price := u.pricer.Price(in.CountryID)
-	// A failed read was told by the discount's log, and prices the click whole.
-	cost, _ := u.discount.Cost(ctx, in.CountryID, in.TileID)
+	price := clicks.Price{Slowdown: 1}
+	cost := float64(in.AdvanceCost)
+	if in.Advance == nil {
+		price = u.pricer.Price(in.CountryID)
+		// A failed read was told by the discount's log, and prices the click whole.
+		cost, _ = u.discount.Cost(ctx, in.CountryID, in.TileID)
+	} else if in.AdvanceCost < 1 {
+		return click_usecase.Out{}, clicks.ErrOccupationTarget
+	}
 
 	payer := clicks.PayerOf(ctx)
 	keys := u.buckets.Keys(payer, price)
@@ -53,7 +59,7 @@ func (u *UseCase) Execute(ctx context.Context, in click_usecase.In) (click_useca
 		}
 		return allowed
 	}
-	if in.Occupation != nil {
+	if in.Occupation != nil || in.Advance != nil {
 		in.Debit = debit
 	} else if !debit() {
 		return click_usecase.Out{Budget: u.buckets.BudgetOf(payer, states, price), Limited: true}, clicks.ErrThrottled
@@ -73,6 +79,7 @@ func (u *UseCase) Execute(ctx context.Context, in click_usecase.In) (click_useca
 	if allowed {
 		out.Budget.Spent = cost
 	}
+	out.Budget = out.Budget.InActions(in.AdvanceCost)
 
 	return out, err
 }

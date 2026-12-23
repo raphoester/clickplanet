@@ -28,6 +28,42 @@ import (
 
 type readFlag func() string
 
+type supportFor string
+
+func (s supportFor) SupportOf(account string) clicks.Support {
+	return clicks.Support{Supporting: account == string(s)}
+}
+
+func TestOnlySupportersLoseFlagPowersAndPrivateDefenceReads(t *testing.T) {
+	const supporter = "holder"
+	ran := false
+	call := NewSupportInterceptor(supportFor(supporter)).WrapUnary(func(context.Context, connect.AnyRequest) (connect.AnyResponse, error) {
+		ran = true
+		return connect.NewResponse(&planetv1.ClickResponse{}), nil
+	})
+	for _, account := range []string{supporter, "flag"} {
+		ctx := cpctx.AddAccountToContext(t.Context(), account)
+		for _, procedure := range playProcedures {
+			ran = false
+			_, err := call(ctx, fakeRequest{spec: connect.Spec{Procedure: procedure}})
+			if account == supporter && procedure != planetv1connect.ClickServiceClickProcedure {
+				require.Equal(t, connect.CodeAborted, connect.CodeOf(err), procedure)
+				require.False(t, ran, procedure)
+			} else {
+				require.NoError(t, err)
+				require.True(t, ran, procedure)
+			}
+		}
+		for _, procedure := range []string{planetv1connect.ClickServiceGetMinesProcedure, planetv1connect.ClickServiceGetTrapsProcedure} {
+			ran = false
+			res, err := call(ctx, fakeRequest{spec: connect.Spec{Procedure: procedure}})
+			require.NoError(t, err)
+			require.NotNil(t, res)
+			require.Equal(t, account != supporter, ran)
+		}
+	}
+}
+
 func (read readFlag) Played(context.Context, clicks.Payer, string) (string, error) {
 	return read(), nil
 }

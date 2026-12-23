@@ -16,7 +16,8 @@ on an empty world. All addresses are local and the ports change each run. Keep t
    In combat the same shortcut cycles through exposed tiles on surviving fronts. Up close a pale slash means one hit left on
    ordinary tissue. At a distance the slashes merge into a glint. Press a heart to see its current
    energy and capacity. The tip identifies the earned ability, then the next ability and progress
-   towards it. A shortage shows the local supply against the minimum needed to gain XP. At level 5
+   towards it. A shortage says how many more tiles the heart needs to earn XP. The first 5% of
+   earned XP makes the percentage visible. No attack instructions appear in the tip. At level 5
    the next line disappears. While the tip is open, a plum wash picks out the territory that heart supplies.
    The tile count appears once the map read is complete and follows changes of supplier. It shares the
    tendrils' counter and the membrane pass, so a press needs no map scan or server request.
@@ -34,7 +35,11 @@ on an empty world. All addresses are local and the ports change each run. Keep t
    With **Enclose** on, close a ring of visible tiles of one flag around a pocket within the size limit.
    All enclosed Void tiles take a hit, even the ones behind the front line. See
    [how all nine bonuses work](../../backend/docs/charges.md#fighting-the-world-void).
-6. Ctrl+C stops the local services and removes their disposable data. Restarting creates a new world.
+6. After the opening and counterattack, choose **Join the Void** from the leaderboard or flag picker.
+   Confirm the temporary allegiance. Check that the locator still works, an isolated tap costs
+   nothing and a neighbouring land tile takes one action. Tapping a friendly heart only inspects it.
+   Pause to test an early exit, or stop the invasion to restore everyone's flag.
+7. Ctrl+C stops the local services and removes their disposable data. Restarting creates a new world.
 
 The normal deployed game uses its existing API, authentication and backoffice. The development launcher
 supplies a local operator and a local session configuration solely for this test.

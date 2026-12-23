@@ -32,9 +32,17 @@ func (s *Storage) countOccupationLocked(id uint32, hidden bool) {
 }
 
 func (s *Storage) applyOccupationLocked(d clicks.OccupationChange) {
-	s.occupation.header = clicks.OccupationChange{Opening: d.Opening, Kind: d.Kind, Appearance: d.Appearance, Area: d.Area, Anchors: d.Anchors, Paused: d.Paused, Protected: d.Protected}
+	a := &s.occupation
+	if a.header.AdvanceGeneration != d.AdvanceGeneration {
+		a.cleared = nil
+	}
+	a.header = clicks.OccupationChange{
+		Opening: d.Opening, Kind: d.Kind, Appearance: d.Appearance, Area: d.Area, Anchors: d.Anchors, Paused: d.Paused, Protected: d.Protected,
+		AdvanceCost: d.AdvanceCost, AdvancesLeft: d.AdvancesLeft, AdvanceGeneration: d.AdvanceGeneration,
+	}
 	b := s.board
 	if d.Area == 0 {
+		a.endSupport()
 		for id := range b.occupied {
 			s.countOccupationLocked(id, false)
 		}

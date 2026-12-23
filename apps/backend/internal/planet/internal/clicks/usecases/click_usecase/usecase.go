@@ -19,10 +19,12 @@ type In struct {
 	TileID    uint32
 	CountryID string
 
-	Spread     bool
-	Enclose    bool
-	Occupation *clicks.OccupationTarget
-	// Set only by the throttle for a strike. Called under the map lock
+	Spread      bool
+	Enclose     bool
+	Occupation  *clicks.OccupationTarget
+	Advance     *clicks.MapVersion
+	AdvanceCost int // looked up on the server
+	// Set only by the throttle for a strike or advance. Called under the map lock
 	// after validating the instance, generation and exposure.
 	Debit func() bool
 }

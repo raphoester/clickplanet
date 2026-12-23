@@ -60,6 +60,7 @@ type Regulation struct {
 }
 
 type event struct {
+	support                support
 	origin                 uint32
 	single                 bool // one world colony, distinct from the original Channel drill
 	wave                   *wave
@@ -146,14 +147,14 @@ func (v *Invasion) canOccupy() bool {
 }
 
 func (e *event) strength() int {
+	strength := e.settings.Strength
 	switch e.response {
 	case Defending:
-		return min(MaxStrength, e.settings.Strength*140/100)
+		strength = min(MaxStrength, strength*140/100)
 	case Braking:
-		return max(MinStrength, e.settings.Strength*55/100)
-	default:
-		return e.settings.Strength
+		strength = max(MinStrength, strength*55/100)
 	}
+	return e.support.adjust(strength)
 }
 
 // Slow spending from stored energy below baseline, even before fresh
@@ -183,6 +184,7 @@ func (v *Invasion) clearResponse() {
 
 func (v *Invasion) beginBeat(size int) {
 	e := v.event
+	e.support.observe()
 	if e.hold > 0 {
 		e.hold--
 		if e.hold == 0 {
