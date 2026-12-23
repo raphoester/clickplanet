@@ -49,14 +49,17 @@ describe("LevelLine", () => {
         expect(screen.getByText(`${(1466).toLocaleString()} / ${(5558).toLocaleString()} XP`)).toBeDefined()
     })
 
-    it("counts the takes up as the player clicks, and reads none of them out", () => {
+    it.each([
+        ["tilesTaken", "Tiles taken"],
+        ["voidStrikes", "Void hits"],
+    ] as const)("counts up %s as the player clicks, without reading out every gain", (source, label) => {
         render(<LevelLine/>)
         act(() => useLevel.getState().reached(twelve))
 
-        for (let i = 0; i < 3; i++) act(() => useLevel.getState().gained({gains: [{source: "tilesTaken", xp: 1}]}))
+        for (let i = 0; i < 3; i++) act(() => useLevel.getState().gained({gains: [{source, xp: 1}]}))
 
         expect(screen.getByText("+3 XP")).toBeDefined()
-        expect(screen.getByText("Tiles taken")).toBeDefined()
+        expect(screen.getByText(label)).toBeDefined()
         expect(screen.queryByRole("status")).toBeNull()
     })
 })

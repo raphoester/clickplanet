@@ -121,6 +121,7 @@ func (s *testSuite) TestTheLevelKeptTheXPTheStatsGiveAndTheMissionsByKindAreRead
 	s.Require().NoError(s.stats.Record(ctx, ada, stats.TakeAt(0, 0, monday)))
 	s.Require().NoError(s.stats.Record(ctx, ada, stats.BombAt(1, 0)))
 	s.Require().NoError(s.stats.Record(ctx, ada, stats.FortifyAt(2, 50)))
+	s.Require().NoError(s.stats.Record(ctx, ada, stats.VoidStrikes(17)))
 	s.Require().NoError(s.stats.Record(ctx, ada, stats.BonusAt(monday)))
 	s.Require().NoError(s.stats.Record(ctx, ada, stats.RightAnswerAt(monday)))
 	s.Require().NoError(s.stats.Record(ctx, ada, stats.MissionsDone(map[stats.MissionKind]stats.MissionTally{
@@ -133,8 +134,8 @@ func (s *testSuite) TestTheLevelKeptTheXPTheStatsGiveAndTheMissionsByKindAreRead
 
 	s.Equal(uint32(4), progress.GetLevel(), "the level kept, not the one the XP reaches")
 	s.True(proto.Equal(&progressionv1.XpBreakdown{
-		Total: 1 + 100 + 360 + 150 + 50 + 30 + 30 + 10, TilesTaken: 1, DaysPlayed: 100, MissionsDone: 360 + 150, BombsDropped: 50,
-		BoxesCaught: 30, RightAnswers: 30, TilesFortified: 10,
+		Total: 1 + 100 + 360 + 150 + 50 + 30 + 30 + 10 + 17, TilesTaken: 1, DaysPlayed: 100, MissionsDone: 360 + 150, BombsDropped: 50,
+		BoxesCaught: 30, RightAnswers: 30, TilesFortified: 10, VoidStrikes: 17,
 	}, progress.GetXp()), "%v", progress.GetXp())
 	s.True(proto.Equal(&progressionv1.AdminGetProgressResponse{MissionsByKind: []*progressionv1.MissionTally{
 		{Kind: "bomb_in", Done: 1, Goals: 1}, {Kind: "take_for", Done: 2, Goals: 360},

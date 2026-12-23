@@ -64,6 +64,13 @@ export enum XpSource {
    * @generated from enum value: XP_SOURCE_TILES_FORTIFIED = 7;
    */
   TILES_FORTIFIED = 7,
+
+  /**
+   * A direct hit on the world Void.
+   *
+   * @generated from enum value: XP_SOURCE_VOID_STRIKES = 8;
+   */
+  VOID_STRIKES = 8,
 }
 // Retrieve enum metadata with: proto3.getEnumType(XpSource)
 proto3.util.setEnumType(XpSource, "progression.v1.XpSource", [
@@ -75,6 +82,7 @@ proto3.util.setEnumType(XpSource, "progression.v1.XpSource", [
   { no: 5, name: "XP_SOURCE_BOXES_CAUGHT" },
   { no: 6, name: "XP_SOURCE_RIGHT_ANSWERS" },
   { no: 7, name: "XP_SOURCE_TILES_FORTIFIED" },
+  { no: 8, name: "XP_SOURCE_VOID_STRIKES" },
 ]);
 
 /**

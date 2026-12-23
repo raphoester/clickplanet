@@ -20,7 +20,7 @@ claim, lock and shield placement. Keeping occupation alongside the claim lets Pl
 | Planet | Runs the living organism, accepts paid strikes, protects the underlying claim, updates territory totals and saves the event with the map. |
 | Scoring | Reads the same projected totals at opening, live and close. Its held-and-gain formula stays the same. |
 | Game and backoffice | The globe renders the affected sites. The operator reads a preview, chooses the origin, tunes the event, pauses or releases the land. |
-| Gamemaster and Progression | Season awards run as usual. Progression hears each player's lifetime direct strikes for the Void title track. |
+| Gamemaster and Progression | Season awards run as usual. Progression uses each player's lifetime direct strikes for XP and the Void title track. |
 
 The Void has no flag, player account, allegiance, stake or donation path. Anyone may strike any exposed tile
 regardless of their own position or country. There is no minigame. The experiment ends when all tissue is gone.
@@ -392,7 +392,8 @@ rehearsal has no way to modify this state.
   strike counts once for activity and earns no PvP take. The [nine bonuses](charges.md#fighting-the-world-void)
   use their existing inventory. Bonus damage increases the operator's hit count without increasing the
   human activity estimate. Only directly paid clicks contribute to that estimate.
-- **Title credit.** Each successful direct strike counts once for its account, even at a rally discount.
+- **XP and titles.** Each successful direct strike earns [1 XP](levels.md#what-gives-xp) and counts once
+  toward the account's Void titles, even at a rally discount.
   Hits on shields and hearts count equally, so several players can share the work on a tile. The last
   hit gets no extra credit. Refusals, bonus damage and both practice modes give none.
   The map flush saves the hits by account in `planet.void_strikes` and queues each new lifetime total

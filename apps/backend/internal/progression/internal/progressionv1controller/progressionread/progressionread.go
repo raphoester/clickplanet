@@ -48,18 +48,19 @@ type Record struct {
 	BonusesClaimed uint64
 	RightAnswers   uint64
 	TilesFortified uint64
+	VoidStrikes    uint64
 }
 
 // Needs the stats row joined as stats, perhaps missing: a Record, in the order of Record.Into.
 const RecordColumns = `COALESCE(stats.tiles_taken, 0), COALESCE(stats.days_played, 0),
 	COALESCE((SELECT jsonb_object_agg(kinds.key, kinds.value->'goals') FROM jsonb_each(stats.missions_by_kind) kinds), '{}'),
 	COALESCE(stats.bombs_dropped, 0), COALESCE(stats.bonuses_claimed, 0), COALESCE(stats.right_answers, 0),
-	COALESCE(stats.tiles_fortified, 0)`
+	COALESCE(stats.tiles_fortified, 0), COALESCE(stats.void_strikes, 0)`
 
 // Into is where a scan of RecordColumns goes.
 func (r *Record) Into() []any {
 	return []any{
-		&r.TilesTaken, &r.DaysPlayed, &r.MissionGoals, &r.BombsDropped, &r.BonusesClaimed, &r.RightAnswers, &r.TilesFortified,
+		&r.TilesTaken, &r.DaysPlayed, &r.MissionGoals, &r.BombsDropped, &r.BonusesClaimed, &r.RightAnswers, &r.TilesFortified, &r.VoidStrikes,
 	}
 }
 

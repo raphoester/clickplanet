@@ -17,10 +17,11 @@
 - **Each XP gain shows on the line itself, and says why** (the owner, 2026-11-18: players did not see where their XP
   came from). Not a toast over the globe: the gain shows where the XP is, and covers nothing. A full-screen moment was
   too much.
-  - One gain at a time, one per source; the takes count up while the player clicks. **Any other source takes the line
-    from the takes at once**: a player who keeps clicking would never let a box caught show.
-  - **The gains run on the store's clock, not the line's**: a gain told while a sheet covers the dock is not shown late.
-  - A screen reader hears every gain but the takes, which come at each click.
+  - Tile takes and direct hits on the Void count up separately as the player clicks. Other gains take the line
+    immediately so players can see what a box paid even while they keep clicking.
+  - The store times each gain even when a sheet covers the dock. Only the visible gain can extend its own timer,
+    so switching from taking tiles to fighting the Void lets the hits show while the player keeps clicking.
+  - A screen reader skips the per-click gains and announces all others.
 - **The help bubble has no "?" icon**: a line holds two things at most (see [`DESIGN.md`](../DESIGN.md)). **A source
   added to the backend's [scale](../../backend/docs/levels.md#what-gives-xp) needs its line in `WAYS` and its reason in
   `XpGainPop`.**

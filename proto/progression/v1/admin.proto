@@ -191,6 +191,7 @@ message XpBreakdown {
   uint64 boxes_caught = 6;
   uint64 right_answers = 7;
   uint64 tiles_fortified = 8;
+  uint64 void_strikes = 9;
 }
 
 // The missions of one kind an account has done in all.

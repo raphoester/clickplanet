@@ -183,6 +183,25 @@ func TestAFactToldTwiceGivesItsXPOnce(t *testing.T) {
 	assert.Len(t, f.told(t), 1)
 }
 
+func TestOnlyNewVoidHitsGiveLiveXPAndCanRaiseALevel(t *testing.T) {
+	f := setUp(t, true)
+	require.NoError(t, f.levels.RaiseAll(t.Context(), levels.ByAccount{ada: 1}, now))
+	before := stats.StatsSnapshot{Account: ada, VoidStrikes: 11}.Restore()
+	f.stream = f.feed.Subscribe(t.Context(), ada, levels.Scale{}.EarnedOf(before))
+
+	for _, total := range []uint64{14, 14, 12} {
+		require.NoError(t, f.stats.Record(t.Context(), ada, stats.VoidStrikes(total)))
+		_, err := f.raise(t, f.levels)
+		require.NoError(t, err)
+	}
+
+	second := levels.Curve{}.StandingOf(14)
+	assert.Equal(t, []levels.Told{
+		levels.Gained{Gains: []levels.Gain{{Source: "void_strikes", XP: 3}}, Standing: second},
+		levels.Reached{Standing: second},
+	}, f.told(t))
+}
+
 func TestTheDaysFirstTakeGivesItsTileAndItsDay(t *testing.T) {
 	f := setUp(t, true)
 	require.NoError(t, f.levels.RaiseAll(t.Context(), levels.ByAccount{ada: 5}, now))

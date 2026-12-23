@@ -18,6 +18,7 @@ const HELP_WIDTH_PX = 320
 // Every source of the server's scale, with what it pays from GetLevel: a source added there needs its line here.
 const WAYS: readonly {source: XpSource, way: Key}[] = [
     {source: "tilesTaken", way: "level.gain.tiles"},
+    {source: "voidStrikes", way: "level.gain.void"},
     {source: "daysPlayed", way: "level.gain.firstTake"},
     {source: "missionsDone", way: "level.gain.missions"},
     {source: "bombsDropped", way: "level.gain.bombs"},

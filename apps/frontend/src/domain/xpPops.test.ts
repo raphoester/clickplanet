@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {HOLD_MS, holdOf, NO_POPS, poppedIn, poppedOut, TILES_HOLD_MS} from "./xpPops.ts"
+import {CLICK_HOLD_MS, HOLD_MS, holdOf, NO_POPS, poppedIn, poppedOut} from "./xpPops.ts"
 
 describe("poppedIn", () => {
     it("shows the first gain at once", () => {
@@ -24,13 +24,13 @@ describe("poppedIn", () => {
         expect(pops.waiting.map((pop) => pop.source)).toEqual(["tilesTaken"])
     })
 
-    it("takes the line from the tiles at once, and the tiles keep counting while they wait", () => {
-        let pops = poppedIn(NO_POPS, [{source: "tilesTaken", xp: 4}])
+    it.each(["tilesTaken", "voidStrikes"] as const)("shows a bomb immediately while %s keeps counting", (source) => {
+        let pops = poppedIn(NO_POPS, [{source, xp: 4}])
         pops = poppedIn(pops, [{source: "bombsDropped", xp: 50}])
-        pops = poppedIn(pops, [{source: "tilesTaken", xp: 2}])
+        pops = poppedIn(pops, [{source, xp: 2}])
 
         expect(pops.shown).toEqual({source: "bombsDropped", xp: 50, key: 2, bumps: 0})
-        expect(pops.waiting).toEqual([{source: "tilesTaken", xp: 6, key: 1, bumps: 1}])
+        expect(pops.waiting).toEqual([{source, xp: 6, key: 1, bumps: 1}])
     })
 
     it("lets another source wait its turn behind one that is not the tiles", () => {
@@ -56,6 +56,17 @@ describe("poppedIn", () => {
 })
 
 describe("poppedOut", () => {
+    it("shows a queued reward before returning to Void hits", () => {
+        let pops = poppedIn(NO_POPS, [{source: "voidStrikes", xp: 1}])
+        pops = poppedIn(pops, [{source: "boxesCaught", xp: 30}, {source: "missionsDone", xp: 50}])
+        pops = poppedIn(pops, [{source: "voidStrikes", xp: 3}])
+
+        expect(pops.shown?.source).toBe("boxesCaught")
+        pops = poppedOut(pops)
+        expect(pops.shown?.source).toBe("missionsDone")
+        expect(poppedOut(pops).shown).toMatchObject({source: "voidStrikes", xp: 4})
+    })
+
     it("shows the next one waiting, then nothing", () => {
         let pops = poppedIn(NO_POPS, [{source: "tilesTaken", xp: 1}, {source: "daysPlayed", xp: 100}])
 
@@ -69,8 +80,9 @@ describe("poppedOut", () => {
 })
 
 describe("holdOf", () => {
-    it("lets the tiles go sooner than the rest", () => {
-        expect(holdOf({source: "tilesTaken", xp: 1, key: 1, bumps: 0})).toBe(TILES_HOLD_MS)
+    it("lets click gains go sooner than the rest", () => {
+        expect(holdOf({source: "tilesTaken", xp: 1, key: 1, bumps: 0})).toBe(CLICK_HOLD_MS)
+        expect(holdOf({source: "voidStrikes", xp: 1, key: 1, bumps: 0})).toBe(CLICK_HOLD_MS)
         expect(holdOf({source: "daysPlayed", xp: 100, key: 1, bumps: 0})).toBe(HOLD_MS)
     })
 })

@@ -40,6 +40,8 @@ const (
 	XpSource_XP_SOURCE_RIGHT_ANSWERS XpSource = 6
 	// A tile a fortify shielded.
 	XpSource_XP_SOURCE_TILES_FORTIFIED XpSource = 7
+	// A direct hit on the world Void.
+	XpSource_XP_SOURCE_VOID_STRIKES XpSource = 8
 )
 
 // Enum value maps for XpSource.
@@ -53,6 +55,7 @@ var (
 		5: "XP_SOURCE_BOXES_CAUGHT",
 		6: "XP_SOURCE_RIGHT_ANSWERS",
 		7: "XP_SOURCE_TILES_FORTIFIED",
+		8: "XP_SOURCE_VOID_STRIKES",
 	}
 	XpSource_value = map[string]int32{
 		"XP_SOURCE_UNSPECIFIED":     0,
@@ -63,6 +66,7 @@ var (
 		"XP_SOURCE_BOXES_CAUGHT":    5,
 		"XP_SOURCE_RIGHT_ANSWERS":   6,
 		"XP_SOURCE_TILES_FORTIFIED": 7,
+		"XP_SOURCE_VOID_STRIKES":    8,
 	}
 )
 
@@ -1851,7 +1855,7 @@ const file_progression_v1_progression_proto_rawDesc = "" +
 	"\x02xp\x18\x02 \x01(\x04R\x02xp\"\v\n" +
 	"\tHeartbeat\":\n" +
 	"\vTitleEarned\x12+\n" +
-	"\x05title\x18\x01 \x01(\v2\x15.progression.v1.TitleR\x05title*\xed\x01\n" +
+	"\x05title\x18\x01 \x01(\v2\x15.progression.v1.TitleR\x05title*\x89\x02\n" +
 	"\bXpSource\x12\x19\n" +
 	"\x15XP_SOURCE_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15XP_SOURCE_TILES_TAKEN\x10\x01\x12\x19\n" +
@@ -1860,7 +1864,8 @@ const file_progression_v1_progression_proto_rawDesc = "" +
 	"\x17XP_SOURCE_BOMBS_DROPPED\x10\x04\x12\x1a\n" +
 	"\x16XP_SOURCE_BOXES_CAUGHT\x10\x05\x12\x1b\n" +
 	"\x17XP_SOURCE_RIGHT_ANSWERS\x10\x06\x12\x1d\n" +
-	"\x19XP_SOURCE_TILES_FORTIFIED\x10\a2\xdd\x05\n" +
+	"\x19XP_SOURCE_TILES_FORTIFIED\x10\a\x12\x1a\n" +
+	"\x16XP_SOURCE_VOID_STRIKES\x10\b2\xdd\x05\n" +
 	"\x12ProgressionService\x12P\n" +
 	"\tGetTitles\x12 .progression.v1.GetTitlesRequest\x1a!.progression.v1.GetTitlesResponse\x12P\n" +
 	"\tWearTitle\x12 .progression.v1.WearTitleRequest\x1a!.progression.v1.WearTitleResponse\x12h\n" +

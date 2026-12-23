@@ -840,6 +840,7 @@ type XpBreakdown struct {
 	BoxesCaught    uint64                 `protobuf:"varint,6,opt,name=boxes_caught,json=boxesCaught,proto3" json:"boxes_caught,omitempty"`
 	RightAnswers   uint64                 `protobuf:"varint,7,opt,name=right_answers,json=rightAnswers,proto3" json:"right_answers,omitempty"`
 	TilesFortified uint64                 `protobuf:"varint,8,opt,name=tiles_fortified,json=tilesFortified,proto3" json:"tiles_fortified,omitempty"`
+	VoidStrikes    uint64                 `protobuf:"varint,9,opt,name=void_strikes,json=voidStrikes,proto3" json:"void_strikes,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -926,6 +927,13 @@ func (x *XpBreakdown) GetRightAnswers() uint64 {
 func (x *XpBreakdown) GetTilesFortified() uint64 {
 	if x != nil {
 		return x.TilesFortified
+	}
+	return 0
+}
+
+func (x *XpBreakdown) GetVoidStrikes() uint64 {
+	if x != nil {
+		return x.VoidStrikes
 	}
 	return 0
 }
@@ -1399,7 +1407,7 @@ const file_progression_v1_admin_proto_rawDesc = "" +
 	"daysPlayed\x12+\n" +
 	"\x02xp\x18\t \x01(\v2\x1b.progression.v1.XpBreakdownR\x02xp\x12F\n" +
 	"\x10missions_by_kind\x18\n" +
-	" \x03(\v2\x1c.progression.v1.MissionTallyR\x0emissionsByKind\"\xa0\x02\n" +
+	" \x03(\v2\x1c.progression.v1.MissionTallyR\x0emissionsByKind\"\xc3\x02\n" +
 	"\vXpBreakdown\x12\x14\n" +
 	"\x05total\x18\x01 \x01(\x04R\x05total\x12\x1f\n" +
 	"\vtiles_taken\x18\x02 \x01(\x04R\n" +
@@ -1410,7 +1418,8 @@ const file_progression_v1_admin_proto_rawDesc = "" +
 	"\rbombs_dropped\x18\x05 \x01(\x04R\fbombsDropped\x12!\n" +
 	"\fboxes_caught\x18\x06 \x01(\x04R\vboxesCaught\x12#\n" +
 	"\rright_answers\x18\a \x01(\x04R\frightAnswers\x12'\n" +
-	"\x0ftiles_fortified\x18\b \x01(\x04R\x0etilesFortified\"L\n" +
+	"\x0ftiles_fortified\x18\b \x01(\x04R\x0etilesFortified\x12!\n" +
+	"\fvoid_strikes\x18\t \x01(\x04R\vvoidStrikes\"L\n" +
 	"\fMissionTally\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x12\n" +
 	"\x04done\x18\x02 \x01(\x04R\x04done\x12\x14\n" +

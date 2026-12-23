@@ -5,7 +5,7 @@ import {StrictMode} from "react"
 import {LevelRead, LevelReader, PlayerLevel} from "../../backends/progression.ts"
 import {acceptedClicks, ListenForClicks} from "../clicks/acceptedClicks.ts"
 import {SETTLE_MS} from "../clicks/useAcceptedClicks.ts"
-import {HOLD_MS, TILES_HOLD_MS} from "../../domain/xpPops.ts"
+import {CLICK_HOLD_MS, HOLD_MS} from "../../domain/xpPops.ts"
 import {useLevel, useLevelFeed} from "./levelStore.ts"
 
 const eleven: PlayerLevel = {level: 11, xp: 14_000, levelXp: 14_000, nextLevelXp: 18_634}
@@ -138,7 +138,7 @@ describe("gained", () => {
         act(() => vi.advanceTimersByTime(HOLD_MS))
         expect(useLevel.getState().pops.shown?.source).toBe("tilesTaken")
 
-        act(() => vi.advanceTimersByTime(TILES_HOLD_MS))
+        act(() => vi.advanceTimersByTime(CLICK_HOLD_MS))
         expect(useLevel.getState().pops.shown).toBeUndefined()
     })
 
@@ -146,10 +146,21 @@ describe("gained", () => {
         vi.useFakeTimers()
         for (let i = 0; i < 5; i++) {
             act(() => useLevel.getState().gained({gains: [{source: "tilesTaken", xp: 1}]}))
-            act(() => vi.advanceTimersByTime(TILES_HOLD_MS - 100))
+            act(() => vi.advanceTimersByTime(CLICK_HOLD_MS - 100))
         }
 
         expect(useLevel.getState().pops.shown).toMatchObject({source: "tilesTaken", xp: 5})
+    })
+
+    it("shows Void hits after tile takes even if the player keeps hitting the Void", () => {
+        vi.useFakeTimers()
+        act(() => useLevel.getState().gained({gains: [{source: "tilesTaken", xp: 1}]}))
+        for (let i = 0; i < 2; i++) {
+            act(() => vi.advanceTimersByTime(CLICK_HOLD_MS / 2))
+            act(() => useLevel.getState().gained({gains: [{source: "voidStrikes", xp: 1}]}))
+        }
+
+        expect(useLevel.getState().pops.shown).toMatchObject({source: "voidStrikes", xp: 2})
     })
 
     it("forgets the gains with the level", () => {

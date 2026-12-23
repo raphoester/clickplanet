@@ -60,8 +60,8 @@ tables.**
   fish once, under the bomb's mark.
 - **`void_strikes` keeps the highest lifetime total from Planet's [`VoidStruck`](void.md#binding-the-world-adapter).**
   This makes repeated and out-of-order deliveries harmless. Direct hits across invasions advance The Void
-  title track without adding takes, streak days or XP. The global hit count includes bonus damage and
-  cannot reconstruct individual progress for earlier invasions.
+  title track and earn [XP](levels.md#what-gives-xp) without adding takes or streak days. The global hit count
+  includes bonus damage and cannot reconstruct individual progress for earlier invasions.
 - **The groups kept player's names** (`player-stats`, `player-titles`, …) when the module left player. A group reads
   its stream from the start, so a new name would count every fact in the streams again. Never rename a group.
 - **No copy in memory: every call reads or writes postgres.** A take reaches progression over the bus, so a click
