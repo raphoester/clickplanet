@@ -15,14 +15,12 @@ type basin struct {
 
 	// Fresh income and the amount this heart could receive (+) or
 	// redirect (-) this beat. Neither is stored across beats.
-	income, shift, capacity float64
-	colony                  *colony
-	priority                int
+	income, shift float64
+	colony        *colony
 
-	// Rebuilt with the flood. A paid frontier tile contributes to
-	// exactly one territory while the two hearts are still connected.
-	parent, sponsor *basin
-	balance         int
+	// Physical connectivity is independent of family or landing site.
+	parent    *basin
+	lastDonor uint32 // prefer a steady connection while both hearts are healthy
 
 	// Recomputed each beat. These never prevent a repair or spend money.
 	saving   bool
@@ -40,7 +38,6 @@ type fragment struct {
 
 func (v *Invasion) partition() ([]*basin, []fragment) {
 	queue := sorted(v.Hearts)
-	var funded []uint32
 	groups := make([]*basin, 0, len(queue))
 	owner := make(map[uint32]*basin, len(v.Cells))
 	for _, id := range queue {
@@ -62,9 +59,6 @@ func (v *Invasion) partition() ([]*basin, []fragment) {
 			c.Core = 0
 		}
 		g.cells = append(g.cells, id)
-		if c.Sponsor != 0 {
-			funded = append(funded, id)
-		}
 		if c.Core != 0 {
 			c.Thin = false
 		}
@@ -91,17 +85,6 @@ func (v *Invasion) partition() ([]*basin, []fragment) {
 			g.edge = append(g.edge, id)
 		}
 	}
-	for _, id := range funded {
-		c, local := v.Cells[id], owner[id]
-		paid := owner[c.Sponsor]
-		if paid == nil || paid == local || paid.heart.Tile != c.Sponsor || c.Core != 0 || c.Investment > 0 ||
-			paid.root() != local.root() {
-			c.Sponsor = 0
-			continue
-		}
-		paid.balance++
-		local.balance--
-	}
 	if len(queue) == len(v.Cells) {
 		return groups, nil
 	}
@@ -125,7 +108,7 @@ func (v *Invasion) partition() ([]*basin, []fragment) {
 				}
 				c.Isolated = v.Beat
 			}
-			c.Core, c.Source, c.Sponsor = 0, 0, 0
+			c.Core, c.Source = 0, 0
 			f.sap += c.Sap
 			f.oldest = min(f.oldest, c.Isolated)
 			if c.Investment > 0 && (f.bud == 0 || c.Investment > v.Cells[f.bud].Investment) {
@@ -198,7 +181,7 @@ func (v *Invasion) spend(f *fragment, amount int) {
 
 func (v *Invasion) justCut(id uint32) bool {
 	at, cut := v.Freed[id]
-	return cut && v.Beat-at <= 1
+	return cut && v.restingCut(at)
 }
 
 // A severed fragment can rebuild its cord immediately, but it cannot

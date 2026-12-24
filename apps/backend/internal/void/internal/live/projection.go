@@ -107,6 +107,7 @@ func (l *Loop) proposal(d world.Change, recovery bool) (*planetv1.ApplyOccupatio
 		window = &voidv1.SeedWindow{
 			MinimumTiles: uint32(w.MinimumTiles), WaitBeats: uint32(w.Wait),
 			Suspended: w.Suspended, ChargingTile: w.Charging,
+			ColonyTiles: uint32(w.ColonyTiles), JourneyBeats: uint32(w.JourneyBeats), LandedFrom: w.LandedFrom,
 		}
 	}
 	appearance, err := proto.Marshal(&voidv1.Outbreak{
@@ -130,9 +131,11 @@ func (l *Loop) proposal(d world.Change, recovery bool) (*planetv1.ApplyOccupatio
 	for i, c := range d.Cells {
 		body, err := proto.Marshal(&voidv1.Tissue{
 			Core: c.Core, Source: c.Source, Gestation: uint32(c.Gestation),
-			LocalSource: c.LocalSource, SeedBlock: seedBlocks[c.SeedBlock],
+			SeedBlock: seedBlocks[c.SeedBlock], MovedFrom: c.MovedFrom,
 			Dying: uint32(c.Dying), EnergyCapacity: uint32(c.Capacity), Contracting: c.Contracting,
-			Nursery: c.Nursery, Budding: c.Budding, Seeding: c.Seeding, Aided: c.Aided,
+			Nursery: c.Nursery, Budding: c.Budding, Seeding: c.Seeding, Aided: c.AidFrom != 0,
+			AidFrom: c.AidFrom, RemoteAid: c.RemoteAid,
+			NextLevelBeats: uint32(c.NextLevelBeats), LevelHeld: c.LevelHeld,
 			Level: uint32(c.Level), LevelProgress: uint32(c.LevelProgress), NextLevelTiles: uint32(c.NextLevelTiles),
 		})
 		if err != nil {

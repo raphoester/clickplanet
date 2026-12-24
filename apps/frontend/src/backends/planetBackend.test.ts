@@ -342,7 +342,8 @@ describe("PlanetBackend.getOwnerships", () => {
                 appearance: new Outbreak({origin: 1, spore: 12, extraSpores: [18, 19, 20], colonies: [1, 21],
                     migration: {fromTile: 1, toTile: 42, remainingBeats: 8, flightBeats: 6, held: true}}).toBinary(),
                 cells: [{tileId: 1, hp: 123, open: false, born: 2,
-                    appearance: new Tissue({core: 1, energyCapacity: 144, contracting: true, aided: true, seeding: true,
+                    appearance: new Tissue({core: 1, energyCapacity: 144, contracting: true, seeding: true,
+                        aidFrom: 21, remoteAid: true, movedFrom: 17,
                         level: 5, levelProgress: 0, nextLevelTiles: 0}).toBinary()}]},
         }))
         const backend = backendWith(getMap)
@@ -353,7 +354,8 @@ describe("PlanetBackend.getOwnerships", () => {
                 support: {opening: {seq: 15}, cost: 4, left: 3},
                 spore: 12, extraSpores: [18, 19, 20], colonies: [1, 21],
                 migration: {fromTile: 1, toTile: 42, remainingBeats: 8, flightBeats: 6, held: true},
-                cells: [{tileId: 1, core: 1, hp: 123, energyCapacity: 144, open: false, contracting: true, aided: true,
+                cells: [{tileId: 1, core: 1, hp: 123, energyCapacity: 144, open: false, contracting: true,
+                    aidFrom: 21, remoteAid: true, movedFrom: 17,
                     seeding: true, budding: false, nursery: false, born: 2, level: 5, levelProgress: 0, nextLevelTiles: 0}], routes: []},
         })
         backend.close()
@@ -363,7 +365,7 @@ describe("PlanetBackend.getOwnerships", () => {
         const getMap = getMapMock(async () => new GetMapResponse({
             startTileId: 1, codes: ["", "fr"], tiles: tileBytes([1, 0]), version: versionAt(21),
             occupation: {kind: "void", version: versionAt(21), opening: versionAt(15), area: 2, anchors: 1,
-                appearance: new Outbreak({origin: 1, seedWindow: {minimumTiles: 182}}).toBinary(),
+                appearance: new Outbreak({origin: 1, seedWindow: {minimumTiles: 37, colonyTiles: 19, journeyBeats: 18, landedFrom: 1}}).toBinary(),
                 cells: [
                     {tileId: 1, hp: 144, appearance: new Tissue({core: 1, level: 5, seedBlock: SeedBlock.COVER}).toBinary()},
                     {tileId: 2, hp: 3, appearance: new Tissue({source: 4, localSource: 1}).toBinary()},
@@ -373,8 +375,8 @@ describe("PlanetBackend.getOwnerships", () => {
         const seen = vi.fn()
         await backend.getOwnerships([{start: 1, end: 2}], seen)
         expect(seen.mock.calls[0][0].worldVoid).toMatchObject({
-            seedWindow: {minimumTiles: 182, waitBeats: 0, chargingTile: 0, suspended: false},
-            cells: [{seedBlock: "cover"}, {source: 4, localSource: 1}],
+            seedWindow: {minimumTiles: 37, colonyTiles: 19, journeyBeats: 18, landedFrom: 1, waitBeats: 0, chargingTile: 0, suspended: false},
+            cells: [{seedBlock: "cover"}, {source: 1}],
         })
         backend.close()
     })

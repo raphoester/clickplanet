@@ -1,6 +1,6 @@
 import type {MapVersion, Ownerships, VoidCell, VoidLink, VoidPatch, VoidTarget} from "../backends/backend.ts"
 import type {MapClock} from "./mapClock.ts"
-import type {Peeked} from "./tilePeek.ts"
+import type {Peeked, Point} from "./tilePeek.ts"
 
 type Head = Omit<VoidPatch, "cells" | "freed" | "routes">
 export type VoidStatus = Pick<Head, "area" | "hearts" | "remainingBeats" | "paused" | "support"> & {
@@ -9,10 +9,14 @@ export type VoidStatus = Pick<Head, "area" | "hearts" | "remainingBeats" | "paus
     level?: number
     levelProgress?: number
     nextLevelTiles?: number
+    nextLevelBeats?: number
+    levelHeld?: boolean
     supplied?: number
-    creditedElsewhere?: number
-    creditedRemotely?: number
+    aid?: {from: number, remote: boolean, point?: Point}
     seedMinimum?: number
+    colonyTiles?: number
+    journeyBeats?: number
+    landed?: boolean
     seedWait?: number
     seedHeld?: boolean
     seedBlock?: VoidCell["seedBlock"]
@@ -23,8 +27,17 @@ export type VoidStatus = Pick<Head, "area" | "hearts" | "remainingBeats" | "paus
     migrating?: boolean
     budding?: boolean
     seeding?: boolean
-    aided?: boolean
     pressedHeart?: Peeked
+}
+
+// Use the last paid transfer only. A pledge, a neighbour or an unloaded
+// donor is not evidence of a current connection between two live hearts.
+export function incomingAid(cells: ReadonlyMap<number, VoidCell>, tile: number): VoidStatus["aid"] {
+    const heart = cells.get(tile)
+    if (heart?.core !== tile || !heart.aidFrom || heart.aidFrom === tile) return
+    const donor = cells.get(heart.aidFrom)
+    if (donor?.core !== heart.aidFrom || !donor.hp) return
+    return {from: donor.tileId, remote: !!heart.remoteAid}
 }
 
 // Pulse updates can change the plan or move a boundary without changing
@@ -37,11 +50,14 @@ export function sameVoidStatus(a?: VoidStatus, b?: VoidStatus) {
         a.support?.opening.epoch !== b.support?.opening.epoch || a.support?.opening.seq !== b.support?.opening.seq) return false
     return !a.pressedHeart || (a.hits === b.hits && a.energyCapacity === b.energyCapacity &&
         a.level === b.level && a.levelProgress === b.levelProgress && a.nextLevelTiles === b.nextLevelTiles &&
-        a.creditedElsewhere === b.creditedElsewhere && a.creditedRemotely === b.creditedRemotely &&
+        a.nextLevelBeats === b.nextLevelBeats && a.levelHeld === b.levelHeld &&
+        a.aid?.from === b.aid?.from && a.aid?.remote === b.aid?.remote &&
         a.seedMinimum === b.seedMinimum && a.seedWait === b.seedWait && a.seedHeld === b.seedHeld &&
+        a.colonyTiles === b.colonyTiles && a.journeyBeats === b.journeyBeats && a.landed === b.landed &&
         a.seedBlock === b.seedBlock && a.otherSeeding === b.otherSeeding && a.arrivalBeats === b.arrivalBeats &&
         a.supplied === b.supplied && a.sealedHeart === b.sealedHeart && a.contracting === b.contracting &&
-        a.migrating === b.migrating && a.budding === b.budding && a.seeding === b.seeding && a.aided === b.aided)
+        a.migrating === b.migrating && a.budding === b.budding &&
+        a.seeding === b.seeding)
 }
 
 type Section = Pick<Ownerships, "version" | "range" | "worldVoid">
@@ -154,19 +170,24 @@ export class WorldVoid {
             contracting: heart && cell.contracting,
             budding: heart && cell.budding,
             seeding: heart && cell.seeding,
-            aided: heart && cell.aided,
+            aid: heart && !paused && !remainingBeats ? incomingAid(this.tissue, tile) : undefined,
             migrating: !!flight && flight.fromTile === tile && flight.remainingBeats <= flight.flightBeats,
             arrivalBeats: flight?.remainingBeats,
             seedMinimum: seed?.minimumTiles,
+            colonyTiles: seed?.colonyTiles,
+            journeyBeats: seed?.journeyBeats,
+            landed: !!seed?.landedFrom && seed.landedFrom === tile,
             seedWait: seed?.waitBeats,
             seedHeld: flight?.held ?? seed?.suspended,
             seedBlock: heart ? cell.seedBlock : undefined,
-            otherSeeding: !!seed?.chargingTile && seed.chargingTile !== tile,
+            otherSeeding: flight ? flight.fromTile !== tile : !!seed?.chargingTile && seed.chargingTile !== tile,
             hits: cell && (heart || cell.open) ? cell.hp : undefined,
             energyCapacity: heart ? cell.energyCapacity : undefined,
             level: heart ? cell.level : undefined,
             levelProgress: heart ? cell.levelProgress : undefined,
             nextLevelTiles: heart ? cell.nextLevelTiles : undefined,
+            nextLevelBeats: heart ? cell.nextLevelBeats : undefined,
+            levelHeld: heart && cell.levelHeld,
         }
     }
 

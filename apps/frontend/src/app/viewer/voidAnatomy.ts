@@ -826,9 +826,11 @@ export function heartAnatomy(d = 2) {
     return {paint, span}
 }
 
-// Five reliefs baked once per layer. The painter reuses all its scratch
-// buffers. A promotion changes one per-instance value on the globe.
+// The globe and its unlock previews share the very same five reliefs.
+// Never run the height-field painter on a tap or an energy change.
+let reliefs: HTMLCanvasElement | undefined
 export function heartAtlas() {
+    if (reliefs) return reliefs
     const side = 224
     const {paint} = heartAnatomy(side / span)
     const atlas = document.createElement("canvas")
@@ -836,7 +838,8 @@ export function heartAtlas() {
     atlas.height = side
     const context = atlas.getContext("2d")!
     for (let i = 0; i < 5; i++) context.drawImage(paint(0.5, 1, i + 1), i * side, 0)
-    return atlas
+    reliefs = atlas
+    return reliefs
 }
 
 // One shared strip, even when many hearts are exposed. Draw digits once

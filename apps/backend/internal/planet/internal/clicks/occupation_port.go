@@ -9,6 +9,7 @@ type OccupationView struct {
 	Batch, Revision                   string
 	Checkpoint                        []byte
 	Impacts                           []uint32
+	PaidTiles                         []uint32
 	Paid, Cursor                      uint64
 	Full                              bool
 	Terrain, Changed                  []uint32

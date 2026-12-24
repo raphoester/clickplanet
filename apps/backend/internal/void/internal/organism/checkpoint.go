@@ -19,6 +19,7 @@ type Checkpoint struct {
 	Cells         []savedCell
 	Hearts        []savedHeart
 	Freed         map[uint32]int
+	Fallen        []uint32
 	Origin, Spore uint32
 	Single        bool
 	Settings      Settings
@@ -43,6 +44,8 @@ type Checkpoint struct {
 }
 
 type savedMigration struct {
+	Dispersal        dispersal
+	Recent           activityTrail
 	Charge, Attempts uint32
 	// Legacy readers must not turn a seed into a relocation on rollback.
 	Flight   Flight
@@ -66,7 +69,11 @@ func (v *Invasion) restoreMigration(s *savedMigration, last uint32) bool {
 	if !ok || !v.event.outbreak() || v.Beat <= OpeningBeats+CounterBeats || s.Wait < 0 || s.Wait > longestSavedRest {
 		return false
 	}
+	if !s.Recent.valid(last) || !s.Dispersal.valid(v.Beat, last) {
+		return false
+	}
 	m := newMigration(g)
+	m.recent, m.dispersal = s.Recent, s.Dispersal
 	m.Flight, m.Wait = s.Seed, min(s.Wait, migrationRest)
 	m.Charge, m.Attempts = s.Charge, s.Attempts
 	if h := v.Hearts[m.Charge]; m.Charge != 0 && (m.Wait != 0 || h == nil || !h.Mature || !v.canUse(h, seedLevel) || h.Nest != 0) {
@@ -130,8 +137,11 @@ func (v *Invasion) restoreMigration(s *savedMigration, last uint32) bool {
 		}
 	}
 	for _, h := range v.Hearts {
-		if h.Home != 0 && m.colonies[h.Home] == nil {
-			return false
+		if h.Home != 0 {
+			if m.colonies[h.Home] == nil {
+				return false
+			}
+			m.colonies[h.Home].hearts++
 		}
 	}
 	if f.From != 0 {
@@ -182,6 +192,7 @@ func (v *Invasion) Checkpoint() *Checkpoint {
 		Support:  e.support,
 		Activity: v.Activity, Rules: v.Rules, Beat: v.Beat, Cells: make([]savedCell, 0, len(v.Cells)),
 		Freed: maps.Clone(v.Freed), Origin: e.origin, Single: e.single, Settings: e.settings, MaxStrength: MaxStrength,
+		Fallen:  slices.Clone(v.fallen),
 		Opening: e.opening, InitialHearts: e.initialHearts, WindowLimit: e.windowLimit,
 		SupplyRemainder: e.supplyRemainder,
 		History:         e.history, Lows: e.lows, Reference: e.reference, Cursor: e.cursor, Response: e.response,
@@ -196,6 +207,7 @@ func (v *Invasion) Checkpoint() *Checkpoint {
 	}
 	if m := v.motion; m != nil {
 		s.Motion = &savedMigration{Charge: m.Charge, Attempts: m.Attempts, Seed: m.Flight, Wait: m.Wait, Colonies: make([]colonyState, 0, len(m.colonies))}
+		s.Motion.Recent, s.Motion.Dispersal = m.recent, m.dispersal
 		for _, site := range sorted(m.colonies) {
 			home := m.colonies[site].colonyState
 			if home.Shoot.Length == firstLeg {
@@ -345,11 +357,18 @@ func Restore(g Ground, last uint32, s *Checkpoint) (*Invasion, error) {
 	if v.Freed == nil {
 		v.Freed = make(map[uint32]int)
 	}
+	for _, id := range s.Fallen {
+		if id == 0 || id > last || s.Motion == nil {
+			return nil, ErrCheckpoint
+		}
+	}
+	v.fallen = slices.Clone(s.Fallen)
 	for _, saved := range s.Cells {
 		id, c := saved.ID, saved.Cell
 		if v.Cells[id] != nil || id == 0 || id > last || g.Site(id) == Protected || c.HP < 0 || c.HP > Armor || (c.HP == 0 && c.Core != id) || c.Source > last || c.Sponsor > last || c.Core > last || c.Born < 0 || c.Born > v.Beat {
 			return nil, ErrCheckpoint
 		}
+		c.Sponsor = 0 // Source already holds the physical supplier in old saves.
 		v.Cells[id] = &c
 	}
 	for _, h := range s.Hearts {
@@ -364,7 +383,8 @@ func Restore(g Ground, last uint32, s *Checkpoint) (*Invasion, error) {
 				h.Level = seedLevel
 			}
 		}
-		if !h.validLevel() || h.Nest != 0 && !v.canUse(&h.Heart, broodLevel) {
+		if !h.validLevel() || h.Nest != 0 && !v.canUse(&h.Heart, broodLevel) ||
+			h.Moved < 0 || h.Moved > s.Beat || h.From > last || h.AidFrom > last {
 			return nil, ErrCheckpoint
 		}
 		cell := v.Cells[h.Tile]

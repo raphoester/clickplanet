@@ -341,7 +341,7 @@ func testDefences(t *testing.T, b *battlefield) {
 		tripped = append(tripped, trap.Tile)
 	}
 	for range 4 {
-		b.PaidWorldClick()
+		b.PaidWorldClick(0)
 		b.PulseVoid()
 	}
 	require.Empty(t, tripped)
@@ -353,7 +353,7 @@ func testDefences(t *testing.T, b *battlefield) {
 	require.NoError(t, err)
 	for range 32 {
 		for range 20 {
-			b.PaidWorldClick()
+			b.PaidWorldClick(0)
 		}
 		b.PulseVoid()
 		if len(tripped) > 0 {

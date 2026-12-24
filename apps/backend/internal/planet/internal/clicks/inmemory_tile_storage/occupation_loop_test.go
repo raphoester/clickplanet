@@ -162,7 +162,7 @@ func BenchmarkOccupationLoopback(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
 		for range 75 {
-			s.PaidWorldClick()
+			s.PaidWorldClick(0)
 		}
 		if err := pilot.Pulse(b.Context()); err != nil {
 			b.Fatal(err)
@@ -251,7 +251,7 @@ func TestOccupationMatchesDirectSimulation(t *testing.T) {
 		}
 		ordinary := 48 + beat%24
 		for range ordinary {
-			s.PaidWorldClick()
+			s.PaidWorldClick(0)
 		}
 		direct.Beat(ordinary)
 		s.PulseVoid()

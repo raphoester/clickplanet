@@ -24,6 +24,7 @@ func (h ReadOccupationHandler) ReadOccupation(_ context.Context, req *connect.Re
 	return connect.NewResponse(&planetv1.ReadOccupationResponse{
 		Board: string(v.Board), Version: planetmessage.Version(v.Version), World: v.World, Frozen: v.Frozen, Batch: v.Batch, Revision: v.Revision,
 		Opening: planetmessage.Version(v.Opening), Checkpoint: v.Checkpoint, Impacts: v.Impacts, Paid: v.Paid, Cursor: v.Cursor,
-		Full: v.Full, Changed: v.Changed, Terrain: v.Terrain, TrapCost: uint32(v.TrapCost), Recovering: v.Recovering, Active: v.Active,
+		PaidTiles: v.PaidTiles,
+		Full:      v.Full, Changed: v.Changed, Terrain: v.Terrain, TrapCost: uint32(v.TrapCost), Recovering: v.Recovering, Active: v.Active,
 	}), nil
 }

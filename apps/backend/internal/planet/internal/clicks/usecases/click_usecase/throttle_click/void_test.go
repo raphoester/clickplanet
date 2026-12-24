@@ -31,7 +31,7 @@ func (*liveFront) AdvanceOccupation(uint32, clicks.MapVersion, clicks.Payer, int
 }
 
 func (f *liveFront) Covered(id uint32) bool { return id == f.cell.Tile }
-func (f *liveFront) PaidWorldClick()        { f.claims++ }
+func (f *liveFront) PaidWorldClick(uint32)  { f.claims++ }
 func (f *liveFront) StrikeOccupation(aim clicks.OccupationTarget, _ cpsession.AccountID, pay func() bool) bool {
 	if aim != f.cell || !pay() {
 		return false

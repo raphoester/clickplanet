@@ -3358,6 +3358,14 @@ export class ReadOccupationResponse extends Message<ReadOccupationResponse> {
    */
   active = false;
 
+  /**
+   * Bounded suffix of the pending paid clicks on an active board. Anonymous
+   * locations only. The paid counter remains authoritative for consumption.
+   *
+   * @generated from field: repeated uint32 paid_tiles = 18;
+   */
+  paidTiles: number[] = [];
+
   constructor(data?: PartialMessage<ReadOccupationResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -3383,6 +3391,7 @@ export class ReadOccupationResponse extends Message<ReadOccupationResponse> {
     { no: 15, name: "trap_cost", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 16, name: "recovering", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 17, name: "active", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 18, name: "paid_tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReadOccupationResponse {

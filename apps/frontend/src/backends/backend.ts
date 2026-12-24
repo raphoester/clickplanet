@@ -31,9 +31,9 @@ export type VoidCell = {
     // A heart's hp is its current energy. Ordinary tiles have no energy capacity.
     tileId: number, born: number, hp: number, energyCapacity: number, core: number,
     source: number, gestation: number, dying: number, open: boolean, contracting: boolean,
-    nursery?: boolean, budding?: boolean, seeding?: boolean, aided?: boolean,
-    level?: number, levelProgress?: number, nextLevelTiles?: number,
-    localSource?: number, seedBlock?: VoidSeedBlock,
+    nursery?: boolean, budding?: boolean, seeding?: boolean, seedBlock?: VoidSeedBlock,
+    level?: number, levelProgress?: number, nextLevelTiles?: number, nextLevelBeats?: number, levelHeld?: boolean,
+    aidFrom?: number, remoteAid?: boolean, movedFrom?: number,
 }
 export type VoidLink = {fromTile: number, toTile: number, remaining: number}
 export type VoidMigration = {
@@ -44,7 +44,8 @@ export type VoidPatch = {
     support?: {opening: MapVersion, cost: number, left: number}
     spore?: number, extraSpores?: readonly number[], sporeInBeats?: number, counterattackBeats?: number,
     migration?: VoidMigration, colonies?: readonly number[],
-    seedWindow?: {minimumTiles: number, waitBeats: number, suspended: boolean, chargingTile: number},
+    seedWindow?: {minimumTiles: number, waitBeats: number, suspended: boolean, chargingTile: number,
+        colonyTiles?: number, journeyBeats?: number, landedFrom?: number},
     remainingBeats: number, paused: boolean, cells: readonly VoidCell[], freed: readonly number[],
     routes?: readonly VoidLink[], disarmed?: readonly number[],
 }

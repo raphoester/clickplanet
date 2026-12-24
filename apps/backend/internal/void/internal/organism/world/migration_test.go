@@ -36,8 +36,9 @@ func TestMigrationRangesOnEarth(t *testing.T) {
 	}}
 	regional := 0
 	for seed := uint32(2000); seed < 2100; seed++ {
-		sites := b.LandingSites(iowa, seed)
-		if len(sites) == 0 || len(sites) > 32 || !slices.Equal(sites, b.LandingSites(iowa, seed)) {
+		overseas := seed%5 == 3
+		sites := b.LandingSites(iowa, seed, overseas)
+		if len(sites) == 0 || len(sites) > 32 || !slices.Equal(sites, b.LandingSites(iowa, seed, overseas)) {
 			t.Fatalf("unstable or empty sample for %d", seed)
 		}
 		short := b.Proximity(iowa, sites[0]) >= .93
@@ -45,6 +46,9 @@ func TestMigrationRangesOnEarth(t *testing.T) {
 			regional++
 		}
 		for _, id := range sites {
+			if short == overseas || g.Borders().CountryOf(id) == "aq" {
+				t.Fatal("returned the wrong band or a polar destination")
+			}
 			km := 6371 * math.Acos(b.Proximity(iowa, id))
 			if short {
 				if km < 900 || km > 2400 {
@@ -58,7 +62,7 @@ func TestMigrationRangesOnEarth(t *testing.T) {
 	if regional != 80 {
 		t.Fatalf("%d of 100 searches were regional", regional)
 	}
-	exits := b.LandingSites(antarctica, 2001)
+	exits := b.LandingSites(antarctica, 2001, false)
 	if len(exits) == 0 {
 		t.Fatal("no way out of Antarctica")
 	}
@@ -68,7 +72,7 @@ func TestMigrationRangesOnEarth(t *testing.T) {
 		}
 	}
 	shield = exits[0]
-	if slices.Contains(b.LandingSites(antarctica, 2001), shield) {
+	if slices.Contains(b.LandingSites(antarctica, 2001, false), shield) {
 		t.Fatal("shielded site returned as a candidate")
 	}
 }
@@ -191,7 +195,7 @@ func TestWorldSeedPreservesTheParentAndReplaysTheDaughter(t *testing.T) {
 			t.Fatalf("wrong remainder after two full banks: %+v", child)
 		}
 		run.Beat(0)
-		if child.Reserve != 12 || child.Aided {
+		if child.Reserve != 12 || child.AidFrom != 0 {
 			t.Fatalf("remote aid reached a severed heart: %+v", child)
 		}
 		for range 12 {

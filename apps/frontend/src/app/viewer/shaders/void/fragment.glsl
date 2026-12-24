@@ -64,6 +64,10 @@ void main() {
             if (vCell.z < -1.0) colour += vec3(0.2, 0.09, 0.4) * (0.55 + band * motion) * gloss;
         }
         colour += vec3(0.26, 0.085, 0.19) * vDamage;
+        if (vCell.z > 0.0) {
+            // The inspected receiver's vein starts at this exact donor.
+            colour += vec3(0.43, 0.25, 0.60) * (0.50 + 0.50 * vBeat) * (0.35 + gloss);
+        }
         gl_FragColor = vec4(colour, muscle.a);
         if (vCell.x > 0.0 && vSize >= 19.0 * pixelRatio) {
             float count = vCell.x >= 100.0 ? 3.0 : (vCell.x >= 10.0 ? 2.0 : 1.0);
@@ -162,13 +166,7 @@ void main() {
         // Live membrane normally peaks at 0.69. Keep recoil below the
         // inspection band and let MAX join the selected cells as one patch.
         float membrane = lift * (0.57 + vDamage * sin(13.0 * r) * 0.12 - 0.19 * crease);
-        if (vCell.z < -1.0) {
-            // Same diagonal hatch as the tooltip key. Only the local
-            // heart sees it. Its sponsor sees a normal solid patch.
-            float band = (gl_FragCoord.x - gl_FragCoord.y) / pixelRatio;
-            float stripe = smoothstep(-0.15, 0.55, cos(band * 0.9));
-            membrane = max(membrane, mix(0.61, 0.94, stripe) * cover);
-        } else if (vCell.z < 0.0) membrane = max(membrane, 0.94 * cover);
+        if (vCell.z < 0.0) membrane = max(membrane, 0.94 * cover);
         if (vCell.x == 0.0 && inspected > 0.0) membrane = min(membrane, 0.69);
         gl_FragColor = vec4(membrane, bud * (0.8 + 0.16 * vBeat), 0.0, cover);
     #endif

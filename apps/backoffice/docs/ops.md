@@ -26,16 +26,15 @@ first. Check the board and the season calendar before launch. The controls are u
 3. Watch occupation, net change, hearts, clicks per second, effective power and sea links. **Strengthen** and
    **Weaken** adjust base power by 25 points. Use **Target power (%)** and confirm **Set power** for any
    whole percentage from 10 to 300. **Reset power** returns to the 100% baseline. **Max power** sets 300%,
-   triple the baseline income. Power changes both income and how quickly connected hearts can send
-   stored energy to a wounded heart. Changes apply on the next beat and preserve every heart's balance.
-   For a full multi-front opening, the rolling 30-second growth allowance is six tiles at 10%, 30 at
-   50% and 60 at 100% and above. Restarting keeps the selected percentage and counts recent growth.
-   In automatic mode connected cores under attack receive priority for bonus income above 100% effective
-   power. Mature hearts save 72 energy before ordinary expansion at all power levels and can finish
-   a nearly ready embryo while under attack.
-   During automatic defence, hearts stop expanding and mature hearts reclaim energy by removing
-   shields from their connected outer tiles. Cutting the connection stops that supply. Breach repairs
-   and rescues still cost energy. **Use manual** cancels the automatic response. The
+   triple the baseline income. Power changes both income and the shared rate of
+   [energy transfers](../../backend/docs/void.md#reinforcing-a-colony). Changes apply on the next
+   beat and preserve every heart's balance. For a full multi-front opening, the rolling 30-second
+   growth allowance is six tiles at 10%, 30 at 50% and 60 at 100% and above. Restarting keeps
+   the selected percentage and counts recent growth.
+   After the counterattack, mature hearts save 36 energy before ordinary expansion. During automatic
+   defence, growth stops. Mature hearts with quiet cores can reclaim energy from their outer shields.
+   Strikes to a heart or its lobes prevent both that conversion and gifts to the heart for eight beats.
+   Breach repairs and rescues still cost energy. **Use manual** cancels the automatic response. The
    [rolling growth limit](../../backend/docs/void.md#eruption-and-safeguards) remains in effect in both modes.
    There is no ceiling on total area.
 4. **Block growth** keeps combat open while stopping new occupations after the wave. **Allow growth** reverses
@@ -53,7 +52,10 @@ can send energy across continents. A receiver needs collecting tissue and at lea
 
 Under the live counters, **Lv 1** through **Lv 5** count hearts at each [earned level](../../backend/docs/void.md#heart-levels).
 Their sum matches the number of living hearts. Only level 5 can send a distant spore, and it still
-needs a full reserve, sufficient territory, a companion and other donors.
+needs 144 energy, at least 37 local tiles, intact cover, a companion and healthy donors.
+Crowded hearts below level 5 can relocate inside connected tissue to find room to advance.
+At most one spore travels at once. Between successful landings and the next attempt the world
+waits 90 active seconds, or 18 seconds after an interruption or a failed search.
 
 During [seeding](../../backend/docs/void.md#heart-migration), the live panel shows the parent,
 destination link and active seconds until landing. **Block growth** holds the flight and lets players

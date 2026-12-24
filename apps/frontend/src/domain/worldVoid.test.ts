@@ -47,15 +47,25 @@ describe("world invasion on a map assembled from separate batches", () => {
         const initial = v.inspect(press)!
         expect(sameVoidStatus(initial, v.inspect(press))).toBe(true)
         let seq = 3
-        for (const field of ["budding", "seeding", "aided"] as const) {
+        for (const field of ["budding", "seeding", "levelHeld"] as const) {
             v.apply(patch(++seq, {cells: [{...heart, [field]: true}]}))
             expect(sameVoidStatus(initial, v.inspect(press))).toBe(false)
         }
-        for (const field of ["level", "nextLevelTiles", "levelProgress"] as const) {
+        for (const field of ["level", "nextLevelTiles", "levelProgress", "nextLevelBeats"] as const) {
             v.apply(patch(++seq, {cells: [{...heart, [field]: 3}]}))
             expect(v.inspect(press)?.[field]).toBe(3)
             expect(sameVoidStatus(initial, v.inspect(press))).toBe(false)
         }
+        const receiver = {...heart, aidFrom: 3}
+        v.apply(patch(++seq, {cells: [receiver, {...cell(3, 83), core: 3, level: 4}]}))
+        const fed = v.inspect(press)!
+        expect(fed.aid).toEqual({from: 3, remote: false})
+        expect(sameVoidStatus(initial, fed)).toBe(false)
+        expect(sameVoidStatus(fed, v.inspect(press))).toBe(true)
+        v.apply(patch(++seq, {cells: [{...receiver, remoteAid: true}]}))
+        expect(sameVoidStatus(fed, v.inspect(press))).toBe(false)
+        v.apply(patch(++seq, {freed: [3]}))
+        expect(v.inspect(press)?.aid).toBeUndefined()
         expect(sameVoidStatus({...initial, supplied: 75}, {...initial, supplied: 74})).toBe(false)
         expect(sameVoidStatus(initial, v.inspect())).toBe(false)
         expect(sameVoidStatus(v.inspect(), v.inspect())).toBe(true)
@@ -65,14 +75,15 @@ describe("world invasion on a map assembled from separate batches", () => {
     it("updates the inspected heart on header-only changes without refreshing the closed HUD", () => {
         const v = new WorldVoid(new MapClock(), 10)
         const press = {spot: 1, touch: true, point: {x: 100, y: 120}}
-        const seedWindow = {minimumTiles: 182, waitBeats: 0, suspended: false, chargingTile: 1}
+        const seedWindow = {minimumTiles: 37, colonyTiles: 37, journeyBeats: 18, waitBeats: 0, suspended: false, chargingTile: 1}
         const migration = {fromTile: 1, toTile: 8, remainingBeats: 18, flightBeats: 6, held: false}
         v.apply(patch(4, {seedWindow, cells: [{...cell(1), core: 1, level: 5}, {...cell(2), core: 2, level: 5}]}))
         const selected = v.inspect(press)
         const closed = v.inspect()
-        expect(selected).toMatchObject({seedMinimum: 182, otherSeeding: false})
+        expect(selected).toMatchObject({seedMinimum: 37, colonyTiles: 37, journeyBeats: 18, otherSeeding: false})
+        expect(sameVoidStatus(selected, {...selected!, colonyTiles: 19})).toBe(false)
         expect(v.status(2)?.otherSeeding).toBe(true)
-        v.apply(patch(5, {seedWindow, migration}))
+        v.apply(patch(5, {seedWindow: {...seedWindow, chargingTile: 0}, migration}))
         expect(sameVoidStatus(selected, v.inspect(press))).toBe(false)
         expect(sameVoidStatus(closed, v.inspect())).toBe(true)
         expect(v.status(2)).toMatchObject({arrivalBeats: 18, migrating: false, otherSeeding: true})
@@ -84,6 +95,15 @@ describe("world invasion on a map assembled from separate batches", () => {
         v.apply(patch(8, {seedWindow: {...seedWindow, chargingTile: 0, waitBeats: 40}}))
         expect(v.inspect(press)?.arrivalBeats).toBeUndefined()
         expect(v.inspect(press)?.seedWait).toBe(40)
+        expect(v.inspect(press)?.landed).toBe(false)
+        const cooldown = {...seedWindow, chargingTile: 0, waitBeats: 60}
+        v.apply(patch(9, {seedWindow: {...cooldown, landedFrom: 1}}))
+        const landed = v.inspect(press)
+        expect(landed?.landed).toBe(true)
+        expect(v.status(2)?.landed).toBe(false)
+        v.apply(patch(10, {seedWindow: cooldown}))
+        expect(sameVoidStatus(landed, v.inspect(press))).toBe(false)
+        expect(v.inspect(press)?.landed).toBe(false)
         expect(sameVoidStatus(closed, v.inspect())).toBe(true)
     })
 
@@ -101,12 +121,12 @@ describe("world invasion on a map assembled from separate batches", () => {
         expect(v.visit(positions)).toEqual({tile: 1, across: 3})
         expect(v.target(2)).toEqual({opening: version(3), born: 3})
         expect(v.target(3)).toBeUndefined()
-        v.apply(patch(6, {cells: [{...cell(1, 72), core: 1, open: false, aided: true},
+        v.apply(patch(6, {cells: [{...cell(1, 72), core: 1, open: false},
             {...cell(3, 108), core: 3, open: false}, cell(4)], colonies: [2, 3]}))
         v.read({range, version: version(5), worldVoid: {...flying, cells: [cell(1), cell(2)]}})
         expect(v.head?.migration).toBeUndefined()
         expect(v.target(1)).toBeUndefined()
-        expect(v.status(1)).toMatchObject({hits: 72, aided: true, migrating: false})
+        expect(v.status(1)).toMatchObject({hits: 72, migrating: false})
         expect(v.status(3)?.hits).toBe(108)
         expect(v.visit(positions)).toEqual({tile: 4})
         expect(v.visit(positions)).toEqual({tile: 2})

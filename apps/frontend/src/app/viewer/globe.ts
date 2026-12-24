@@ -612,23 +612,31 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     let voidLayer: ReturnType<typeof createVoidLayer> | undefined
     let redrawVoid = false
     let announced: VoidStatus | undefined
-    let heartTimer: ReturnType<typeof setTimeout> | undefined
     const showVoid = (press?: Peeked) => {
         const status = invasion.inspect(press)
         // The tendril pass already maintains the exact supplied areas. Never
         // report a partial count while a range read is still catching up.
         if (status?.pressedHeart && !redrawVoid && invasion.cells.size === status.area) {
             status.supplied = voidLayer?.supplied(status.pressedHeart.spot)
-            status.creditedElsewhere = voidLayer?.creditedElsewhere(status.pressedHeart.spot)
-            status.creditedRemotely = voidLayer?.creditedRemotely(status.pressedHeart.spot)
         }
+        // A player can watch the whole countdown. A tap elsewhere,
+        // pan, zoom, resize, move or death still clears the selection.
         if (announced?.pressedHeart !== status?.pressedHeart) {
             voidLayer?.inspect(status?.pressedHeart?.spot)
             invalidate()
-            clearTimeout(heartTimer)
-            if (status?.pressedHeart) heartTimer = setTimeout(() => showVoid(), status.level === 5 ? 8000 : 5000)
         }
         if (sameVoidStatus(announced, status)) return
+        if (status?.pressedHeart && status.aid) {
+            // Panning dismisses the tip. Reuse its screen anchor across
+            // energy updates until the connection or selection changes.
+            if (announced?.pressedHeart === status.pressedHeart && announced.aid?.from === status.aid.from) {
+                status.aid.point = announced.aid.point
+            } else {
+                const donor = pointAt(status.aid.from).project(camera)
+                const rect = renderer.domElement.getBoundingClientRect()
+                status.aid.point = {x: rect.left + (1 + donor.x) * rect.width / 2, y: rect.top + (1 - donor.y) * rect.height / 2}
+            }
+        }
         announced = status
         onVoidChange(status)
     }
@@ -3077,7 +3085,6 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             stopAnimation()
             cleanUpdatesListener()
             stopVoid?.()
-            clearTimeout(heartTimer)
             voidLayer?.dispose()
             stopOpenings()
             stopHoldings()

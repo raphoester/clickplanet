@@ -3,6 +3,7 @@ import type {VoidCell, VoidLink, VoidPatch} from "../../backends/backend.ts"
 import type {WorldVoid} from "../../domain/worldVoid.ts"
 import {heartAtlas, heartDigits} from "./voidAnatomy.ts"
 import {heartGrowth, retractionSeconds, tendrils} from "./voidTendrils.ts"
+import {createAid, vein} from "./voidAid.ts"
 import {createSpores} from "./voidSpore.ts"
 import branchVertex from "./shaders/void/branchVertex.glsl"
 import branchFragment from "./shaders/void/branchFragment.glsl"
@@ -33,7 +34,6 @@ function surface(material: THREE.ShaderMaterial, positions: Float32Array, order:
     let data: THREE.BufferAttribute
     let growth: THREE.BufferAttribute
     let wound: THREE.BufferAttribute
-    let localSource: THREE.BufferAttribute | undefined
     let maturity: THREE.BufferAttribute | undefined
     function updateCount() {
         const geometry = cloud.geometry
@@ -64,8 +64,6 @@ function surface(material: THREE.ShaderMaterial, positions: Float32Array, order:
             next.setAttribute("maturity", maturity)
         } else {
             next.setAttribute("position", xyz)
-            localSource = attribute(localSource, 1)
-            next.setAttribute("localSource", localSource)
         }
         next.setAttribute("tissue", data)
         growth = attribute(growth, 4)
@@ -90,23 +88,31 @@ function surface(material: THREE.ShaderMaterial, positions: Float32Array, order:
     }
     // A remote cut can resize an organ without changing its own cell.
     // Leave its energy, wound and animation clocks untouched in that case.
-    function resizeHeart(cell: VoidCell, at = slots.get(cell.tileId)) {
+    function resizeHeart(cell: VoidCell, at = slots.get(cell.tileId), fresh = false) {
         if (!maturity || !supplied || at === undefined) return
         const mass = Math.fround(heartGrowth(cell.energyCapacity, supplied(cell.tileId), cell.level))
-        if (maturity.getX(at) === mass) return
+        // A rebuild can replace pending upload ranges before the globe
+        // renders. A reused CPU slot then says nothing about the GPU slot.
+        if (!fresh && maturity.getX(at) === mass) return
         maturity.setX(at, mass)
         touch(maturity, at)
     }
     return {
         cloud,
         resizeHeart,
+        has: (id: number) => slots.has(id),
+        position(id: number, point: THREE.Vector3) {
+            const at = slots.get(id)
+            if (at === undefined) return
+            xyz.setXYZ(at, point.x, point.y, point.z)
+            touch(xyz, at)
+        },
         clear(size = 0) {
             if (size > (xyz?.count ?? 0)) grow(size)
             xyz?.clearUpdateRanges()
             data?.clearUpdateRanges()
             growth?.clearUpdateRanges()
             wound?.clearUpdateRanges()
-            localSource?.clearUpdateRanges()
             maturity?.clearUpdateRanges()
             ids.length = 0
             slots.clear()
@@ -135,7 +141,7 @@ function surface(material: THREE.ShaderMaterial, positions: Float32Array, order:
                 if (last !== id) {
                     slots.set(last, at)
                     ids[at] = last
-                    for (const attr of [xyz, data, growth, wound, maturity, localSource]) {
+                    for (const attr of [xyz, data, growth, wound, maturity]) {
                         if (!attr) continue
                         attr.copyAt(at, attr, ids.length)
                         touch(attr, at)
@@ -157,8 +163,8 @@ function surface(material: THREE.ShaderMaterial, positions: Float32Array, order:
                 touch(xyz, at)
                 updateCount()
             }
-            if (fresh && sprout) {
-                growth.setXYZW(at, sprout.from.x, sprout.from.y, sprout.from.z, birth)
+            if (fresh) {
+                growth.setXYZW(at, sprout?.from.x ?? 0, sprout?.from.y ?? 0, sprout?.from.z ?? 0, birth)
                 touch(growth, at)
             }
             // Recoil on tissue damage and drops in the heart's energy.
@@ -173,11 +179,7 @@ function surface(material: THREE.ShaderMaterial, positions: Float32Array, order:
             // A reserved site is distinct from a paid bud (0 < stage <= 1).
             const stage = cell.core === id ? -hits / (cell.energyCapacity || hits)
                 : cell.nursery ? 2 : cell.gestation / 100
-            if (maturity) resizeHeart(cell, at)
-            if (localSource && localSource.getX(at) !== (cell.localSource ?? 0)) {
-                localSource.setX(at, cell.localSource ?? 0)
-                touch(localSource, at)
-            }
+            if (maturity) resizeHeart(cell, at, fresh)
             // A living tile with a supplier cannot be necrotic. Reuse its
             // unused countdown for the supplier ID in the membrane pass.
             // In the separate organ buffer a negative value means contraction.
@@ -232,9 +234,10 @@ export function createVoidLayer(
     // must still settle into its final shape while nobody is watching.
     const time = {value: seconds()}, motion = {value: shared.motion.value}
     const spores = createSpores(positions, shared)
+    const aid = createAid(world, positions, spacing, neighbours, {time, motion, pixelRatio, pixelsPerRadian})
     const uniforms = {
         pointSize, pixelRatio, time, motion, ratio, scale, pixel, spacing: {value: spacing},
-        departure: spores.departure, inspected: {value: 0},
+        departure: spores.departure, donor: aid.donor, inspected: {value: 0},
         organ: {value: muscle}, digits: {value: digits}, relief: {value: target.texture},
         retractionSeconds: {value: retractionSeconds},
     }
@@ -267,7 +270,24 @@ export function createVoidLayer(
     marks.geometry.dispose()
     const organs = surface(material("ORGAN"), positions, 2, arms.supplied)
     object.add(skin, marks, organs.cloud)
-    object.add(spores.object)
+    object.add(spores.object, aid.object)
+
+    // At most one move per beat. Slide the existing muscle through
+    // connected tissue without animating a capture on either end.
+    const centre = new THREE.Vector3()
+    let moving: {tile: number, born: number, start: number, path: THREE.CatmullRomCurve3} | undefined
+    function slide(now: number) {
+        if (!moving) return
+        const {tile, born, start, path} = moving
+        const cell = world.cells.get(tile)
+        if (cell?.core !== tile || cell.born !== born || !motion.value || now - start >= 1.15) {
+            organs.position(tile, centre.fromArray(positions, (tile - 1) * 3))
+            moving = undefined
+            return
+        }
+        const t = THREE.MathUtils.smoothstep(now - start, 0, 1.15)
+        organs.position(tile, path.getPoint(t, centre).normalize())
+    }
 
     let routes: readonly VoidLink[] | undefined
     const put = (id: number, now: number) => {
@@ -293,7 +313,7 @@ export function createVoidLayer(
     const projection = new THREE.Matrix4()
     const bounds = new THREE.Sphere()
     const lookingAt = (camera: THREE.Camera) => {
-        if (spores.object.visible) return true
+        if (spores.object.visible || aid.object.visible) return true
         if (!bounds.isEmpty()) {
             forward.setFromMatrixColumn(camera.matrixWorld, 2)
             if (forward.dot(bounds.center) < -bounds.radius) return false
@@ -308,24 +328,38 @@ export function createVoidLayer(
         object,
         get empty() { return body.cloud.geometry.drawRange.count === 0 },
         supplied: arms.supplied,
-        creditedElsewhere: arms.creditedElsewhere,
-        creditedRemotely: arms.creditedRemotely,
         inspect(heart?: number) {
             uniforms.inspected.value = heart ?? 0
+            aid.sync(uniforms.inspected.value)
         },
         sync(patch?: Pick<VoidPatch, "freed" | "cells">) {
             const now = seconds()
             spores.sync(world.head, now)
+            if (uniforms.inspected.value) aid.sync(uniforms.inspected.value, patch?.freed)
             if (patch) expire(now)
             const resized = arms.sync(world.cells, now, patch)
             if (patch) {
-                for (const {tileId} of patch.cells) put(tileId, now)
+                for (const {tileId} of patch.cells) {
+                    const cell = world.cells.get(tileId)
+                    // A follow-up hit or a duplicate patch may carry the
+                    // same travel metadata until the next server beat.
+                    const arrived = cell?.core === tileId && !organs.has(tileId)
+                    put(tileId, now)
+                    if (!arrived || !cell?.movedFrom || !shared.motion.value) continue
+                    const route = vein(world, neighbours, cell.movedFrom, tileId)
+                    if (route.length < 2) continue
+                    slide(Infinity)
+                    const path = new THREE.CatmullRomCurve3(route.map(id =>
+                        new THREE.Vector3().fromArray(positions, (id - 1) * 3)))
+                    moving = {tile: tileId, born: cell.born, start: now, path}
+                }
                 for (const tile of patch.freed) put(tile, now)
                 for (const id of resized) {
                     const heart = world.cells.get(id)
                     if (heart?.core === id) organs.resizeHeart(heart)
                 }
             } else {
+                moving = undefined
                 body.clear(world.cells.size)
                 organs.clear()
                 for (const id of world.cells.keys()) put(id, now)
@@ -355,6 +389,7 @@ export function createVoidLayer(
         render(renderer: THREE.WebGLRenderer, camera: THREE.Camera, paused: boolean) {
             time.value = seconds()
             motion.value = paused ? 0 : shared.motion.value
+            slide(time.value)
             spores.frame(time.value, !!shared.motion.value)
             expire(motion.value ? time.value : Infinity)
             camera.updateMatrixWorld()
@@ -385,6 +420,7 @@ export function createVoidLayer(
         dispose() {
             object.removeFromParent()
             spores.dispose()
+            aid.dispose()
             arms.dispose()
             branch.dispose()
             target.dispose()

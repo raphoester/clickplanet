@@ -57,7 +57,7 @@ func TestWorldInvasion(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, data)
 	for range int(time.Minute / world.Period) {
-		s.PaidWorldClick()
+		s.PaidWorldClick(0)
 		s.PulseVoid()
 	}
 	require.NoError(t, s.Flush(ctx))

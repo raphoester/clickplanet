@@ -131,7 +131,8 @@ func (l *Loop) syncFront(ctx context.Context, sites bool) (*planetv1.ReadOccupat
 	}
 	if l.batch != v.GetBatch() {
 		l.batch = ""
-		if err = l.board.restore(l.front, v); err != nil {
+		committed, err := l.board.restore(l.front, v)
+		if err != nil {
 			return nil, err
 		}
 		l.visible = projection{}
@@ -139,15 +140,23 @@ func (l *Loop) syncFront(ctx context.Context, sites bool) (*planetv1.ReadOccupat
 			previous := l.front.Changes(nil, nil)
 			if l.refreshHearts {
 				// Planet restores the public tiles independently. They may
-				// predate heart levels or the local supplier of a sponsored
-				// tile. Keep identity and HP for hit replay, then republish
-				// only these sites on the first patch of this epoch.
+				// predate heart levels. Keep identity and HP for hit replay.
 				for i := range previous.Cells {
 					previous.Cells[i].Development = organism.Development{}
-					previous.Cells[i].LocalSource = 0
 				}
 			}
 			l.visible.apply(previous)
+			// A pre-upgrade public map still shows each sponsor as the
+			// supplier. Diff against that map even if the world is paused.
+			if committed.Live != nil {
+				for _, c := range committed.Live.Cells {
+					if c.Sponsor != 0 {
+						cell := l.visible.cells[c.ID]
+						cell.Source = c.Sponsor
+						l.visible.cells[c.ID] = cell
+					}
+				}
+			}
 		}
 		l.batch, l.replayed = v.GetBatch(), 0
 	}
@@ -242,6 +251,7 @@ func (l *Loop) Pulse(ctx context.Context) error {
 			return nil
 		}
 		active := l.front.Active() && !l.front.Header().Paused
+		l.front.ObserveSites(v.GetPaidTiles())
 		l.front.Beat(int(v.GetPaid()))
 		sample := l.sampling
 		if !active && (v.GetPaid() > 0 || sample > 0) {

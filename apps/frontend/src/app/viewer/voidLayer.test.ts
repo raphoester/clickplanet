@@ -11,6 +11,81 @@ const positions = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1])
 type Layers = [THREE.Mesh, THREE.Points, THREE.Mesh<THREE.InstancedBufferGeometry>, THREE.Group]
 
 describe("the Void layer", () => {
+    it("moves only the organ along live tissue, with no second capture or replay on reload", () => {
+        const start = {tileId: 1, core: 1, level: 2, hp: 77, source: 1, born: 1,
+            energyCapacity: 144, open: false, contracting: false, dying: 0, gestation: 0}
+        const middle = {...start, tileId: 2, core: 0, level: 0, energyCapacity: 0, hp: 3}
+        const end = {...middle, tileId: 3}
+        const cells = new Map([[1, start], [2, middle], [3, end]])
+        const motion = {value: 1}
+        let now = 5
+        const layer = createVoidLayer({cells, routes: []}, positions, 0.1, {
+            pointSize: {value: 40}, pixelsPerRadian: {value: 1}, pixelRatio: {value: 1}, motion,
+        }, id => id === 2 ? [1, 3] : [2], () => now)
+        const renderer = {getRenderTarget: () => null, getClearAlpha: () => 1,
+            getClearColor: vi.fn(), getDrawingBufferSize: (s: THREE.Vector2) => s.set(100, 100),
+            setRenderTarget: vi.fn(), setClearColor: vi.fn(), render: vi.fn(), clear: vi.fn()} as unknown as THREE.WebGLRenderer
+        const camera = new THREE.OrthographicCamera()
+        layer.sync()
+        const [, marks, hearts] = layer.object.children as Layers
+        const destination = {...start, tileId: 3, core: 3, source: 3, movedFrom: 1, born: 9}
+        cells.set(1, {...middle, tileId: 1, source: 3, born: 9})
+        cells.set(2, {...middle, source: 3})
+        cells.set(3, destination)
+        layer.sync({cells: [...cells.values()], freed: []})
+        expect(layer.supplied(1)).toBe(0)
+        expect(layer.supplied(3)).toBe(3)
+        expect(hearts.geometry.instanceCount).toBe(1)
+        const centre = hearts.geometry.getAttribute("centre")
+        layer.render(renderer, camera, false)
+        expect(centre.getX(0)).toBeCloseTo(1)
+        expect(marks.geometry.getAttribute("growth").getW(0)).toBeLessThan(0)
+        now += 0.575
+        layer.render(renderer, camera, false)
+        expect(centre.getY(0)).toBeCloseTo(1)
+        motion.value = 0
+        layer.render(renderer, camera, false)
+        expect(centre.getZ(0)).toBeCloseTo(1)
+        motion.value = 1
+        layer.sync({cells: [destination], freed: []})
+        layer.render(renderer, camera, false)
+        expect(centre.getZ(0)).toBeCloseTo(1)
+        layer.sync()
+        layer.render(renderer, camera, false)
+        expect(centre.getZ(0)).toBeCloseTo(1)
+        layer.dispose()
+    })
+
+    it("uploads the correct anatomy after two map reads between rendered frames", () => {
+        const cells = new Map<number, VoidCell>()
+        const one = {value: 1}
+        const layer = createVoidLayer({cells, routes: []}, positions, 0.1, {
+            pointSize: one, pixelsPerRadian: one, pixelRatio: one, motion: one,
+        }, () => [], () => 10)
+        const read = (...order: number[]) => {
+            cells.clear()
+            for (const tileId of order) cells.set(tileId, {
+                tileId, level: [5, 1, 3][tileId - 1], core: tileId, source: tileId, born: 1, hp: 18,
+                energyCapacity: 36, open: false, contracting: false, dying: 0, gestation: 0,
+            })
+            layer.sync()
+        }
+        read(1, 2)
+        const [, , organs] = layer.object.children as Layers
+        const maturity = organs.geometry.getAttribute("maturity") as THREE.InstancedBufferAttribute
+        const uploaded = maturity.array.slice()
+        maturity.onUploadCallback()
+        // A refresh can reorder packed slots while the globe is off screen.
+        // The second read adds a third slot before Three sees the first.
+        read(2, 1)
+        read(2, 1, 3)
+        for (const {start, count} of maturity.updateRanges) {
+            uploaded.set(maturity.array.subarray(start, start + count), start)
+        }
+        expect(Array.from(uploaded.slice(0, 3), n => Math.floor(n) + 1)).toEqual([1, 5, 3])
+        layer.dispose()
+    })
+
     it("keeps the capacity bands distinct and grows adult roots up to a nursery's worth of tissue", () => {
         expect(heartGrowth(36, 1)).toBeLessThan(heartGrowth(36, 19))
         expect(heartGrowth(36, 182)).toBeLessThan(heartGrowth(144, 1))
@@ -66,22 +141,10 @@ describe("the Void layer", () => {
         expect(layer.supplied(1)).toBe(2)
         expect(membrane.getZ(1)).toBe(-1)
         expect(membrane.version).toBe(membraneVersion)
-        const local = marks.geometry.getAttribute("localSource")
-        const sponsored = {...lobe, core: 0, source: 3, localSource: 1}
-        update(sponsored)
-        update(sponsored)
-        expect(local.getX(1)).toBe(1)
-        expect(membrane.getZ(1)).toBe(-3)
-        expect(layer.creditedElsewhere(1)).toBe(1)
-        expect(layer.creditedRemotely(3)).toBe(1)
-        expect(layer.supplied(1)).toBe(1)
-        expect(layer.supplied(3)).toBe(2)
+        expect(marks.geometry.hasAttribute("localSource")).toBe(false)
         const moved = {...lobe, source: 3, core: 3}
         update(moved)
         update(moved)
-        expect(local.getX(1)).toBe(0)
-        expect(layer.creditedElsewhere(1)).toBe(0)
-        expect(layer.creditedRemotely(3)).toBe(0)
         expect(selected.value).toBe(1)
         expect(membrane.getZ(1)).toBe(-3)
         expect(layer.supplied(1)).toBe(1)

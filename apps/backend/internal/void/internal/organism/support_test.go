@@ -129,7 +129,7 @@ func TestPlayerTileIsNotAWoundOrFreeArmour(t *testing.T) {
 	if !v.ReplayAdvance(lobe) {
 		t.Fatal("could not restore lobe")
 	}
-	v.Beat += 3
+	v.Beat += 5
 	v.Power = 0
 	groups, _ = v.partition()
 	before := h.Reserve
