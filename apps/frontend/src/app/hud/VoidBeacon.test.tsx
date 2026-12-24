@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import {cleanup, fireEvent, render, screen} from "@testing-library/react"
+import {act, cleanup, fireEvent, render, screen} from "@testing-library/react"
 import {afterEach, describe, expect, it, vi} from "vitest"
 import fr from "../../i18n/locales/fr.json"
 import {speak} from "../../i18n/page.ts"
@@ -7,6 +7,7 @@ import {ENGLISH_TRANSLATOR, Translator} from "../../i18n/translator.ts"
 import VoidBeacon, {VoidHeartTip} from "./VoidBeacon.tsx"
 
 afterEach(cleanup)
+afterEach(() => vi.useRealTimers())
 afterEach(() => speak(ENGLISH_TRANSLATOR))
 
 const combat = {area: 438, hearts: 5, remainingBeats: 0, paused: false}
@@ -50,13 +51,12 @@ describe("heart inspection", () => {
         view.rerender(<VoidHeartTip status={{...status, hits: 104, energyCapacity: 144, migrating: true}}/>)
         expect(screen.getByText("Spore in flight")).toBeTruthy()
         expect(screen.queryByText(/75 tiles/)).toBeNull()
-        view.rerender(<VoidHeartTip status={{...status, supplied: 75, budding: true, aided: true}}/>)
+        view.rerender(<VoidHeartTip status={{...status, supplied: 75, budding: true, aid: {from: 6, remote: false}}}/>)
         expect(screen.getByText("75 tiles")).toBeTruthy()
-        expect(screen.getByText("At full energy, a bud forms on the marked tile")).toBeTruthy()
-        expect(screen.getByText("Receiving energy from other hearts")).toBeTruthy()
+        expect(screen.getByRole("tooltip").textContent).not.toMatch(/bud|heart|\+/i)
         view.rerender(<VoidHeartTip status={{...status, seeding: true}}/>)
         expect(screen.getByText("Saving energy with other hearts for a new colony")).toBeTruthy()
-        expect(screen.queryByText("Receiving energy from other hearts")).toBeNull()
+        expect(screen.queryByText(/Lv 4 heart/)).toBeNull()
         expect(screen.getAllByRole("meter")).toHaveLength(1)
         for (const hits of [144, 103, 99, 36, 12, 1]) {
             view.rerender(<VoidHeartTip status={{...status, sealedHeart: false, contracting: true, hits, energyCapacity: 144}}/>)
@@ -71,95 +71,163 @@ describe("heart inspection", () => {
         expect(screen.queryByRole("tooltip")).toBeNull()
     })
 
-    it("shows one earned ability, the next and a local shortage, with energy as the only meter", () => {
+    it("shows two goals leading to the real next ability, separate from energy", () => {
         const status = {...combat, pressedHeart, hits: 110, energyCapacity: 144, sealedHeart: true,
-            level: 3, supplied: 81, nextLevelTiles: 145, levelProgress: 45}
+            level: 3, supplied: 81, nextLevelTiles: 145, nextLevelBeats: 42, levelProgress: 45}
         const view = render(<VoidHeartTip status={status}/>)
         const tip = screen.getByRole("tooltip")
         expect(tip.textContent).toContain("Lv 3")
-        expect(tip.textContent).toContain("Sea bridges")
-        expect(tip.textContent).toContain("Stronger aid")
-        expect(tip.textContent).toContain("XP 45%")
-        expect(tip.textContent).toContain("81 tiles")
-        expect(tip.textContent).toContain("64 tiles needed to earn XP")
-        expect(screen.getAllByRole("meter")).toHaveLength(1)
-        view.rerender(<VoidHeartTip status={{...status, supplied: 145}}/>)
-        expect(tip.textContent).not.toContain("needed")
+        expect(tip.textContent).toContain("Bridges water")
+        const tiles = screen.getByRole("meter", {name: "Tiles to hold"})
+        expect(tiles.getAttribute("aria-valuenow")).toBe("81")
+        expect(tiles.getAttribute("aria-valuemax")).toBe("145")
+        const progress = screen.getByRole("progressbar", {name: "Level 4 · Gives more energy"})
+        expect(progress.getAttribute("aria-valuenow")).toBe("45")
+        expect(progress.getAttribute("aria-valuetext")).toContain("Needs 64 tiles more to reach 145")
+        expect(screen.getByRole("timer").textContent).toBe("01:03")
+        expect(screen.getByRole("meter", {name: "Energy"}).getAttribute("aria-valuenow")).toBe("110")
+        view.rerender(<VoidHeartTip status={{...status, hits: 1, supplied: 145}}/>)
+        expect(progress.getAttribute("aria-valuetext")).toContain("In 1m 03s if this heart keeps at least 145 tiles.")
         view.rerender(<VoidHeartTip status={{...status, level: 5, levelProgress: 0, nextLevelTiles: 0}}/>)
-        expect(tip.textContent).toContain("Metastasis")
-        expect(tip.textContent).not.toMatch(/Stronger aid|%|XP paused|→/)
+        expect(tip.textContent).toContain("Starts distant colonies")
+        expect(screen.queryByRole("progressbar")).toBeNull()
+        expect(screen.queryByRole("timer")).toBeNull()
+        expect(tip.textContent).not.toMatch(/Gives more energy|%|XP|hold/i)
     })
 
-    it("explains the five missing tiles without suggesting territory is percent progress", () => {
+    it("never invents a time for old data or completes locally when the stream stalls", () => {
+        vi.useFakeTimers()
         const status = {...combat, pressedHeart, hits: 53, energyCapacity: 144, sealedHeart: true,
             level: 4, supplied: 175, nextLevelTiles: 180, levelProgress: 0}
         const view = render(<VoidHeartTip status={status}/>)
-        const tip = screen.getByRole("tooltip")
-        expect(tip.textContent).toContain("Lv 5 · Metastasis")
-        expect(tip.textContent).toContain("175 tiles")
-        expect(tip.textContent).toContain("5 tiles needed to earn XP")
-        expect(tip.textContent).not.toMatch(/%|paused|Clear|attack/i)
-        view.rerender(<VoidHeartTip status={{...status, supplied: 179}}/>)
-        expect(tip.textContent).toContain("1 tile needed to earn XP")
-        view.rerender(<VoidHeartTip status={{...status, supplied: 180, levelProgress: 5}}/>)
-        expect(tip.textContent).toContain("XP 5%")
-        expect(tip.textContent).not.toContain("needed")
+        const bar = screen.getByRole("progressbar")
+        expect(bar.getAttribute("aria-valuenow")).toBe("0")
+        expect(bar.hasAttribute("aria-valuetext")).toBe(false)
+        expect(screen.queryByRole("timer")).toBeNull()
+        const growing = {...status, supplied: 180, nextLevelBeats: 1, levelProgress: 99}
+        view.rerender(<VoidHeartTip status={growing}/>)
+        expect(screen.getByRole("timer").textContent).toBe("00:02")
+        act(() => vi.advanceTimersByTime(9000))
+        expect(screen.getByRole("timer").textContent).toBe("00:01")
+        expect(bar.getAttribute("aria-valuenow")).toBe("99")
+        view.rerender(<VoidHeartTip status={{...growing, supplied: 179}}/>)
+        expect(bar.getAttribute("aria-valuetext")).toBe("Needs 1 tile more to reach 180, then hold for 2s.")
+        view.rerender(<VoidHeartTip status={{...growing, levelHeld: true}}/>)
+        act(() => vi.advanceTimersByTime(9000))
+        expect(screen.getByRole("timer").textContent).toBe("00:02")
+        expect(bar.getAttribute("aria-valuetext")).toBe("Hold at least 180 tiles for 2s of active play.")
     })
 
-    it("renders the French mobile case without a tutorial, zero percent or a second gauge", () => {
+    it("checks territory, starts the French timer and retains the time earned after a cut", () => {
+        vi.useFakeTimers()
         speak(new Translator("fr", fr, "fr-FR"))
-        const status = {...combat, pressedHeart, hits: 53, energyCapacity: 144, sealedHeart: true,
-            level: 4, supplied: 175, nextLevelTiles: 180, levelProgress: 0}
+        const status = {...combat, pressedHeart, hits: 54, energyCapacity: 144, sealedHeart: true,
+            level: 4, supplied: 177, nextLevelTiles: 180, nextLevelBeats: 150, levelProgress: 10,
+            aid: {from: 23, remote: false}, budding: true}
         const view = render(<VoidHeartTip status={status}/>)
         const tip = screen.getByRole("tooltip")
-        expect(tip.textContent).toContain("Niv. 5 · Métastase")
-        expect(tip.textContent).toContain("Encore 5 cases pour gagner de l’XP")
-        expect(tip.textContent).not.toMatch(/%|pause|Libère|Frappe/i)
+        expect(screen.getByRole("meter", {name: "Énergie"}).textContent).toBe("54")
+        expect(tip.textContent).not.toContain("144")
+        expect(tip.textContent).toContain("177 / 180")
+        const tiles = screen.getByRole("meter", {name: "Cases à garder"})
+        const bar = screen.getByRole("progressbar", {name: "Niveau 5 · Fonde un foyer ailleurs"})
+        expect(bar.getAttribute("aria-valuenow")).toBe("10")
+        expect(bar.getAttribute("aria-valuetext")).toContain("Encore 3 cases pour atteindre 180")
+        expect(tip.textContent).not.toMatch(/XP|%|\+|bourgeon|pause|reçu|relié|il manque|pendant/i)
+        act(() => vi.advanceTimersByTime(6200))
+        expect(screen.getByRole("timer").textContent).toBe("03:45")
+        expect(tiles.parentElement?.classList.contains("complete")).toBe(false)
+        view.rerender(<VoidHeartTip status={{...status, supplied: 180, aid: {from: 8, remote: true}}}/>)
+        expect(tiles.parentElement?.classList.contains("complete")).toBe(true)
+        act(() => vi.advanceTimersByTime(1000))
+        expect(screen.getByRole("timer").textContent).toBe("03:44")
+        view.rerender(<VoidHeartTip status={{...status, supplied: 195, nextLevelBeats: 149}}/>)
+        expect(tip.textContent).toContain("195 / 180")
+        expect(tiles.getAttribute("aria-valuenow")).toBe("180")
+        expect(tiles.getAttribute("aria-valuetext")).toBe("195 cases")
+        expect(tiles.firstElementChild?.getAttribute("style")).toContain("100%")
+        act(() => vi.advanceTimersByTime(500))
+        expect(screen.getByRole("timer").textContent).toBe("03:43")
+        view.rerender(<VoidHeartTip status={{...status, supplied: 179, hits: 144, nextLevelBeats: 148, levelProgress: 11}}/>)
+        act(() => vi.advanceTimersByTime(9000))
+        expect(screen.getByRole("timer").textContent).toBe("03:42")
+        expect(bar.getAttribute("aria-valuenow")).toBe("11")
+        expect(tiles.parentElement?.classList.contains("complete")).toBe(false)
+    })
+
+    it("uses a single charge meter leading directly to the reward, then shows only the confirmed journey", () => {
+        speak(new Translator("fr", fr, "fr-FR"))
+        const status = {...combat, pressedHeart, hits: 54, energyCapacity: 144, sealedHeart: true,
+            level: 5, supplied: 123, seedMinimum: 37, seeding: true, colonyTiles: 37, journeyBeats: 18}
+        const view = render(<VoidHeartTip status={status}/>)
+        const tip = screen.getByRole("tooltip")
+        expect(tip.textContent).toContain("123 cases")
+        const goal = screen.getByRole("group", {name: "Nouveau foyer"})
+        const meter = screen.getByRole("meter", {name: "Énergie"})
+        expect(goal.contains(meter)).toBe(true)
         expect(screen.getAllByRole("meter")).toHaveLength(1)
-        view.rerender(<VoidHeartTip status={{...status, supplied: 179, levelProgress: 45}}/>)
-        expect(tip.textContent).toContain("Encore 1 case pour gagner de l’XP")
-        expect(tip.textContent).toMatch(/XP 45\s%/)
-    })
-
-    it("separates the Canadian heart's credited tiles, neighbours and XP floor", () => {
-        speak(new Translator("fr", fr, "fr-FR"))
-        const status = {...combat, pressedHeart, hits: 72, energyCapacity: 144, sealedHeart: true,
-            level: 1, supplied: 106, creditedElsewhere: 16, nextLevelTiles: 105, levelProgress: 55}
-        const view = render(<VoidHeartTip status={status}/>)
-        expect(screen.getByText("106 cases")).toBeTruthy()
-        expect(screen.getByText("16 cases pour d’autres cœurs")).toBeTruthy()
-        expect(screen.getByText("XP dès 105 cases")).toBeTruthy()
-        expect(screen.getByText(/XP 55\s%/)).toBeTruthy()
-        view.rerender(<VoidHeartTip status={{...status, creditedElsewhere: 0, creditedRemotely: 1, supplied: 104}}/>)
-        expect(screen.getByText("Dont 1 case à distance")).toBeTruthy()
-        expect(screen.getByText("Encore 1 case pour gagner de l’XP")).toBeTruthy()
-        expect(screen.queryByText(/autres cœurs/)).toBeNull()
-        expect(screen.getByText(/XP 55\s%/)).toBeTruthy()
-    })
-
-    it("distinguishes a selected parent, a committed arrival and the global wait in French", () => {
-        speak(new Translator("fr", fr, "fr-FR"))
-        const status = {...combat, pressedHeart, hits: 111, energyCapacity: 144, sealedHeart: true,
-            level: 5, supplied: 188, seedMinimum: 182, seeding: true}
-        const view = render(<VoidHeartTip status={status}/>)
-        const tip = screen.getByRole("tooltip")
-        expect(tip.textContent).toContain("Min. 182")
-        expect(tip.textContent).toContain("En charge · encore 33 d’énergie")
-        expect(tip.textContent).not.toMatch(/XP|prévu|%|essai/)
+        expect(meter.getAttribute("aria-valuenow")).toBe("54")
+        expect(meter.getAttribute("aria-valuemax")).toBe("144")
+        expect(meter.getAttribute("aria-valuetext")).toContain("90")
+        expect(meter.firstElementChild?.getAttribute("style")).toContain("37.5%")
+        expect(goal.textContent).toContain("54 / 144")
+        expect(goal.textContent).toContain("Niv. 1 · 37 cases")
+        expect(goal.querySelector("canvas")).toBeTruthy()
+        expect(tip.textContent).not.toMatch(/XP|prévu|%|essai|encore|reçu|énergie de/i)
         const transit = {...status, hits: 144, arrivalBeats: 18}
         view.rerender(<VoidHeartTip status={transit}/>)
-        expect(tip.textContent).toContain("Nouveau foyer prévu dans 27 s")
-        view.rerender(<VoidHeartTip status={{...transit, arrivalBeats: 5, migrating: true}}/>)
-        expect(tip.textContent).toContain("Nouveau foyer prévu dans 8 s")
+        expect(meter.parentElement?.classList.contains("complete")).toBe(true)
+        expect(screen.getByRole("timer").textContent).toBe("00:27")
+        const flight = screen.getByRole("progressbar", {name: "Arrivée"})
+        expect(flight.getAttribute("aria-valuenow")).toBe("0")
+        view.rerender(<VoidHeartTip status={{...transit, arrivalBeats: 9, colonyTiles: 19}}/>)
+        expect(flight.getAttribute("aria-valuenow")).toBe("50")
+        expect(tip.textContent).toContain("Niv. 1 · 19 cases")
+        expect(screen.getByRole("timer").textContent).toBe("00:14")
         view.rerender(<VoidHeartTip status={{...transit, arrivalBeats: 1, seedHeld: true}}/>)
-        expect(tip.textContent).toContain("Métastase en attente")
-        expect(tip.textContent).not.toMatch(/prévu|dans/)
-        view.rerender(<VoidHeartTip status={{...status, seeding: false, seedWait: 120}}/>)
-        expect(tip.textContent).toContain("Nouvel essai possible dans 180 s")
-        expect(tip.textContent).not.toMatch(/prévu|En charge/)
-        view.rerender(<VoidHeartTip status={{...status, seeding: false, supplied: 181}}/>)
-        expect(tip.textContent).toContain("Encore 1 case pour essaimer")
-        expect(tip.textContent).not.toMatch(/XP|%/)
+        expect(flight.parentElement?.classList.contains("waiting")).toBe(true)
+        view.rerender(<VoidHeartTip status={{...status, hits: 72, seeding: false, landed: true, seedWait: 60}}/>)
+        expect(tip.textContent).toContain("Foyer créé")
+        expect(tip.textContent).toContain("Niv. 1 · 37 cases")
+        expect(tip.textContent).toContain("72")
+        expect(screen.getByRole("status").querySelector(".void-reward.landed")).toBeTruthy()
+        expect(tip.querySelector(".void-track")).toBeNull()
+        expect(screen.queryByRole("timer")).toBeNull()
+        view.rerender(<VoidHeartTip status={{...status, hits: 144, seeding: false, seedWait: 60}}/>)
+        expect(tip.textContent).toContain("Prochain essai")
+        expect(screen.getByRole("timer").textContent).toBe("01:30")
+        expect(screen.queryByRole("progressbar")).toBeNull()
+        expect(tip.textContent).not.toContain("Arrivée")
+        view.rerender(<VoidHeartTip status={{...status, seeding: false, supplied: 36, otherSeeding: true, arrivalBeats: 4}}/>)
+        expect(tip.textContent).toContain("36 / 37")
+        expect(screen.queryByRole("timer")).toBeNull()
+        expect(tip.textContent).not.toMatch(/XP|%|autre|arrivée/i)
+        view.rerender(<VoidHeartTip status={{...status, seeding: false, seedWait: 40, seedBlock: "cover"}}/>)
+        expect(tip.textContent).toContain("Deux anneaux de Void complets requis")
+        expect(tip.textContent).not.toContain("Prochain essai")
+    })
+
+    it("switches from a compact balance to a single life gauge only when the heart is exposed", () => {
+        speak(new Translator("fr", fr, "fr-FR"))
+        const status = {...combat, pressedHeart, hits: 30, energyCapacity: 36, level: 1, supplied: 63,
+            nextLevelTiles: 75, nextLevelBeats: 20, levelProgress: 25, sealedHeart: true}
+        const view = render(<VoidHeartTip status={status}/>)
+        const tip = screen.getByRole("tooltip")
+        expect(tip.textContent).not.toContain("36")
+        expect(screen.getByRole("meter", {name: "Énergie"}).textContent).toBe("30")
+        expect(screen.getByRole("timer").textContent).toBe("00:30")
+        for (const [level, capacity] of [[1, 36], [4, 144], [5, 144]]) {
+            view.rerender(<VoidHeartTip status={{...status, sealedHeart: false, level, supplied: 1,
+                seedMinimum: level === 5 ? 37 : undefined, energyCapacity: capacity}}/>)
+            expect(tip.textContent).toContain("À découvert")
+            expect(tip.textContent).toContain(`30 / ${capacity}`)
+            expect(tip.textContent).not.toMatch(/Nouveau foyer|Cases à garder/)
+            expect(screen.getAllByRole("meter")).toHaveLength(1)
+            expect(screen.queryByRole("timer")).toBeNull()
+        }
+        view.rerender(<VoidHeartTip status={status}/>)
+        expect(tip.textContent).not.toContain("À découvert")
+        expect(screen.getByRole("timer").textContent).toBe("00:30")
     })
 
     it("keeps a touch tip above the finger and flips a mouse tip at the edge", () => {

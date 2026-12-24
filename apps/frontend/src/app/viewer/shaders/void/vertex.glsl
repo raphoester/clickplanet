@@ -3,7 +3,6 @@
 // heart on tissue and a contraction signal in the organ buffer.
 #ifdef TISSUE
 uniform float inspected;
-attribute float localSource;
 #endif
 attribute vec4 tissue;
 #ifndef STRAND
@@ -19,6 +18,7 @@ uniform float scale;
 uniform float retractionSeconds;
 #ifdef ORGAN
 uniform vec4 departure;
+uniform vec3 donor;
 uniform vec2 pixel;
 attribute vec3 centre;
 attribute float maturity;
@@ -89,7 +89,6 @@ void main() {
             vCell.z = 0.0;
             if (tissue.x != 0.0 && inspected > 0.0) {
                 if (-tissue.z == inspected) vCell.z = -1.0;
-                else if (localSource == inspected) vCell.z = -2.0;
             }
         }
     #endif
@@ -118,6 +117,7 @@ void main() {
             // The spore leaves. Its parent remains at the same site.
             size *= 1.0 + departure.w * (0.04 + 0.10 * vBeat);
         }
+        if (distance(tile, donor) < 0.00001 && tissue.x < 0.0) vCell.z = 1.0;
         float diameter = progress * max(minimum * pixelRatio, pointSize * size);
         // A small fixed lean breaks up repeated silhouettes in a colony.
         // Keep the exposed counter upright.

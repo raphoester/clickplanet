@@ -14,19 +14,22 @@ on an empty world. All addresses are local and the ports change each run. Keep t
    Check the resolved sites and held tiles. Select **Start live event** and confirm.
 3. Open the leaderboard and choose **Void** during the protected first 15 seconds to see the outbreak.
    In combat the same shortcut cycles through exposed tiles on surviving fronts. Up close a pale slash means one hit left on
-   ordinary tissue. At a distance the slashes merge into a glint. Press a heart to see its current
-   energy and capacity. The tip identifies the earned ability, then the next ability and progress
-   towards it. A shortage says how many more tiles the heart needs to earn XP. The first 5% of
-   earned XP makes the percentage visible. No attack instructions appear in the tip. At level 5
-   the tip shows the minimum area and the current barrier to seeding. A shared wait counts down to the
-   next possible attempt. Only a committed spore gets an arrival estimate, which stops during a hold.
-   While the tip is open, solid plum marks the territory credited to this heart. Hatching marks nearby
-   tiles that count for another heart. Branches still follow the physical supplier. The existing
-   incremental territory tally counts both directions of remote funding without a second map scan.
-   The tile count appears once the map read is complete and follows changes of supplier. It shares the
-   tendrils' counter and the membrane pass, so a press needs no map scan or server request.
-   The energy meter tracks each gain and expense, even under cover. An inward violet
-   pulse marks a heart drawing energy from connected outer tiles. Press it to see the explanation.
+   ordinary tissue. At a distance the slashes merge into a glint. Press a protected heart to see
+   its level, ability and remaining energy. The tip stays open until you tap elsewhere, move the map
+   or lose the selected centre. Check the two steps below its name.
+   At 177/180 tiles the first gauge should be amber and the timer paused. At 180/180 the gauge
+   should show a green check and the timer should count down. A loss pauses the timer and preserves
+   the time earned. Check that the next level, its ability and its actual heart appear together as
+   the reward. At level 5 the single energy gauge leads to a level 1 heart and its landing size.
+   A cooldown shows when the organism can try again. Only the launching heart gets the journey
+   gauge and an arrival countdown. On the landing beat a green check confirms the new colony and
+   the parent's current balance shows the cost. An interrupted trip never gets a check.
+   When exposed, the heart shows its remaining life on a red meter. Both normal growth and
+   damage spend energy, so the gap cannot tell you how many hits the heart took.
+   Solid plum highlights the heart's local territory. The tally shares the tendrils' incremental
+   counter and the membrane pass. It appears once the map read is complete and follows changes of
+   supplier. A press needs no server request. An inward violet pulse marks a heart drawing energy
+   from connected outer tiles.
    Each shield it absorbs leaves that tile one hit closer to liberation. Ordinary tissue never
    opens this tooltip. A protected heart costs nothing to inspect. Clear every adjacent tile to expose it.
    Tapping an exposed heart also strikes it. Each hit takes one energy and the last one kills the heart.
@@ -217,7 +220,8 @@ interrupts the flight. The new heart and its protection appear together.
 
 Inside a colony a hollow three-lobed mark shows the next nursery. Its centre fills with the paid
 gestation progress. On exposed tiles the hit marks take priority. The mark shares their draw pass
-and works without animation. Tapping the parent shows its energy, preparation and incoming support.
+and works without animation. Tapping the parent shows its energy and the [path of any incoming
+support](#supply-between-hearts).
 No new screen elements appear during ordinary play.
 
 The leaderboard's **Void** button frames both ends of a planned flight and then cycles through surviving
@@ -241,15 +245,14 @@ strand vanishes on the authoritative cut even if its other endpoint is still occ
 
 ## Supply between hearts
 
-Connected hearts can send energy along a living path. The donor spends energy as the pulse leaves. Show a
-wave traveling along living tissue toward the besieged heart. A player tracing the wave back to its
-source should be able to find the heart paying for the defense.
+When the selected heart receives energy, follow the pulse back to the paying heart. Connected
+hearts use a vein along a shortest living path, including established bridges. A transfer across
+separate bodies uses a tentacle along the surface of the globe. This visual link carries no tiles
+and grants no supply path. If an endpoint disappears or a route is missing, hide the line. The tip
+shows the current balance. It never needs a list of transfers.
 
-The narrowest surviving stretch limits how much the artery can carry per beat. Let the wave narrow with
-the tissue and keep the beat steady. When the last path breaks, stop drawing physical transfers across the gap.
-Separate hearts can still share spare energy through the common supply pool. A recipient needs collecting tissue
-and three live neighbours. Its tooltip reports incoming help without drawing a bridge. A heart that loses its
-last point of energy dies.
+The map uses the server's donor and connection for the latest pulse. Only the selected recipient
+draws the link. Turning on reduced motion leaves the donor and route visible without animation.
 
 ## Ideas to test
 

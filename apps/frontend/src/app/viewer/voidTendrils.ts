@@ -2,7 +2,7 @@ import * as THREE from "three"
 import type {VoidCell, VoidPatch} from "../../backends/backend.ts"
 
 type Patch = Pick<VoidPatch, "freed" | "cells">
-type Branch = {links: number[], point: THREE.Vector3, center: number, credit: number, born: number, start: number, from: number}
+type Branch = {links: number[], point: THREE.Vector3, center: number, born: number, start: number, from: number}
 type PatchMesh = THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>
 type Clump = {tiles: Set<number>, mesh?: PatchMesh}
 
@@ -59,25 +59,15 @@ export function tendrils(
     spacing: number, neighbours: (tile: number) => number[],
 ) {
     const living = new Map<number, Branch>()
-    // Branches follow the local supply route. A different heart can
-    // pay for the tile and earn its XP, even across a whole continent.
+    // Branches, the selection and progression follow the same supply route.
     const supplied = new Map<number, number>()
-    const elsewhere = new Map<number, number>()
-    const remote = new Map<number, number>()
     const resized = new Set<number>()
-    function adjust(totals: Map<number, number>, id: number, delta: number) {
-        const count = (totals.get(id) ?? 0) + delta
-        if (count) totals.set(id, count)
-        else totals.delete(id)
-    }
-    function resize(center: number, credit: number, delta: number) {
-        if (!credit) return
-        adjust(supplied, credit, delta)
-        resized.add(credit)
-        if (center !== credit) {
-            adjust(elsewhere, center, delta)
-            adjust(remote, credit, delta)
-        }
+    function resize(id: number, delta: number) {
+        if (!id) return
+        const count = (supplied.get(id) ?? 0) + delta
+        if (count) supplied.set(id, count)
+        else supplied.delete(id)
+        resized.add(id)
     }
     const clumps = new Map<number, Clump>()
     const dirty = new Set<number>()
@@ -294,8 +284,6 @@ export function tendrils(
         clumps.clear()
         living.clear()
         supplied.clear()
-        elsewhere.clear()
-        remote.clear()
         resized.clear()
     }
 
@@ -310,25 +298,25 @@ export function tendrils(
                 for (const id of patch.freed) {
                     if (cells.has(id)) continue
                     const before = living.get(id)
-                    if (before) resize(before.center, before.credit, -1)
+                    if (before) resize(before.center, -1)
                     living.delete(id)
                 }
             }
             const growing = new Map<number, Branch>()
+            let moved: number | undefined
+            if (patch) moved = patch.cells.find(c => c.movedFrom)?.movedFrom
             for (const {tileId: id} of patch?.cells ?? cells.values()) {
                 const cell = cells.get(id)
                 if (!cell) continue
                 const before = living.get(id)
-                const center = cell.localSource || cell.source
-                if (!before || before.center !== center || before.credit !== cell.source) {
-                    if (before) resize(before.center, before.credit, -1)
-                    resize(center, cell.source, 1)
+                const center = cell.source
+                if (!before || before.center !== center) {
+                    if (before) resize(before.center, -1)
+                    resize(center, 1)
                     if (before?.center) dirty.add(key(xyz(before.center)))
-                    if (before?.credit && before.credit !== before.center) dirty.add(key(xyz(before.credit)))
-                    if (cell.localSource) dirty.add(key(xyz(cell.source)))
                 }
-                if (before && before.born === cell.born) {
-                    before.credit = cell.source
+                if (before && (before.born === cell.born || cell.movedFrom || id === moved)) {
+                    before.born = cell.born
                     if (before.center !== center) {
                         before.center = center
                         mark(before)
@@ -338,7 +326,7 @@ export function tendrils(
                 // The old cut must never erase a new generation of tissue.
                 if (cuts.has(id)) drop(id)
                 const branch: Branch = {
-                    point: xyz(id), links: neighbours(id), center, credit: cell.source, born: cell.born,
+                    point: xyz(id), links: neighbours(id), center, born: cell.born,
                     start: patch ? time + 0.12 * ((id * 0.75487766) % 1) : -10, from: 0,
                 }
                 const k = key(branch.point)
@@ -354,8 +342,6 @@ export function tendrils(
             return resized
         },
         supplied: (id: number) => supplied.get(id) ?? 0,
-        creditedElsewhere: (id: number) => elsewhere.get(id) ?? 0,
-        creditedRemotely: (id: number) => remote.get(id) ?? 0,
         growth(id: number) {
             const b = living.get(id)
             return b && {from: living.get(b.from)?.point ?? b.point, start: b.start}

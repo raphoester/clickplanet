@@ -1844,11 +1844,13 @@ export function voidPatchOf(message: Occupation): VoidPatch {
         counterattackBeats: outbreak.counterattackBeats, remainingBeats: outbreak.remainingBeats,
         paused: message.paused, freed: message.freed, disarmed: message.disarmed,
         cells: message.cells.map(({tileId, born, hp, open, appearance}) => {
-            const {core, source, gestation, dying, energyCapacity, contracting, nursery, budding, seeding, aided,
-                level, levelProgress, nextLevelTiles, localSource, seedBlock} = Tissue.fromBinary(appearance)
-            return {tileId, born, hp, open, core, source, gestation, dying, energyCapacity, contracting,
-                nursery, budding, seeding, aided, level, levelProgress, nextLevelTiles,
-                localSource: localSource || undefined, seedBlock: seedBlocks[seedBlock]}
+            const {core, source, gestation, dying, energyCapacity, contracting, nursery, budding, seeding,
+                level, levelProgress, nextLevelTiles, nextLevelBeats, levelHeld, localSource,
+                seedBlock, aidFrom, remoteAid, movedFrom} = Tissue.fromBinary(appearance)
+            // A pre-upgrade range can still contain a distant sponsor in source.
+            return {tileId, born, hp, open, core, source: localSource || source, gestation, dying, energyCapacity,
+                contracting, nursery, budding, seeding, level, levelProgress, nextLevelTiles, nextLevelBeats, levelHeld,
+                aidFrom, remoteAid, movedFrom, seedBlock: seedBlocks[seedBlock]}
         }),
         routes: message.routesChanged ? message.links : undefined,
     }
