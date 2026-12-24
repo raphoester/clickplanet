@@ -3342,6 +3342,7 @@ type LockTilesRequest struct {
 	HolderAccountId string                 `protobuf:"bytes,2,opt,name=holder_account_id,json=holderAccountId,proto3" json:"holder_account_id,omitempty"`
 	Board           string                 `protobuf:"bytes,3,opt,name=board,proto3" json:"board,omitempty"`
 	TileIds         []uint32               `protobuf:"varint,4,rep,packed,name=tile_ids,json=tileIds,proto3" json:"tile_ids,omitempty"`
+	CountryId       string                 `protobuf:"bytes,5,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -3402,6 +3403,13 @@ func (x *LockTilesRequest) GetTileIds() []uint32 {
 		return x.TileIds
 	}
 	return nil
+}
+
+func (x *LockTilesRequest) GetCountryId() string {
+	if x != nil {
+		return x.CountryId
+	}
+	return ""
 }
 
 type LockTilesResponse struct {
@@ -3792,6 +3800,7 @@ type GetHeldTilesOfRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	HolderAccountId string                 `protobuf:"bytes,1,opt,name=holder_account_id,json=holderAccountId,proto3" json:"holder_account_id,omitempty"`
 	NearTileId      uint32                 `protobuf:"varint,2,opt,name=near_tile_id,json=nearTileId,proto3" json:"near_tile_id,omitempty"`
+	CountryId       string                 `protobuf:"bytes,3,opt,name=country_id,json=countryId,proto3" json:"country_id,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -3838,6 +3847,13 @@ func (x *GetHeldTilesOfRequest) GetNearTileId() uint32 {
 		return x.NearTileId
 	}
 	return 0
+}
+
+func (x *GetHeldTilesOfRequest) GetCountryId() string {
+	if x != nil {
+		return x.CountryId
+	}
+	return ""
 }
 
 type GetHeldTilesOfResponse struct {
@@ -4735,12 +4751,14 @@ const file_planet_v1_internal_proto_rawDesc = "" +
 	"GroundTile\x12\x17\n" +
 	"\atile_id\x18\x01 \x01(\rR\x06tileId\x12+\n" +
 	"\x05point\x18\x02 \x01(\v2\x15.planet.v1.GlobePointR\x05point\x12\x16\n" +
-	"\x06inside\x18\x03 \x01(\bR\x06inside\"\x88\x01\n" +
+	"\x06inside\x18\x03 \x01(\bR\x06inside\"\xa7\x01\n" +
 	"\x10LockTilesRequest\x12\x17\n" +
 	"\alock_id\x18\x01 \x01(\tR\x06lockId\x12*\n" +
 	"\x11holder_account_id\x18\x02 \x01(\tR\x0fholderAccountId\x12\x14\n" +
 	"\x05board\x18\x03 \x01(\tR\x05board\x12\x19\n" +
-	"\btile_ids\x18\x04 \x03(\rR\atileIds\"\x13\n" +
+	"\btile_ids\x18\x04 \x03(\rR\atileIds\x12\x1d\n" +
+	"\n" +
+	"country_id\x18\x05 \x01(\tR\tcountryId\"\x13\n" +
 	"\x11LockTilesResponse\"-\n" +
 	"\x12UnlockTilesRequest\x12\x17\n" +
 	"\alock_id\x18\x01 \x01(\tR\x06lockId\"\x15\n" +
@@ -4762,11 +4780,13 @@ const file_planet_v1_internal_proto_rawDesc = "" +
 	"provinceId\"g\n" +
 	"\x1aGetProvinceHoldersResponse\x12\x14\n" +
 	"\x05board\x18\x01 \x01(\tR\x05board\x123\n" +
-	"\aholders\x18\x02 \x03(\v2\x19.planet.v1.LandmassHolderR\aholders\"e\n" +
+	"\aholders\x18\x02 \x03(\v2\x19.planet.v1.LandmassHolderR\aholders\"\x84\x01\n" +
 	"\x15GetHeldTilesOfRequest\x12*\n" +
 	"\x11holder_account_id\x18\x01 \x01(\tR\x0fholderAccountId\x12 \n" +
 	"\fnear_tile_id\x18\x02 \x01(\rR\n" +
-	"nearTileId\"I\n" +
+	"nearTileId\x12\x1d\n" +
+	"\n" +
+	"country_id\x18\x03 \x01(\tR\tcountryId\"I\n" +
 	"\x16GetHeldTilesOfResponse\x12\x14\n" +
 	"\x05board\x18\x01 \x01(\tR\x05board\x12\x19\n" +
 	"\btile_ids\x18\x02 \x03(\rR\atileIds\"\x80\x01\n" +

@@ -27,7 +27,7 @@ type Regions struct {
 	planet Planet
 }
 
-func (r Regions) RegionOf(ctx context.Context, organiser clash.AccountID, province uint32) (clash.Region, error) {
+func (r Regions) RegionOf(ctx context.Context, organiser clash.AccountID, country clash.Country, province uint32) (clash.Region, error) {
 	holders, err := r.planet.GetProvinceHolders(ctx, connect.NewRequest(&planetv1.GetProvinceHoldersRequest{
 		ProvinceId: province,
 	}))
@@ -39,7 +39,7 @@ func (r Regions) RegionOf(ctx context.Context, organiser clash.AccountID, provin
 	}
 	held := uint32(0)
 	for _, holder := range holders.Msg.GetHolders() {
-		if holder.GetAccountId() == organiser.String() {
+		if holder.GetAccountId() == organiser.String() && holder.GetCountryId() == string(country) {
 			held += holder.GetTiles()
 		}
 	}

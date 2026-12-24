@@ -13,7 +13,7 @@ type Clashes interface {
 }
 
 type Tiles interface {
-	HeldNear(ctx context.Context, account clash.AccountID, epicentre clash.TileID) (string, []clash.TileID, error)
+	HeldNear(ctx context.Context, account clash.AccountID, country clash.Country, epicentre clash.TileID) (string, []clash.TileID, error)
 }
 
 func New(clashes clashtx.Runner, store Clashes, tiles Tiles) *UseCase {
@@ -65,7 +65,7 @@ func (u *UseCase) held(ctx context.Context, account clash.AccountID, id clash.ID
 	if bet.Count == 0 || epicentre == 0 {
 		return nil, nil
 	}
-	board, tiles, err := u.tiles.HeldNear(ctx, account, epicentre)
+	board, tiles, err := u.tiles.HeldNear(ctx, account, current.CountryOf(account), epicentre)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // the port names the account.
 	}

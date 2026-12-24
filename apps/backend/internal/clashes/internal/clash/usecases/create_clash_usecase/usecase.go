@@ -31,10 +31,10 @@ type Ports struct {
 		CountryOf(ctx context.Context, account clash.AccountID) (clash.Country, error)
 	}
 	Regions interface {
-		RegionOf(ctx context.Context, organiser clash.AccountID, province uint32) (clash.Region, error)
+		RegionOf(ctx context.Context, organiser clash.AccountID, country clash.Country, province uint32) (clash.Region, error)
 	}
 	Tiles interface {
-		HeldNear(ctx context.Context, account clash.AccountID, epicentre clash.TileID) (string, []clash.TileID, error)
+		HeldNear(ctx context.Context, account clash.AccountID, country clash.Country, epicentre clash.TileID) (string, []clash.TileID, error)
 	}
 }
 
@@ -87,11 +87,11 @@ func (u *UseCase) Execute(ctx context.Context, in Request) (clash.ID, error) {
 	if country == "" {
 		return clash.ID{}, clash.ErrNoFlag
 	}
-	region, err := u.ports.Regions.RegionOf(ctx, in.Organiser, in.Province)
+	region, err := u.ports.Regions.RegionOf(ctx, in.Organiser, country, in.Province)
 	if err != nil {
 		return clash.ID{}, err //nolint:wrapcheck // the port names the province.
 	}
-	held, err := u.held(ctx, in, region)
+	held, err := u.held(ctx, in, country, region)
 	if err != nil {
 		return clash.ID{}, err
 	}
@@ -130,11 +130,11 @@ func (u *UseCase) Execute(ctx context.Context, in Request) (clash.ID, error) {
 	return id, nil
 }
 
-func (u *UseCase) held(ctx context.Context, in Request, region clash.Region) ([]clash.TileID, error) {
+func (u *UseCase) held(ctx context.Context, in Request, country clash.Country, region clash.Region) ([]clash.TileID, error) {
 	if in.Count == 0 {
 		return nil, nil
 	}
-	board, tiles, err := u.ports.Tiles.HeldNear(ctx, in.Organiser, region.Centre)
+	board, tiles, err := u.ports.Tiles.HeldNear(ctx, in.Organiser, country, region.Centre)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // the port names the account.
 	}

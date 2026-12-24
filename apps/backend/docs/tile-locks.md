@@ -7,8 +7,8 @@ risk to every click. Code: `internal/planet/internal/locks/` and the lock field 
 
 ## A lock
 
-- **`LockTiles{lock_id, holder, board, tiles}` freezes the given tile ids**, at most 1,000. It is refused
-  (`FailedPrecondition`) when a tile is not held by that holder, or is already in a lock, and then nothing is frozen.
+- **`LockTiles{lock_id, holder, board, tiles, country_id}` freezes the given tile ids**, at most 1,000. It is refused
+  (`FailedPrecondition`) when a tile has another holder, differs from the requested flag or is already locked, and then nothing is frozen.
   The board names the tile ids, so a call made before a board switch is refused, never applied to other tiles.
 - **It is idempotent by its id.** The same call again changes nothing. The same id with other tiles or another holder
   is refused.
@@ -87,13 +87,13 @@ the new flags, then `tiles_transferred` with every freed tile. Old pages skip an
 
 ## Reads
 
-- **`GetHeldTiles{near_tile_id}` is the caller's own tiles, nearest that tile first**, locked tiles left out. Nearest
+- **`GetHeldTiles{near_tile_id}` returns the caller's tiles under their current playable flag, nearest first**, locked tiles left out. Nearest
   is by the dot product of the board's tile points, a tie to the lower tile id (`clicks.NearestFirst`). It is tens of
   thousands of ids, about 5 bytes each on the wire. It scans the board under the read lock (a few ms on a million
   tiles), and it is public, so a bucket per account (`heldTilesLimiter`, 1 a second, burst 2) bounds how often a
   player can hold that lock. A refusal is `ResourceExhausted`.
-- **`GetHeldTilesOf{holder, near_tile_id}` (internal) is the held tiles of a named holder**, nearest that tile first,
-  locked tiles left out, for a module that acts for its players. It is the same scan as `GetHeldTiles`, with no rate
+- **`GetHeldTilesOf{holder, near_tile_id, country_id}` (internal) is the held tiles of a named holder**, nearest that tile first,
+  filtered by flag when supplied and excluding locked tiles. It is the same scan as `GetHeldTiles`, with no rate
   limit: the internal listener is loopback only.
 - **`GetProvinceHolders` (internal) is who holds a province's tiles, by account and flag**, from memory, as
   `GetLandmass`'s holders.

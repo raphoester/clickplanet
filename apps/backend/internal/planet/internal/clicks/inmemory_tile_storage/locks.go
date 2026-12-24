@@ -26,6 +26,10 @@ func (s *Storage) hasStakeLocked(account string) bool {
 }
 
 func (s *Storage) Lock(lock clicks.LockID, holder cpsession.AccountID, board clicks.BoardName, tiles []uint32) error {
+	return s.LockForCountry(lock, holder, board, tiles, "")
+}
+
+func (s *Storage) LockForCountry(lock clicks.LockID, holder cpsession.AccountID, board clicks.BoardName, tiles []uint32, country string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -50,7 +54,7 @@ func (s *Storage) Lock(lock clicks.LockID, holder cpsession.AccountID, board cli
 			return fmt.Errorf("%w: %d (max %d)", clicks.ErrTileOutOfRange, tile, s.board.last())
 		}
 		state := s.board.tiles[tile]
-		if !held || state.holder != id || state.owner == unownedCode {
+		if !held || state.holder != id || state.owner == unownedCode || (country != "" && s.board.nameOf(state.owner) != country) {
 			return fmt.Errorf("%w: tile %d", clicks.ErrNotHeld, tile)
 		}
 		if s.board.locked(tile) {
@@ -342,18 +346,18 @@ func (s *Storage) publishTransferredLocked(transfer clicks.TransferID, plan tran
 	s.publishLocked(clicks.Change{Transferred: &clicks.Transferred{Transfer: transfer, Freed: slices.Sorted(slices.Values(plan.freed))}})
 }
 
-func (s *Storage) HeldNearest(account cpsession.AccountID, near uint32) ([]uint32, clicks.BoardID, error) {
+func (s *Storage) HeldNearest(account cpsession.AccountID, country string, near uint32) ([]uint32, clicks.BoardID, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
 	if s.stage.Map != clicks.World {
 		return nil, s.stage.Board, nil
 	}
-	nearest, err := clicks.NearestFirst(s.played, near, s.freeHeldLocked(account))
+	nearest, err := clicks.NearestFirst(s.played, near, s.freeHeldLocked(account, country))
 	return nearest, s.stage.Board, err //nolint:wrapcheck // the rule names it.
 }
 
-func (s *Storage) freeHeldLocked(account cpsession.AccountID) []uint32 {
+func (s *Storage) freeHeldLocked(account cpsession.AccountID, country string) []uint32 {
 	holder, ok := s.board.holders.idOf(account)
 	if !ok {
 		return nil
@@ -361,7 +365,7 @@ func (s *Storage) freeHeldLocked(account cpsession.AccountID) []uint32 {
 	var free []uint32
 	for tile := uint32(1); tile <= s.board.last(); tile++ {
 		state := s.board.tiles[tile]
-		if state.holder == holder && state.owner != unownedCode && !s.board.locked(tile) {
+		if state.holder == holder && state.owner != unownedCode && !s.board.locked(tile) && (country == "" || s.board.nameOf(state.owner) == country) {
 			free = append(free, tile)
 		}
 	}

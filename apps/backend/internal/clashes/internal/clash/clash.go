@@ -701,7 +701,7 @@ func (l *Clash) Plan(ranking []Country, positions Positions) error {
 		}
 	}
 	for _, held := range l.roundLocks() {
-		if l.countryOf(held.Account) == winner {
+		if l.CountryOf(held.Account) == winner {
 			continue
 		}
 		for _, tile := range held.Tiles {
@@ -850,7 +850,7 @@ func (l *Clash) countries() []Country {
 	return countries
 }
 
-func (l *Clash) countryOf(account AccountID) Country {
+func (l *Clash) CountryOf(account AccountID) Country {
 	if at := l.seat(account); at >= 0 {
 		return l.state.Players[at].Country
 	}

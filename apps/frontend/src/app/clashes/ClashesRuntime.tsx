@@ -1,5 +1,5 @@
 import {useEffect, useState} from "react"
-import type {ClashesBackend} from "../../backends/clashes.ts"
+import type {Clash, ClashesBackend} from "../../backends/clashes.ts"
 import type {BoardGround} from "../viewer/globe.ts"
 import {closeBattle, closedHead, endedAs, myClash, useClashes} from "./clashesStore.ts"
 import {markEndsSeen} from "./endsSeen.ts"
@@ -148,6 +148,34 @@ export default function ClashesRuntime({backend: loading, accountId, country, gr
             useClashDoor.getState().setStage(undefined)
         }
     }, [country])
+
+    useEffect(() => {
+        // A finished room leaves the public list and its pin can expire while the score is still up.
+        let watched: Clash | undefined
+        const payoff = () => {
+            const door = useClashDoor.getState()
+            const state = useClashes.getState()
+            const id = door.watching?.clashId
+            if (!door.on || state.mine !== undefined) {
+                watched = undefined
+                return
+            }
+            if (id) {
+                watched = state.clashes[id] ?? state.endings[id]?.clash ?? (watched?.id === id ? watched : undefined)
+                return
+            }
+            if (!watched) return
+            const clash = watched
+            const result = state.results[clash.id]
+            // Leaving during play is an exit. Closing during settlement waits for the transfer.
+            if (!result && clash.phase === "settling" && !state.closed[clash.id]) return
+            watched = undefined
+            if (result && !clash.test) door.payOff(payoffOf(clash, result, undefined))
+        }
+        payoff()
+        const unlisten = [useClashes.subscribe(payoff), useClashDoor.subscribe(payoff)]
+        return () => unlisten.forEach((stop) => stop())
+    }, [])
 
     useEffect(() => {
         const started = () => {

@@ -37,7 +37,7 @@ func (h LockTilesHandler) LockTiles(
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
 	if err := h.useCase.Execute(ctx, lock_tiles_usecase.In{
-		Lock: id, Holder: holder, Board: clicks.BoardName(req.Msg.GetBoard()), Tiles: req.Msg.GetTileIds(),
+		Country: req.Msg.GetCountryId(), Lock: id, Holder: holder, Board: clicks.BoardName(req.Msg.GetBoard()), Tiles: req.Msg.GetTileIds(),
 	}); err != nil {
 		return nil, lockmessage.ToConnect(err, connect.CodeFailedPrecondition) //nolint:wrapcheck // the error net answers what is not the caller's fault.
 	}
