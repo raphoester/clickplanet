@@ -84,7 +84,8 @@ export function VoidChoice({status, allegiance, disabled, choose, children}: Pro
 
 export function VoidDock({status, go}: {status?: VoidStatus, go: () => void}) {
     const line = status?.paused ? t("worldVoid.paused")
-        : status?.support?.left && status.hearts ? t("worldVoid.edge") : t("worldVoid.wait")
+        : !status?.hearts || status.remainingBeats || !status.support ? t("worldVoid.wait")
+            : status.support.left ? t("worldVoid.edge") : t("worldVoid.limit")
     return <button type="button" className="void-dock panel-box" onClick={go}>
         <VoidMark/><span>{line}</span>
     </button>

@@ -34,6 +34,22 @@ describe("the rally pops", () => {
         expect(container.querySelector(".rally-pop")).toBeNull()
     })
 
+    it("replaces the previous edge hint without intercepting another tap", () => {
+        vi.useFakeTimers()
+        const container = document.createElement("div")
+        const pops = createRallyPops(container, {className: "rally-pop void-advance-pop", ms: 1350, single: true})
+        const camera = cameraOn(facing, 1)
+        pops.pop(facing, camera, "Protected tile")
+        vi.advanceTimersByTime(200)
+        pops.pop(facing, camera, "Just liberated")
+        expect(container.textContent).toBe("Just liberated")
+        expect(container.querySelector<HTMLElement>(".void-advance-pop")?.style.getPropertyValue("--tap-x")).toBe("50.000%")
+        vi.advanceTimersByTime(1150)
+        expect(container.textContent).toBe("Just liberated")
+        vi.advanceTimersByTime(200)
+        expect(container.childElementCount).toBe(0)
+    })
+
     it("make no pile under a fast thumb, and none off the screen", () => {
         const container = document.createElement("div")
         const pops = createRallyPops(container)

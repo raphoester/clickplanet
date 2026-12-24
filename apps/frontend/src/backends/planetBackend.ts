@@ -38,6 +38,7 @@ import {
     TileRange,
     Update,
     UpdatesListener,
+    VoidAdvance,
     VoidPatch,
     VoidSeedBlock,
     VoidTarget,
@@ -70,6 +71,8 @@ import {Allegiance} from "../domain/allegiance.ts";
 import {eventFlags, VOID_FLAG} from "../domain/countries.ts";
 import {
     Allegiance as AllegianceMessage,
+    AdvanceFeedback,
+    AdvanceFeedback_Result,
     BanRefusal,
     BombRefusal,
     FrozenRefusal,
@@ -261,8 +264,8 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         this.pendingUpdates = []
     }
 
-    public strikeWorldVoid(tileId: number, countryId: string, target: VoidTarget, switches: Switches = ALL_OFF, cost = WHOLE_CLICK) {
-        return this.spendClick(tileId, countryId, switches, cost, target)
+    public async strikeWorldVoid(tileId: number, countryId: string, target: VoidTarget, switches: Switches = ALL_OFF, cost = WHOLE_CLICK) {
+        await this.spendClick(tileId, countryId, switches, cost, target)
     }
 
     public supportingVoid(): MapVersion | undefined {
@@ -274,8 +277,8 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         return this.spendClick(tileId, countryId, ALL_OFF, WHOLE_CLICK, {advance: opening})
     }
 
-    public clickTile(tileId: number, countryId: string, switches: Switches = ALL_OFF, cost = WHOLE_CLICK) {
-        return this.spendClick(tileId, countryId, switches, cost)
+    public async clickTile(tileId: number, countryId: string, switches: Switches = ALL_OFF, cost = WHOLE_CLICK) {
+        await this.spendClick(tileId, countryId, switches, cost)
     }
 
     private async spendClick(tileId: number, countryId: string, switches: Switches, cost: number, target?: VoidTarget | {advance: MapVersion}) {
@@ -283,10 +286,13 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
         this.reportBudget()
 
         try {
-            await withClickSession(this.session, (headers, token) =>
+            return await withClickSession(this.session, (headers, token) =>
                 this.click(headers, token, tileId, countryId, switches, target))
         } catch (e) {
-            if (target && e instanceof ConnectError && e.code === Code.Aborted) throw new OccupationChangedError({cause: e})
+            if (target && e instanceof ConnectError && e.code === Code.Aborted) {
+                const advance = "advance" in target ? advanceOf(e.findDetails(AdvanceFeedback)[0]) : undefined
+                throw new OccupationChangedError({cause: e, advance})
+            }
             throw asClickError(e)
         } finally {
             this.inFlight -= cost
@@ -296,7 +302,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
 
     private async click(
         headers: Headers, token: string | undefined, tileId: number, countryId: string, {spread, enclose}: Switches, target?: VoidTarget | {advance: MapVersion},
-    ): Promise<void> {
+    ): Promise<VoidAdvance | undefined> {
         await this.ensureFlag(token, countryId)
 
         const side = this.sideRevision
@@ -317,6 +323,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
             if (spread && !this.rules?.spreadUnlimited && !this.rules?.spreadOff && this.charges.spreadClicksLeft > 0) {
                 this.holdCharges({...this.charges, spreadClicksLeft: this.charges.spreadClicksLeft - 1})
             }
+            if (target && "advance" in target) return advanceOf(res.advance)
         } catch (e) {
             if (side === this.sideRevision) this.anchorBudget(budgetDetailOf(e), countryId)
             this.holdRefusal(e)
@@ -1829,6 +1836,26 @@ const seedBlocks: Record<SeedBlock, VoidSeedBlock | undefined> = {
     [SeedBlock.RECOVERY]: "recovery",
     [SeedBlock.COVER]: "cover",
     [SeedBlock.HELPERS]: "helpers",
+}
+
+const advanceResults: Partial<Record<AdvanceFeedback_Result, VoidAdvance["result"]>> = {
+    [AdvanceFeedback_Result.PLACED]: "placed",
+    [AdvanceFeedback_Result.SHIELD]: "shield",
+    [AdvanceFeedback_Result.DEFENCE]: "defence",
+    [AdvanceFeedback_Result.WAIT]: "wait",
+    [AdvanceFeedback_Result.CLEARED]: "cleared",
+    [AdvanceFeedback_Result.BLOCKED]: "blocked",
+    [AdvanceFeedback_Result.COVERED]: "covered",
+    [AdvanceFeedback_Result.DETACHED]: "detached",
+    [AdvanceFeedback_Result.LIMIT]: "limit",
+}
+
+function advanceOf(message?: AdvanceFeedback): VoidAdvance | undefined {
+    if (!message) return
+    const result = advanceResults[message.result]
+    if (!result) return
+    const patch = message.patch
+    return {result, patch: patch?.kind === "void" ? voidPatchOf(patch) : undefined}
 }
 
 // Planet owns the map clock, cover and hit targets. Only this adapter

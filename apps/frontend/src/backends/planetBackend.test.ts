@@ -26,6 +26,8 @@ import {Code, ConnectError} from "@connectrpc/connect"
 import {BoardChanges, CACHED_MS} from "./boards.ts"
 import {
     Allegiance as AllegianceMessage,
+    AdvanceFeedback,
+    AdvanceFeedback_Result,
     BanRefusal,
     BombRefusal,
     FrozenRefusal,
@@ -729,6 +731,49 @@ describe("PlanetBackend.clickTile", () => {
             tileId: 42, countryId: "fr", spread: false, enclose: false, occupationTarget: {opening: {epoch: 11, seq: 47n}, born: 2},
         })
         expect(headersOf(click).get(SESSION_HEADER)).toBe("world-1")
+        backend.close()
+    })
+
+    it("delivers the exact occupied tile with the paid click, independent of the public stream", async () => {
+        const opening = {epoch: 11, seq: 47}
+        const advance = new AdvanceFeedback({
+            result: AdvanceFeedback_Result.PLACED,
+            patch: {kind: "void", opening: {epoch: 11, seq: 47n}, version: {epoch: 11, seq: 51n},
+                area: 9, anchors: 1, advanceCost: 4, advancesLeft: 2, cells: [{tileId: 42, born: 9, hp: 1, open: true}]},
+        })
+        const click = vi.fn().mockResolvedValueOnce({advance}).mockResolvedValueOnce({})
+        const backend = backendWith(click, fixedSession("world-1"))
+        const heard = vi.fn()
+        backend.listenForVoid(heard)
+        await expect(backend.advanceWorldVoid(42, "fr", opening)).resolves.toMatchObject({
+            result: "placed", patch: {opening, version: {epoch: 11, seq: 51}, support: {left: 2},
+                cells: [{tileId: 42, hp: 1, born: 9, open: true}]},
+        })
+        expect(heard).not.toHaveBeenCalled()
+        // Old servers return the budget alone.
+        await expect(backend.advanceWorldVoid(43, "fr", opening)).resolves.toBeUndefined()
+        backend.close()
+    })
+
+    it("surfaces stale neighbours from an unpaid refusal and defences from a paid click", async () => {
+        const opening = {epoch: 11, seq: 47}
+        const detail = new AdvanceFeedback({
+            result: AdvanceFeedback_Result.DETACHED,
+            patch: {kind: "void", opening: {epoch: 11, seq: 47n}, version: {epoch: 11, seq: 52n},
+                area: 7, anchors: 1, freed: [41, 42, 43]},
+        })
+        const click = vi.fn()
+            .mockRejectedValueOnce(new ConnectError("changed", Code.Aborted, undefined, [detail]))
+            .mockResolvedValueOnce({advance: new AdvanceFeedback({result: AdvanceFeedback_Result.SHIELD})})
+            .mockResolvedValueOnce({advance: new AdvanceFeedback({result: AdvanceFeedback_Result.DEFENCE})})
+        const backend = backendWith(click, fixedSession("world-1"))
+        await expect(backend.advanceWorldVoid(42, "fr", opening)).rejects.toMatchObject({
+            name: "OccupationChangedError", advance: {result: "detached", patch: {opening, freed: [41, 42, 43]}},
+        })
+        expect(click).toHaveBeenCalledOnce()
+        await expect(backend.advanceWorldVoid(45, "fr", opening)).resolves.toMatchObject({result: "shield"})
+        await expect(backend.advanceWorldVoid(46, "fr", opening)).resolves.toMatchObject({result: "defence"})
+        expect(click).toHaveBeenCalledTimes(3)
         backend.close()
     })
 

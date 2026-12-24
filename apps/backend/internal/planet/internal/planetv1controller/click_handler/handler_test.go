@@ -48,6 +48,41 @@ func TestClickMapsTheRequest(t *testing.T) {
 	require.Equal(t, []click_usecase.In{{TileID: 42, CountryID: "fr"}}, useCase.seen)
 }
 
+func TestClickReturnsTheVersionedEdgeOnAnAdvanceOrARefusal(t *testing.T) {
+	opening := clicks.MapVersion{Epoch: 9, Seq: 11}
+	advance := &clicks.Advance{
+		Result: clicks.AdvancePlaced, Version: clicks.MapVersion{Epoch: 9, Seq: 15},
+		Patch: &clicks.OccupationChange{
+			Opening: opening, Kind: "fixture", Area: 2, Anchors: 1, AdvanceCost: 4, AdvancesLeft: 1,
+			Cells: []clicks.OccupiedTile{{ID: 42, HP: 1, Born: 10}},
+		},
+	}
+	stub := &stubUseCase{out: click_usecase.Out{Advance: advance}}
+	req := &planetv1.ClickRequest{TileId: 42, AdvanceOccupation: &planetv1.MapVersion{Epoch: 9, Seq: 11}}
+	res, err := clickOn(t, stub, req)
+	require.NoError(t, err)
+	require.Equal(t, &opening, stub.seen[0].Advance)
+	feedback := res.Msg.GetAdvance()
+	require.Equal(t, planetv1.AdvanceFeedback_RESULT_PLACED, feedback.GetResult())
+	require.True(t, proto.Equal(req.AdvanceOccupation, feedback.GetPatch().GetOpening()))
+	require.EqualValues(t, 15, feedback.GetPatch().GetVersion().GetSeq())
+	require.EqualValues(t, 42, feedback.GetPatch().GetCells()[0].GetTileId())
+
+	stub.err = clicks.ErrOccupationTarget
+	advance.Result = clicks.AdvanceCovered
+	advance.Patch.Freed = []uint32{41, 43}
+	_, err = clickOn(t, stub, req)
+	require.Equal(t, connect.CodeAborted, connect.CodeOf(err))
+	var refused *connect.Error
+	require.ErrorAs(t, err, &refused)
+	require.Len(t, refused.Details(), 1)
+	detail, err := refused.Details()[0].Value()
+	require.NoError(t, err)
+	feedback.Result = planetv1.AdvanceFeedback_RESULT_COVERED
+	feedback.Patch.Freed = []uint32{41, 43}
+	require.True(t, proto.Equal(feedback, detail))
+}
+
 func TestClickMapsTheBudget(t *testing.T) {
 	state := clicks.Budget{State: cpratelimit.State{Tokens: 4.5, Capacity: 10, PerSecond: 2}}
 

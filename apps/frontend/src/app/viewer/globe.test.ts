@@ -1,11 +1,69 @@
-import {describe, expect, it, vi} from "vitest"
-import {reportClaimFailure, reportClickFailure} from "./globe.ts"
+import {afterEach, describe, expect, it, vi} from "vitest"
+import {readMapGaps, reportClaimFailure, reportClickFailure} from "./globe.ts"
+import {MapClock} from "../../domain/mapClock.ts"
+import {MapTiles, noTileChanges} from "../../domain/mapTiles.ts"
+import {WorldVoid} from "../../domain/worldVoid.ts"
 import {AllegianceLockedError, BannedError, BonusLostError, FrozenError, OccupationChangedError, OutOfReachError, RateLimitedError, VPNBlockedError} from "../../backends/backend.ts"
 import {SessionUnavailableError} from "../../backends/session.ts"
 
 function handlers() {
     return {onRateLimited: vi.fn(), onFrozen: vi.fn(), onVPNBlocked: vi.fn(), onBanned: vi.fn(), onSessionUnavailable: vi.fn(), onAllegianceLocked: vi.fn(), onOutOfReach: vi.fn()}
 }
+
+describe("reconciling the frontier after a gap", () => {
+    afterEach(() => { vi.useRealTimers() })
+
+    it("repairs only the range that failed after a previously complete load", async () => {
+        vi.useFakeTimers()
+        const clock = new MapClock()
+        const tiles = new MapTiles(8, 4, clock)
+        const world = new WorldVoid(clock, 4)
+        const opening = {epoch: 1, seq: 10}
+        const snapshot = (start: number, seq: number) => {
+            const version = {epoch: 1, seq}
+            const range = {start, end: start + 3}
+            tiles.read({range, version, bindings: new Map(), shields: new Map(), infected: new Map(),
+                seats: new Map(), knockedOut: []}, noTileChanges())
+            const cells = start === 5 && seq > 10 ? [{
+                tileId: 5, hp: 1, born: 2, open: true, source: 0, core: 0, energyCapacity: 0,
+                gestation: 0, dying: 0, contracting: false,
+            }] : []
+            world.read({range, version, worldVoid: {version, opening, area: 1, hearts: 1, origin: 5,
+                remainingBeats: 0, paused: false, support: {opening, cost: 4, left: 3}, cells, freed: []}})
+        }
+        tiles.opened(opening)
+        snapshot(1, 10)
+        snapshot(5, 10)
+        expect(tiles.settled()).toBe(true)
+        tiles.opened({epoch: 1, seq: 12})
+        const requested: number[][] = []
+        const restore = readMapGaps(new AbortController().signal, Promise.resolve(), first => {
+            const ranges = tiles.stale(tiles.ranges)
+            requested.push(ranges.map(range => range.start))
+            return ranges.map(async ({start}) => {
+                if (start === 5 && first) throw new Error("offline")
+                snapshot(start, 12)
+            })
+        }, () => !tiles.settled())
+        await vi.advanceTimersByTimeAsync(4999)
+        expect(world.advanceBlock(6, opening, [5])).toBe("detached")
+        await vi.advanceTimersByTimeAsync(1)
+        await restore
+        expect(requested).toEqual([[1, 5], [5]])
+        expect(world.advanceBlock(6, opening, [5])).toBeUndefined()
+    })
+
+    it("stops a failed re-read when another connection takes over", async () => {
+        vi.useFakeTimers()
+        const connection = new AbortController()
+        const read = vi.fn(() => [Promise.reject(new Error("offline"))])
+        const result = readMapGaps(connection.signal, Promise.resolve(), read, () => true)
+        await vi.advanceTimersByTimeAsync(1)
+        connection.abort()
+        await expect(result).rejects.toMatchObject({name: "AbortError"})
+        expect(read).toHaveBeenCalledOnce()
+    })
+})
 
 describe("reportClickFailure", () => {
     it("gives a stale frontier click normal refusal feedback without logging or opening a dialog", () => {

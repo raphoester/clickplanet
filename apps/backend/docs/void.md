@@ -46,6 +46,9 @@ event ends. Only the operator can start an invasion.
   clicks. A shield absorbs one action. A mine or trap also stops the attempt and triggers its
   normal defence. A refused, out-of-date or duplicate placement on covered land costs nothing.
   The flag underneath remains in place. Support grants neither a country conquest nor strike XP.
+- The [advance reply](map-version.md#occupation-by-the-void) updates the edge immediately.
+  A tap that needs a pending neighbour waits up to half a second and checks the edge again.
+  It expires on sleep or reconnect. The client never repeats an unconfirmed purchase.
 - Player tissue begins with **one hit**. The AI spends no energy repairing it unless a heart
   absorbs it into its core. The first pulse assigns its supply. A liberated tile stays unavailable
   to supporters for the rest of the same pulse. No flag bonuses or friendly fire are available.

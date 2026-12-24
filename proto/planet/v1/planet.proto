@@ -255,6 +255,8 @@ message OccupationTarget {
 
 message ClickResponse {
   ClickBudget budget = 1;
+  // Only for an intentional advance. No need to wait for the public stream to extend the new edge.
+  AdvanceFeedback advance = 2;
 }
 
 // The detail of the FailedPrecondition that Click, DropBomb, PlaceShield, UseRefill, UseVirus, LayMine, LayTrap and
@@ -1201,4 +1203,23 @@ message TileUpdate {
   // The account whose click took the tile: only with clicked, and empty for a take that names no account. The page
   // reads its name and the title it wears from player's GetNameplates and progression's GetBadges.
   string by_account_id = 7;
+}
+
+// Also sent as an Aborted detail when the tile can no longer be taken.
+// A correction covers at most the target and its land neighbours, at the version of the decision.
+message AdvanceFeedback {
+  enum Result {
+    RESULT_UNSPECIFIED = 0;
+    RESULT_PLACED = 1;
+    RESULT_SHIELD = 2;
+    RESULT_DEFENCE = 3;
+    RESULT_WAIT = 4;
+    RESULT_CLEARED = 5;
+    RESULT_BLOCKED = 6;
+    RESULT_COVERED = 7;
+    RESULT_DETACHED = 8;
+    RESULT_LIMIT = 9;
+  }
+  Result result = 1;
+  Occupation patch = 2;
 }

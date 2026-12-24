@@ -26,7 +26,7 @@ type liveFront struct {
 }
 
 func (*liveFront) SupportOf(string) clicks.Support { return clicks.Support{} }
-func (*liveFront) AdvanceOccupation(uint32, clicks.MapVersion, clicks.Payer, int, func() bool, clicks.Snare) (clicks.Impact, bool) {
+func (*liveFront) AdvanceOccupation(uint32, clicks.MapVersion, clicks.Payer, int, func() bool, clicks.Snare) (clicks.Advance, bool) {
 	panic("unexpected advance")
 }
 

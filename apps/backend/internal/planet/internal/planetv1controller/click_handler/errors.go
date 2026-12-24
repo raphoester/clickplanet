@@ -20,7 +20,13 @@ var callerErrors = []error{
 
 func toConnect(err error, out click_usecase.Out) error {
 	if errors.Is(err, clicks.ErrOccupationTarget) || errors.Is(err, clicks.ErrBonusesDisabled) {
-		return connect.NewError(connect.CodeAborted, err)
+		refused := connect.NewError(connect.CodeAborted, err)
+		if feedback := advanceFeedback(out.Advance); feedback != nil {
+			if detail, detailErr := connect.NewErrorDetail(feedback); detailErr == nil {
+				refused.AddDetail(detail)
+			}
+		}
+		return refused
 	}
 	if errors.Is(err, clicks.ErrThrottled) {
 		return throttled(err, out)

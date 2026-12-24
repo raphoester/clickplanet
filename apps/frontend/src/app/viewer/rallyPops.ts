@@ -14,7 +14,7 @@ export type RallyPops = {
     dispose(): void
 }
 
-export function createRallyPops(container: HTMLElement, look: {className: string, ms: number} = {className: "rally-pop", ms: POP_MS}): RallyPops {
+export function createRallyPops(container: HTMLElement, look: {className: string, ms: number, single?: boolean} = {className: "rally-pop", ms: POP_MS}): RallyPops {
     const shown: HTMLElement[] = []
     const projected = new THREE.Vector3()
 
@@ -29,13 +29,15 @@ export function createRallyPops(container: HTMLElement, look: {className: string
             const ndc = projected.copy(position).project(camera)
             if (offScreen(ndc)) return
 
-            if (shown.length >= MAX_POPS) remove(shown[0])
+            if (shown.length >= (look.single ? 1 : MAX_POPS)) remove(shown[0])
 
             const pop = document.createElement("span")
             pop.className = look.className
             pop.setAttribute("aria-hidden", "true")
             pop.textContent = text
-            pop.style.left = `${((ndc.x * 0.5 + 0.5) * 100).toFixed(3)}%`
+            const x = `${((ndc.x * 0.5 + 0.5) * 100).toFixed(3)}%`
+            if (look.single) pop.style.setProperty("--tap-x", x)
+            else pop.style.left = x
             pop.style.top = `${((-ndc.y * 0.5 + 0.5) * 100).toFixed(3)}%`
             pop.addEventListener("animationend", () => remove(pop), {once: true})
             setTimeout(() => remove(pop), look.ms)
