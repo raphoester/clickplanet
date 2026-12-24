@@ -191,14 +191,26 @@ function description(s: WorldVoidStatus) {
 }
 
 function Colonies({status}: {status: WorldVoidStatus}) {
-    const {migration, destination, colonies} = status
+    const {migration, destination, colonies, seedWindow, groupRestBeats, groupPopulation} = status
+    const group = seedWindow?.movingHearts
+    const preparing = migration && migration.remainingBeats > migration.flightBeats
+    const heading = group ? (preparing ? "Preparing group transfer" : "Group in flight")
+        : (preparing ? "Preparing a new colony" : "Spore in flight")
+    const rest = Math.ceil(groupRestBeats * 1.5)
     return <>
         {migration && <div className="void-row">
-            <strong>{migration.remainingBeats > migration.flightBeats ? "Preparing a new colony" : "Spore in flight"}
-                {" · #" + migration.fromTile + " → #" + migration.toTile}</strong>
-            <span>{migration.held ? "Spore on hold" : "Landing in " + seconds(migration.remainingBeats)}</span>
-            <span className="hint">The parent stays in place. The new heart starts with 108 of 144 energy.</span>
+            <strong>{heading}{" · #" + migration.fromTile + " → #" + migration.toTile}</strong>
+            <span>{migration.held ? (group ? "Transfer on hold" : "Spore on hold") : "Landing in " + seconds(migration.remainingBeats)}</span>
+            <span className="hint">{group
+                ? `${group} hearts move with ${seedWindow.colonyTiles} tiles and keep their energy.`
+                : "The parent stays in place. The new heart starts with 108 of 144 energy."}</span>
             <ResolvedSite pin={destination}/>
+        </div>}
+        {(rest > 0 || groupPopulation > status.hearts) && <div className="void-row">
+            <strong>Group transfers recovering</strong>
+            {groupPopulation > status.hearts && <span>{status.hearts} / {groupPopulation} hearts</span>}
+            {rest > 0 && <span>Cooldown {Math.floor(rest / 60)}:{String(rest % 60).padStart(2, "0")}
+                {seedWindow?.suspended && " · on hold"}</span>}
         </div>}
         {colonies.length > 0 && <details>
             <summary>Living colonies · {colonies.length}</summary>

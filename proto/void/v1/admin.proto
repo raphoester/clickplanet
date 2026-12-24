@@ -117,6 +117,10 @@ message WorldVoidStatus {
   repeated WorldColony colonies = 33;
   // Living hearts by earned level, starting with level one.
   repeated uint32 hearts_by_level = 34;
+  SeedWindow seed_window = 35;
+  // Only group transfers wait for both the rest and the previous population.
+  uint32 group_rest_beats = 36;
+  uint32 group_population = 37;
 }
 
 message WorldColony {

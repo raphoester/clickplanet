@@ -361,6 +361,15 @@
     pointer-events: none;
 }
 
+.void-moving-hearts {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    color: var(--void-muscle);
+    font-variant-numeric: tabular-nums;
+}
+
 .void-heart-area {
     display: flex;
     align-items: center;

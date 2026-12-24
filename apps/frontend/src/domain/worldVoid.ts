@@ -16,6 +16,7 @@ export type VoidStatus = Pick<Head, "area" | "hearts" | "remainingBeats" | "paus
     aid?: {from: number, remote: boolean, point?: Point}
     seedMinimum?: number
     colonyTiles?: number
+    movingHearts?: number
     journeyBeats?: number
     landed?: boolean
     seedWait?: number
@@ -54,7 +55,8 @@ export function sameVoidStatus(a?: VoidStatus, b?: VoidStatus) {
         a.nextLevelBeats === b.nextLevelBeats && a.levelHeld === b.levelHeld &&
         a.aid?.from === b.aid?.from && a.aid?.remote === b.aid?.remote &&
         a.seedMinimum === b.seedMinimum && a.seedWait === b.seedWait && a.seedHeld === b.seedHeld &&
-        a.colonyTiles === b.colonyTiles && a.journeyBeats === b.journeyBeats && a.landed === b.landed &&
+        a.colonyTiles === b.colonyTiles && a.movingHearts === b.movingHearts &&
+        a.journeyBeats === b.journeyBeats && a.landed === b.landed &&
         a.seedBlock === b.seedBlock && a.otherSeeding === b.otherSeeding && a.arrivalBeats === b.arrivalBeats &&
         a.supplied === b.supplied && a.sealedHeart === b.sealedHeart && a.contracting === b.contracting &&
         a.migrating === b.migrating && a.budding === b.budding &&
@@ -167,6 +169,9 @@ export class WorldVoid {
         const heart = !!cell && cell.core === tile
         const seed = heart && cell.level === 5 ? this.state.seedWindow : undefined
         const flight = heart && (seed || migration?.fromTile === tile) ? migration : undefined
+        // The group belongs to the confirmed sponsor alone. Other level
+        // five hearts still have an ordinary, unscheduled birth to show.
+        const group = !!seed?.movingHearts && (flight?.fromTile === tile || seed.landedFrom === tile)
         return {
             area, hearts, remainingBeats, paused, support: this.state.support,
             sealedHeart: heart && !cell.open,
@@ -177,7 +182,8 @@ export class WorldVoid {
             migrating: !!flight && flight.fromTile === tile && flight.remainingBeats <= flight.flightBeats,
             arrivalBeats: flight?.remainingBeats,
             seedMinimum: seed?.minimumTiles,
-            colonyTiles: seed?.colonyTiles,
+            colonyTiles: !seed?.movingHearts || group ? seed?.colonyTiles : undefined,
+            movingHearts: group ? seed?.movingHearts : undefined,
             journeyBeats: seed?.journeyBeats,
             landed: !!seed?.landedFrom && seed.landedFrom === tile,
             seedWait: seed?.waitBeats,

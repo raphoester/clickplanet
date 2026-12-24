@@ -41,6 +41,18 @@ func Migration(f organism.Flight) *voidv1.Migration {
 	return &voidv1.Migration{FromTile: f.From, ToTile: f.To, RemainingBeats: uint32(f.Remaining), FlightBeats: organism.FlightBeats, Held: f.Held}
 }
 
+func SeedWindow(w organism.SeedWindow) *voidv1.SeedWindow {
+	if w.MinimumTiles == 0 {
+		return nil
+	}
+	return &voidv1.SeedWindow{
+		MinimumTiles: uint32(w.MinimumTiles), WaitBeats: uint32(w.Wait),
+		Suspended: w.Suspended, ChargingTile: w.Charging,
+		ColonyTiles: uint32(w.ColonyTiles), JourneyBeats: uint32(w.JourneyBeats), LandedFrom: w.LandedFrom,
+		MovingHearts: uint32(w.MovingHearts),
+	}
+}
+
 func WorldStatus(s world.Status) *voidv1.WorldVoidStatus {
 	r := s.Regulatory
 	var fronts uint32
@@ -68,6 +80,7 @@ func WorldStatus(s world.Status) *voidv1.WorldVoidStatus {
 	}
 	return &voidv1.WorldVoidStatus{
 		Migration: Migration(s.Migration), Destination: coordinates(s.Destination), Colonies: colonies,
+		SeedWindow: SeedWindow(s.SeedWindow), GroupRestBeats: uint32(s.GroupRest), GroupPopulation: uint32(s.GroupPopulation),
 		ExtraSites: extra, HeartsByLevel: s.HeartsByLevel,
 		Fronts: fronts, OriginCoordinates: coordinates(s.OriginPin), SporeCoordinates: coordinates(s.SporePin),
 		Revision: s.Revision, Board: string(s.Board), Phase: s.Phase, Paused: r.Paused, Origin: r.Origin,

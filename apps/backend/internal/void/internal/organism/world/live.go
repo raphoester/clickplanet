@@ -84,6 +84,8 @@ type Status struct {
 	OriginPin, SporePin          *cpterrain.Pin
 	ExtraPins                    []*cpterrain.Pin
 	Migration                    organism.Flight
+	SeedWindow                   organism.SeedWindow
+	GroupRest, GroupPopulation   int
 	Destination                  *cpterrain.Pin
 	Colonies                     []LocatedColony
 }
@@ -115,6 +117,8 @@ func (f *Front) Status() Status {
 		s.HeartsByLevel = v.HeartsByLevel()
 		f.locate(&s)
 		s.Migration = v.Migration()
+		s.SeedWindow = v.SeedWindow()
+		s.GroupRest, s.GroupPopulation = v.GroupRecovery()
 		s.Destination = f.pin(s.Migration.To)
 		for _, c := range v.Colonies() {
 			s.Colonies = append(s.Colonies, LocatedColony{Colony: c, Pin: f.pin(c.Site)})

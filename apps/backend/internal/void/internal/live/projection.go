@@ -102,16 +102,8 @@ var seedBlocks = [...]voidv1.SeedBlock{
 }
 
 func (l *Loop) proposal(d world.Change, recovery bool) (*planetv1.ApplyOccupationRequest, error) {
-	var window *voidv1.SeedWindow
-	if w := d.SeedWindow; w.MinimumTiles > 0 {
-		window = &voidv1.SeedWindow{
-			MinimumTiles: uint32(w.MinimumTiles), WaitBeats: uint32(w.Wait),
-			Suspended: w.Suspended, ChargingTile: w.Charging,
-			ColonyTiles: uint32(w.ColonyTiles), JourneyBeats: uint32(w.JourneyBeats), LandedFrom: w.LandedFrom,
-		}
-	}
 	appearance, err := proto.Marshal(&voidv1.Outbreak{
-		Migration: voidmessage.Migration(d.Migration), Colonies: d.Colonies, SeedWindow: window,
+		Migration: voidmessage.Migration(d.Migration), Colonies: d.Colonies, SeedWindow: voidmessage.SeedWindow(d.SeedWindow),
 		Origin: d.Origin, RemainingBeats: uint32(d.Remaining), Spore: d.Spore,
 		SporeInBeats: uint32(d.SporeIn), CounterattackBeats: uint32(d.Counter), ExtraSpores: d.ExtraSpores,
 	})

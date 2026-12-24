@@ -49,7 +49,7 @@ export type VoidPatch = {
     spore?: number, extraSpores?: readonly number[], sporeInBeats?: number, counterattackBeats?: number,
     migration?: VoidMigration, colonies?: readonly number[],
     seedWindow?: {minimumTiles: number, waitBeats: number, suspended: boolean, chargingTile: number,
-        colonyTiles?: number, journeyBeats?: number, landedFrom?: number},
+        colonyTiles?: number, journeyBeats?: number, landedFrom?: number, movingHearts?: number},
     remainingBeats: number, paused: boolean, cells: readonly VoidCell[], freed: readonly number[],
     routes?: readonly VoidLink[], disarmed?: readonly number[],
 }

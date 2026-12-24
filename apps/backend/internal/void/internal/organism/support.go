@@ -41,10 +41,7 @@ func (v *Invasion) Advances() (cost, left int) {
 	if v.Paused() || e.settings.Contain || e.response == Braking || len(v.Hearts) == 0 {
 		return AdvanceCost, 0
 	}
-	room := e.windowLimit - len(v.Cells)
-	if v.motion != nil && v.motion.Flight.From != 0 {
-		room -= v.seedSize()
-	}
+	room := e.windowLimit - len(v.Cells) - v.reservedGrowth()
 	return AdvanceCost, max(0, min(room, maxAdvances-e.support.Pending))
 }
 
@@ -67,6 +64,9 @@ func (v *Invasion) ReplayAdvance(id uint32) bool {
 	}
 	v.Cells[id] = c
 	delete(v.Freed, id)
+	if v.motion != nil {
+		delete(v.motion.division.Vacated, id)
+	}
 	v.event.support.Pending++
 	return true
 }

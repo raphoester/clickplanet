@@ -44,7 +44,11 @@ type Checkpoint struct {
 }
 
 type savedMigration struct {
-	Dispersal        dispersal
+	Dispersal dispersal
+	Division  division
+	// A reader without division support must not buy a child at the
+	// announced destination of a group on rollback.
+	Convoy           Flight
 	SettleUntil      int
 	Recent           activityTrail
 	Charge, Attempts uint32
@@ -78,9 +82,15 @@ func (v *Invasion) restoreMigration(s *savedMigration, last uint32) bool {
 		return false
 	}
 	m := newMigration(g)
+	if !v.restoreDivision(m, s, last) {
+		return false
+	}
 	m.settleUntil = s.SettleUntil
 	m.recent, m.dispersal = s.Recent, s.Dispersal
 	m.Flight, m.Wait = s.Seed, min(s.Wait, migrationRest)
+	if m.division.travelling() {
+		m.Flight = s.Convoy
+	}
 	m.Charge, m.Attempts = s.Charge, s.Attempts
 	if h := v.Hearts[m.Charge]; m.Charge != 0 && (m.Wait != 0 || h == nil || !h.Mature || !v.canUse(h, seedLevel) || h.Nest != 0) {
 		return false
@@ -160,6 +170,33 @@ func (v *Invasion) restoreMigration(s *savedMigration, last uint32) bool {
 	return true
 }
 
+func (v *Invasion) restoreDivision(m *migration, s *savedMigration, last uint32) bool {
+	d := s.Division
+	if d.Rest < 0 || d.Rest > divisionRest || d.Site > last || (d.Population == 0) != (d.Site == 0) || d.Population > int(last) ||
+		d.Population != 0 && d.Population < 2*divisionHearts || d.Population == 0 && (d.Rest != 0 || len(d.Vacated) != 0) {
+		return false
+	}
+	for id, until := range d.Vacated {
+		if id == 0 || id > last || until <= v.Beat || until-v.Beat > vacancyBeats || v.Cells[id] != nil {
+			return false
+		}
+	}
+	if d.Target != (formation{}) {
+		if s.Convoy == (Flight{}) || s.Seed != (Flight{}) || d.Rest != 0 || d.Target[0] != s.Convoy.To ||
+			slices.ContainsFunc(d.Target[:], func(id uint32) bool { return id == 0 || id > last }) {
+			return false
+		}
+		if _, ok := v.footprint(d.Target); !ok {
+			return false
+		}
+	} else if s.Convoy != (Flight{}) {
+		return false
+	}
+	m.division = d
+	m.division.Vacated = maps.Clone(d.Vacated)
+	return true
+}
+
 // Keep the original spore fields on the wire for older checkpoints.
 type savedLanding struct {
 	Tile         uint32
@@ -214,6 +251,11 @@ func (v *Invasion) Checkpoint() *Checkpoint {
 	if m := v.motion; m != nil {
 		s.Motion = &savedMigration{Charge: m.Charge, Attempts: m.Attempts, Seed: m.Flight, Wait: m.Wait, Colonies: make([]colonyState, 0, len(m.colonies))}
 		s.Motion.Recent, s.Motion.Dispersal = m.recent, m.dispersal
+		s.Motion.Division = m.division
+		s.Motion.Division.Vacated = maps.Clone(m.division.Vacated)
+		if m.division.travelling() {
+			s.Motion.Convoy, s.Motion.Seed = m.Flight, Flight{}
+		}
 		s.Motion.SettleUntil = m.settleUntil
 		for _, site := range sorted(m.colonies) {
 			home := m.colonies[site].colonyState

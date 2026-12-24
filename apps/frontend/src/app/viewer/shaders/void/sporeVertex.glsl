@@ -2,6 +2,7 @@ uniform vec3 source;
 uniform vec3 tangentDir;
 uniform float angle;
 uniform float travel;
+uniform bool convoy;
 uniform float pixelsPerRadian;
 uniform float pixelRatio;
 
@@ -16,7 +17,7 @@ void main() {
         vec3 end = source * cos(angle) + tangentDir * sin(angle);
         vFacing = (normalMatrix * end).z;
         vec4 landing = modelViewMatrix * vec4(end, 1.0);
-        landing.xy += position.xy * (10.0 * px);
+        landing.xy += position.xy * ((convoy ? 15.0 : 10.0) * px);
         gl_Position = projectionMatrix * landing;
         vTrail = vec4(position.xy, lane, 1.0);
         return;
@@ -33,7 +34,8 @@ void main() {
     float lag = (travel - t) * angle / px;
     float twist = sin(s * 14.0 + lane * 3.6 - travel * 11.0);
     float separation = arch * smoothstep(0.0, 40.0, lag) * (lane * 3.2 + twist * (0.7 + abs(lane) * 1.4));
-    float edge = position.y * (lane == 0.0 ? 16.0 : 2.5);
+    if (convoy) separation += arch * smoothstep(0.0, 10.0, lag) * lane * 4.0;
+    float edge = position.y * (lane == 0.0 ? 16.0 : (convoy ? 6.0 : 2.5));
     vec4 view = modelViewMatrix * vec4(n * lift, 1.0);
     view.xy += across * px * (edge + separation);
     gl_Position = projectionMatrix * view;

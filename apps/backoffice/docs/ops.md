@@ -55,14 +55,21 @@ Their sum matches the number of living hearts. Only level 5 can send a distant s
 needs 144 energy, at least 37 local tiles, intact cover, a companion and healthy donors.
 Crowded hearts below level 5 can relocate inside connected tissue to find room to advance.
 At most one spore travels at once. Between successful landings and the next attempt the world
-waits 90 active seconds, or 18 seconds after an interruption or a failed search.
+normally waits 90 active seconds, shortened to 30 during dispersal after a loss.
+An interruption or a failed search restarts the wait at 18 seconds.
 
 During [seeding](../../backend/docs/void.md#heart-migration), the live panel shows the parent,
 destination link and active seconds until landing. **Block growth** holds the flight and lets players
-interrupt it. **Pause** also stops attacks. The parent stays put. A successful landing creates a heart
+interrupt it. **Pause** also stops attacks. The parent stays put. An ordinary birth creates a heart
 with 108 energy and occupies 37 tiles, or 19 if the rolling allowance cannot fit three rings.
 An allowance below 19 prevents distant seeding. Local births can still occur. A temporary shortage
 of free growth holds the last beat until the whole footprint fits.
+
+A [group transfer](../../backend/docs/void.md#group-transfers) moves ten existing hearts and
+190 tiles in one update. The group keeps its energy and saves more for defence for five active
+minutes. **Group transfers recovering** shows the remaining ten-minute cooldown and any deficit
+against the global heart count at the last transfer. Both must clear before another group can leave.
+Ordinary births continue during recovery. The cooldown gives the earliest opportunity to travel.
 
 Read status again after a timeout, restart or conflicting order. A successful command can outlive its reply.
 [Release and recovery](../../backend/docs/void.md#release-and-recovery) covers rollbacks and older game clients.

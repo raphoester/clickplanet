@@ -16,11 +16,14 @@ describe("opening flights", () => {
         expect(spores.object.visible).toBe(true)
         const planned = spores.object.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>
         expect(planned.material.uniforms.forecast.value).toBe(true)
+        expect(planned.material.uniforms.convoy.value).toBe(false)
         expect(planned.material.uniforms.travel.value).toBe(0)
         spores.frame(1, false)
         expect(planned.material.uniforms.travel.value).toBe(0)
         expect(spores.departure.value.w).toBe(1)
-        spores.sync({...head, migration}, 18)
+        const group = {minimumTiles: 37, waitBeats: 0, suspended: false, chargingTile: 4, movingHearts: 10}
+        spores.sync({...head, migration, seedWindow: group}, 18)
+        expect(planned.material.uniforms.convoy.value).toBe(true)
         spores.frame(18.75, true)
         expect(spores.object.visible).toBe(true)
         expect(spores.object.children).toHaveLength(1)

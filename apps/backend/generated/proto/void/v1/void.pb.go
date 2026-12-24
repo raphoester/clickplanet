@@ -968,7 +968,10 @@ type SeedWindow struct {
 	// Preparation and travel together, for the confirmed parent's gauge.
 	JourneyBeats uint32 `protobuf:"varint,6,opt,name=journey_beats,json=journeyBeats,proto3" json:"journey_beats,omitempty"`
 	// Only for the beat on which this parent successfully founded a colony.
-	LandedFrom    uint32 `protobuf:"varint,7,opt,name=landed_from,json=landedFrom,proto3" json:"landed_from,omitempty"`
+	LandedFrom uint32 `protobuf:"varint,7,opt,name=landed_from,json=landedFrom,proto3" json:"landed_from,omitempty"`
+	// Existing hearts moving together during preparation, flight and the
+	// arrival beat. Zero for an ordinary birth.
+	MovingHearts  uint32 `protobuf:"varint,8,opt,name=moving_hearts,json=movingHearts,proto3" json:"moving_hearts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1048,6 +1051,13 @@ func (x *SeedWindow) GetJourneyBeats() uint32 {
 func (x *SeedWindow) GetLandedFrom() uint32 {
 	if x != nil {
 		return x.LandedFrom
+	}
+	return 0
+}
+
+func (x *SeedWindow) GetMovingHearts() uint32 {
+	if x != nil {
+		return x.MovingHearts
 	}
 	return 0
 }
@@ -1420,7 +1430,7 @@ const file_void_v1_void_proto_rawDesc = "" +
 	"\tmigration\x18\a \x01(\v2\x12.void.v1.MigrationR\tmigration\x12\x1a\n" +
 	"\bcolonies\x18\b \x03(\rR\bcolonies\x124\n" +
 	"\vseed_window\x18\t \x01(\v2\x13.void.v1.SeedWindowR\n" +
-	"seedWindow\"\xfc\x01\n" +
+	"seedWindow\"\xa1\x02\n" +
 	"\n" +
 	"SeedWindow\x12#\n" +
 	"\rminimum_tiles\x18\x01 \x01(\rR\fminimumTiles\x12\x1d\n" +
@@ -1431,7 +1441,8 @@ const file_void_v1_void_proto_rawDesc = "" +
 	"\fcolony_tiles\x18\x05 \x01(\rR\vcolonyTiles\x12#\n" +
 	"\rjourney_beats\x18\x06 \x01(\rR\fjourneyBeats\x12\x1f\n" +
 	"\vlanded_from\x18\a \x01(\rR\n" +
-	"landedFrom\"\xa1\x01\n" +
+	"landedFrom\x12#\n" +
+	"\rmoving_hearts\x18\b \x01(\rR\fmovingHearts\"\xa1\x01\n" +
 	"\tMigration\x12\x1b\n" +
 	"\tfrom_tile\x18\x01 \x01(\rR\bfromTile\x12\x17\n" +
 	"\ato_tile\x18\x02 \x01(\rR\x06toTile\x12'\n" +

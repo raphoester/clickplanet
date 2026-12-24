@@ -10,7 +10,7 @@ type defences interface {
 }
 
 func (v *Invasion) site(id uint32) Site {
-	if v.blocked.Contains(id) {
+	if v.blocked.Contains(id) || v.motion != nil && v.motion.division.Vacated[id] > v.Beat {
 		return Protected
 	}
 	if g, ok := v.ground.(defences); ok {

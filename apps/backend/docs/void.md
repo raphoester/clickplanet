@@ -249,6 +249,7 @@ from `apps/backend`. It runs in memory and needs no live server or database.
 go test -count=1 -tags 'testing voidsim' -timeout=40m ./internal/void/internal/organism/world -run '^TestHeartDistribution$' -v
 go test -count=1 -tags 'testing voidsim' -timeout=40m ./internal/void/internal/organism/world -run '^TestHeartTurnover$' -v
 go test -count=1 -tags 'testing voidsim' -timeout=40m ./internal/void/internal/organism/world -run '^TestEstablishedHeartTurnover$' -v
+go test -count=1 -tags 'testing voidsim' ./internal/void/internal/organism/world -run '^TestGroupMigrationOnEarth$' -v
 ```
 
 Seventeen deterministic runs use two fronts at 100% on Earth 2. Start in Kansas, near Sofia or in
@@ -277,10 +278,18 @@ ends on extinction or after three hours of attacks. The balance target is a grad
 under sustained, coordinated attacks at 35–40% with strength at 100%. The game never checks
 this percentage to force a loss.
 
+The [group migration experiment](../internal/void/internal/organism/world/division_simulation_test.go)
+grows one body near Kansas before opening the rest of the map. After the first group lands,
+replay the same checkpoint twice. Four attackers start 15 seconds later with 60 clicks each
+and recover 0.4 clicks per second each. They focus on the weakest heart through exposed tissue.
+With five minutes of attacks, some hearts should survive and take land during ten quiet minutes.
+Continuous fire should clear the group within fifteen minutes. The test uses no player bonuses
+or shields.
+
 ## Heart migration
 
 Only a world outbreak can [seed a new colony](../internal/void/internal/organism/migration.go).
-The parent, its territory and its fractional energy stay in place. The first attempt requires
+The sponsoring heart stays in place. The first attempt requires
 60 active beats (90 seconds) after the opening and counterattack. A successful landing restarts
 that clock, shortened to 20 beats during [dispersal](#dispersal-after-a-loss).
 An interception or a failed search delays another attempt by 12 beats. Only one spore
@@ -298,7 +307,7 @@ Emergency defence cancels a flight.
   locally while it completes the last level. This happens only when three or more hearts survive
   and the waiting period is over. A new loss of cover or territory removes that opportunity. No
   sponsor commits and no destination is selected until level 5.
-- A successful parent spends 72. Healthy mature helpers anywhere in the world supply another 36
+- For a birth, a successful parent spends 72. Healthy mature helpers anywhere in the world supply another 36
   for the new heart and three units per surrounding tile. Helpers keep at least 72 each, or 36
   during dispersal. Richer helpers pledge first. With a shortfall, the two richest eligible
   helpers also save up.
@@ -330,6 +339,44 @@ Only a fixed destination has an arrival countdown. The client takes its time fro
 remaining beats, including the gathering phase. On the beat a colony is actually founded,
 `landed_from` identifies the parent. An aborted flight never sets it.
 
+### Group transfers
+
+At a launch opportunity the [collective](../internal/void/internal/organism/division.go)
+can use the same journey to move **10 existing adult hearts and 190 tiles** overseas.
+It prefers a level 5 sponsor in the source body and requires the usual launch funding.
+The sponsor stays. If no safe group or destination fits, ordinary seeding remains available.
+
+- A body qualifies when more than 70% of all hearts are within 800 km of one heart
+  and physically connected to it. This preference lasts until the share drops below 60%.
+  On very large maps the search samples at most 256 centres in stable tile order.
+- A second trigger fires when over 20% of all occupied tiles have been held for at
+  least 24 hours of simulation and still have supply. It stays active down to 10%.
+  If no body is crowded, choose the body with the most old tiles. A body must
+  have at least 20 hearts to send a group.
+- Each adult takes its own two intact rings, level, progress and remaining energy.
+  It needs at least 36 energy, a quiet core, no nursery, no embryo and no bridge anchor.
+  Prioritize old cores when the age trigger is active, then fuller reserves. Removing
+  all ten cores together must leave the rest of the body connected.
+- The [landing](../internal/void/internal/organism/division_landing.go) joins ten
+  non-overlapping disks in a quiet area. The ten destinations are fixed at launch.
+  All hearts remain attackable. On the final beat, choose eligible travellers again
+  and recheck all 190 tiles. If either side fails, nobody moves. Otherwise release
+  and occupy exactly 190 tiles in one update. No birth or death is counted, no
+  additional energy is charged and the net growth allowance is unchanged.
+- For five active minutes the group holds back 72 energy per heart for defence
+  instead of 36 before optional expansion. This grants no extra energy or armour.
+  Automatic growth leaves the vacated tiles alone for an hour of simulation.
+  Players can reclaim them immediately under the normal placement rules.
+- Another group requires at least ten active minutes and at least the global heart
+  count recorded at the previous landing. Ordinary births can replace losses.
+  The launch clock also governs the five and ten minute timers. The checkpoint
+  keeps both triggers, the planned formation, recovery and vacated tiles. A separate
+  flight field lets older readers drop a transfer safely on rollback.
+
+During preparation, flight and the confirmation beat, `SeedWindow.moving_hearts`
+is 10 and `colony_tiles` is 190. The administrative status also reports the remaining
+recovery beats and required population while they limit another transfer.
+
 ### Local reproduction
 
 The [new colony](../internal/void/internal/organism/colony.go) directs ordinary purchases along a
@@ -359,7 +406,8 @@ flight can still proceed. A cancelled flight creates no settlement period.
 
 At landing, divide the cost of the new colony plus one adult's full capacity by the current world income
 per beat (minimum one), rounding up. A 37-tile colony uses 360 units for this calculation and a
-19-tile colony uses 306. This determines a delay without charging energy twice. A new landing can
+19-tile colony uses 306. Group transfers use the same delay as the birth they replace.
+This determines a delay without charging energy twice. A new landing can
 extend the deadline. Pausing freezes it and a restart preserves it. A later loss can still fund
 a bud if its one-minute window is open when settlement ends.
 

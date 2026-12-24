@@ -1,5 +1,6 @@
 uniform float opacity;
 uniform bool forecast;
+uniform bool convoy;
 varying vec4 vTrail;
 varying float vFacing;
 
@@ -9,7 +10,7 @@ void main() {
         if (!forecast) discard;
         vec2 p = vTrail.xy;
         float r = length(p);
-        float petal = 0.55 + 0.14 * cos(3.0 * atan(p.y, p.x + 0.0001));
+        float petal = 0.55 + 0.14 * cos((convoy ? 10.0 : 3.0) * atan(p.y, p.x + 0.0001));
         float mark = 1.0 - smoothstep(0.04, 0.16, abs(r - petal));
         float halo = 1.0 - smoothstep(0.1, 0.33, abs(r - petal));
         vec3 colour = mix(vec3(0.08, 0.02, 0.18), vec3(0.97, 0.83, 1.0), mark);
@@ -31,6 +32,12 @@ void main() {
     }
     float tip = mainCord ? 1.0 - smoothstep(0.0, 1.0, abs(behind - 7.0) / 15.0) : 0.0;
     float radius = mainCord ? 1.7 + 6.7 * tip : 0.62;
+    if (convoy) {
+        // Two moving pulses on each of the five existing strands.
+        float row = behind - 8.0 - 4.0 * abs(vTrail.z);
+        tip = 1.0 - smoothstep(0.0, 7.5, min(abs(row), abs(row - 17.0)));
+        radius = (mainCord ? 1.7 : 0.85) + 3.2 * tip;
+    }
     float d = abs(y) - radius;
     float cut = smoothstep(-1.0, 2.0, behind);
     float strand = 1.0 - smoothstep(-0.45, 0.6, d);

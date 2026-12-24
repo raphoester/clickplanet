@@ -34,13 +34,15 @@ type migration struct {
 	Flight      Flight
 	recent      activityTrail
 	dispersal   dispersal
+	division    division
 	settleUntil int
 	// Charge pins a prospective parent while it saves up. Attempts only
 	// advance on a real search, never with click volume or process time.
 	Charge, Attempts uint32
 	Wait             int
 	colonies         map[uint32]*colony
-	landedParent     uint32 // spent its half on this beat
+	landedParent     uint32 // confirmed arrival on this beat
+	landedGroup      bool
 	// Eligibility is local even while another heart is flying. Rebuilt
 	// from the live partition, never saved with the flight.
 	blocks map[uint32]SeedBlock
@@ -52,6 +54,7 @@ func newMigration(g migrationGround) *migration {
 
 func (m *migration) abort() {
 	m.Flight = Flight{}
+	m.division.Target = formation{}
 	m.Charge = 0
 	m.Wait = retryRest
 }
@@ -84,6 +87,7 @@ type SeedWindow struct {
 	Charging, LandedFrom      uint32
 	Suspended                 bool
 	ColonyTiles, JourneyBeats int
+	MovingHearts              int
 }
 
 func (v *Invasion) SeedWindow() SeedWindow {
@@ -91,14 +95,18 @@ func (v *Invasion) SeedWindow() SeedWindow {
 		return SeedWindow{}
 	}
 	size := v.seedSize()
-	return SeedWindow{
+	w := SeedWindow{
 		MinimumTiles: matureSize, Wait: v.motion.Wait, Charging: v.motion.Charge, LandedFrom: v.motion.landedParent,
 		Suspended: !v.canMigrate() || size == 0, ColonyTiles: size, JourneyBeats: gatherBeats + FlightBeats,
 	}
+	if v.motion.division.travelling() || v.motion.landedGroup {
+		w.ColonyTiles, w.MovingHearts = divisionArea, divisionHearts
+	}
+	return w
 }
 
-// A full parent commits to a single seed. All of its tiles remain in play.
-// The new heart begins collecting on the beat after it takes root.
+// The sponsoring heart stays in play during the journey. All arrivals
+// start collecting on the beat after they take root.
 func (v *Invasion) inTransit(h *Heart) bool {
 	if v.motion == nil {
 		return false
@@ -107,7 +115,7 @@ func (v *Invasion) inTransit(h *Heart) bool {
 		return true
 	}
 	c := v.motion.colonies[h.Home]
-	return c != nil && c.Arrived == v.Beat && c.Site == h.Tile
+	return c != nil && c.Arrived == v.Beat && (c.Site == h.Tile || h.Moved == v.Beat)
 }
 
 func (v *Invasion) interrupt(id uint32) {
@@ -147,7 +155,8 @@ func (v *Invasion) advanceMigration() {
 	}
 	m := v.motion
 	m.recent[v.Beat%activityBeats] = [3]uint32{}
-	m.landedParent = 0
+	m.landedParent, m.landedGroup = 0, false
+	m.division.advance(v.Beat, v.canMigrate() && v.seedSize() > 0)
 	if m.Flight.From == 0 {
 		if m.Wait > 0 && v.canMigrate() {
 			m.Wait--
@@ -189,16 +198,22 @@ func (v *Invasion) seedSize() int {
 
 func (v *Invasion) landingRoom() bool {
 	size := v.seedSize()
-	return size > 0 && v.event.windowLimit-len(v.Cells) >= size
+	return size > 0 && (v.motion.division.travelling() || v.event.windowLimit-len(v.Cells) >= size)
+}
+
+// A relocation frees the same number of tiles as it occupies in one
+// batch. Only a new birth needs room in the net growth allowance.
+func (v *Invasion) reservedGrowth() int {
+	if v.motion != nil && v.motion.Flight.From != 0 && !v.motion.division.travelling() {
+		return v.seedSize()
+	}
+	return 0
 }
 
 // Leave the next footprint within the existing rolling window. Emergency
 // repairs still have priority. Never spend the allowance ahead of delivery.
 func (v *Invasion) canExpand() bool {
-	if v.motion != nil && v.motion.Flight.From != 0 {
-		return v.event != nil && v.event.windowLimit-len(v.Cells) > v.seedSize()
-	}
-	return v.canOccupy()
+	return v.event == nil || v.event.windowLimit-len(v.Cells) > v.reservedGrowth()
 }
 
 type SeedBlock uint8
@@ -298,7 +313,7 @@ func (v *Invasion) fundSeed(groups []*basin, parent *basin, size int) (saving, f
 	}
 	left := landingCost(size) - seedEnergy
 	for _, g := range helpers {
-		g.pledge = min(left, max(0, g.heart.Reserve-floor))
+		g.pledge = min(left, max(0, g.heart.Reserve-max(floor, v.growthReserve(g.heart))))
 		left -= g.pledge
 		if left == 0 {
 			break
@@ -344,6 +359,14 @@ func (v *Invasion) seed(groups []*basin) bool {
 		return false
 	}
 	parent := v.seedParent(groups, seedLevel)
+	var source []*basin
+	choosing := parent != nil && m.Charge == 0
+	if choosing {
+		source = v.divisionSource(groups)
+		if local := v.seedParent(source, seedLevel); local != nil {
+			parent = local
+		}
+	}
 	f := &m.Flight
 	if f.From != 0 && (parent == nil || parent.heart.Tile != f.From || parent.heart.Reserve != matureCapacity) {
 		m.abort()
@@ -369,7 +392,12 @@ func (v *Invasion) seed(groups []*basin) bool {
 		if saving {
 			m.Charge = h.Tile
 			if funded && h.Reserve == matureCapacity {
-				v.planFlight(h)
+				if !choosing {
+					source = v.divisionSource(groups)
+				}
+				if !v.planDivision(source, parent) {
+					v.planFlight(h)
+				}
 			}
 		} else {
 			m.blocks[h.Tile] = SeedHelpers
@@ -389,6 +417,9 @@ func (v *Invasion) seed(groups []*basin) bool {
 		m.abort()
 		return false
 	}
+	if m.division.travelling() {
+		return v.divide(groups, parent)
+	}
 	to, _ := v.landing(f.To)
 	if to == nil {
 		m.abort()
@@ -401,11 +432,15 @@ func (v *Invasion) seed(groups []*basin) bool {
 	return true
 }
 
+func (v *Invasion) flightSeed(from uint32) uint32 {
+	return v.event.origin*2654435761 + from*2246822519 + v.motion.Attempts*3266489917
+}
+
 // Stable across reloads, attacks and changes in click rate. The geography
 // sampler still favours regional hops with occasional ocean crossings.
 func (v *Invasion) planFlight(donor *Heart) {
 	m := v.motion
-	seed := v.event.origin*2654435761 + donor.Tile*2246822519 + m.Attempts*3266489917
+	seed := v.flightSeed(donor.Tile)
 	m.Attempts++
 	var target uint32
 	most, quietest := -1, activityBeats+1
@@ -483,38 +518,49 @@ func (v *Invasion) landing(id uint32) ([]uint32, int) {
 	}
 	open := 0
 	for _, t := range tiles[:v.seedSize()] {
-		if _, recent := v.Freed[t]; recent || v.Cells[t] != nil || len(v.ground.Neighbours(t)) < 6 {
-			return nil, 0
-		}
-		switch v.motion.ground.LandingSite(t) {
+		switch v.landingSite(t) {
 		case Protected:
 			return nil, 0
 		case Vacant:
 			open++
 		}
-		for _, n := range v.ground.Neighbours(t) {
-			if v.Cells[n] != nil {
-				return nil, 0
-			}
-		}
 	}
 	return tiles[:], open
 }
 
-func (v *Invasion) plant(parent *Heart, to []uint32) {
+func (v *Invasion) landingSite(id uint32) Site {
+	if _, recent := v.Freed[id]; recent || v.Cells[id] != nil || v.motion.division.Vacated[id] > v.Beat || len(v.ground.Neighbours(id)) != 6 {
+		return Protected
+	}
+	for _, n := range v.ground.Neighbours(id) {
+		if v.Cells[n] != nil {
+			return Protected
+		}
+	}
+	return v.motion.ground.LandingSite(id)
+}
+
+func (v *Invasion) finishLanding(parent *Heart, size int) {
 	m := v.motion
-	parent.Reserve -= seedEnergy
 	m.landedParent = parent.Tile
+	m.landedGroup = m.division.travelling()
+	m.division.Target = formation{}
 	// This birth fulfils the last outstanding replacement request. Even
 	// at high income it cannot leave that same loss available for a bud.
 	m.dispersal.Pending = false
-	m.settleUntil = max(m.settleUntil, v.Beat+v.settlementBeats(len(to)))
+	m.settleUntil = max(m.settleUntil, v.Beat+v.settlementBeats(size))
 	m.Flight = Flight{}
 	m.Charge = 0
 	m.Wait = migrationRest
 	if v.dispersing() {
 		m.Wait = WindowBeats
 	}
+}
+
+func (v *Invasion) plant(parent *Heart, to []uint32) {
+	m := v.motion
+	parent.Reserve -= seedEnergy
+	v.finishLanding(parent, len(to))
 	for _, id := range to {
 		v.Cells[id] = &Cell{HP: Armor, Source: to[0], Born: v.Beat, Hit: -2}
 	}

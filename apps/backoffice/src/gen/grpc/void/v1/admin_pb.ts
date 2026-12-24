@@ -5,7 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, protoInt64 } from "@bufbuild/protobuf";
-import { Migration } from "./void_pb.js";
+import { Migration, SeedWindow } from "./void_pb.js";
 
 /**
  * @generated from message void.v1.VoidCoordinates
@@ -487,6 +487,23 @@ export class WorldVoidStatus extends Message<WorldVoidStatus> {
    */
   heartsByLevel: number[] = [];
 
+  /**
+   * @generated from field: void.v1.SeedWindow seed_window = 35;
+   */
+  seedWindow?: SeedWindow;
+
+  /**
+   * Only group transfers wait for both the rest and the previous population.
+   *
+   * @generated from field: uint32 group_rest_beats = 36;
+   */
+  groupRestBeats = 0;
+
+  /**
+   * @generated from field: uint32 group_population = 37;
+   */
+  groupPopulation = 0;
+
   constructor(data?: PartialMessage<WorldVoidStatus>) {
     super();
     proto3.util.initPartial(data, this);
@@ -528,6 +545,9 @@ export class WorldVoidStatus extends Message<WorldVoidStatus> {
     { no: 32, name: "destination", kind: "message", T: VoidCoordinates },
     { no: 33, name: "colonies", kind: "message", T: WorldColony, repeated: true },
     { no: 34, name: "hearts_by_level", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 35, name: "seed_window", kind: "message", T: SeedWindow },
+    { no: 36, name: "group_rest_beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 37, name: "group_population", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorldVoidStatus {

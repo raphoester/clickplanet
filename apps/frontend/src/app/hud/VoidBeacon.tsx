@@ -126,8 +126,8 @@ function TimerGoal({label, beats, running, progress, name, description}: {
     </div>
 }
 
-function Reward({level, title, caption, state = "locked"}: {
-    level: number, title: string, caption: string, state?: "locked" | "arriving" | "landed",
+function Reward({level, title, caption, movingHearts, state = "locked"}: {
+    level: number, title: string, caption: string, movingHearts?: number, state?: "locked" | "arriving" | "landed",
 }) {
     return <div className={`void-reward ${state}`}>
         <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
@@ -136,7 +136,10 @@ function Reward({level, title, caption, state = "locked"}: {
                 <path d="M3 7V5a5 5 0 0 1 10 0v2h1v8H2V7zm2 0h6V5a3 3 0 0 0-6 0zM7 10v3h2v-3z" fillRule="evenodd"/>}
         </svg>
         <div><span>{caption}</span>{title}</div>
-        <RewardHeart level={level}/>
+        {movingHearts ? <bdi dir="ltr" className="void-moving-hearts" role="img"
+            aria-label={`${translator().number(movingHearts)} × ${t("reaction.heart")}`}>
+            <Heart/>{translator().number(movingHearts)}
+        </bdi> : <RewardHeart level={level}/>}
     </div>
 }
 
@@ -184,13 +187,14 @@ function Departure({status, full}: {status: VoidStatus, full: boolean}) {
 }
 
 function Colony({status, energy, capacity}: {status: VoidStatus, energy: number, capacity: number}) {
-    const {seedMinimum, supplied, colonyTiles, arrivalBeats, otherSeeding} = status
+    const {seedMinimum, supplied, colonyTiles, arrivalBeats, otherSeeding, movingHearts} = status
     const needsLand = !!seedMinimum && (supplied === undefined || supplied < seedMinimum)
     const level = t("level.short", {level: 1})
-    const caption = colonyTiles ? `${level} · ${t("common.tiles", {count: colonyTiles})}` : level
+    const tiles = colonyTiles ? t("common.tiles", {count: colonyTiles}) : ""
+    const caption = movingHearts ? tiles : tiles ? `${level} · ${tiles}` : level
     if (status.landed && !status.paused) {
         return <div className="void-unlock void-colony" role="status">
-            <Reward level={1} title={t("worldVoid.founded")} caption={caption} state="landed"/>
+            <Reward level={1} title={t("worldVoid.founded")} caption={caption} movingHearts={movingHearts} state="landed"/>
         </div>
     }
     const reward = t("worldVoid.newColony")
@@ -201,7 +205,8 @@ function Colony({status, energy, capacity}: {status: VoidStatus, energy: number,
             <Goal label={t("worldVoid.energy")} current={energy} goal={capacity} icon={<Heart/>}
                 description={energy < capacity ? t("worldVoid.seedEnergy", {energy: capacity - energy}) : undefined}/>
             <Departure status={status} full={!needsLand && energy === capacity}/>
-            <Reward level={1} title={reward} caption={caption} state={arrivalBeats && !otherSeeding ? "arriving" : "locked"}/>
+            <Reward level={1} title={reward} caption={caption} movingHearts={movingHearts}
+                state={arrivalBeats && !otherSeeding ? "arriving" : "locked"}/>
         </div>
     </>
 }
@@ -254,7 +259,7 @@ export function VoidHeartTip({status}: {status: VoidStatus}) {
         node.style.top = `${y}px`
     }, [pressedHeart, hint, energy, capacity, aid?.point, level, supplied, status.nextLevelTiles, status.nextLevelBeats,
         colony, status.landed, exposed, paused, seedMinimum, status.seedBlock, status.budding, status.arrivalBeats, status.seedHeld,
-        status.otherSeeding, status.seedWait, status.colonyTiles])
+        status.otherSeeding, status.seedWait, status.colonyTiles, status.movingHearts])
     if (!pressedHeart || !energy || !capacity) return null
     return <div ref={tip} role="tooltip" className={`void-heart-tip${exposed ? " void-exposed" : ""}`}>
         {level !== undefined && unlocked && <div className="void-heart-level">
