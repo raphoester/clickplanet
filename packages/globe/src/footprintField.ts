@@ -4,13 +4,12 @@ import {joinSpans, spansOf} from "./domain/spans.ts"
 import {aspectOf, flagCodeOf, SPRITE_WIDTH} from "./atlas.ts"
 import {detailOf, MAX_FLAG_RADIUS} from "./borderField.ts"
 import type {Divisions} from "./pointSize.ts"
-import {flagNeedOf, type ScreenView} from "./slotNeed.ts"
+import {flagNeedOf, footprintLandOf, type ScreenView} from "./slotNeed.ts"
 import {addNeed, type FlagNeed} from "./slotRanking.ts"
 
 // The grounds of a framing as the territory layer paints them: each one's leader, drawn in the ground's own frame.
 export type PaintedGrounds = {
     holderOf(ground: number): string | undefined
-    sizeOf(ground: number): number
 }
 
 // Must match FOOTPRINT_COLUMNS, FOOTPRINT_ROWS in shaders/territory/fragment.glsl, and TILE_COLUMNS in tileField.ts.
@@ -90,23 +89,23 @@ export class FootprintField {
     }
 
     // What each flag painted over its own footprint on a ground in view asks of the slots: its frame's width on screen,
-    // and its share of the ground's land on screen. A ground's leader is drawn in the ground's frame: BorderField's.
-    flagNeeds(divisions: Divisions, view: ScreenView, areas: Float32Array, grounds: PaintedGrounds, leastRadius: number): Map<string, FlagNeed> {
+    // and its own land on screen. A ground's leader is drawn in the ground's frame: BorderField's.
+    flagNeeds(divisions: Divisions, view: ScreenView, tileArea: number, grounds: PaintedGrounds, leastRadius: number): Map<string, FlagNeed> {
         const needs = new Map<string, FlagNeed>()
         const footprints = divisions === "provinces" ? this.provinces : this.landmasses
         footprints?.forEachFootprint((id, ground, flag) => {
-            const area = areas[ground] ?? 0
             const code = flagCodeOf(flag)
-            if (area <= 0 || code === undefined || code === grounds.holderOf(ground)) return
+            if (code === undefined || code === grounds.holderOf(ground)) return
             const aspect = aspectOf(code)
             const frame = footprints.frameOf(id)
-            const size = grounds.sizeOf(ground)
-            if (aspect === undefined || frame === undefined || size <= 0) return
+            if (aspect === undefined || frame === undefined) return
+            const area = footprintLandOf(frame, footprints.countOf(id), tileArea, view)
+            if (area <= 0) return
             const halfV = coverOf(frame, aspect, leastRadius)
             const [x, y, z] = frame.centre
             addNeed(needs, code, {
                 need: flagNeedOf({x, y, z}, halfV * aspect, halfV, aspect, view),
-                area: area * footprints.countOf(id) / size,
+                area,
                 aspect,
                 spriteWidth: SPRITE_WIDTH,
                 detail: detailOf(code),

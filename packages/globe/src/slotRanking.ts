@@ -4,7 +4,7 @@ export const ATLAS_MARGIN = 1.25
 
 export const EVICTION_MARGIN = 1.2
 
-// Texels per pixel of land on screen: a frame can be far larger than its land, as Chile's.
+// Texels per pixel of a flag's worth (worthOf): a frame can be far larger than its land, as Chile's.
 const SHARES = [16, 8, 4, 2, 1, 0.5, 0.25]
 
 // Blur grows with the stretch of a cell: the least blur over all the land gives a flag texels as its detail to the 2/3.
@@ -18,8 +18,11 @@ export type FlagNeed = {
     detail: number
 }
 
-function worthOf(flag: FlagNeed): number {
-    return flag.area * flag.detail ** DETAIL_POWER
+// Between its land and its whole frame: a flag that fills its frame counts as its land, and a small patch of a huge
+// frame counts for more, or it would be the most stretched flag on screen and the last to get a cell.
+function worthOf({area, need, aspect, detail}: FlagNeed): number {
+    const frame = need * need / aspect
+    return Math.sqrt(area * frame) * detail ** DETAIL_POWER
 }
 
 // A flag needed on several grounds: as wide as its widest need, with all its land.
