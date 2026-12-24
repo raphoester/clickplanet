@@ -12,10 +12,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/void/internal/organism"
 )
 
-// Opt-in balance experiment. Use the shipped map, the real controls and
-// the same click accounting as live play. Geography varies, the script
-// does not. This is a sensitivity test, not a population forecast.
-func TestHeartDistribution(t *testing.T) {
+func balanceWorld(t *testing.T) *Front {
+	t.Helper()
 	g, err := embedded.Shipped("earth-2")
 	if err != nil {
 		t.Fatal(err)
@@ -26,6 +24,14 @@ func TestHeartDistribution(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return base
+}
+
+// Opt-in balance experiment. Use the shipped map, the real controls and
+// the same click accounting as live play. Geography varies, the script
+// does not. This is a sensitivity test, not a population forecast.
+func TestHeartDistribution(t *testing.T) {
+	base := balanceWorld(t)
 	for _, site := range []struct {
 		region   string
 		lat, lon float64
@@ -123,6 +129,80 @@ func TestHeartDistribution(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// Every run begins with the same established invasion. Count identities
+// instead of map positions so moving a heart cannot look like replacing it.
+func TestHeartTurnover(t *testing.T) {
+	const minute = int(time.Minute / organism.Period)
+	const clicks = 10
+	f := balanceWorld(t)
+	origin := f.resolve(0, &cpterrain.Pin{Latitude: 39, Longitude: -98}).tile
+	if err := f.Erupt(opening, origin); err != nil {
+		t.Fatal(err)
+	}
+	for range 90 * minute {
+		f.Beat(clicks)
+	}
+	state := f.Save()
+	for _, profile := range []struct {
+		name         string
+		active, rest int
+	}{
+		{"light", 2, 2},
+		{"steady", 4, 4},
+		{"waves", 8, 0},
+		{"rush", 7, 7},
+	} {
+		t.Run(profile.name, func(t *testing.T) {
+			if err := f.Rewind(state, opening); err != nil {
+				t.Fatal(err)
+			}
+			v := f.invasion
+			seen := make(map[*organism.Heart]bool)
+			for _, h := range v.Hearts {
+				seen[h] = true
+			}
+			initial := len(seen)
+			var attack raid
+			var strikes, kills, landings int
+			arrivals := make(map[uint32]bool)
+			for beat := 1; beat <= 180*minute && f.Active(); beat++ {
+				if attack.left == 0 || v.Hearts[attack.target] == nil {
+					attack.start(f, clicks*180*minute)
+				}
+				power := profile.active
+				if (beat-1)/(10*minute)%2 == 1 {
+					power = profile.rest
+				}
+				paid, dead := attack.spend(f, power)
+				strikes += paid
+				kills += dead
+				to := v.Migration().To
+				f.Beat(clicks - paid)
+				if to != 0 && v.Hearts[to] != nil {
+					arrivals[to] = true
+					landings++
+				}
+				originals, abroad := 0, 0
+				for _, h := range v.Hearts {
+					if _, ok := seen[h]; !ok {
+						seen[h] = false
+					}
+					if seen[h] {
+						originals++
+					}
+					if arrivals[h.Home] {
+						abroad++
+					}
+				}
+				if beat%(30*minute) == 0 || !f.Active() {
+					t.Logf("%s beat=%d initial=%d hearts=%d originals=%d births=%d kills=%d strikes=%d landings=%d atNewSites=%d area=%d",
+						profile.name, beat, initial, len(v.Hearts), originals, len(seen)-initial, kills, strikes, landings, abroad, len(v.Cells))
+				}
+			}
+		})
 	}
 }
 

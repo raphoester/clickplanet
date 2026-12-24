@@ -126,6 +126,9 @@ func (v *Invasion) tend(g *basin) {
 	if v.Power == 0 {
 		return
 	}
+	if v.finishDispersal(g) {
+		return
+	}
 	committed := v.finishBud(g, threatened)
 	if v.closeBreach(h) || committed || defensive || g.guarding {
 		return
@@ -185,14 +188,27 @@ func (v *Invasion) tend(g *basin) {
 		return
 	}
 	reserve := v.growthReserve(h)
-	for n := v.arm(g); n < 3 && h.Reserve >= reserve+Armor && v.canExpand(); n++ {
+	// Buy more ground at one hit per tile on quiet, distant fronts.
+	// Interception and contested land still cost the full three units.
+	cost := Armor
+	if len(g.cells) < nurserySize && v.dispersing() && v.Beat-h.Wounded > quietBeats && v.motion.awayFromLoss(h.Tile) {
+		cost = 1
+	}
+	for n := v.arm(g); n < 3 && h.Reserve >= reserve+cost && v.canExpand(); n++ {
 		id := v.growthSite(g)
 		if id == 0 {
 			break
 		}
 		id, source := v.steer(g, id)
-		h.Reserve -= Armor
-		if v.enter(id, &Cell{HP: Armor, Hit: -2, Born: v.Beat, Source: source}, h) && source == h.Tile {
+		price := cost
+		if price < Armor && (v.motion.ground.LandingSite(id) == Protected || v.motion.pressure(id, nearBattle) > 0) {
+			price = Armor
+		}
+		if h.Reserve < reserve+price {
+			break
+		}
+		h.Reserve -= price
+		if v.enter(id, &Cell{HP: price, Thin: price < Armor, Hit: -2, Born: v.Beat, Source: source}, h) && source == h.Tile {
 			g.edge = append(g.edge, id)
 		}
 	}
@@ -333,7 +349,7 @@ func (v *Invasion) nursery(g *basin) uint32 {
 
 func (v *Invasion) canIncubate(id, parent uint32) bool {
 	c := v.Cells[id]
-	if c == nil || c.Source != parent || c.Core != 0 || c.Investment > 0 || c.HP < Armor || len(v.ground.Neighbours(id)) < 6 {
+	if c == nil || c.Source != parent || c.Core != 0 || c.Investment > 0 || c.HP < Armor && !c.Thin || len(v.ground.Neighbours(id)) < 6 {
 		return false
 	}
 	for _, n := range v.ground.Neighbours(id) {

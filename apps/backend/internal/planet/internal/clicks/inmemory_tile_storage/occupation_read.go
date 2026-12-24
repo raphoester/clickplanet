@@ -36,6 +36,7 @@ func (s *Storage) ReadOccupation(epoch uint32, batch string, cursor uint64, terr
 	v.Board, v.Batch, v.Opening = s.played.Name(), a.batch, a.header.Opening
 	v.Recovering, v.Active = a.recovering, a.header.Area > 0
 	v.Impacts, v.Paid = slices.Clone(a.impacts), a.paid
+	v.PaidTiles = slices.Clone(a.paidTiles)
 	v.TrapCost = s.occupationCost()
 	if epoch != s.version.Epoch || batch != a.batch {
 		v.Checkpoint = a.checkpoint

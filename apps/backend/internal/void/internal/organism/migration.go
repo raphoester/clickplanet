@@ -7,8 +7,8 @@ import (
 
 const (
 	quietBeats = 8
-	// Ninety seconds of active play between departures. A blocked or
-	// cancelled attempt gets a shorter rest, with no change of target in air.
+	// A loss can shorten the rest after landing. A cancelled attempt
+	// always gets the same retry interval.
 	migrationRest = 60
 	retryRest     = 12
 	gatherBeats   = 12
@@ -30,8 +30,10 @@ type Flight struct {
 }
 
 type migration struct {
-	ground migrationGround
-	Flight Flight
+	ground    migrationGround
+	Flight    Flight
+	recent    activityTrail
+	dispersal dispersal
 	// Charge pins a prospective parent while it saves up. Attempts only
 	// advance on a real search, never with click volume or process time.
 	Charge, Attempts uint32
@@ -112,6 +114,7 @@ func (v *Invasion) interrupt(id uint32) {
 	if m == nil {
 		return
 	}
+	m.recent[v.Beat%activityBeats][0] = id
 	source := v.Cells[id].Source
 	if h := v.Hearts[source]; h != nil {
 		if c := m.colonies[h.Home]; c != nil {
@@ -142,6 +145,7 @@ func (v *Invasion) advanceMigration() {
 		}
 	}
 	m := v.motion
+	m.recent[v.Beat%activityBeats] = [3]uint32{}
 	m.landedParent = 0
 	if m.Flight.From == 0 {
 		if m.Wait > 0 && v.canMigrate() {
@@ -243,6 +247,12 @@ func (v *Invasion) seedParent(groups []*basin, level int) *basin {
 		if h.Tile == v.motion.Charge {
 			return g
 		}
+		if v.dispersing() && best != nil && h.Reserve != best.heart.Reserve {
+			if h.Reserve > best.heart.Reserve {
+				best = g
+			}
+			continue
+		}
 		// Once a daughter colony has raised an eligible parent, let it
 		// extend the range. A charge already in progress stays pinned.
 		if best == nil || g.colony.Arrived > best.colony.Arrived ||
@@ -254,9 +264,9 @@ func (v *Invasion) seedParent(groups []*basin, level int) *basin {
 	return best
 }
 
-// Recompute offers from the live partition. Helpers keep half a full
-// reserve, and may always spend on defence instead. Nothing is debited
-// until both source and destination pass their final checks.
+// Recompute offers from the live partition. After a loss healthy allies
+// can spend down to their ordinary growth reserve to help a launch.
+// Debit only once both source and destination pass their final checks.
 func (v *Invasion) fundSeed(groups []*basin, parent *basin, size int) (saving, funded bool) {
 	var helpers []*basin
 	for _, g := range groups {
@@ -277,9 +287,13 @@ func (v *Invasion) fundSeed(groups []*basin, parent *basin, size int) (saving, f
 		}
 		return cmp.Compare(a.heart.Tile, b.heart.Tile)
 	})
+	floor := seedEnergy
+	if v.dispersing() {
+		floor = matureReserve
+	}
 	left := seedAid + (size-1)*Armor
 	for _, g := range helpers {
-		g.pledge = min(left, max(0, g.heart.Reserve-seedEnergy))
+		g.pledge = min(left, max(0, g.heart.Reserve-floor))
 		left -= g.pledge
 		if left == 0 {
 			break
@@ -389,16 +403,25 @@ func (v *Invasion) planFlight(donor *Heart) {
 	seed := v.event.origin*2654435761 + donor.Tile*2246822519 + m.Attempts*3266489917
 	m.Attempts++
 	var target uint32
-	most := -1
-	// Two nearby starts, then one overseas search in every five attempts.
-	// A run of lucky regional rolls cannot trap the whole colony at home.
-	for _, id := range m.ground.LandingSites(donor.Tile, seed, m.Attempts%5 == 3) {
-		if m.crowded(id) {
-			continue
-		}
-		if disk, open := v.landing(id); disk != nil && open > most {
-			target, most = id, open
-			if open == v.seedSize() {
+	most, quietest := -1, activityBeats+1
+	// Keep the same range on a retry. The third launch attempt and
+	// every fifth after that look overseas, even on a crowded map.
+	overseas := m.Attempts%5 == 3
+	for i := uint32(0); i < 3 && target == 0; i++ {
+		for _, id := range m.ground.LandingSites(donor.Tile, seed+i*2246822519, overseas) {
+			if m.crowded(id) {
+				continue
+			}
+			disk, open := v.landing(id)
+			if disk == nil {
+				continue
+			}
+			heat := m.pressure(id, nearLanding)
+			if heat > quietest || heat == quietest && open <= most {
+				continue
+			}
+			target, most, quietest = id, open, heat
+			if heat == 0 && open == v.seedSize() {
 				break
 			}
 		}
@@ -480,6 +503,9 @@ func (v *Invasion) plant(parent *Heart, to []uint32) {
 	m.Flight = Flight{}
 	m.Charge = 0
 	m.Wait = migrationRest
+	if v.dispersing() {
+		m.Wait = WindowBeats
+	}
 	for _, id := range to {
 		v.Cells[id] = &Cell{HP: Armor, Source: to[0], Born: v.Beat, Hit: -2}
 	}

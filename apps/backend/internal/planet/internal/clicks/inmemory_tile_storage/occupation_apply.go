@@ -73,6 +73,15 @@ func (s *Storage) commitOccupationLocked(p clicks.OccupationBatch) clicks.Occupa
 		a.revision = uuid.NewString()
 	}
 	a.paid -= p.ConsumePaid
+	// Clicks can arrive after the read and before the matching commit.
+	// Retain the suffix that still belongs to the next pulse.
+	if d.Area == 0 {
+		a.paidTiles = nil
+	} else if uint64(len(a.paidTiles)) > a.paid {
+		keep := int(a.paid)
+		copy(a.paidTiles, a.paidTiles[len(a.paidTiles)-keep:])
+		a.paidTiles = a.paidTiles[:keep]
+	}
 	a.batch, a.checkpoint, a.recovering = p.Batch, p.Checkpoint, false
 	a.impacts = slices.Clone(a.impacts[p.Impacts:])
 	a.lastAnchor = 0

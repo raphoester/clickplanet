@@ -3980,12 +3980,15 @@ type ReadOccupationResponse struct {
 	Cursor  uint64   `protobuf:"varint,11,opt,name=cursor,proto3" json:"cursor,omitempty"`
 	// A full view includes the unused index zero. A delta names each changed
 	// index once and supplies its current value in the same position.
-	Full          bool     `protobuf:"varint,12,opt,name=full,proto3" json:"full,omitempty"`
-	Changed       []uint32 `protobuf:"varint,13,rep,packed,name=changed,proto3" json:"changed,omitempty"`
-	Terrain       []uint32 `protobuf:"varint,14,rep,packed,name=terrain,proto3" json:"terrain,omitempty"`
-	TrapCost      uint32   `protobuf:"varint,15,opt,name=trap_cost,json=trapCost,proto3" json:"trap_cost,omitempty"`
-	Recovering    bool     `protobuf:"varint,16,opt,name=recovering,proto3" json:"recovering,omitempty"`
-	Active        bool     `protobuf:"varint,17,opt,name=active,proto3" json:"active,omitempty"`
+	Full       bool     `protobuf:"varint,12,opt,name=full,proto3" json:"full,omitempty"`
+	Changed    []uint32 `protobuf:"varint,13,rep,packed,name=changed,proto3" json:"changed,omitempty"`
+	Terrain    []uint32 `protobuf:"varint,14,rep,packed,name=terrain,proto3" json:"terrain,omitempty"`
+	TrapCost   uint32   `protobuf:"varint,15,opt,name=trap_cost,json=trapCost,proto3" json:"trap_cost,omitempty"`
+	Recovering bool     `protobuf:"varint,16,opt,name=recovering,proto3" json:"recovering,omitempty"`
+	Active     bool     `protobuf:"varint,17,opt,name=active,proto3" json:"active,omitempty"`
+	// Bounded suffix of the pending paid clicks on an active board. Anonymous
+	// locations only. The paid counter remains authoritative for consumption.
+	PaidTiles     []uint32 `protobuf:"varint,18,rep,packed,name=paid_tiles,json=paidTiles,proto3" json:"paid_tiles,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4137,6 +4140,13 @@ func (x *ReadOccupationResponse) GetActive() bool {
 		return x.Active
 	}
 	return false
+}
+
+func (x *ReadOccupationResponse) GetPaidTiles() []uint32 {
+	if x != nil {
+		return x.PaidTiles
+	}
+	return nil
 }
 
 type ApplyOccupationRequest struct {
@@ -4775,7 +4785,7 @@ const file_planet_v1_internal_proto_rawDesc = "" +
 	"\vknown_batch\x18\x02 \x01(\tR\n" +
 	"knownBatch\x12\x16\n" +
 	"\x06cursor\x18\x03 \x01(\x04R\x06cursor\x12\x18\n" +
-	"\aterrain\x18\x04 \x01(\bR\aterrain\"\xf3\x03\n" +
+	"\aterrain\x18\x04 \x01(\bR\aterrain\"\x92\x04\n" +
 	"\x16ReadOccupationResponse\x12\x14\n" +
 	"\x05board\x18\x01 \x01(\tR\x05board\x12/\n" +
 	"\aversion\x18\x02 \x01(\v2\x15.planet.v1.MapVersionR\aversion\x12\x14\n" +
@@ -4798,7 +4808,9 @@ const file_planet_v1_internal_proto_rawDesc = "" +
 	"\n" +
 	"recovering\x18\x10 \x01(\bR\n" +
 	"recovering\x12\x16\n" +
-	"\x06active\x18\x11 \x01(\bR\x06active\"\x90\x04\n" +
+	"\x06active\x18\x11 \x01(\bR\x06active\x12\x1d\n" +
+	"\n" +
+	"paid_tiles\x18\x12 \x03(\rR\tpaidTiles\"\x90\x04\n" +
 	"\x16ApplyOccupationRequest\x12\x14\n" +
 	"\x05epoch\x18\x01 \x01(\rR\x05epoch\x12\x12\n" +
 	"\x04base\x18\x02 \x01(\tR\x04base\x12\x14\n" +

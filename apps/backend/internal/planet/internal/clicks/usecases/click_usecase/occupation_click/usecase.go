@@ -17,7 +17,7 @@ type World interface {
 	clicks.SupportReader
 	AdvanceOccupation(id uint32, opening clicks.MapVersion, payer clicks.Payer, cost int, debit func() bool, snare clicks.Snare) (clicks.Impact, bool)
 	Covered(id uint32) bool
-	PaidWorldClick()
+	PaidWorldClick(tile uint32)
 	StrikeOccupation(target clicks.OccupationTarget, by cpsession.AccountID, debit func() bool) bool
 }
 
@@ -49,7 +49,7 @@ func (g Guard) Execute(ctx context.Context, in click_usecase.In) (click_usecase.
 	}
 	out, err := g.Next.Execute(ctx, in)
 	if in.Occupation == nil && err == nil && out.Limited && out.Budget.Spent > 0 {
-		g.Board.PaidWorldClick()
+		g.Board.PaidWorldClick(in.TileID)
 	}
 	return out, err
 }

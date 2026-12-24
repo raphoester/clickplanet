@@ -47,7 +47,7 @@ func TestOccupationMigrationAcrossRestart(t *testing.T) {
 	step := func() {
 		t.Helper()
 		for range 7 {
-			s.PaidWorldClick()
+			s.PaidWorldClick(0)
 		}
 		s.PulseVoid()
 	}
@@ -176,7 +176,7 @@ func TestOccupationMigrationAcrossRestart(t *testing.T) {
 		}
 		for range trip.RemainingBeats {
 			for range 7 {
-				store.PaidWorldClick()
+				store.PaidWorldClick(0)
 			}
 			pilot.PulseVoid()
 		}

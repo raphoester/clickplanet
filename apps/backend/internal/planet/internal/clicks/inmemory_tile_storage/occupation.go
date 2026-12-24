@@ -20,6 +20,7 @@ type occupation struct {
 	routes                     []clicks.OccupationLink
 	impacts                    []uint32
 	paid                       uint64
+	paidTiles                  []uint32
 	strikes                    clicks.OccupationStrikes
 	sides                      map[string]side
 	cleared                    *cpcolls.Set[uint32]
@@ -52,11 +53,27 @@ func (s *Storage) Covered(id uint32) bool {
 	return s.board.covered(id)
 }
 
-func (s *Storage) PaidWorldClick() {
+// The counter drives the clock. The optional locations are only a short,
+// anonymous sample for the controller, never a second journal of clicks.
+func (a *occupation) recordPaid(tile uint32) {
+	a.paid++
+	if a.header.Area == 0 {
+		return
+	}
+	const sampleSize = 16
+	if len(a.paidTiles) == sampleSize {
+		copy(a.paidTiles, a.paidTiles[1:])
+		a.paidTiles[sampleSize-1] = tile
+		return
+	}
+	a.paidTiles = append(a.paidTiles, tile)
+}
+
+func (s *Storage) PaidWorldClick(tile uint32) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.occupation.enabled {
-		s.occupation.paid++
+		s.occupation.recordPaid(tile)
 	}
 }
 
@@ -104,7 +121,7 @@ func (s *Storage) StrikeOccupation(want clicks.OccupationTarget, by cpsession.Ac
 	if s.RecordOccupationStrikes != nil {
 		s.occupation.strikes.Add(by)
 	}
-	s.occupation.paid++
+	s.occupation.recordPaid(want.Tile)
 	s.applyHitsLocked([]uint32{want.Tile})
 	return true
 }

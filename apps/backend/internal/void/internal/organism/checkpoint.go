@@ -44,6 +44,8 @@ type Checkpoint struct {
 }
 
 type savedMigration struct {
+	Dispersal        dispersal
+	Recent           activityTrail
 	Charge, Attempts uint32
 	// Legacy readers must not turn a seed into a relocation on rollback.
 	Flight   Flight
@@ -67,7 +69,11 @@ func (v *Invasion) restoreMigration(s *savedMigration, last uint32) bool {
 	if !ok || !v.event.outbreak() || v.Beat <= OpeningBeats+CounterBeats || s.Wait < 0 || s.Wait > longestSavedRest {
 		return false
 	}
+	if !s.Recent.valid(last) || !s.Dispersal.valid(v.Beat, last) {
+		return false
+	}
 	m := newMigration(g)
+	m.recent, m.dispersal = s.Recent, s.Dispersal
 	m.Flight, m.Wait = s.Seed, min(s.Wait, migrationRest)
 	m.Charge, m.Attempts = s.Charge, s.Attempts
 	if h := v.Hearts[m.Charge]; m.Charge != 0 && (m.Wait != 0 || h == nil || !h.Mature || !v.canUse(h, seedLevel) || h.Nest != 0) {
@@ -201,6 +207,7 @@ func (v *Invasion) Checkpoint() *Checkpoint {
 	}
 	if m := v.motion; m != nil {
 		s.Motion = &savedMigration{Charge: m.Charge, Attempts: m.Attempts, Seed: m.Flight, Wait: m.Wait, Colonies: make([]colonyState, 0, len(m.colonies))}
+		s.Motion.Recent, s.Motion.Dispersal = m.recent, m.dispersal
 		for _, site := range sorted(m.colonies) {
 			home := m.colonies[site].colonyState
 			if home.Shoot.Length == firstLeg {

@@ -251,6 +251,7 @@ func (l *Loop) Pulse(ctx context.Context) error {
 			return nil
 		}
 		active := l.front.Active() && !l.front.Header().Paused
+		l.front.ObserveSites(v.GetPaidTiles())
 		l.front.Beat(int(v.GetPaid()))
 		sample := l.sampling
 		if !active && (v.GetPaid() > 0 || sample > 0) {

@@ -244,6 +244,7 @@ from `apps/backend`. It runs in memory and needs no live server or database.
 
 ```sh
 go test -count=1 -tags 'testing voidsim' -timeout=40m ./internal/void/internal/organism/world -run '^TestHeartDistribution$' -v
+go test -count=1 -tags 'testing voidsim' -timeout=40m ./internal/void/internal/organism/world -run '^TestHeartTurnover$' -v
 ```
 
 Seventeen deterministic runs use two fronts at 100% on Earth 2. Start in Kansas, near Sofia or in
@@ -261,12 +262,19 @@ Forty beats equal one minute. Counts are snapshots of survivors, so a birth and 
 samples can leave the same total. Treat these runs as sensitivity checks against different attack
 patterns. Live players choose their own tactics.
 
+The turnover run starts each attack from the same 90-minute Kansas save. It spends up to
+2, 4 or 7 of 10 clicks per beat on the highest-level heart. A fourth profile alternates
+ten minutes at 8 of 10 with ten minutes off. Every half hour it reports surviving original
+hearts, births, kills, landings and hearts descended from those landings. A heart that moves
+retains its identity. The simulation ends on extinction or after three hours of attacks.
+
 ## Heart migration
 
 Only a world outbreak can [seed a new colony](../internal/void/internal/organism/migration.go).
 The parent, its territory and its fractional energy stay in place. The first attempt requires
 60 active beats (90 seconds) after the opening and counterattack. A successful landing restarts
-that clock. An interception or a failed search delays another attempt by 12 beats. Only one spore
+that clock, shortened to 20 beats during [dispersal](#dispersal-after-a-loss).
+An interception or a failed search delays another attempt by 12 beats. Only one spore
 can travel at a time. Idle play, containment, pause and automatic braking hold the clock.
 Emergency defence cancels a flight.
 
@@ -274,15 +282,17 @@ Emergency defence cancels a flight.
   two complete inner rings, a companion from its colony and eight quiet beats at its core.
   It cannot abandon a local nest or an embryo. The most recently founded eligible colony gets
   first choice so a daughter can extend the range. Ties favour higher reserves, larger territory,
-  then lower tile ID. The chosen parent keeps priority while eligible. It stops ordinary expansion
+  then lower tile ID. During dispersal, the fullest eligible parent takes priority over colony age.
+  The chosen parent keeps priority while eligible. It stops ordinary expansion
   and must reach **144/144** to launch.
 - If no level 5 parent can launch, a single eligible level 4 heart can save instead of dividing
   locally while it completes the last level. This happens only when three or more hearts survive
   and the waiting period is over. A new loss of cover or territory removes that opportunity. No
   sponsor commits and no destination is selected until level 5.
 - A successful parent spends 72. Healthy mature helpers anywhere in the world supply another 36
-  for the new heart and three units per surrounding tile. Helpers keep at least 72 each. Richer
-  helpers pledge first. With a shortfall, the two richest eligible helpers also save up.
+  for the new heart and three units per surrounding tile. Helpers keep at least 72 each, or 36
+  during dispersal. Richer helpers pledge first. With a shortfall, the two richest eligible
+  helpers also save up.
   Defence comes first and the pledges are checked again on arrival.
 - A normal landing buys 36 armoured tiles around the new heart. With a rolling maximum of
   19–36 tiles, only the inner 18 are bought. The price is 216 or 162 energy respectively,
@@ -292,8 +302,10 @@ Emergency defence cancels a flight.
   The first two searches are regional (about 900–2,400 km on Earth), including across straits.
   The third and every fifth search thereafter seek a different large landmass about 4,100–9,000 km away.
   Successful landings can have a different mix when players defend an entire coast. A departure from Antarctica
-  always seeks another landmass outside Antarctica. The search compares up to 32 candidates among
-  2,048 probes, keeping clear of existing colonies. The opening still uses its own placement rules.
+  always seeks another landmass outside Antarctica. A sample compares up to 32 candidates among
+  2,048 probes, keeping clear of existing colonies. Only if the entire sample fails can the search
+  draw another, up to three samples in the same range. Prefer fewer recent active beats within
+  570 km, then more open tiles. The opening still uses its own placement rules.
 - The parent pulses for 12 beats before the spore flies for six. A hit on the parent or one of
   its lobes interrupts the flight. Damage to distant skin alone does not. Losing the required
   mass, the companion or the reserve also cancels it. The parent cannot spend or collect in flight.
@@ -324,6 +336,27 @@ tile as long as that cover and the required mass hold. A lone founder can start 
 Other parents save the full 144. After eight beats without a hit to the core or lobes the
 parent invests one unit, then up to four per beat from its surplus. It suspends ordinary expansion
 during gestation. The child inherits all 30 paid units and starts young, with a capacity of 36.
+
+### Dispersal after a loss
+
+When a heart dies, ordinary tissue within three steps recedes on the next beat. For 40 beats
+(one minute) the Void [prioritizes reproduction elsewhere](../internal/void/internal/organism/dispersal.go).
+It uses the usual activity, containment, pause and automatic response gates.
+
+- If at least 26 points of tissue were removed, they can fund **one** bud. The latest loss
+  replaces any unused opportunity. All colonies share one cooldown based on the time needed
+  to earn 36 energy at the current world rate. Losing hearts faster can exhaust the network.
+- A mature parent of level 2 or above needs eight quiet beats, at least 36 energy, 75 local
+  tiles and room for 75 tiles per heart in its colony after the birth. The parent and bud must
+  both be at least 200 km from the loss. Prefer quiet ground, then outposts and parents below
+  level 5. Keep an existing nursery or find a site with at least two rings of cover.
+- The bud appears with 26 of 30 units invested. Its parent pays the remaining four on a later
+  beat. A player can cut it off or destroy it. The new heart starts at level 1. The fallen
+  heart and its territory stay lost.
+- Smaller, undisturbed hearts away from the loss can buy one-hit tissue for one energy.
+  Only tiles away from recent clicks qualify. Shields and other defences still cost the full
+  three units. The usual rolling occupation limit applies. A thin tile stays fragile until
+  a heart takes it into its core and pays for repairs.
 
 ### Reinforcing a colony
 
@@ -636,6 +669,11 @@ Returning restores the world and its stored organism together. A wipe or carry c
   strike counts once for activity and earns no PvP take. The [nine bonuses](charges.md#fighting-the-world-void)
   use their existing inventory. Bonus damage increases the operator's hit count without increasing the
   human activity estimate. Only directly paid clicks contribute to that estimate.
+- **Activity on the map.** During an invasion Planet passes the controller up to 16 recent
+  paid tile IDs per pulse. Each committed beat keeps at most two of those IDs and the latest
+  strike in a [40-beat ring](../internal/void/internal/organism/activity_trail.go). There are
+  no account IDs in this sample. A region counts at most once per beat. The sample guides
+  shoots, replacement births and landing sites without increasing click income.
 - **XP and titles.** Each successful direct strike earns [1 XP](levels.md#what-gives-xp) and counts once
   toward the account's Void titles, even at a rally discount.
   Hits on shields and hearts count equally, so several players can share the work on a tile. The last

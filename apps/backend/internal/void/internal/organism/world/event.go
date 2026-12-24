@@ -190,6 +190,13 @@ func (f *Front) Stop(opening MapVersion) bool {
 	return true
 }
 
+// ObserveSites is a spatial hint. Beat still owns every debit and the clock.
+func (f *Front) ObserveSites(tiles []uint32) {
+	if f.Active() {
+		f.invasion.ObserveSites(tiles, f.board.Ground.Tiles())
+	}
+}
+
 // Beat consumes each paid world click once. Ordinary clicks arrive as a
 // count. The live adapter includes paid impacts in that count. A host
 // using Strike directly counts them in f.hits instead.

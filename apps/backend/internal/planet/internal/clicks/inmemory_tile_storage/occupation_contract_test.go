@@ -58,6 +58,37 @@ func cover(t testing.TB, s *storage.Storage, cells ...clicks.OccupiedTile) click
 	return a.Opening
 }
 
+func TestOccupationSamplesOnlyPendingClicksAcrossAConcurrentCommit(t *testing.T) {
+	s, _ := testSurface(t, storage.NewMemoryPersistence(nil), 100)
+	read := func() clicks.OccupationView { return s.ReadOccupation(0, "", 0, false) }
+	s.PaidWorldClick(8)
+	require.Empty(t, read().PaidTiles)
+	opening := cover(t, s, clicks.OccupiedTile{ID: 1, Born: 4, HP: 3, MaxNeighbours: 5})
+	for range 32 {
+		s.PaidWorldClick(2)
+	}
+	v := read()
+	require.EqualValues(t, 32, v.Paid)
+	require.Len(t, v.PaidTiles, 16)
+	v.PaidTiles[0] = 9
+	require.EqualValues(t, 2, read().PaidTiles[0], "the controller must receive a copy")
+
+	s.PaidWorldClick(3)
+	s.PaidWorldClick(7)
+	p := proposal(v, 1)
+	for range 2 {
+		r, err := s.ApplyOccupation(t.Context(), p)
+		require.NoError(t, err)
+		require.True(t, r.Accepted)
+	}
+	require.Equal(t, []uint32{3, 7}, read().PaidTiles)
+	aim := clicks.OccupationTarget{Opening: opening, Tile: 1, Born: 4}
+	require.False(t, s.StrikeOccupation(aim, cpsession.NoAccount, func() bool { return false }))
+	require.True(t, s.StrikeOccupation(aim, cpsession.NoAccount, func() bool { return true }))
+	require.Equal(t, []uint32{3, 7, 1}, read().PaidTiles)
+	require.EqualValues(t, 3, read().Paid)
+}
+
 func TestOccupationLastHitIsOneDebitOneReleaseAndOneCredit(t *testing.T) {
 	ctx := t.Context()
 	rows := storage.NewMemoryPersistence(map[uint32]string{1: "fr", 2: "fr"})

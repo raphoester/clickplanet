@@ -173,4 +173,28 @@ func TestPausedRestartPublishesLocalTerritoryOnlyOnce(t *testing.T) {
 	if err = l.Pulse(t.Context()); err != nil || host.commit != nil {
 		t.Fatalf("repeated the repair of a paused world: %v", err)
 	}
+
+	t.Run("a resumed pulse samples pending locations without charging twice", func(t *testing.T) {
+		saved.Live.Settings.Paused = false
+		data, err := world.Encode(&saved)
+		if err != nil {
+			t.Fatal(err)
+		}
+		host.read.Batch, host.read.Checkpoint = "resumed", data
+		host.read.Paid, host.read.PaidTiles = 5, []uint32{123, 123, 123, 123, 123}
+		if err := l.Pulse(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		if host.commit == nil || host.commit.ConsumePaid != 5 {
+			t.Fatal("the location sample changed paid click accounting")
+		}
+		next, err := world.Decode(host.commit.Checkpoint)
+		if err != nil || next.Live == nil || next.Live.Motion == nil || next.Live.Beat != saved.Live.Beat+1 {
+			t.Fatalf("expected one active pulse after resuming: %v", err)
+		}
+		trail := next.Live.Motion.Recent
+		if loc := trail[saved.Live.Beat%len(trail)]; loc != [3]uint32{0, 123, 123} {
+			t.Fatalf("missing anonymous sample or invented hit: %v", loc)
+		}
+	})
 }

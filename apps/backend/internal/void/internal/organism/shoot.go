@@ -143,10 +143,12 @@ func (v *Invasion) aim(c *colony, leader uint32) bool {
 			}
 		}
 		score := open*100 + int((id*2654435761+uint32(v.Beat)*2246822519)>>26)
+		// Prefer a quieter approach within this front (about 64 km).
+		score -= 150 * v.motion.pressure(id, .99995)
 		if s.Behind != 0 && v.motion.ground.Proximity(s.Behind, id) < v.motion.ground.Proximity(s.Behind, leader) {
 			score += 200
 		}
-		if score > best {
+		if goal == 0 || score > best {
 			best, goal = score, id
 		}
 	}

@@ -626,6 +626,9 @@ message ReadOccupationResponse {
   uint32 trap_cost = 15;
   bool recovering = 16;
   bool active = 17;
+  // Bounded suffix of the pending paid clicks on an active board. Anonymous
+  // locations only. The paid counter remains authoritative for consumption.
+  repeated uint32 paid_tiles = 18;
 }
 
 // An ordered journal entry is a tile id. The controller replays an advance

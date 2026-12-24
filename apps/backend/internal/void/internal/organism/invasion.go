@@ -59,7 +59,7 @@ func (r Rules) Income(power float64) float64 {
 type Cell struct {
 	HP   int // ordinary tissue only. A heart lives on its reserve.
 	Core uint32
-	Thin bool // player-grown land has no missing armour to repair
+	Thin bool // one-hit tissue has no missing armour to repair
 	// A positive investment is an embryo, including when gestation is paused.
 	Investment int
 	Hit        int // last strike on this tile, including a heart's lobes
@@ -310,6 +310,8 @@ func (v *Invasion) retract() {
 	if len(v.fallen) == 0 {
 		return
 	}
+	loss := slices.Min(v.fallen)
+	recovered := 0
 	sites, _ := routes(v.ground, v.fallen, 3)
 	v.fallen = nil
 	for _, id := range sites {
@@ -317,7 +319,12 @@ func (v *Invasion) retract() {
 		if c == nil || c.Investment > 0 || c.Core != 0 && v.Hearts[c.Core] != nil {
 			continue
 		}
+		recovered += c.HP
 		v.release(id)
+	}
+	if v.motion != nil {
+		d := &v.motion.dispersal
+		d.Loss, d.At, d.Pending = loss, v.Beat, recovered >= reclaimed
 	}
 }
 
@@ -428,8 +435,9 @@ func (v *Invasion) Step(clicks int) {
 	} else {
 		v.supply.unsupported = nil
 	}
+	parent := v.disperse(groups)
 	for _, g := range groups {
-		if g.heart.Reserve > 0 && !v.inTransit(g.heart) {
+		if g != parent && g.heart.Reserve > 0 && !v.inTransit(g.heart) {
 			v.tend(g)
 		}
 	}
