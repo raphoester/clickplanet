@@ -362,7 +362,7 @@ func (a allegiances) CountryOf(_ context.Context, account clash.AccountID) (clas
 
 type regions map[clash.AccountID]uint32
 
-func (r regions) RegionOf(_ context.Context, organiser clash.AccountID, country clash.Country, province uint32) (clash.Region, error) {
+func (r regions) RegionOf(_ context.Context, organiser clash.AccountID, _ clash.Country, province uint32) (clash.Region, error) {
 	if province != 173 {
 		return clash.Region{}, fmt.Errorf("%w: province %d", clash.ErrRegion, province)
 	}
