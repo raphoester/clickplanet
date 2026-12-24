@@ -37,6 +37,9 @@ func (v *Invasion) readyToBreed(h *Heart) bool {
 // A power cut must not suddenly release savings for land or sea expansion.
 // Repairs, support and gestation can still draw on this buffer.
 func (v *Invasion) growthReserve(h *Heart) int {
+	if v.conserving(h) {
+		return 2 * matureReserve
+	}
 	e := v.event
 	if v.motion != nil || !h.Mature || e == nil || !e.outbreak() || !e.settings.Automatic {
 		return h.emergency()

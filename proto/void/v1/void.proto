@@ -131,6 +131,9 @@ message SeedWindow {
   uint32 journey_beats = 6;
   // Only for the beat on which this parent successfully founded a colony.
   uint32 landed_from = 7;
+  // Existing hearts moving together during preparation, flight and the
+  // arrival beat. Zero for an ordinary birth.
+  uint32 moving_hearts = 8;
 }
 
 enum SeedBlock {

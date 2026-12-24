@@ -43,7 +43,7 @@ func (v *Invasion) roam(groups []*basin) bool {
 	for _, g := range groups {
 		h := g.heart
 		if !h.Mature || h.Nest != 0 || len(g.buds) > 0 || v.motion.Charge == h.Tile ||
-			v.Beat-h.Wounded <= quietBeats || v.inTransit(h) || !v.fullRing(h.Tile) {
+			v.Beat-h.Wounded <= quietBeats || v.inTransit(h) || v.conserving(h) || !v.fullRing(h.Tile) {
 			continue
 		}
 		if len(g.edge) > 0 {

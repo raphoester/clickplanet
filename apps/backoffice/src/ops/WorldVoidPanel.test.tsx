@@ -29,6 +29,28 @@ function combat() {
 }
 
 describe("Void on the live map", () => {
+    it("distinguishes ten moving hearts from a paid birth", async () => {
+        const a = combat()
+        a.worldVoid = new WorldVoidStatus({board: "earth-2", phase: "combat", origin: 1, hearts: 150, area: 16000,
+            migration: {fromTile: 70, toTile: 220, remainingBeats: 4, flightBeats: 6},
+            seedWindow: {movingHearts: 10, colonyTiles: 190}})
+        render(<WorldVoidPanel invasion={a}/>)
+        expect(await screen.findByText("Group in flight · #70 → #220")).toBeTruthy()
+        expect(screen.getByText("10 hearts move with 190 tiles and keep their energy.")).toBeTruthy()
+        expect(screen.queryByText(/108 of 144/)).toBeNull()
+        expect(orders(a)).toEqual([])
+    })
+
+    it("shows outstanding losses and frozen cooldown separately from ordinary births", async () => {
+        const a = combat()
+        a.worldVoid = new WorldVoidStatus({board: "earth-2", phase: "combat", origin: 1, hearts: 148, area: 16000,
+            groupPopulation: 156, groupRestBeats: 201, seedWindow: {suspended: true}})
+        render(<WorldVoidPanel invasion={a}/>)
+        expect(await screen.findByText("148 / 156 hearts")).toBeTruthy()
+        expect(screen.getByText("Cooldown 5:02 · on hold")).toBeTruthy()
+        expect(orders(a)).toEqual([])
+    })
+
     it("keeps the original eruption separate from new spores and current colonies", async () => {
         const a = combat()
         a.worldVoid = new WorldVoidStatus({board: "earth-2", phase: "combat", origin: 1, hearts: 3, area: 800, heartsByLevel: [1, 0, 1, 0, 1],

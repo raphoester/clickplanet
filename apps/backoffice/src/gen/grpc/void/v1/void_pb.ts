@@ -811,6 +811,14 @@ export class SeedWindow extends Message<SeedWindow> {
    */
   landedFrom = 0;
 
+  /**
+   * Existing hearts moving together during preparation, flight and the
+   * arrival beat. Zero for an ordinary birth.
+   *
+   * @generated from field: uint32 moving_hearts = 8;
+   */
+  movingHearts = 0;
+
   constructor(data?: PartialMessage<SeedWindow>) {
     super();
     proto3.util.initPartial(data, this);
@@ -826,6 +834,7 @@ export class SeedWindow extends Message<SeedWindow> {
     { no: 5, name: "colony_tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 6, name: "journey_beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 7, name: "landed_from", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 8, name: "moving_hearts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SeedWindow {

@@ -408,9 +408,13 @@ type WorldVoidStatus struct {
 	Destination       *VoidCoordinates `protobuf:"bytes,32,opt,name=destination,proto3" json:"destination,omitempty"`
 	Colonies          []*WorldColony   `protobuf:"bytes,33,rep,name=colonies,proto3" json:"colonies,omitempty"`
 	// Living hearts by earned level, starting with level one.
-	HeartsByLevel []uint32 `protobuf:"varint,34,rep,packed,name=hearts_by_level,json=heartsByLevel,proto3" json:"hearts_by_level,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	HeartsByLevel []uint32    `protobuf:"varint,34,rep,packed,name=hearts_by_level,json=heartsByLevel,proto3" json:"hearts_by_level,omitempty"`
+	SeedWindow    *SeedWindow `protobuf:"bytes,35,opt,name=seed_window,json=seedWindow,proto3" json:"seed_window,omitempty"`
+	// Only group transfers wait for both the rest and the previous population.
+	GroupRestBeats  uint32 `protobuf:"varint,36,opt,name=group_rest_beats,json=groupRestBeats,proto3" json:"group_rest_beats,omitempty"`
+	GroupPopulation uint32 `protobuf:"varint,37,opt,name=group_population,json=groupPopulation,proto3" json:"group_population,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *WorldVoidStatus) Reset() {
@@ -672,6 +676,27 @@ func (x *WorldVoidStatus) GetHeartsByLevel() []uint32 {
 		return x.HeartsByLevel
 	}
 	return nil
+}
+
+func (x *WorldVoidStatus) GetSeedWindow() *SeedWindow {
+	if x != nil {
+		return x.SeedWindow
+	}
+	return nil
+}
+
+func (x *WorldVoidStatus) GetGroupRestBeats() uint32 {
+	if x != nil {
+		return x.GroupRestBeats
+	}
+	return 0
+}
+
+func (x *WorldVoidStatus) GetGroupPopulation() uint32 {
+	if x != nil {
+		return x.GroupPopulation
+	}
+	return 0
 }
 
 type WorldColony struct {
@@ -1620,7 +1645,8 @@ const file_void_v1_admin_proto_rawDesc = "" +
 	"\vextra_tiles\x18\b \x03(\rR\n" +
 	"extraTiles\"J\n" +
 	"\x18ControlWorldVoidResponse\x12.\n" +
-	"\x05event\x18\x01 \x01(\v2\x18.void.v1.WorldVoidStatusR\x05event\"\xf0\t\n" +
+	"\x05event\x18\x01 \x01(\v2\x18.void.v1.WorldVoidStatusR\x05event\"\xfb\n" +
+	"\n" +
 	"\x0fWorldVoidStatus\x12\x1a\n" +
 	"\brevision\x18\x01 \x01(\tR\brevision\x12\x14\n" +
 	"\x05board\x18\x02 \x01(\tR\x05board\x12\x14\n" +
@@ -1657,7 +1683,11 @@ const file_void_v1_admin_proto_rawDesc = "" +
 	"\tmigration\x18\x1f \x01(\v2\x12.void.v1.MigrationR\tmigration\x12:\n" +
 	"\vdestination\x18  \x01(\v2\x18.void.v1.VoidCoordinatesR\vdestination\x120\n" +
 	"\bcolonies\x18! \x03(\v2\x14.void.v1.WorldColonyR\bcolonies\x12&\n" +
-	"\x0fhearts_by_level\x18\" \x03(\rR\rheartsByLevelJ\x04\b\x16\x10\x17R\abarrier\"b\n" +
+	"\x0fhearts_by_level\x18\" \x03(\rR\rheartsByLevel\x124\n" +
+	"\vseed_window\x18# \x01(\v2\x13.void.v1.SeedWindowR\n" +
+	"seedWindow\x12(\n" +
+	"\x10group_rest_beats\x18$ \x01(\rR\x0egroupRestBeats\x12)\n" +
+	"\x10group_population\x18% \x01(\rR\x0fgroupPopulationJ\x04\b\x16\x10\x17R\abarrier\"b\n" +
 	"\vWorldColony\x12%\n" +
 	"\x04site\x18\x01 \x01(\v2\x11.void.v1.VoidSiteR\x04site\x12\x16\n" +
 	"\x06hearts\x18\x02 \x01(\rR\x06hearts\x12\x14\n" +
@@ -1780,6 +1810,7 @@ var file_void_v1_admin_proto_goTypes = []any{
 	(*VoidChange)(nil),                   // 15: void.v1.VoidChange
 	(*VoidSite)(nil),                     // 16: void.v1.VoidSite
 	(*Migration)(nil),                    // 17: void.v1.Migration
+	(*SeedWindow)(nil),                   // 18: void.v1.SeedWindow
 }
 var file_void_v1_admin_proto_depIdxs = []int32{
 	0,  // 0: void.v1.GetWorldVoidRequest.origin_coordinates:type_name -> void.v1.VoidCoordinates
@@ -1795,29 +1826,30 @@ var file_void_v1_admin_proto_depIdxs = []int32{
 	17, // 10: void.v1.WorldVoidStatus.migration:type_name -> void.v1.Migration
 	0,  // 11: void.v1.WorldVoidStatus.destination:type_name -> void.v1.VoidCoordinates
 	6,  // 12: void.v1.WorldVoidStatus.colonies:type_name -> void.v1.WorldColony
-	16, // 13: void.v1.WorldColony.site:type_name -> void.v1.VoidSite
-	13, // 14: void.v1.GetVoidRehearsalResponse.event:type_name -> void.v1.VoidRehearsal
-	11, // 15: void.v1.ControlVoidRehearsalRequest.controls:type_name -> void.v1.VoidControls
-	12, // 16: void.v1.ControlVoidRehearsalRequest.players:type_name -> void.v1.VoidPlayers
-	13, // 17: void.v1.ControlVoidRehearsalResponse.event:type_name -> void.v1.VoidRehearsal
-	11, // 18: void.v1.VoidRehearsal.controls:type_name -> void.v1.VoidControls
-	12, // 19: void.v1.VoidRehearsal.players:type_name -> void.v1.VoidPlayers
-	14, // 20: void.v1.VoidRehearsal.samples:type_name -> void.v1.VoidSample
-	15, // 21: void.v1.VoidRehearsal.changes:type_name -> void.v1.VoidChange
-	0,  // 22: void.v1.VoidSite.coordinates:type_name -> void.v1.VoidCoordinates
-	7,  // 23: void.v1.AdminService.GetVoidRehearsal:input_type -> void.v1.GetVoidRehearsalRequest
-	9,  // 24: void.v1.AdminService.ControlVoidRehearsal:input_type -> void.v1.ControlVoidRehearsalRequest
-	1,  // 25: void.v1.AdminService.GetWorldVoid:input_type -> void.v1.GetWorldVoidRequest
-	3,  // 26: void.v1.AdminService.ControlWorldVoid:input_type -> void.v1.ControlWorldVoidRequest
-	8,  // 27: void.v1.AdminService.GetVoidRehearsal:output_type -> void.v1.GetVoidRehearsalResponse
-	10, // 28: void.v1.AdminService.ControlVoidRehearsal:output_type -> void.v1.ControlVoidRehearsalResponse
-	2,  // 29: void.v1.AdminService.GetWorldVoid:output_type -> void.v1.GetWorldVoidResponse
-	4,  // 30: void.v1.AdminService.ControlWorldVoid:output_type -> void.v1.ControlWorldVoidResponse
-	27, // [27:31] is the sub-list for method output_type
-	23, // [23:27] is the sub-list for method input_type
-	23, // [23:23] is the sub-list for extension type_name
-	23, // [23:23] is the sub-list for extension extendee
-	0,  // [0:23] is the sub-list for field type_name
+	18, // 13: void.v1.WorldVoidStatus.seed_window:type_name -> void.v1.SeedWindow
+	16, // 14: void.v1.WorldColony.site:type_name -> void.v1.VoidSite
+	13, // 15: void.v1.GetVoidRehearsalResponse.event:type_name -> void.v1.VoidRehearsal
+	11, // 16: void.v1.ControlVoidRehearsalRequest.controls:type_name -> void.v1.VoidControls
+	12, // 17: void.v1.ControlVoidRehearsalRequest.players:type_name -> void.v1.VoidPlayers
+	13, // 18: void.v1.ControlVoidRehearsalResponse.event:type_name -> void.v1.VoidRehearsal
+	11, // 19: void.v1.VoidRehearsal.controls:type_name -> void.v1.VoidControls
+	12, // 20: void.v1.VoidRehearsal.players:type_name -> void.v1.VoidPlayers
+	14, // 21: void.v1.VoidRehearsal.samples:type_name -> void.v1.VoidSample
+	15, // 22: void.v1.VoidRehearsal.changes:type_name -> void.v1.VoidChange
+	0,  // 23: void.v1.VoidSite.coordinates:type_name -> void.v1.VoidCoordinates
+	7,  // 24: void.v1.AdminService.GetVoidRehearsal:input_type -> void.v1.GetVoidRehearsalRequest
+	9,  // 25: void.v1.AdminService.ControlVoidRehearsal:input_type -> void.v1.ControlVoidRehearsalRequest
+	1,  // 26: void.v1.AdminService.GetWorldVoid:input_type -> void.v1.GetWorldVoidRequest
+	3,  // 27: void.v1.AdminService.ControlWorldVoid:input_type -> void.v1.ControlWorldVoidRequest
+	8,  // 28: void.v1.AdminService.GetVoidRehearsal:output_type -> void.v1.GetVoidRehearsalResponse
+	10, // 29: void.v1.AdminService.ControlVoidRehearsal:output_type -> void.v1.ControlVoidRehearsalResponse
+	2,  // 30: void.v1.AdminService.GetWorldVoid:output_type -> void.v1.GetWorldVoidResponse
+	4,  // 31: void.v1.AdminService.ControlWorldVoid:output_type -> void.v1.ControlWorldVoidResponse
+	28, // [28:32] is the sub-list for method output_type
+	24, // [24:28] is the sub-list for method input_type
+	24, // [24:24] is the sub-list for extension type_name
+	24, // [24:24] is the sub-list for extension extendee
+	0,  // [0:24] is the sub-list for field type_name
 }
 
 func init() { file_void_v1_admin_proto_init() }

@@ -36,6 +36,25 @@ func TestProjectionConfirmsOnlyTheLandingParent(t *testing.T) {
 	}
 }
 
+func TestProjectionAnnouncesGroupSizeWithoutChangingTheFlight(t *testing.T) {
+	l := &Loop{front: &world.Front{}, board: &terrain{}}
+	d := world.Change{
+		SeedWindow: organism.SeedWindow{MinimumTiles: 37, ColonyTiles: 190, MovingHearts: 10, JourneyBeats: 18},
+		Migration:  organism.Flight{From: 8, To: 99, Remaining: 6},
+	}
+	req, err := l.proposal(d, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var event voidv1.Outbreak
+	if err := proto.Unmarshal(req.Patch.Appearance, &event); err != nil {
+		t.Fatal(err)
+	}
+	if w := event.SeedWindow; w == nil || w.MovingHearts != 10 || w.ColonyTiles != 190 || event.GetMigration().GetToTile() != 99 {
+		t.Fatalf("wrong group forecast: %v", &event)
+	}
+}
+
 func TestProjectionCarriesTheActualMoveAndTransfer(t *testing.T) {
 	l := &Loop{front: &world.Front{}, board: &terrain{}}
 	d := world.Change{Area: 3, Hearts: 2, Cells: []organism.Tissue{
