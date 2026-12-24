@@ -46,6 +46,9 @@ type Checkpoint struct {
 type savedMigration struct {
 	Dispersal dispersal
 	Division  division
+	// Older readers reject division vacancies before the first convoy.
+	// On rollback they can forget these optional growth exclusions.
+	EarlyVacancies map[uint32]int
 	// A reader without division support must not buy a child at the
 	// announced destination of a group on rollback.
 	Convoy           Flight
@@ -176,6 +179,11 @@ func (v *Invasion) restoreDivision(m *migration, s *savedMigration, last uint32)
 		d.Population != 0 && d.Population < 2*divisionHearts || d.Population == 0 && (d.Rest != 0 || len(d.Vacated) != 0) {
 		return false
 	}
+	if d.Population == 0 {
+		d.Vacated = s.EarlyVacancies
+	} else if len(s.EarlyVacancies) != 0 {
+		return false
+	}
 	for id, until := range d.Vacated {
 		if id == 0 || id > last || until <= v.Beat || until-v.Beat > vacancyBeats || v.Cells[id] != nil {
 			return false
@@ -252,7 +260,12 @@ func (v *Invasion) Checkpoint() *Checkpoint {
 		s.Motion = &savedMigration{Charge: m.Charge, Attempts: m.Attempts, Seed: m.Flight, Wait: m.Wait, Colonies: make([]colonyState, 0, len(m.colonies))}
 		s.Motion.Recent, s.Motion.Dispersal = m.recent, m.dispersal
 		s.Motion.Division = m.division
-		s.Motion.Division.Vacated = maps.Clone(m.division.Vacated)
+		if m.division.Population == 0 {
+			s.Motion.EarlyVacancies = maps.Clone(m.division.Vacated)
+			s.Motion.Division.Vacated = nil
+		} else {
+			s.Motion.Division.Vacated = maps.Clone(m.division.Vacated)
+		}
 		if m.division.travelling() {
 			s.Motion.Convoy, s.Motion.Seed = m.Flight, Flight{}
 		}

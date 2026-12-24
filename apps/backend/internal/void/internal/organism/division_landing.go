@@ -1,6 +1,7 @@
 package organism
 
 import (
+	"cmp"
 	"slices"
 
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
@@ -121,20 +122,49 @@ func (v *Invasion) planDivision(source []*basin, leader *basin) bool {
 	}
 	from := leader.heart.Tile
 	seed := v.flightSeed(from)
-	tries := 0
-	for _, id := range m.ground.LandingSites(from, seed, true) {
-		if m.crowded(id) || m.pressure(id, nearLanding) > 0 || v.landingSite(id) == Protected {
+	type candidate struct {
+		id      uint32
+		nearest float64
+	}
+	sites := m.ground.LandingSites(from, seed, true)
+	options := make([]candidate, 0, len(sites))
+	for _, id := range sites {
+		if m.pressure(id, nearLanding) > 0 || v.landingSite(id) == Protected {
 			continue
 		}
+		disk, ok := v.disk(id)
+		if !ok || !v.clearLanding(disk[:compactSize]) {
+			continue
+		}
+		// Lower proximity means more room between live hearts. A site
+		// within 200 km of any heart cannot become a separate front.
+		nearest := -1.0
+		for heart := range v.Hearts {
+			nearest = max(nearest, m.ground.Proximity(heart, id))
+			if nearest >= nearBattle {
+				break
+			}
+		}
+		if nearest >= nearBattle {
+			continue
+		}
+		// Remember a failed landing as a preference until another
+		// group establishes itself. Never override an actual defence.
+		if last := m.division.Site; last != 0 && m.colonies[last] == nil {
+			nearest = max(nearest, m.ground.Proximity(last, id))
+		}
+		options = append(options, candidate{id, nearest})
+	}
+	slices.SortStableFunc(options, func(a, b candidate) int {
+		return cmp.Compare(a.nearest, b.nearest)
+	})
+	for _, site := range options[:min(6, len(options))] {
+		id := site.id
 		if target, ok := v.fitGroup(id); ok {
 			m.Attempts++
 			m.division.Target = target
 			m.Flight = Flight{From: from, To: id, Remaining: gatherBeats + FlightBeats}
 			return true
-		}
-		tries++
-		if tries == 6 {
-			break
 		}
 	}
 	return false
@@ -157,15 +187,12 @@ func (v *Invasion) divide(groups []*basin, leader *basin) bool {
 	// actual heart reserves pay for the entire landing. No death, refund,
 	// replacement request, or second charge to the seed's helpers.
 	d.Rest, d.Population, d.Site = divisionRest, len(v.Hearts), d.Target[0]
-	if d.Vacated == nil {
-		d.Vacated = make(map[uint32]int, divisionArea)
-	}
 	for _, p := range pool {
 		delete(v.Hearts, p.heart.Tile)
 		for _, id := range p.tiles {
 			delete(v.Cells, id)
 			v.Freed[id] = v.Beat
-			d.Vacated[id] = v.Beat + vacancyBeats
+			d.leave(id, v.Beat)
 		}
 	}
 	site := d.Target[0]

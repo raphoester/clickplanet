@@ -191,6 +191,11 @@ func (v *Invasion) tend(g *basin) {
 		return
 	}
 	reserve := v.growthReserve(h)
+	// Leave room for the circulation budget to send surplus to another
+	// front. A stalled front cannot keep the local heart saving forever.
+	if g.root().land.exporting && h.Mature && len(g.cells) >= broodSize && !threatened {
+		reserve += frontierBudget
+	}
 	// Only a small outpost can sprint towards its first pair. A loss
 	// during a migration cannot discount expansion across the world.
 	cost := Armor
@@ -211,8 +216,13 @@ func (v *Invasion) tend(g *basin) {
 			break
 		}
 		h.Reserve -= price
-		if v.enter(id, &Cell{HP: price, Thin: price < Armor, Hit: -2, Born: v.Beat, Source: source}, h) && source == h.Tile {
-			g.edge = append(g.edge, id)
+		if v.enter(id, &Cell{HP: price, Thin: price < Armor, Hit: -2, Born: v.Beat, Source: source}, h) {
+			if price == Armor && !g.freshHit && !threatened {
+				g.root().land.grew = true
+			}
+			if source == h.Tile {
+				g.edge = append(g.edge, id)
+			}
 		}
 	}
 }

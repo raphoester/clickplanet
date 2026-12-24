@@ -280,7 +280,9 @@ this percentage to force a loss.
 
 The [group migration experiment](../internal/void/internal/organism/world/division_simulation_test.go)
 grows one body near Kansas before opening the rest of the map. After the first group lands,
-replay the same checkpoint twice. Four attackers start 15 seconds later with 60 clicks each
+the quiet run checks that the original region loses tiles and falls to 60% of the
+worldwide Void or less within two hours while the organism keeps at least its starting area.
+Two attack runs replay the same landing. Four attackers start 15 seconds later with 60 clicks each
 and recover 0.4 clicks per second each. They focus on the weakest heart through exposed tissue.
 With five minutes of attacks, some hearts should survive and take land during ten quiet minutes.
 Continuous fire should clear the group within fifteen minutes. The test uses no player bonuses
@@ -339,6 +341,45 @@ Only a fixed destination has an arrival countdown. The client takes its time fro
 remaining beats, including the gathering phase. On the beat a colony is actually founded,
 `landed_from` identifies the parent. An aborted flight never sets it.
 
+### Territorial balance
+
+The [territory policy](../internal/void/internal/organism/territory.go) uses the same supply
+flood that assigns living tissue to hearts. Bodies are connected by land or live sea links.
+The totals exclude detached tissue. Family names and country borders have no role.
+On each active beat, even between launches, the Void compares two shares.
+
+| Signal | Start correcting | Stop correcting |
+| --- | ---: | ---: |
+| Largest body's share of all supplied tiles | Above 70% or twice an equal share | At most 60% and at most 1.5 equal shares |
+| Share of each large body's own tiles held for at least 24 hours of simulation | Above 20% | 10% or less |
+
+With one or two strong fronts the 70% and 60% thresholds apply. As more fronts
+take root the target tightens. Count one front per separate body with at least
+10 hearts and 750 supplied tiles (75 per heart on average for a group of ten).
+Divide the total supplied area by that count to get an equal share. With five
+such fronts the largest starts giving ground above 40% and stops at 30%.
+A convoy of bare cores cannot tighten the target. Losing a front relaxes it.
+
+Concentration takes priority. Measure age separately inside every body with at
+least 20 hearts so growth elsewhere cannot hide a long occupation. Among the
+bodies above the age threshold, choose the one with the most old tiles. The two
+thresholds prevent a few captures from reversing the decision. Neither threshold
+limits total growth.
+
+When another body has at least two hearts and 75 tiles, a source with at least 20
+hearts can redirect ordinary frontier aid. Its established adults leave six energy
+available for donations before buying more local territory. If nobody can use the
+surplus they can keep growing. Repairs, births and existing commitments retain priority.
+
+Only a successful full-price advance on a quiet frontier in another established body
+can replace one safe edge tile in the source that beat. The Void picks the oldest
+eligible tile, leaving each supplying heart at least 75 tiles. It skips injured tissue,
+thin advances, hearts, buds, bridge anchors and any tile whose removal could cut supply.
+With only age pressure it can relinquish only tiles at least a day old. Normal growth
+avoids the vacated tile for one simulated hour. Players can reclaim it immediately.
+There is no debt to collect later. A blocked advance, a lost outpost or a decline over
+the last 30 seconds never forces a retreat. The usual migration controls apply.
+
 ### Group transfers
 
 At a launch opportunity the [collective](../internal/void/internal/organism/division.go)
@@ -346,17 +387,20 @@ can use the same journey to move **10 existing adult hearts and 190 tiles** over
 It prefers a level 5 sponsor in the source body and requires the usual launch funding.
 The sponsor stays. If no safe group or destination fits, ordinary seeding remains available.
 
-- A body qualifies when more than 70% of all hearts are within 800 km of one heart
+- The source identified by the territory policy has priority. Otherwise a body
+  qualifies when more than 70% of all hearts are within 800 km of one heart
   and physically connected to it. This preference lasts until the share drops below 60%.
   On very large maps the search samples at most 256 centres in stable tile order.
-- A second trigger fires when over 20% of all occupied tiles have been held for at
-  least 24 hours of simulation and still have supply. It stays active down to 10%.
-  If no body is crowded, choose the body with the most old tiles. A body must
-  have at least 20 hearts to send a group.
+  A body must have at least 20 hearts to send a group.
 - Each adult takes its own two intact rings, level, progress and remaining energy.
   It needs at least 36 energy, a quiet core, no nursery, no embryo and no bridge anchor.
   Prioritize old cores when the age trigger is active, then fuller reserves. Removing
   all ten cores together must leave the rest of the body connected.
+- Rank quiet overseas sites by distance to the nearest living heart, greatest first.
+  Exclude centres within about 200 km of any living heart. If the last group died out,
+  include its last landing in the ranking so another region gets the first chance.
+  Check at most six full formations among the usual 32 candidates. Ordinary spore
+  flights retain their 900 km spacing between founding sites.
 - The [landing](../internal/void/internal/organism/division_landing.go) joins ten
   non-overlapping disks in a quiet area. The ten destinations are fixed at launch.
   All hearts remain attackable. On the final beat, choose eligible travellers again
@@ -370,7 +414,7 @@ The sponsor stays. If no safe group or destination fits, ordinary seeding remain
 - Another group requires at least ten active minutes and at least the global heart
   count recorded at the previous landing. Ordinary births can replace losses.
   The launch clock also governs the five and ten minute timers. The checkpoint
-  keeps both triggers, the planned formation, recovery and vacated tiles. A separate
+  keeps the three triggers, the planned formation, recovery and vacated tiles. A separate
   flight field lets older readers drop a transfer safely on rollback.
 
 During preparation, flight and the confirmation beat, `SeedWindow.moving_hearts`
@@ -430,7 +474,7 @@ a bud if its one-minute window is open when settlement ends.
 ### Reinforcing a colony
 
 [Shared energy](../internal/void/internal/organism/colony_aid.go) flows between colonies, including
-descendants of different opening sites. On an active beat after the opening, a receiver needs
+descendants of different opening sites. On an active beat after the opening, a receiver normally needs
 collecting tissue and at least three attached neighbours. Hits to the core or lobes stop incoming
 gifts for eight beats. A flight or a pledge also prevents an ordinary gift.
 
@@ -442,8 +486,15 @@ The current transfer identifies both endpoints and whether they share a living p
 [globe](../../frontend/docs/void-art.md#supply-between-hearts) selecting the recipient shows a vein
 along connected tissue or a tentacle between separate bodies. A gift leaves the territory unchanged.
 
-A lone founder or a recovering colony gets first claim, followed by a pending launch, then a local
-birth. Among new pairs that can expand, the heart with the most local territory gets help first
+A lone founder or a recovering colony gets first claim. A newly landed group has
+only cores and cannot collect income. During the five-minute reserve period an intact
+heart on its edge can receive enough to pay for its first outer tile above the 72-energy
+reserve. It needs both full rings and a live connection to another heart. Give priority
+to the heart closest to affording the purchase. Ordinary gift limits and the usual
+cost, shields and growth allowance still apply.
+
+Pending launches and local births come next. Among new pairs that can expand,
+the heart with the most local territory gets help first
 so it can reach the next level. Ordinary frontiers use the remaining allowance.
 
 The back office groups descendants by landing. A first pair changes `settling` to `advancing`.

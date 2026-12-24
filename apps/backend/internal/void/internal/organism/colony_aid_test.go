@@ -103,6 +103,63 @@ func TestColonyAidPrefersEstablishingThenAFlightThenBreeding(t *testing.T) {
 	}
 }
 
+func TestConvoyCanPayForItsFirstOuterTile(t *testing.T) {
+	v, _ := divisionFixture(t)
+	f := launchDivision(t, v)
+	for range f.Remaining {
+		v.Step(2)
+	}
+	v.Beat++
+	v.advanceMigration()
+	groups, _ := v.partition()
+	v.prepareColonies(groups)
+	v.feed(groups)
+	v.cuts(v.survey(groups))
+	var pioneer, donor *basin
+	for _, g := range groups {
+		h := g.heart
+		if h.Home != f.To {
+			if g.links == 6 && g.body > 0 && h.Reserve > matureReserve+frontierBudget {
+				donor = g
+			}
+			continue
+		}
+		if g.income != 0 || g.body != 0 {
+			t.Fatal("a compact core collected income without tissue")
+		}
+		h.Reserve = matureReserve
+		if pioneer == nil && v.growthSite(g) != 0 {
+			pioneer = g
+		}
+	}
+	if pioneer == nil || donor == nil {
+		t.Fatal("expected a landing with an open edge and a solvent donor")
+	}
+	h := pioneer.heart
+	floor := v.growthReserve(h)
+	h.Reserve = floor + Armor - 1
+	offer := []*basin{donor, pioneer}
+	root := pioneer.root()
+	root.land.hearts = 1
+	v.circulate(offer, 1)
+	root.land.hearts = divisionHearts
+	pioneer.freshHit = true
+	v.circulate(offer, 1)
+	pioneer.freshHit = false
+	if h.AidFrom != 0 {
+		t.Fatal("an isolated or wounded heart received landing aid")
+	}
+	before, energy := len(v.Cells), donor.heart.Reserve
+	v.circulate(offer, 2)
+	if h.Aid != 1 || h.AidFrom != donor.heart.Tile || !h.RemoteAid || donor.heart.Reserve != energy-1 {
+		t.Fatal("should transfer only the missing unit from a real donor")
+	}
+	v.tend(pioneer)
+	if h.Reserve != floor || len(v.Cells) != before+1 {
+		t.Fatal("the first purchase must pay full price and leave the defence reserve intact")
+	}
+}
+
 func TestAidExtendsOneYoungPairBeforeAnEstablishedFront(t *testing.T) {
 	v, _ := flightFixture(t)
 	v.Power = 8

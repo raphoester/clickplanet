@@ -20,7 +20,8 @@ type basin struct {
 
 	// Physical connectivity is independent of family or landing site.
 	parent    *basin
-	lastDonor uint32 // prefer a steady connection while both hearts are healthy
+	land      territory // totals live on the root after the supply flood
+	lastDonor uint32    // prefer a steady connection while both hearts are healthy
 
 	// Recomputed each beat. These never prevent a repair or spend money.
 	freshHit bool // core, lost tile or damaged tissue still waiting for repairs
@@ -61,6 +62,9 @@ func (v *Invasion) partition() ([]*basin, []fragment) {
 			c.Core = 0
 		}
 		g.cells = append(g.cells, id)
+		if v.motion != nil && v.Beat-c.Born >= oldGround {
+			g.land.old++
+		}
 		if c.Core != 0 {
 			c.Thin = false
 		}
@@ -86,6 +90,16 @@ func (v *Invasion) partition() ([]*basin, []fragment) {
 		}
 		if edge {
 			g.edge = append(g.edge, id)
+		}
+	}
+	if v.motion != nil {
+		for _, g := range groups {
+			root := g.root()
+			root.land.hearts++
+			root.land.tiles += len(g.cells)
+			if g != root {
+				root.land.old += g.land.old
+			}
 		}
 	}
 	if len(queue) == len(v.Cells) {

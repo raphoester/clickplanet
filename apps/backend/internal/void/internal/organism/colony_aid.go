@@ -5,6 +5,10 @@ import (
 	"slices"
 )
 
+// An established frontier normally keeps enough for two purchases
+// before becoming a donor.
+const frontierBudget = 2 * Armor
+
 // Each gift is a real debit from one heart to another. The entire world
 // shares one activity-scaled allowance. A growing colony can draw from
 // across an ocean, but a breached core cannot use it to undo a raid.
@@ -18,6 +22,7 @@ func (v *Invasion) circulate(groups []*basin, budget int) {
 	}
 	const (
 		establish = iota
+		landing
 		departure
 		birth
 		pioneer
@@ -27,13 +32,20 @@ func (v *Invasion) circulate(groups []*basin, budget int) {
 	var donors []*basin
 	for _, g := range groups {
 		h := g.heart
-		if g.colony == nil || g.body == 0 || g.links < 3 || g.pledge > 0 ||
-			h.Reserve <= 0 || v.inTransit(h) || !v.readyToBreed(h) {
+		if g.colony == nil || g.pledge > 0 || h.Reserve <= 0 || v.inTransit(h) || !v.readyToBreed(h) {
 			continue
 		}
 		reserve := v.growthReserve(h)
-		priority, goal := frontier, reserve+2*Armor
+		priority, goal := frontier, reserve+frontierBudget
 		switch {
+		// A convoy arrives with only cores, so it has no tissue to earn
+		// income. Fund the first normal purchase on an intact outer ring.
+		// An isolated, wounded or stranded heart cannot claim this help.
+		case g.body == 0 && v.conserving(h) && g.root().land.hearts >= 2 && len(g.edge) > 0 &&
+			len(g.injured) == 0 && !g.freshHit && v.canExpand() && v.fullRing(h.Tile):
+			priority, goal = landing, reserve+Armor
+		case g.body == 0 || g.links < 3:
+			continue
 		case g.colony.needsPair() && h.Nest != 0:
 			priority, goal = establish, g.colony.birthEnergy(h)
 		case g.colony.needsPair() && h.Reserve < goal:
@@ -51,7 +63,7 @@ func (v *Invasion) circulate(groups []*basin, budget int) {
 			len(g.buds) == 0 && v.Beat-h.Wounded > quietBeats:
 			donors = append(donors, g)
 			continue
-		case len(g.edge) == 0 || v.Beat-h.Wounded <= quietBeats:
+		case g.root().land.exporting || len(g.edge) == 0 || v.Beat-h.Wounded <= quietBeats:
 			continue
 		}
 		if need := min(h.Capacity(), goal) - h.Reserve; need > 0 {
@@ -62,8 +74,11 @@ func (v *Invasion) circulate(groups []*basin, budget int) {
 		return
 	}
 	// A fixed order makes the same decisions after restoring a checkpoint.
-	// Establish a pair first, then help the launch and local births.
 	slices.SortFunc(requests, func(a, b request) int {
+		// Finish one foothold before starting another.
+		if a.priority == landing && b.priority == landing && a.need != b.need {
+			return a.need - b.need
+		}
 		// Give one young pair room to raise a parent before spreading
 		// the same limited surplus across every established frontier.
 		if a.priority == pioneer && b.priority == pioneer && len(a.basin.cells) != len(b.basin.cells) {

@@ -21,16 +21,23 @@ const (
 // Division borrows a normal launch window. Until the last beat the
 // destination is a promise only. No donor is locked or taken off the map.
 type division struct {
-	Crowded, Stale   bool
-	Population, Rest int
-	Site             uint32 // only this cohort keeps the five-minute buffer
-	Target           formation
+	Crowded, Stale, Dominant bool
+	Population, Rest         int
+	Site                     uint32 // only this cohort keeps the five-minute buffer
+	Target                   formation
 	// Active tiles in the old footprint may be reclaimed by players.
 	// Autonomous growth leaves them alone for an hour.
 	Vacated map[uint32]int
 }
 
 func (d *division) travelling() bool { return d.Target[0] != 0 }
+
+func (d *division) leave(id uint32, beat int) {
+	if d.Vacated == nil {
+		d.Vacated = make(map[uint32]int, divisionArea)
+	}
+	d.Vacated[id] = beat + vacancyBeats
+}
 
 func (d *division) ready(total int) bool {
 	return d.Rest == 0 && total >= max(2*divisionHearts, d.Population)
@@ -60,34 +67,15 @@ func (d *division) advance(beat int, active bool) {
 	}
 }
 
-// Evaluate at a launch opportunity, never on a click. Count physical
-// neighbours, not descendants of the same original landing. Sample at
+// Only the proximity search waits for a launch opportunity. Sample at
 // most 256 centres on exceptionally large boards, in stable tile order.
-func (v *Invasion) divisionSource(groups []*basin) []*basin {
-	d := &v.motion.division
-	if !d.ready(len(groups)) {
-		return nil
-	}
-	var crowded, oldest *basin
-	var peak, old, mostOld int
-	ages := make(map[*basin]int)
+func (v *Invasion) crowdedBody(groups []*basin) *basin {
+	var crowded *basin
+	peak := 0
 	stride := (len(groups) + 255) / 256
-	for i, g := range groups {
+	for i := 0; i < len(groups); i += stride {
+		g := groups[i]
 		root := g.root()
-		if v.Beat >= oldGround {
-			for _, id := range g.cells {
-				if v.Beat-v.Cells[id].Born >= oldGround {
-					ages[root]++
-					old++
-				}
-			}
-			if ages[root] > mostOld {
-				oldest, mostOld = root, ages[root]
-			}
-		}
-		if i%stride != 0 {
-			continue
-		}
 		n := 0
 		for _, other := range groups {
 			if other.root() == root && v.motion.ground.Proximity(g.heart.Tile, other.heart.Tile) >= nearCentre {
@@ -98,25 +86,32 @@ func (v *Invasion) divisionSource(groups []*basin) []*basin {
 			crowded, peak = root, n
 		}
 	}
-	// A single death on the threshold must not reverse the strategy.
+	d := &v.motion.division
 	d.Crowded = 10*peak > 7*len(groups) || d.Crowded && 10*peak >= 6*len(groups)
-	d.Stale = 10*old > 2*len(v.Cells) || d.Stale && 10*old >= len(v.Cells)
-	root := crowded
 	if !d.Crowded {
-		if !d.Stale {
-			return nil
-		}
-		root = oldest
+		return nil
+	}
+	return crowded
+}
+
+func (v *Invasion) divisionSource(groups []*basin) []*basin {
+	if !v.motion.division.ready(len(groups)) {
+		return nil
+	}
+	crowded := v.crowdedBody(groups)
+	root := v.excessBody(groups)
+	if root == nil || root.land.hearts < 2*divisionHearts {
+		root = crowded
+	}
+	// Never turn the source into a smaller outpost than the one it sends.
+	if root == nil || root.land.hearts < 2*divisionHearts {
+		return nil
 	}
 	var source []*basin
 	for _, g := range groups {
 		if g.root() == root {
 			source = append(source, g)
 		}
-	}
-	// Never turn the source into a smaller outpost than the one it sends.
-	if len(source) < 2*divisionHearts {
-		return nil
 	}
 	return source
 }
