@@ -45,6 +45,7 @@ type Checkpoint struct {
 
 type savedMigration struct {
 	Dispersal        dispersal
+	SettleUntil      int
 	Recent           activityTrail
 	Charge, Attempts uint32
 	// Legacy readers must not turn a seed into a relocation on rollback.
@@ -72,7 +73,12 @@ func (v *Invasion) restoreMigration(s *savedMigration, last uint32) bool {
 	if !s.Recent.valid(last) || !s.Dispersal.valid(v.Beat, last) {
 		return false
 	}
+	// Settlement is priced once, at a minimum of one energy per beat.
+	if s.SettleUntil < 0 || s.SettleUntil-v.Beat > landingCost(matureSize)+matureCapacity {
+		return false
+	}
 	m := newMigration(g)
+	m.settleUntil = s.SettleUntil
 	m.recent, m.dispersal = s.Recent, s.Dispersal
 	m.Flight, m.Wait = s.Seed, min(s.Wait, migrationRest)
 	m.Charge, m.Attempts = s.Charge, s.Attempts
@@ -208,6 +214,7 @@ func (v *Invasion) Checkpoint() *Checkpoint {
 	if m := v.motion; m != nil {
 		s.Motion = &savedMigration{Charge: m.Charge, Attempts: m.Attempts, Seed: m.Flight, Wait: m.Wait, Colonies: make([]colonyState, 0, len(m.colonies))}
 		s.Motion.Recent, s.Motion.Dispersal = m.recent, m.dispersal
+		s.Motion.SettleUntil = m.settleUntil
 		for _, site := range sorted(m.colonies) {
 			home := m.colonies[site].colonyState
 			if home.Shoot.Length == firstLeg {

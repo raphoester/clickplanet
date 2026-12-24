@@ -86,7 +86,7 @@ func TestDispersalReplacesALossWithAPaidYoungHeartElsewhere(t *testing.T) {
 }
 
 func TestDispersalNeedsTissueRoomAndAQuietParent(t *testing.T) {
-	for _, tc := range []string{"stripped", "nearby", "young", "hit", "contained", "paused", "braking", "idle", "crowded", "expired", "cooldown"} {
+	for _, tc := range []string{"stripped", "nearby", "young", "hit", "contained", "paused", "braking", "idle", "crowded", "expired", "cooldown", "flight", "settling"} {
 		t.Run(tc, func(t *testing.T) {
 			v, _, loss := fallenColony(t)
 			if tc == "stripped" {
@@ -114,6 +114,10 @@ func TestDispersalNeedsTissueRoomAndAQuietParent(t *testing.T) {
 				v.Beat += activityBeats
 			case "cooldown":
 				v.motion.dispersal.Next = v.Beat + 1
+			case "flight":
+				v.motion.Flight = Flight{From: at(0, 0), To: loss, Remaining: FlightBeats}
+			case "settling":
+				v.motion.settleUntil = v.Beat + 1
 			}
 			for _, g := range groups {
 				switch tc {
@@ -129,6 +133,85 @@ func TestDispersalNeedsTissueRoomAndAQuietParent(t *testing.T) {
 				t.Fatal("unexpected replacement")
 			}
 		})
+	}
+}
+
+func TestSettlementLastsThroughRestartAndExpiresOnTheSameBeat(t *testing.T) {
+	v, ground := flightFixture(t)
+	// Automatic braking can change the rate just after the landing.
+	v.event.settings.Automatic = false
+	f := takeOff(t, v)
+	if !v.settling() {
+		t.Fatal("flight did not reserve the replacement")
+	}
+	v.motion.dispersal = dispersal{Loss: at(11, 0), At: v.Beat, Pending: true}
+	for range f.Remaining {
+		v.Step(10)
+	}
+	if v.motion.dispersal.Pending {
+		t.Fatal("the same loss could pay for both a landing and a bud")
+	}
+	until := v.motion.settleUntil
+	if v.Hearts[f.To] == nil || until != v.Beat+v.settlementBeats(matureSize) || until <= v.Beat {
+		t.Fatalf("wrong settlement deadline %d at beat %d", until, v.Beat)
+	}
+	s := v.Checkpoint()
+	resumed, err := Restore(ground, 8000, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, run := range []*Invasion{v, resumed} {
+		run.event.settings.Paused = true
+		run.Beat = until - 1
+		run.Step(0)
+		if !run.settling() || run.Beat != until-1 {
+			t.Fatal("pause or reload shortened settlement")
+		}
+		run.event.settings.Paused = false
+		run.Step(10)
+		if run.settling() {
+			t.Fatal("settlement did not expire")
+		}
+	}
+	for _, invalid := range []int{-1, s.Beat + landingCost(matureSize) + matureCapacity + 1} {
+		s.Motion.SettleUntil = invalid
+		if _, err := Restore(ground, 8000, s); !errors.Is(err, ErrCheckpoint) {
+			t.Fatalf("accepted settlement deadline %d", invalid)
+		}
+	}
+	s.Motion.SettleUntil = 0 // An existing save predates settlement.
+	if old, err := Restore(ground, 8000, s); err != nil || old.settling() {
+		t.Fatalf("legacy migration did not resume normally: %v", err)
+	}
+}
+
+func TestSettlementCostsAndInterruptedFlight(t *testing.T) {
+	v, _ := flightFixture(t)
+	v.Power = 0
+	if v.settlementBeats(matureSize) != 360 || v.settlementBeats(compactSize) != 306 {
+		t.Fatal("unexpected maximum settlement time")
+	}
+	v.Power = v.Rules.Typical
+	if v.settlementBeats(matureSize) != 125 || v.settlementBeats(compactSize) != 107 {
+		t.Fatal("settlement did not scale with footprint and income")
+	}
+	takeOff(t, v)
+	v.motion.abort()
+	if v.settling() {
+		t.Fatal("a cancelled flight charged a settlement period")
+	}
+}
+
+func TestSettlingReleasesOneExtraRingOfOrdinaryTissue(t *testing.T) {
+	v, _ := flightFixture(t)
+	v.motion.settleUntil = v.Beat + 1
+	neighbour, embryo := at(4, 0), at(-4, 0)
+	v.markCore(v.addHeart(neighbour, 25))
+	v.Cells[embryo].Investment = 5
+	v.release(at(0, 0))
+	v.retract()
+	if v.Cells[at(0, 4)] != nil || v.Cells[at(0, 5)] == nil || v.Hearts[neighbour] == nil || v.Cells[embryo] == nil {
+		t.Fatal("wrong settlement radius or lost a living heart or embryo")
 	}
 }
 
@@ -163,11 +246,22 @@ type guardedLanding struct{ migrationField }
 func (guardedLanding) LandingSite(uint32) Site { return Protected }
 
 func TestDispersalPaysForAreaInsteadOfArmourOnlyOnQuietFronts(t *testing.T) {
-	for _, mode := range []string{"quiet", "traffic", "expired", "local", "shielded"} {
+	for _, mode := range []string{"quiet", "traffic", "expired", "local", "shielded", "established", "settling"} {
 		t.Run(mode, func(t *testing.T) {
 			v, field, loss := fallenColony(t)
 			v.retract()
+			if mode != "established" {
+				// Four rings leave each heart below the two-heart threshold.
+				_, near := routes(field, v.Centres(), 4)
+				for id := range v.Cells {
+					if _, ok := near[id]; !ok {
+						delete(v.Cells, id)
+					}
+				}
+			}
 			switch mode {
+			case "settling":
+				v.motion.settleUntil = v.Beat + 1
 			case "shielded":
 				v.motion.ground = guardedLanding{field}
 			case "traffic":
@@ -180,6 +274,9 @@ func TestDispersalPaysForAreaInsteadOfArmourOnlyOnQuietFronts(t *testing.T) {
 			groups, _ := v.partition()
 			v.prepareColonies(groups)
 			g := groups[0]
+			if (len(g.cells) >= broodSize) != (mode == "established") {
+				t.Fatalf("unexpected territory of %d tiles", len(g.cells))
+			}
 			h := g.heart
 			h.Reserve = matureReserve + Armor
 			before := len(v.Cells)

@@ -188,10 +188,10 @@ func (v *Invasion) tend(g *basin) {
 		return
 	}
 	reserve := v.growthReserve(h)
-	// Buy more ground at one hit per tile on quiet, distant fronts.
-	// Interception and contested land still cost the full three units.
+	// Only a small outpost can sprint towards its first pair. A loss
+	// during a migration cannot discount expansion across the world.
 	cost := Armor
-	if len(g.cells) < nurserySize && v.dispersing() && v.Beat-h.Wounded > quietBeats && v.motion.awayFromLoss(h.Tile) {
+	if len(g.cells) < broodSize && v.dispersing() && !v.settling() && v.Beat-h.Wounded > quietBeats && v.motion.awayFromLoss(h.Tile) {
 		cost = 1
 	}
 	for n := v.arm(g); n < 3 && h.Reserve >= reserve+cost && v.canExpand(); n++ {

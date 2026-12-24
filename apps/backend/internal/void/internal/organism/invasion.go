@@ -302,8 +302,8 @@ func (v *Invasion) release(id uint32) {
 	v.Freed[id] = v.Beat
 }
 
-// A lethal hit is journalled one tile at a time. On the next pulse the
-// three rings of ordinary tissue around a dead centre retract together.
+// A lethal hit is journalled one tile at a time. On the next pulse
+// the network gives up an extra ring while settling a distant colony.
 // The old territory may already have changed hands during isolation.
 // Never take a living neighbour's core or a paid embryo with it.
 func (v *Invasion) retract() {
@@ -312,7 +312,11 @@ func (v *Invasion) retract() {
 	}
 	loss := slices.Min(v.fallen)
 	recovered := 0
-	sites, _ := routes(v.ground, v.fallen, 3)
+	rings := 3
+	if v.settling() {
+		rings++
+	}
+	sites, _ := routes(v.ground, v.fallen, rings)
 	v.fallen = nil
 	for _, id := range sites {
 		c := v.Cells[id]
@@ -500,6 +504,11 @@ func (v *Invasion) feed(groups []*basin) {
 		}
 		capacity := min(float64(g.body), factor*limit*float64(g.links)/6)
 		g.income = min(capacity, factor*share)
+		// During the repair delay, damage interrupts a quarter of this
+		// heart's collection. Multiple hits never stack or feed an ally.
+		if v.motion != nil && g.freshHit {
+			g.income *= .75
+		}
 		if !focus {
 			continue
 		}
