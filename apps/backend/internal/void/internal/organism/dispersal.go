@@ -13,6 +13,22 @@ const (
 	minimumRate = .25
 )
 
+// A travelling or newly planted heart already replaces a casualty.
+// The network can still launch another spore and pay for normal births.
+func (v *Invasion) settling() bool {
+	m := v.motion
+	return m != nil && (m.Flight.From != 0 || v.Beat < m.settleUntil)
+}
+
+// Fix the interval at landing so a burst or a quiet spell cannot move
+// its end. Use the time to earn a landing and one adult reserve at the
+// current rate, with a floor of one energy per beat. No second debit.
+func (v *Invasion) settlementBeats(size int) int {
+	cost := landingCost(size) + matureCapacity
+	income := v.Rules.Income(v.Power) * incomeMultiplier(v.event.strength())
+	return int(math.Ceil(float64(cost) / max(1, income)))
+}
+
 type dispersal struct {
 	Loss     uint32
 	At, Next int
@@ -39,7 +55,7 @@ func (m *migration) awayFromLoss(id uint32) bool {
 // site and enough space for two hearts. The dead core never receives
 // aid or moves out from under the players who were attacking it.
 func (v *Invasion) disperse(groups []*basin) *basin {
-	if !v.dispersing() {
+	if !v.dispersing() || v.settling() {
 		return nil
 	}
 	m := v.motion

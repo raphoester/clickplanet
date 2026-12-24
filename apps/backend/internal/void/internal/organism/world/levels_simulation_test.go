@@ -132,9 +132,20 @@ func TestHeartDistribution(t *testing.T) {
 	}
 }
 
-// Every run begins with the same established invasion. Count identities
-// instead of map positions so moving a heart cannot look like replacing it.
 func TestHeartTurnover(t *testing.T) {
+	runHeartTurnover(t, 90)
+}
+
+// An older network has many more energy donors and can launch repeatedly.
+// The shorter rehearsal alone misses growth under sustained attacks.
+func TestEstablishedHeartTurnover(t *testing.T) {
+	runHeartTurnover(t, 270)
+}
+
+// Every profile begins with the same invasion. Count identities instead
+// of map positions so moving a heart cannot look like replacing it.
+func runHeartTurnover(t *testing.T, warmupMinutes int) {
+	t.Helper()
 	const minute = int(time.Minute / organism.Period)
 	const clicks = 10
 	f := balanceWorld(t)
@@ -142,18 +153,23 @@ func TestHeartTurnover(t *testing.T) {
 	if err := f.Erupt(opening, origin); err != nil {
 		t.Fatal(err)
 	}
-	for range 90 * minute {
+	for range warmupMinutes * minute {
 		f.Beat(clicks)
+	}
+	if !f.Active() || len(f.invasion.Hearts) < 2 {
+		t.Fatal("no established colony to attack")
 	}
 	state := f.Save()
 	for _, profile := range []struct {
 		name         string
 		active, rest int
 	}{
-		{"light", 2, 2},
-		{"steady", 4, 4},
-		{"waves", 8, 0},
-		{"rush", 7, 7},
+		{"light", 20, 20},
+		{"moderate", 30, 30},
+		{"pressure", 35, 35},
+		{"steady", 40, 40},
+		{"waves", 80, 0},
+		{"rush", 70, 70},
 	} {
 		t.Run(profile.name, func(t *testing.T) {
 			if err := f.Rewind(state, opening); err != nil {
@@ -164,21 +180,33 @@ func TestHeartTurnover(t *testing.T) {
 			for _, h := range v.Hearts {
 				seen[h] = true
 			}
-			initial := len(seen)
+			initial, area := len(seen), len(v.Cells)
+			checkRetreat := profile.active == profile.rest && (profile.active == 35 || profile.active == 40)
 			var attack raid
-			var strikes, kills, landings int
+			var strikes, kills, landings, remainder int
 			arrivals := make(map[uint32]bool)
 			for beat := 1; beat <= 180*minute && f.Active(); beat++ {
-				if attack.left == 0 || v.Hearts[attack.target] == nil {
-					attack.start(f, clicks*180*minute)
-				}
-				power := profile.active
+				percent := profile.active
 				if (beat-1)/(10*minute)%2 == 1 {
-					power = profile.rest
+					percent = profile.rest
 				}
-				paid, dead := attack.spend(f, power)
+				// Carry the fractional budget (35% alternates three and four
+				// strikes) and spend the rest of a lethal volley on the next heart.
+				remainder += percent * clicks
+				want, paid := remainder/100, 0
+				remainder %= 100
+				for paid < want {
+					if attack.left == 0 || v.Hearts[attack.target] == nil {
+						attack.start(f, clicks*180*minute)
+					}
+					n, dead := attack.spend(f, want-paid)
+					if n == 0 {
+						break
+					}
+					paid += n
+					kills += dead
+				}
 				strikes += paid
-				kills += dead
 				to := v.Migration().To
 				f.Beat(clicks - paid)
 				if to != 0 && v.Hearts[to] != nil {
@@ -198,9 +226,20 @@ func TestHeartTurnover(t *testing.T) {
 					}
 				}
 				if beat%(30*minute) == 0 || !f.Active() {
-					t.Logf("%s beat=%d initial=%d hearts=%d originals=%d births=%d kills=%d strikes=%d landings=%d atNewSites=%d area=%d",
-						profile.name, beat, initial, len(v.Hearts), originals, len(seen)-initial, kills, strikes, landings, abroad, len(v.Cells))
+					t.Logf("%s beat=%d initial=%d hearts=%d originals=%d births=%d kills=%d strikes=%d share=%.2f%% landings=%d atNewSites=%d initialArea=%d area=%d",
+						profile.name, beat, initial, len(v.Hearts), originals, len(seen)-initial, kills, strikes,
+						100*float64(strikes)/float64(beat*clicks), landings, abroad, area, len(v.Cells))
 				}
+				if checkRetreat && beat == 60*minute {
+					if len(v.Cells) >= area || len(v.Hearts) > initial || len(seen) == initial {
+						t.Errorf("expected retreat with replacement at %d%%: %d → %d tiles, %d → %d hearts, %d births",
+							percent, area, len(v.Cells), initial, len(v.Hearts), len(seen)-initial)
+					}
+				}
+			}
+			// A large network should still put up a fight while losing area.
+			if checkRetreat && initial >= 100 && strikes < profile.active*clicks*60*minute/100 {
+				t.Error("established invasion could not sustain one hour of raids")
 			}
 		})
 	}

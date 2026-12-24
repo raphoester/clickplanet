@@ -192,6 +192,45 @@ func TestSupplyRoundsOnlyTheCurrentBeatAcrossBurstsAndRestarts(t *testing.T) {
 	}
 }
 
+func TestWorldHitsBrieflyReduceOnlyLocalIncome(t *testing.T) {
+	for _, mode := range []string{"partial", "several", "liberated", "core"} {
+		t.Run(mode, func(t *testing.T) {
+			v, _ := flightFixture(t)
+			v.Power = v.Rules.Typical
+			v.partition()
+			centre := at(0, 0)
+			switch mode {
+			case "partial":
+				v.Enclose(at(0, 4))
+			case "several":
+				v.Enclose(at(0, 4))
+				v.Enclose(at(0, 5))
+			case "liberated":
+				for range Armor {
+					v.Enclose(at(0, 4))
+				}
+			case "core":
+				v.Enclose(centre)
+			}
+			share := v.Rules.Income(v.Power) / float64(len(v.Hearts))
+			for beat := 1; beat <= 5; beat++ {
+				v.Beat++
+				groups, _ := v.partition()
+				v.feed(groups)
+				for _, g := range groups {
+					want := share
+					if g.heart.Tile == centre && beat <= 4 {
+						want *= .75
+					}
+					if math.Abs(g.income-want) > 1e-10 {
+						t.Fatalf("beat %d heart %d collected %f, want %f", beat, g.heart.Tile, g.income, want)
+					}
+				}
+			}
+		})
+	}
+}
+
 func TestCorePressureRedistributesOnlyFreshUsableIncome(t *testing.T) {
 	roots := []uint32{at(-11, 0), at(0, 0), at(11, 0)}
 	v, err := StartMature(hexes(), Rules{Typical: 5, Share: .4}, roots...)

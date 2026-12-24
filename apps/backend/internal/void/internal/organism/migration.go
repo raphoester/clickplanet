@@ -30,10 +30,11 @@ type Flight struct {
 }
 
 type migration struct {
-	ground    migrationGround
-	Flight    Flight
-	recent    activityTrail
-	dispersal dispersal
+	ground      migrationGround
+	Flight      Flight
+	recent      activityTrail
+	dispersal   dispersal
+	settleUntil int
 	// Charge pins a prospective parent while it saves up. Attempts only
 	// advance on a real search, never with click volume or process time.
 	Charge, Attempts uint32
@@ -166,6 +167,10 @@ const (
 	compactSize = 1 + 6 + 12
 )
 
+func landingCost(size int) int {
+	return seedEnergy + seedAid + (size-1)*Armor
+}
+
 // The operator's rolling limit can be smaller than a full disk. Always
 // land whole rings, never reduce the child's energy or bypass that limit.
 func (v *Invasion) seedSize() int {
@@ -291,7 +296,7 @@ func (v *Invasion) fundSeed(groups []*basin, parent *basin, size int) (saving, f
 	if v.dispersing() {
 		floor = matureReserve
 	}
-	left := seedAid + (size-1)*Armor
+	left := landingCost(size) - seedEnergy
 	for _, g := range helpers {
 		g.pledge = min(left, max(0, g.heart.Reserve-floor))
 		left -= g.pledge
@@ -500,6 +505,10 @@ func (v *Invasion) plant(parent *Heart, to []uint32) {
 	m := v.motion
 	parent.Reserve -= seedEnergy
 	m.landedParent = parent.Tile
+	// This birth fulfils the last outstanding replacement request. Even
+	// at high income it cannot leave that same loss available for a bud.
+	m.dispersal.Pending = false
+	m.settleUntil = max(m.settleUntil, v.Beat+v.settlementBeats(len(to)))
 	m.Flight = Flight{}
 	m.Charge = 0
 	m.Wait = migrationRest

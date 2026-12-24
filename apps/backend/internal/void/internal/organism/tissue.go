@@ -23,6 +23,7 @@ type basin struct {
 	lastDonor uint32 // prefer a steady connection while both hearts are healthy
 
 	// Recomputed each beat. These never prevent a repair or spend money.
+	freshHit bool // core, lost tile or damaged tissue still waiting for repairs
 	saving   bool
 	pledge   int
 	guarding bool
@@ -41,7 +42,8 @@ func (v *Invasion) partition() ([]*basin, []fragment) {
 	groups := make([]*basin, 0, len(queue))
 	owner := make(map[uint32]*basin, len(v.Cells))
 	for _, id := range queue {
-		g := &basin{heart: v.Hearts[id]}
+		h := v.Hearts[id]
+		g := &basin{heart: h, freshHit: v.restingCut(h.Wounded)}
 		owner[id] = g
 		groups = append(groups, g)
 	}
@@ -64,6 +66,7 @@ func (v *Invasion) partition() ([]*basin, []fragment) {
 		}
 		if id != h.Tile && c.HP < Armor && !c.Thin {
 			g.injured = append(g.injured, id)
+			g.freshHit = g.freshHit || v.restingCut(c.Hit)
 		}
 		if c.Investment > 0 {
 			g.buds = append(g.buds, id)

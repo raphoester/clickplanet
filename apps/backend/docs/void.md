@@ -245,6 +245,7 @@ from `apps/backend`. It runs in memory and needs no live server or database.
 ```sh
 go test -count=1 -tags 'testing voidsim' -timeout=40m ./internal/void/internal/organism/world -run '^TestHeartDistribution$' -v
 go test -count=1 -tags 'testing voidsim' -timeout=40m ./internal/void/internal/organism/world -run '^TestHeartTurnover$' -v
+go test -count=1 -tags 'testing voidsim' -timeout=40m ./internal/void/internal/organism/world -run '^TestEstablishedHeartTurnover$' -v
 ```
 
 Seventeen deterministic runs use two fronts at 100% on Earth 2. Start in Kansas, near Sofia or in
@@ -262,11 +263,16 @@ Forty beats equal one minute. Counts are snapshots of survivors, so a birth and 
 samples can leave the same total. Treat these runs as sensitivity checks against different attack
 patterns. Live players choose their own tactics.
 
-The turnover run starts each attack from the same 90-minute Kansas save. It spends up to
-2, 4 or 7 of 10 clicks per beat on the highest-level heart. A fourth profile alternates
-ten minutes at 8 of 10 with ten minutes off. Every half hour it reports surviving original
-hearts, births, kills, landings and hearts descended from those landings. A heart that moves
-retains its identity. The simulation ends on extinction or after three hours of attacks.
+The two turnover runs start from a 90-minute Kansas save and a larger 270-minute save. Each
+reuses the same starting map across its attack profiles. It directs 20%, 30%,
+35%, 40% or 70% of ten clicks per beat at the highest-level heart. The wave profile alternates
+ten minutes at 80% with ten minutes off. A 35% raid alternates three and four strikes. After a
+kill, the next target takes the rest of the volley. Every half hour the run reports the actual
+attack share, initial and remaining area, surviving original hearts, births, kills, landings and
+hearts descended from those landings. A heart that moves retains its identity. The simulation
+ends on extinction or after three hours of attacks. The balance target is a gradual retreat
+under sustained, coordinated attacks at 35–40% with strength at 100%. The game never checks
+this percentage to force a loss.
 
 ## Heart migration
 
@@ -343,6 +349,17 @@ When a heart dies, ordinary tissue within three steps recedes on the next beat. 
 (one minute) the Void [prioritizes reproduction elsewhere](../internal/void/internal/organism/dispersal.go).
 It uses the usual activity, containment, pause and automatic response gates.
 
+A spore in flight takes priority over an emergency bud. Landing consumes the pending replacement
+and starts a settlement period. During flight and settlement a dead heart gives up **four** rings,
+new emergency buds wait and growth costs full price. Ordinary births, existing buds and the next
+flight can still proceed. A cancelled flight creates no settlement period.
+
+At landing, divide the cost of the new colony plus one adult's full capacity by the current world income
+per beat (minimum one), rounding up. A 37-tile colony uses 360 units for this calculation and a
+19-tile colony uses 306. This determines a delay without charging energy twice. A new landing can
+extend the deadline. Pausing freezes it and a restart preserves it. A later loss can still fund
+a bud if its one-minute window is open when settlement ends.
+
 - If at least 26 points of tissue were removed, they can fund **one** bud. The latest loss
   replaces any unused opportunity. All colonies share one cooldown based on the time needed
   to earn 36 energy at the current world rate. Losing hearts faster can exhaust the network.
@@ -353,7 +370,8 @@ It uses the usual activity, containment, pause and automatic response gates.
 - The bud appears with 26 of 30 units invested. Its parent pays the remaining four on a later
   beat. A player can cut it off or destroy it. The new heart starts at level 1. The fallen
   heart and its territory stay lost.
-- Smaller, undisturbed hearts away from the loss can buy one-hit tissue for one energy.
+- Undisturbed hearts with fewer than 75 local tiles at the start of the beat and far from
+  the loss can buy one-hit tissue for one energy outside flight and settlement.
   Only tiles away from recent clicks qualify. Shields and other defences still cost the full
   three units. The usual rolling occupation limit applies. A thin tile stays fragile until
   a heart takes it into its core and pays for repairs.
@@ -433,8 +451,9 @@ on the same process. There is no failover, durable event log or job that can res
   It can then repair up to four damaged tiles per beat. Each point costs one unit. Cores and embryos come
   first. A low reserve stops peripheral care without cutting off a branch. Rebuilding an adjacent lobe
   costs three units and uses the same grace period. A world heart can replace one per beat.
-- When a world heart dies after the opening, its three surrounding rings of ordinary tissue retract on the
-  next pulse. Neighbouring living cores and funded embryos survive. The underlying flags reappear.
+- When a world heart dies after the opening, three surrounding rings of ordinary tissue retract on the
+  next pulse, or four during [flight and settlement](#dispersal-after-a-loss).
+  Neighbouring living cores and funded embryos survive. The underlying flags reappear.
   The lethal strike counts once. Retraction gives no additional kills or player XP.
 - A young heart holds up to 36 units and keeps 12 for emergencies. With 37 connected tiles, two full rings and a
   quiet core, it grows from 7 to 19 core tiles. Its capacity becomes 144 and it keeps 36 for emergencies.
@@ -499,6 +518,12 @@ All living hearts divide that budget, retaining fractional credit. With six neig
 is four units per beat when young and nine when mature, multiplied by the same income factor. Each
 missing link removes one sixth of this capacity. Each connected tile outside the core and embryos can
 collect at most one unit per beat. Income lost to disconnection stays lost.
+
+After the world network activates, a hit to the core, a lost tile or a fresh wound on connected
+tissue reduces that heart's collection by one quarter during the four-beat repair delay. Hits
+can renew the delay. They never multiply the penalty. This gives attacks on the edge an effect
+before the first heart dies. The lost income stays local, with no change to stored energy or to
+the other hearts' shares.
 
 **Energy transfers** share 60% of the current global income rate, up to six units per beat.
 Only the fractional remainder carries across beats and restarts. Unused whole units expire. At
