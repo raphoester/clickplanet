@@ -17,6 +17,8 @@ type View struct {
 // Development is present only at a living heart of a world outbreak.
 type Development struct {
 	Level, LevelProgress, NextLevelTiles uint8
+	NextLevelBeats                       uint16
+	LevelHeld                            bool
 }
 
 // HP is the number of hits remaining on the map. At a heart it is a
@@ -24,13 +26,14 @@ type Development struct {
 type Tissue struct {
 	ID uint32
 	Development
-	HP, Capacity, Gestation, Dying   int
-	Core, Source                     uint32
-	LocalSource                      uint32 // physical supplier when credit goes to a sponsor
-	SeedBlock                        SeedBlock
-	Born                             int
-	Open, Contracting                bool
-	Nursery, Budding, Seeding, Aided bool
+	HP, Capacity, Gestation, Dying int
+	Core, Source                   uint32
+	MovedFrom, AidFrom             uint32
+	RemoteAid                      bool
+	SeedBlock                      SeedBlock
+	Born                           int
+	Open, Contracting              bool
+	Nursery, Budding, Seeding      bool
 }
 
 type Organ struct {
@@ -69,10 +72,6 @@ func (v *Invasion) Tissue(id uint32) Tissue {
 		return Tissue{}
 	}
 	t := Tissue{ID: id, HP: c.HP, Gestation: c.Investment * 100 / Gestation, Core: c.Core, Source: c.Source, Born: c.Born, Open: v.Exposed(id)}
-	if c.Sponsor != 0 {
-		t.LocalSource = c.Source
-		t.Source = c.Sponsor
-	}
 	if c.Core == id {
 		if h := v.Hearts[id]; h != nil {
 			t.HP, t.Capacity = h.Reserve, h.Capacity()
@@ -80,10 +79,15 @@ func (v *Invasion) Tissue(id uint32) Tissue {
 			t.Contracting = h.Contracting && v.defending() && !v.Paused()
 			t.Budding = h.Nest != 0 && v.Cells[h.Nest] != nil
 			t.Seeding = v.motion != nil && v.motion.Charge == id
-			if v.motion != nil && h.Level == seedLevel && v.motion.Charge == 0 && v.motion.Wait == 0 {
+			if v.motion != nil && h.Level == seedLevel && v.motion.Charge != id {
 				t.SeedBlock = v.motion.blocks[id]
 			}
-			t.Aided = h.Aided && !v.Paused()
+			if h.Moved == v.Beat {
+				t.MovedFrom = h.From
+			}
+			if !v.Paused() && v.Hearts[h.AidFrom] != nil {
+				t.AidFrom, t.RemoteAid = h.AidFrom, h.RemoteAid
+			}
 		}
 	} else if v.motion != nil && c.Core == 0 {
 		h := v.Hearts[c.Source]

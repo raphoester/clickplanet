@@ -7,10 +7,10 @@ import (
 
 const (
 	quietBeats = 8
-	// Three minutes of active play between departures. A blocked or
+	// Ninety seconds of active play between departures. A blocked or
 	// cancelled attempt gets a shorter rest, with no change of target in air.
-	migrationRest = 120
-	retryRest     = 40
+	migrationRest = 60
+	retryRest     = 12
 	gatherBeats   = 12
 	FlightBeats   = 6
 )
@@ -19,7 +19,7 @@ const (
 // cropped rehearsals cannot fly into parts of the globe they don't own.
 type migrationGround interface {
 	Proximity(from, to uint32) float64
-	LandingSites(from, seed uint32) []uint32
+	LandingSites(from, seed uint32, overseas bool) []uint32
 	LandingSite(id uint32) Site
 }
 
@@ -37,8 +37,9 @@ type migration struct {
 	Charge, Attempts uint32
 	Wait             int
 	colonies         map[uint32]*colony
-	// Reasons from the last parent selection. Never consulted by the
-	// simulation or saved with the flight.
+	landedParent     uint32 // spent its half on this beat
+	// Eligibility is local even while another heart is flying. Rebuilt
+	// from the live partition, never saved with the flight.
 	blocks map[uint32]SeedBlock
 }
 
@@ -76,18 +77,20 @@ func (v *Invasion) Migration() Flight {
 // One shared wait for the whole outbreak. It is the earliest time a
 // parent can be chosen. Only a flight has a scheduled arrival.
 type SeedWindow struct {
-	MinimumTiles, Wait int
-	Charging           uint32
-	Suspended          bool
+	MinimumTiles, Wait        int
+	Charging, LandedFrom      uint32
+	Suspended                 bool
+	ColonyTiles, JourneyBeats int
 }
 
 func (v *Invasion) SeedWindow() SeedWindow {
 	if v.motion == nil {
 		return SeedWindow{}
 	}
+	size := v.seedSize()
 	return SeedWindow{
-		MinimumTiles: nurserySize, Wait: v.motion.Wait, Charging: v.motion.Charge,
-		Suspended: !v.canMigrate() || v.seedSize() == 0,
+		MinimumTiles: matureSize, Wait: v.motion.Wait, Charging: v.motion.Charge, LandedFrom: v.motion.landedParent,
+		Suspended: !v.canMigrate() || size == 0, ColonyTiles: size, JourneyBeats: gatherBeats + FlightBeats,
 	}
 }
 
@@ -97,7 +100,7 @@ func (v *Invasion) inTransit(h *Heart) bool {
 	if v.motion == nil {
 		return false
 	}
-	if v.motion.Flight.From == h.Tile {
+	if v.motion.Flight.From == h.Tile || v.motion.landedParent == h.Tile {
 		return true
 	}
 	c := v.motion.colonies[h.Home]
@@ -139,6 +142,7 @@ func (v *Invasion) advanceMigration() {
 		}
 	}
 	m := v.motion
+	m.landedParent = 0
 	if m.Flight.From == 0 {
 		if m.Wait > 0 && v.canMigrate() {
 			m.Wait--
@@ -151,8 +155,7 @@ func (v *Invasion) advanceMigration() {
 }
 
 // The parent keeps half its energy. Allies pay one unit per point of
-// armour and give the child another quarter tank. That leaves it able
-// to survive two full 60-click banks even when they arrive in one beat.
+// armour and give the child another quarter tank.
 const (
 	seedEnergy  = matureCapacity / 2
 	seedAid     = matureCapacity / 4
@@ -222,22 +225,29 @@ func (v *Invasion) parentBlock(g *basin) SeedBlock {
 // The parent is chosen before local nurseries. Once a site is marked for
 // a local birth it cannot be traded for a remote one halfway through.
 func (v *Invasion) seedParent(groups []*basin, level int) *basin {
+	// Once earned, the ability needs a defended body, not enough
+	// territory to raise another local heart at the same time.
+	required := matureSize
+	if level < seedLevel {
+		required, _ = nextLevel(level)
+	}
 	var best *basin
 	for _, g := range groups {
 		h := g.heart
-		if !v.canUse(h, level) || g.territory() < nurserySize {
+		if !v.canUse(h, level) || len(g.cells) < required {
 			continue
 		}
-		if block := v.parentBlock(g); block != SeedReady {
-			if level == seedLevel {
-				v.motion.blocks[h.Tile] = block
-			}
+		if v.parentBlock(g) != SeedReady {
 			continue
 		}
 		if h.Tile == v.motion.Charge {
 			return g
 		}
-		if best == nil || h.Reserve > best.heart.Reserve || h.Reserve == best.heart.Reserve && h.Tile < best.heart.Tile {
+		// Once a daughter colony has raised an eligible parent, let it
+		// extend the range. A charge already in progress stays pinned.
+		if best == nil || g.colony.Arrived > best.colony.Arrived ||
+			g.colony.Arrived == best.colony.Arrived && (h.Reserve > best.heart.Reserve ||
+				h.Reserve == best.heart.Reserve && len(g.cells) > len(best.cells)) {
 			best = g
 		}
 	}
@@ -293,6 +303,13 @@ func (v *Invasion) seed(groups []*basin) bool {
 		return false
 	}
 	clear(m.blocks)
+	for _, g := range groups {
+		if g.heart.Level == seedLevel {
+			if block := v.parentBlock(g); block != SeedReady {
+				m.blocks[g.heart.Tile] = block
+			}
+		}
+	}
 	if m.Wait != 0 {
 		return false
 	}
@@ -373,13 +390,15 @@ func (v *Invasion) planFlight(donor *Heart) {
 	m.Attempts++
 	var target uint32
 	most := -1
-	for _, id := range m.ground.LandingSites(donor.Tile, seed) {
+	// Two nearby starts, then one overseas search in every five attempts.
+	// A run of lucky regional rolls cannot trap the whole colony at home.
+	for _, id := range m.ground.LandingSites(donor.Tile, seed, m.Attempts%5 == 3) {
 		if m.crowded(id) {
 			continue
 		}
 		if disk, open := v.landing(id); disk != nil && open > most {
 			target, most = id, open
-			if open == matureSize {
+			if open == v.seedSize() {
 				break
 			}
 		}
@@ -435,7 +454,7 @@ func (v *Invasion) landing(id uint32) ([]uint32, int) {
 		return nil, 0
 	}
 	open := 0
-	for _, t := range tiles {
+	for _, t := range tiles[:v.seedSize()] {
 		if _, recent := v.Freed[t]; recent || v.Cells[t] != nil || len(v.ground.Neighbours(t)) < 6 {
 			return nil, 0
 		}
@@ -457,6 +476,7 @@ func (v *Invasion) landing(id uint32) ([]uint32, int) {
 func (v *Invasion) plant(parent *Heart, to []uint32) {
 	m := v.motion
 	parent.Reserve -= seedEnergy
+	m.landedParent = parent.Tile
 	m.Flight = Flight{}
 	m.Charge = 0
 	m.Wait = migrationRest

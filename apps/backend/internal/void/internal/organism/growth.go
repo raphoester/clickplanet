@@ -38,7 +38,7 @@ func (v *Invasion) readyToBreed(h *Heart) bool {
 // Repairs, support and gestation can still draw on this buffer.
 func (v *Invasion) growthReserve(h *Heart) int {
 	e := v.event
-	if !h.Mature || e == nil || !e.outbreak() || !e.settings.Automatic {
+	if v.motion != nil || !h.Mature || e == nil || !e.outbreak() || !e.settings.Automatic {
 		return h.emergency()
 	}
 	return 2 * matureReserve
@@ -82,7 +82,7 @@ func (v *Invasion) contract(groups []*basin) {
 	for _, g := range groups {
 		h := g.heart
 		h.Contracting = false
-		if !active || !h.Mature {
+		if !active || !h.Mature || v.motion != nil && !v.readyToBreed(h) {
 			continue
 		}
 		left := min(shieldsPerBeat, h.Capacity()-h.Reserve)
@@ -112,7 +112,7 @@ func (v *Invasion) tend(g *basin) {
 	for _, vital := range []bool{true, false} {
 		for _, id := range g.injured {
 			c := v.Cells[id]
-			if (c.Core != 0 || c.Investment > 0) != vital || support == 0 || v.Beat-c.Hit <= 1 {
+			if (c.Core != 0 || c.Investment > 0) != vital || support == 0 || v.restingCut(c.Hit) {
 				continue
 			}
 			if !vital && (defensive || h.Reserve <= h.Capacity()/6) {
@@ -155,15 +155,25 @@ func (v *Invasion) tend(g *basin) {
 			interrupted = v.defendingCore(h) || v.Beat-v.Cells[id].Hit <= 2
 		}
 		if !interrupted || due <= 3 {
-			spend := min(2, due, max(0, h.Reserve-h.emergency()))
+			rate := 2
+			if v.motion != nil {
+				rate = 4
+			}
+			spend := min(rate, due, max(0, h.Reserve-h.emergency()))
 			h.Reserve -= spend
 			v.incubate(id, spend)
+		}
+		if v.motion != nil {
+			return
 		}
 	} else if h.Mature && v.canUse(h, broodLevel) && v.readyToBreed(h) && h.Reserve >= h.emergency()+Armor {
 		if id := v.broodSite(g); id != 0 {
 			h.Nest = 0
 			h.Reserve--
 			v.incubate(id, 1)
+			if v.motion != nil {
+				return
+			}
 		}
 	}
 	// A heart that keeps buying tiles at its normal floor can never
@@ -188,14 +198,24 @@ func (v *Invasion) tend(g *basin) {
 	}
 }
 
+// Sustained attacks must be able to keep a breach open across pulses.
+func (v *Invasion) restingCut(hit int) bool {
+	if v.motion != nil {
+		return v.Beat-hit <= 4
+	}
+	return v.Beat-hit <= 1
+}
+
 // A pierced ventricle diverts expansion back to the shortest open breach.
-// One full beat without repair gives a coordinated rush a chance to finish.
 func (v *Invasion) closeBreach(h *Heart) bool {
 	if v.Beat-h.Wounded > 8 {
 		return false
 	}
 	wound := false
 	tiles := h.Radius()
+	if v.motion != nil {
+		tiles = 1
+	}
 	mend := func(from, id uint32) {
 		if v.Cells[id] != nil {
 			return
@@ -205,7 +225,7 @@ func (v *Invasion) closeBreach(h *Heart) bool {
 			return
 		}
 		wound = true
-		if tiles == 0 || h.spendable() < Armor || v.Beat-at <= 1 || !v.canOccupy() {
+		if tiles == 0 || h.spendable() < Armor || v.restingCut(at) || !v.canOccupy() {
 			return
 		}
 		if source := v.Cells[from]; source == nil || source.Source != h.Tile || source.Born == v.Beat {
@@ -250,7 +270,6 @@ func (v *Invasion) markCore(h *Heart) {
 		if c := v.Cells[id]; c != nil && c.Investment == 0 && (c.Core == 0 || c.Core == h.Tile) {
 			c.Core = h.Tile
 			c.Source = h.Tile
-			c.Sponsor = 0
 			c.Isolated = 0
 		}
 	}
@@ -267,7 +286,6 @@ func (v *Invasion) markCore(h *Heart) {
 
 func (v *Invasion) incubate(id uint32, units int) {
 	c := v.Cells[id]
-	c.Sponsor = 0
 	c.Investment += units
 	if c.Investment < Gestation {
 		return
@@ -406,8 +424,8 @@ func (v *Invasion) landSupport(id uint32) int {
 	return n
 }
 
-// A large network can send each wounded heart up to 60% of the current
-// world income rate. Only the fractional remainder carries across beats.
+// The world shares up to 60% of the current income rate across
+// transfers. Only the fractional remainder carries across beats.
 // Multiplying the latest rate by the age of the event would reprice past
 // activity whenever players speed up or slow down.
 func (v *Invasion) nextSupplyLimit() int {
@@ -422,14 +440,18 @@ func (v *Invasion) nextSupplyLimit() int {
 	return budget / supplyPrecision
 }
 
-// Supply uses up to three disjoint living routes each beat. Each carries at
-// most two units. No second donor gets to use a strand that's already full.
+// After the opening, colonies share a single transfer budget. Short
+// encounters and the opening counterattack still use physical routes.
 func (v *Invasion) support(groups []*basin) {
 	if len(groups) < 2 {
 		return
 	}
 	limit := v.nextSupplyLimit()
 	if limit == 0 {
+		return
+	}
+	if v.motion != nil {
+		v.circulate(groups, limit)
 		return
 	}
 	busy := cpcolls.NewSet[uint32]()
@@ -448,7 +470,7 @@ func (v *Invasion) support(groups []*basin) {
 			amount := min(need, 2, donor.Reserve-donor.emergency())
 			donor.Reserve -= amount
 			h.Reserve += amount
-			h.Aided = true
+			h.AidFrom, h.Aid = donor.Tile, uint8(amount)
 			need -= amount
 			busy.Add(path[1 : len(path)-1]...)
 			v.Transfers = append(v.Transfers, Transfer{Path: path, Energy: amount})

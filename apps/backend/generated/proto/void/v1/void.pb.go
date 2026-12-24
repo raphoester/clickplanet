@@ -958,11 +958,17 @@ func (x *Outbreak) GetSeedWindow() *SeedWindow {
 }
 
 type SeedWindow struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	MinimumTiles  uint32                 `protobuf:"varint,1,opt,name=minimum_tiles,json=minimumTiles,proto3" json:"minimum_tiles,omitempty"`
-	WaitBeats     uint32                 `protobuf:"varint,2,opt,name=wait_beats,json=waitBeats,proto3" json:"wait_beats,omitempty"`
-	Suspended     bool                   `protobuf:"varint,3,opt,name=suspended,proto3" json:"suspended,omitempty"`
-	ChargingTile  uint32                 `protobuf:"varint,4,opt,name=charging_tile,json=chargingTile,proto3" json:"charging_tile,omitempty"`
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	MinimumTiles uint32                 `protobuf:"varint,1,opt,name=minimum_tiles,json=minimumTiles,proto3" json:"minimum_tiles,omitempty"`
+	WaitBeats    uint32                 `protobuf:"varint,2,opt,name=wait_beats,json=waitBeats,proto3" json:"wait_beats,omitempty"`
+	Suspended    bool                   `protobuf:"varint,3,opt,name=suspended,proto3" json:"suspended,omitempty"`
+	ChargingTile uint32                 `protobuf:"varint,4,opt,name=charging_tile,json=chargingTile,proto3" json:"charging_tile,omitempty"`
+	// The actual footprint at this power. Zero when no footprint fits.
+	ColonyTiles uint32 `protobuf:"varint,5,opt,name=colony_tiles,json=colonyTiles,proto3" json:"colony_tiles,omitempty"`
+	// Preparation and travel together, for the confirmed parent's gauge.
+	JourneyBeats uint32 `protobuf:"varint,6,opt,name=journey_beats,json=journeyBeats,proto3" json:"journey_beats,omitempty"`
+	// Only for the beat on which this parent successfully founded a colony.
+	LandedFrom    uint32 `protobuf:"varint,7,opt,name=landed_from,json=landedFrom,proto3" json:"landed_from,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1021,6 +1027,27 @@ func (x *SeedWindow) GetSuspended() bool {
 func (x *SeedWindow) GetChargingTile() uint32 {
 	if x != nil {
 		return x.ChargingTile
+	}
+	return 0
+}
+
+func (x *SeedWindow) GetColonyTiles() uint32 {
+	if x != nil {
+		return x.ColonyTiles
+	}
+	return 0
+}
+
+func (x *SeedWindow) GetJourneyBeats() uint32 {
+	if x != nil {
+		return x.JourneyBeats
+	}
+	return 0
+}
+
+func (x *SeedWindow) GetLandedFrom() uint32 {
+	if x != nil {
+		return x.LandedFrom
 	}
 	return 0
 }
@@ -1117,15 +1144,24 @@ type Tissue struct {
 	Seeding bool `protobuf:"varint,9,opt,name=seeding,proto3" json:"seeding,omitempty"`
 	// This heart received shared energy on the latest beat.
 	Aided bool `protobuf:"varint,10,opt,name=aided,proto3" json:"aided,omitempty"`
-	// Heart only. Level 1–5, progress in 5% steps and the minimum local
+	// Heart only. Level 1–5, percent of growth time and the minimum local
 	// supply to keep progressing. The latter two are zero at level 5.
 	Level          uint32 `protobuf:"varint,11,opt,name=level,proto3" json:"level,omitempty"`
 	LevelProgress  uint32 `protobuf:"varint,12,opt,name=level_progress,json=levelProgress,proto3" json:"level_progress,omitempty"`
 	NextLevelTiles uint32 `protobuf:"varint,13,opt,name=next_level_tiles,json=nextLevelTiles,proto3" json:"next_level_tiles,omitempty"`
-	// Only for a sponsored tile. Source receives its territory credit.
+	// Old maps could credit a sponsor. Prefer this local supplier when present.
 	LocalSource uint32 `protobuf:"varint,14,opt,name=local_source,json=localSource,proto3" json:"local_source,omitempty"`
 	// The latest parent selection can rule out an otherwise large enough heart.
-	SeedBlock     SeedBlock `protobuf:"varint,15,opt,name=seed_block,json=seedBlock,proto3,enum=void.v1.SeedBlock" json:"seed_block,omitempty"`
+	SeedBlock SeedBlock `protobuf:"varint,15,opt,name=seed_block,json=seedBlock,proto3,enum=void.v1.SeedBlock" json:"seed_block,omitempty"`
+	// One paid transfer on this beat. Remote means no continuous supply path.
+	AidFrom   uint32 `protobuf:"varint,16,opt,name=aid_from,json=aidFrom,proto3" json:"aid_from,omitempty"`
+	RemoteAid bool   `protobuf:"varint,17,opt,name=remote_aid,json=remoteAid,proto3" json:"remote_aid,omitempty"`
+	// A move within connected tissue. Only present on the arrival beat.
+	MovedFrom uint32 `protobuf:"varint,18,opt,name=moved_from,json=movedFrom,proto3" json:"moved_from,omitempty"`
+	// Active beats still required at or above next_level_tiles. Zero at max level.
+	NextLevelBeats uint32 `protobuf:"varint,19,opt,name=next_level_beats,json=nextLevelBeats,proto3" json:"next_level_beats,omitempty"`
+	// World activity or the event phase prevents all hearts from growing.
+	LevelHeld     bool `protobuf:"varint,20,opt,name=level_held,json=levelHeld,proto3" json:"level_held,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1265,6 +1301,41 @@ func (x *Tissue) GetSeedBlock() SeedBlock {
 	return SeedBlock_SEED_BLOCK_UNSPECIFIED
 }
 
+func (x *Tissue) GetAidFrom() uint32 {
+	if x != nil {
+		return x.AidFrom
+	}
+	return 0
+}
+
+func (x *Tissue) GetRemoteAid() bool {
+	if x != nil {
+		return x.RemoteAid
+	}
+	return false
+}
+
+func (x *Tissue) GetMovedFrom() uint32 {
+	if x != nil {
+		return x.MovedFrom
+	}
+	return 0
+}
+
+func (x *Tissue) GetNextLevelBeats() uint32 {
+	if x != nil {
+		return x.NextLevelBeats
+	}
+	return 0
+}
+
+func (x *Tissue) GetLevelHeld() bool {
+	if x != nil {
+		return x.LevelHeld
+	}
+	return false
+}
+
 var File_void_v1_void_proto protoreflect.FileDescriptor
 
 const file_void_v1_void_proto_rawDesc = "" +
@@ -1349,20 +1420,24 @@ const file_void_v1_void_proto_rawDesc = "" +
 	"\tmigration\x18\a \x01(\v2\x12.void.v1.MigrationR\tmigration\x12\x1a\n" +
 	"\bcolonies\x18\b \x03(\rR\bcolonies\x124\n" +
 	"\vseed_window\x18\t \x01(\v2\x13.void.v1.SeedWindowR\n" +
-	"seedWindow\"\x93\x01\n" +
+	"seedWindow\"\xfc\x01\n" +
 	"\n" +
 	"SeedWindow\x12#\n" +
 	"\rminimum_tiles\x18\x01 \x01(\rR\fminimumTiles\x12\x1d\n" +
 	"\n" +
 	"wait_beats\x18\x02 \x01(\rR\twaitBeats\x12\x1c\n" +
 	"\tsuspended\x18\x03 \x01(\bR\tsuspended\x12#\n" +
-	"\rcharging_tile\x18\x04 \x01(\rR\fchargingTile\"\xa1\x01\n" +
+	"\rcharging_tile\x18\x04 \x01(\rR\fchargingTile\x12!\n" +
+	"\fcolony_tiles\x18\x05 \x01(\rR\vcolonyTiles\x12#\n" +
+	"\rjourney_beats\x18\x06 \x01(\rR\fjourneyBeats\x12\x1f\n" +
+	"\vlanded_from\x18\a \x01(\rR\n" +
+	"landedFrom\"\xa1\x01\n" +
 	"\tMigration\x12\x1b\n" +
 	"\tfrom_tile\x18\x01 \x01(\rR\bfromTile\x12\x17\n" +
 	"\ato_tile\x18\x02 \x01(\rR\x06toTile\x12'\n" +
 	"\x0fremaining_beats\x18\x03 \x01(\rR\x0eremainingBeats\x12!\n" +
 	"\fflight_beats\x18\x04 \x01(\rR\vflightBeats\x12\x12\n" +
-	"\x04held\x18\x05 \x01(\bR\x04held\"\xd4\x03\n" +
+	"\x04held\x18\x05 \x01(\bR\x04held\"\xf6\x04\n" +
 	"\x06Tissue\x12\x12\n" +
 	"\x04core\x18\x01 \x01(\rR\x04core\x12\x16\n" +
 	"\x06source\x18\x02 \x01(\rR\x06source\x12\x1c\n" +
@@ -1380,7 +1455,15 @@ const file_void_v1_void_proto_rawDesc = "" +
 	"\x10next_level_tiles\x18\r \x01(\rR\x0enextLevelTiles\x12!\n" +
 	"\flocal_source\x18\x0e \x01(\rR\vlocalSource\x121\n" +
 	"\n" +
-	"seed_block\x18\x0f \x01(\x0e2\x12.void.v1.SeedBlockR\tseedBlock*\xbd\x01\n" +
+	"seed_block\x18\x0f \x01(\x0e2\x12.void.v1.SeedBlockR\tseedBlock\x12\x19\n" +
+	"\baid_from\x18\x10 \x01(\rR\aaidFrom\x12\x1d\n" +
+	"\n" +
+	"remote_aid\x18\x11 \x01(\bR\tremoteAid\x12\x1d\n" +
+	"\n" +
+	"moved_from\x18\x12 \x01(\rR\tmovedFrom\x12(\n" +
+	"\x10next_level_beats\x18\x13 \x01(\rR\x0enextLevelBeats\x12\x1d\n" +
+	"\n" +
+	"level_held\x18\x14 \x01(\bR\tlevelHeld*\xbd\x01\n" +
 	"\tSeedBlock\x12\x1a\n" +
 	"\x16SEED_BLOCK_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13SEED_BLOCK_MATURITY\x10\x01\x12\x18\n" +

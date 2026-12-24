@@ -10,17 +10,17 @@ const (
 	seedLevel  = 5
 )
 
-// A heart must sustain an increasingly large local supply. Above each
-// threshold every tile contributes one point per active beat, up to the
-// size of a full nursery. A cut pauses progress and never rolls it back.
+// The threshold is a gate, not a currency. Each qualifying beat is worth
+// exactly one beat of growth. Keep the existing units in checkpoints so
+// an ongoing invasion keeps the time each individual heart already earned.
 func nextLevel(level int) (tiles, cost int) {
 	switch level {
 	case firstLevel:
-		return 105, 2000
+		return broodSize, 2000
 	case broodLevel:
-		return 130, 14000
+		return 115, 14000
 	case seaLevel:
-		return 165, 11000
+		return 145, 11000
 	case aidLevel:
 		return 180, 30000
 	default:
@@ -38,18 +38,22 @@ func (v *Invasion) canUse(h *Heart, level int) bool {
 	return h != nil && (!v.tracksLevels() || h.Level >= level)
 }
 
+func (v *Invasion) levelsActive() bool {
+	return v.tracksLevels() && v.Beat > OpeningBeats+CounterBeats && v.Power > 0 &&
+		!v.event.settings.Contain && !v.event.settings.Paused
+}
+
 func (v *Invasion) advanceLevels(groups []*basin) {
-	if !v.tracksLevels() || v.Beat <= OpeningBeats+CounterBeats || v.Power <= 0 ||
-		v.event.settings.Contain || v.event.settings.Paused {
+	if !v.levelsActive() {
 		return
 	}
 	for _, g := range groups {
 		h := g.heart
 		floor, cost := nextLevel(h.Level)
-		if cost == 0 || g.territory() < floor || h.Reserve <= 0 {
+		if cost == 0 || len(g.cells) < floor || h.Reserve <= 0 {
 			continue
 		}
-		h.Experience += min(nurserySize, g.territory())
+		h.Experience += floor
 		if h.Experience >= cost {
 			h.Level++
 			h.Experience = 0
@@ -70,8 +74,8 @@ func (v *Invasion) HeartsByLevel() []uint32 {
 	return counts
 }
 
-// Quantise only the public progress to avoid publishing every heart on
-// every beat. The checkpoint stores the exact progress between unlocks.
+// Publish remaining active beats, never a wall-clock deadline. A cut or
+// idle world freezes the countdown without losing the elapsed time.
 func (v *Invasion) development(h *Heart) Development {
 	if !v.tracksLevels() {
 		return Development{}
@@ -79,7 +83,9 @@ func (v *Invasion) development(h *Heart) Development {
 	tiles, cost := nextLevel(h.Level)
 	d := Development{Level: uint8(h.Level), NextLevelTiles: uint8(tiles)}
 	if cost != 0 {
-		d.LevelProgress = uint8((h.Experience * 20 / cost) * 5)
+		d.LevelProgress = uint8(h.Experience * 100 / cost)
+		d.NextLevelBeats = uint16((cost - h.Experience + tiles - 1) / tiles)
+		d.LevelHeld = !v.levelsActive()
 	}
 	return d
 }

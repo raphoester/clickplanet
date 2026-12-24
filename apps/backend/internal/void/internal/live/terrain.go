@@ -76,12 +76,12 @@ func (t *terrain) update(v *planetv1.ReadOccupationResponse) error {
 // While offline, a liberated tile can be locked or mined before restart.
 // Its old cover still belongs to the checkpoint until its lethal impact
 // is replayed. Restore only those sites as they were before the release.
-func (t *terrain) restore(f *world.Front, v *planetv1.ReadOccupationResponse) error {
+func (t *terrain) restore(f *world.Front, v *planetv1.ReadOccupationResponse) (world.State, error) {
 	var committed world.State
 	if len(v.GetCheckpoint()) != 0 {
 		data, err := world.Decode(v.GetCheckpoint())
 		if err != nil {
-			return fmt.Errorf("decode private checkpoint: %w", err)
+			return world.State{}, fmt.Errorf("decode private checkpoint: %w", err)
 		}
 		committed = data
 	}
@@ -89,7 +89,7 @@ func (t *terrain) restore(f *world.Front, v *planetv1.ReadOccupationResponse) er
 	for _, entry := range v.GetImpacts() {
 		id := entry &^ advanceBit
 		if id == 0 || id > t.ground.Tiles() {
-			return fmt.Errorf("invalid impact tile %d", id)
+			return world.State{}, fmt.Errorf("invalid impact tile %d", id)
 		}
 		if _, ok := current[id]; !ok {
 			current[id] = t.sites[id]
@@ -101,7 +101,7 @@ func (t *terrain) restore(f *world.Front, v *planetv1.ReadOccupationResponse) er
 		t.sites[id] = site
 	}
 	if err != nil {
-		return fmt.Errorf("restore Void: %w", err)
+		return world.State{}, fmt.Errorf("restore Void: %w", err)
 	}
-	return nil
+	return committed, nil
 }

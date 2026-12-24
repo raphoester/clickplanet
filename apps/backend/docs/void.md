@@ -175,8 +175,9 @@ twelfth following beat, up to 18 seconds later. Then 20 beats pass before anothe
 never stack. Switching to manual clears an active response immediately, preserving the cooldown.
 No correction resurrects dead hearts, refunds attacks or launches a second wave. Players can still outpace it.
 
-**Contraction** happens after income and before supply on each active beat of an automatic defence. Every
-mature heart can convert up to 13 shields into as many units of energy, limited by its remaining capacity.
+**Contraction** happens after income and before supply on each active beat of an automatic defence.
+A mature heart can convert up to 13 shields into as many units of energy, limited by its remaining capacity.
+After the opening a hit to a world heart or its lobes blocks that conversion for eight beats.
 It takes them from its own connected territory, farthest first. It skips core tiles, embryos and tiles born
 on that beat. Each tile keeps its last hit. A cut keeps the detached tissue out of the next transfer.
 Tuning power cannot grant stored energy. No shields move while paused or at zero activity.
@@ -193,52 +194,48 @@ intervention.
 ## Heart levels
 
 Every new heart in an outbreak starts at **level 1**, including a distant founder that arrives with
-108 energy. Each [level](../internal/void/internal/organism/level.go) adds a capability to the previous ones.
-The territory belongs to the individual heart that supplies it. Other hearts in the same colony earn
-their own experience. Protect a particular heart's territory to advance that heart.
+108 energy. Each [level](../internal/void/internal/organism/level.go) adds an ability to those already
+earned. To unlock it, keep enough tiles connected to this heart for the required time.
 
-| Level | New ability | Local tiles to earn experience | Experience to next level |
-| --- | --- | ---: | ---: |
-| 1 | Expand and defend | 105 | 2,000 |
-| 2 | Begin a local birth | 130 | 14,000 |
-| 3 | Fund sea crossings | 165 | 11,000 |
-| 4 | Share more income and spare energy across colonies | 180 | 30,000 |
-| 5 | Seed a distant colony while staying home | — | — |
+| Current level | Current ability | Local tiles to keep | Active beats to next level | Time from zero |
+| --- | --- | ---: | ---: | ---: |
+| 1 | Expand and defend | 75 | 27 | 0:40.5 |
+| 2 | Begin a local birth | 115 | 122 | 3:03 |
+| 3 | Fund sea crossings | 145 | 76 | 1:54 |
+| 4 | Give up to two energy per transfer | 180 | 167 | 4:10.5 |
+| 5 | Seed a distant colony while staying home | — | — | — |
 
-After the 45-second opening and counterattack, a living heart meeting its threshold earns one point
-per supplied tile per active 1.5-second beat, up to 182 points per beat. Losing territory below the
-threshold, zero activity, pause and containment suspend progress. Promotion spends that level's
-experience. A cut, a birth or a change of supplier never takes earned levels away. A new ability
-still requires the relevant energy, cover and site. For example, a level 5 parent needs at least
-182 tiles and full energy before it can launch.
+After the 45-second opening and counterattack the server counts one 1.5-second beat per qualifying
+pulse. For example, a level 4 heart at 177 tiles with 3:45 left holds its progress. At 180 tiles it
+resumes. At 195 tiles the timer runs at the same speed, with a buffer of 15 tiles. Zero activity,
+pause and containment freeze progress. Reaching zero unlocks the next ability even at low energy.
+A cut, a birth or a change of supplier never takes earned levels away.
 
-Energy remains the only life meter. Physical maturity raises capacity from 36 to 144 independently
-of these unlocks. Scripted teaching encounters keep their preset abilities. Checkpoints retain exact
-experience. Old checkpoints give adult hearts past the opening and counterattack level 2, and any
-parent already committed to seeding level 5. All other hearts start at level 1.
+Energy is the only life meter. Physical maturity raises capacity from 36 to 144 independently of
+levels. A heart can only *use* its abilities when it can pay for them and the site is safe.
+Scripted teaching encounters keep their preset abilities. Checkpoints retain the fractional progress
+earned under earlier rules. Saves from before levels give adult hearts past the opening and
+counterattack level 2, and any parent already committed to seeding level 5.
 
-A tap on a heart shows its [current and next ability](../../frontend/docs/void-art.md), supplied tiles,
-the XP threshold or shortfall and earned progress in 5% steps. Only heart centres carry these fields.
-The [live operations panel](../../backoffice/docs/ops.md#void-on-the-live-map)
-reports counts in ascending order in `WorldVoidStatus.hearts_by_level`.
+A tap on a heart shows its [two gauges and next reward](../../frontend/docs/void-art.md).
+Only centres carry the level, progress, required tiles, remaining beats and clock hold. The client
+counts local tiles from the same supply field as the map. The
+[live operations panel](../../backoffice/docs/ops.md#void-on-the-live-map) reports counts in
+ascending order in `WorldVoidStatus.hearts_by_level`.
 
 ### Growth from the interior
 
-A mature heart surrounded by other territories can [pay for a frontier tile](../internal/void/internal/organism/relay.go)
-once its energy is full. It must need land for the next level or for the 182-tile seeding threshold.
-Emergency repairs, births and existing commitments have priority. Within each connected body the
-eligible heart closest to its threshold gets priority, with ties going to the lower tile ID. The
-fronts take turns in stable order. At most one extra purchase occurs worldwide per active pulse.
-It costs three energy, uses the usual two-anchor growth test and respects the same defences,
-activity, brake, pause, containment, flight reservation and rolling limit.
+Each tile with a living supply path counts for its nearest heart by path length. Ties go to the
+lower tile ID. A cut leaves an isolated fragment without a supplier. Loading an old save removes
+remote sponsorship and republishes local suppliers. A gift of energy never transfers territory.
 
-The funding heart gets the tile's territory credit while the connection holds. Physical repairs
-continue along the shortest route. A liberation removes the tile. A cut, the funding heart's
-death or incorporation into a core or embryo ends the assignment. The next supply flood resolves
-cuts before XP and restores local credit. No tile counts twice. Local reproduction requires both
-the physical space and the credited territory. The ability to seed still needs a sheltered full heart.
-On the public map, `source` receives the credit. Only sponsored tiles also publish a `local_source`
-so a local inspection can distinguish them from disconnected tissue. Both IDs are planet tile IDs.
+A [boxed-in heart](../internal/void/internal/organism/roaming.go) below its threshold can move to a
+sheltered pocket on the edge of its own connected body. At most one centre moves per world every
+12 active game beats. The new site must have three layers of cover and enough room for the timer
+to run, measured against the neighbouring hearts. A mature heart needs a quiet core, a reserve,
+no active wounds, nest, embryo or flight commitment and at least 80 beats since its last move.
+The move swaps two occupied positions and preserves total area, energy, armour, level and time.
+The engine recomputes local territory before it awards progress or spends energy.
 
 ### Measuring the level distribution
 
@@ -258,7 +255,8 @@ budget on the highest-level survivor, attacking from exposed tiles. The scenario
 shields and bonuses.
 
 Each `distribution` line reports the region, profile, beat, occupied tiles, paid strikes, direct
-heart kills, first launch beat (zero until launch), then living hearts at levels 1 through 5.
+heart kills, first launch beat (zero until launch), living hearts at levels 1 through 5,
+relocations, successful landings and surviving colonies.
 Forty beats equal one minute. Counts are snapshots of survivors, so a birth and a death between
 samples can leave the same total. Treat these runs as sensitivity checks against different attack
 patterns. Live players choose their own tactics.
@@ -267,15 +265,17 @@ patterns. Live players choose their own tactics.
 
 Only a world outbreak can [seed a new colony](../internal/void/internal/organism/migration.go).
 The parent, its territory and its fractional energy stay in place. The first attempt requires
-120 active beats (three minutes) after the opening and counterattack. A successful landing restarts
-that clock. An interception or a failed search delays another attempt by 40 beats. Only one spore
+60 active beats (90 seconds) after the opening and counterattack. A successful landing restarts
+that clock. An interception or a failed search delays another attempt by 12 beats. Only one spore
 can travel at a time. Idle play, containment, pause and automatic braking hold the clock.
 Emergency defence cancels a flight.
 
-- A parent needs **level 5**, at least **182 credited tiles**, a mature heart,
+- A parent needs **level 5**, at least **37 local tiles**, a mature heart,
   two complete inner rings, a companion from its colony and eight quiet beats at its core.
-  It cannot abandon a local nest or an embryo. The fullest eligible heart saves first, with
-  lower tile ID breaking ties. It stops ordinary expansion and must reach **144/144** to launch.
+  It cannot abandon a local nest or an embryo. The most recently founded eligible colony gets
+  first choice so a daughter can extend the range. Ties favour higher reserves, larger territory,
+  then lower tile ID. The chosen parent keeps priority while eligible. It stops ordinary expansion
+  and must reach **144/144** to launch.
 - If no level 5 parent can launch, a single eligible level 4 heart can save instead of dividing
   locally while it completes the last level. This happens only when three or more hearts survive
   and the waiting period is over. A new loss of cover or territory removes that opportunity. No
@@ -289,22 +289,25 @@ Emergency defence cancels a flight.
   including the child's **108/144**. A maximum below 19 prevents seeding. Ordinary expansion
   leaves room during flight. Repairs can still use that room and delay the last beat.
 - The event seed chooses a range before [sampling open ground](../internal/void/internal/organism/world/continents.go).
-  Four in five seed values choose a regional hop (about 900–2,400 km on Earth), including across straits.
-  The rest seek a different large landmass about 4,100–9,000 km away. A departure from Antarctica
+  The first two searches are regional (about 900–2,400 km on Earth), including across straits.
+  The third and every fifth search thereafter seek a different large landmass about 4,100–9,000 km away.
+  Successful landings can have a different mix when players defend an entire coast. A departure from Antarctica
   always seeks another landmass outside Antarctica. The search compares up to 32 candidates among
   2,048 probes, keeping clear of existing colonies. The opening still uses its own placement rules.
 - The parent pulses for 12 beats before the spore flies for six. A hit on the parent or one of
   its lobes interrupts the flight. Damage to distant skin alone does not. Losing the required
   mass, the companion or the reserve also cancels it. The parent cannot spend or collect in flight.
-- The destination is fixed at launch. On the final beat the entire three-ring site must still
+- The destination is fixed at launch. On the final beat the entire footprint must still
   be clear of other tissue, shields, traps, mines, capitals, recent liberations and locks.
   Planet checks the map revision again before committing the birth. Failure leaves every
   contribution unspent. The newborn can act from the following beat.
 
-The public `SeedWindow` shares the minimum, remaining wait, suspension and charging parent once per
-map update. Parent selection records why a large enough heart was skipped. These reasons last one
-decision and never enter a checkpoint. Only a fixed destination has an arrival countdown. The
-client takes its time from the server's remaining beats, including the gathering phase.
+The public `SeedWindow` shares the minimum, remaining wait, suspension, charging parent,
+current landing size and total journey duration once per map update. Parent selection records
+why a large enough heart was skipped. These reasons last one decision and never enter a checkpoint.
+Only a fixed destination has an arrival countdown. The client takes its time from the server's
+remaining beats, including the gathering phase. On the beat a colony is actually founded,
+`landed_from` identifies the parent. An aborted flight never sets it.
 
 ### Local reproduction
 
@@ -317,30 +320,29 @@ direction lets ordinary growth and defence resume.
 
 A sheltered tip takes priority. Otherwise the farthest eligible site in stable supply order wins.
 A nursery needs three complete rings supplied by the same heart. Its marker stays on the selected
-tile as long as that cover and the required mass hold. The parent saves its ordinary expansion
-budget until full. After eight quiet beats it invests the first unit, then up to two per beat.
-The new local heart inherits all 30 paid units and starts young, with a capacity of 36.
+tile as long as that cover and the required mass hold. A lone founder can start at **72 energy**.
+Other parents save the full 144. After eight beats without a hit to the core or lobes the
+parent invests one unit, then up to four per beat from its surplus. It suspends ordinary expansion
+during gestation. The child inherits all 30 paid units and starts young, with a capacity of 36.
 
 ### Reinforcing a colony
 
-[Shared energy](../internal/void/internal/organism/colony_aid.go) flows in both directions between
-colonies, including descendants of different opening sites. A receiver must have collecting tissue
-and at least three live neighbours. A single scratch can make it a priority. Attacking a distant
-sibling never switches off circulation worldwide.
+[Shared energy](../internal/void/internal/organism/colony_aid.go) flows between colonies, including
+descendants of different opening sites. On an active beat after the opening, a receiver needs
+collecting tissue and at least three attached neighbours. Hits to the core or lobes stop incoming
+gifts for eight beats. A flight or a pledge also prevents an ordinary gift.
 
-- Healthy, mature donors with six links and no active brood or pledged reserves can share up to
-  half of their fresh income. At level 4 this rises to three quarters. A recovering colony can
-  donate only above 75% energy.
-  Priority goes to repairs, then recovering founders and low reserves, then hearts saving for
-  births. Within each tier the allocation follows unmet capacity. Unused income stays home.
-- Across the entire world, one level 4 or 5 donor above 75% can also transfer one stored unit per beat when
-  growth is allowed. This goes to the most depleted eligible heart in the highest priority tier
-  that still needs a whole unit for repair or recovery.
-- Both sources of aid fit within the receiving links' collection capacity and energy headroom.
-  Ordinary support targets the growth reserve plus nine units. A heart preparing a birth can
-  draw fresh income up to capacity. During automatic defence only repair requests qualify.
-  Idle play, pause, containment and braking suspend this pool. Physical supply routes still
-  follow their own limits.
+The world spends one [shared allowance](#activity-and-calibration). A mature donor with an intact
+first ring needs spare energy, no injuries, no embryo and eight quiet beats. One heart can donate
+to one receiver per beat. It gives one unit or, from level 4, up to two. The recipient can have
+only one donor. Connected donors take priority, then the previous donor, then the fullest reserve.
+The current transfer identifies both endpoints and whether they share a living path. On the
+[globe](../../frontend/docs/void-art.md#supply-between-hearts) selecting the recipient shows a vein
+along connected tissue or a tentacle between separate bodies. A gift leaves the territory unchanged.
+
+A lone founder or a recovering colony gets first claim, followed by a pending launch, then a local
+birth. Among new pairs that can expand, the heart with the most local territory gets help first
+so it can reach the next level. Ordinary frontiers use the remaining allowance.
 
 The back office groups descendants by landing. A first pair changes `settling` to `advancing`.
 Earlier established colonies in the same family show `growing`. A recent attack shows `defending`.
@@ -384,7 +386,8 @@ on the same process. There is no failover, durable event log or job that can res
 ## What a hit buys
 
 - Ordinary tissue has two shields and a final hit. The heart stays covered while any adjacent tissue survives.
-  Press a heart to see its current energy and capacity. A covered heart costs nothing to inspect.
+  Press a heart to see its current energy. The maximum appears when the heart is exposed or charging
+  a spore. A covered heart costs nothing to inspect.
 - **Energy is the heart's life.** Young and mature hearts use the same rule. A direct strike on an exposed
   heart or an Enclose hit on a covered heart drains one energy. A heart with 13 energy dies on the thirteenth
   hit if nothing changes between hits. The centre disappears immediately and reveals the flag underneath.
@@ -393,9 +396,13 @@ on the same process. There is no failover, durable event log or job that can res
   emergency work. It will leave a breach open if closing it would kill it. Traps can take that last point
   during an attempted advance, before another heart or the next income payment can help.
 - Every 1.5 seconds the engine assigns tissue to the nearest living heart through occupied neighbours. Ties
-  go to the lower centre id. A heart can repair up to four damaged tiles per beat after a full beat of grace.
-  Each point costs one unit. Cores and embryos come first. A low reserve stops peripheral care without cutting
-  off a branch. A recent core breach can be rebuilt for three units per lobe, one or two lobes per beat.
+  go to the lower centre id. After the opening a world heart leaves each hit unhealed for four full beats.
+  It can then repair up to four damaged tiles per beat. Each point costs one unit. Cores and embryos come
+  first. A low reserve stops peripheral care without cutting off a branch. Rebuilding an adjacent lobe
+  costs three units and uses the same grace period. A world heart can replace one per beat.
+- When a world heart dies after the opening, its three surrounding rings of ordinary tissue retract on the
+  next pulse. Neighbouring living cores and funded embryos survive. The underlying flags reappear.
+  The lethal strike counts once. Retraction gives no additional kills or player XP.
 - A young heart holds up to 36 units and keeps 12 for emergencies. With 37 connected tiles, two full rings and a
   quiet core, it grows from 7 to 19 core tiles. Its capacity becomes 144 and it keeps 36 for emergencies.
   Each mature founder in a two-site outbreak starts with 48 energy. Maturing during play preserves the actual balance.
@@ -403,27 +410,25 @@ on the same process. There is no failover, durable event log or job that can res
   in either control mode. A distant loss can still request support and delay growth while tissue heals.
   Only automatic defence lets a heart withdraw shields.
   Growth buys up to three armoured tiles per heart per beat. It favours compact edges and vacant land,
-  and avoids newly liberated ground for eight beats. A new land tile needs two supported neighbours.
+  and avoids newly liberated ground for 20 beats in the world and eight in smaller encounters.
+  A new land tile needs two supported neighbours.
   A heart can replace its first lobe and a dead end with just one geographic neighbour can be filled.
 - Each active pulse checks which occupied tiles would lose their last path to a heart after one cut.
   Even a wide patch at the end of a narrow neck cannot fund new land or sea expansion there. A heart
   inside that patch makes it independent. When possible, the supplying heart spends its growth on a
   second path around the neck. Links between hearts come first, followed by the largest dependent
   branch. Each alternate route costs one or two fully armoured tiles.
-- A threatened heart can receive up to two units per living route on up to three routes per beat, subject
-  to the [activity limit](#activity-and-calibration). The engine greedily finds shortest routes, excluding
-  intermediate cells already used. Supply is settled on that beat.
-  The travelling pulse shows the route. Cutting it stops subsequent deliveries. Two surviving hearts
-  on opposite sides keep circulating locally and try to rejoin over a shortest land gap of up to
+- Two surviving hearts on opposite sides of a cut try to rejoin over a shortest land gap of up to
   eight eligible tiles. They share three purchases per beat and each can fund at most one such rescue.
   Both ends can advance. A heart defending its core leaves the expense to the other end. A one-tile
   gap can be widened on the same beat. Supply resumes on a subsequent beat with a continuous route.
-  These repairs use surplus above the emergency reserve and leave a freshly cut tile open for one
-  full beat. Shields, traps, protected sites, containment and the rolling allowance still apply.
+  These repairs use surplus above the emergency reserve and leave a freshly cut tile open for
+  four beats in the world or one in a small encounter. Shields, traps, protected sites, containment
+  and the rolling allowance still apply.
 - A heartless fragment can strand up to nine units from its former supplier's surplus. Both ends work on
   one shortest route across at most eight unoccupied, eligible tiles. They buy up to three armoured tiles
   per fragment per beat and use spare capacity to widen contact. A severed cord can repair immediately.
-  Replacing a freshly cut neighbour of a heart must wait one full beat, even from the fragment side.
+  Replacing a freshly cut neighbour of a heart observes the same grace period, even from the fragment side.
   Repeated cuts do not redirect the route.
   Without a rescue the fragment dies after twelve beats.
 - World outbreaks follow the [local birth rules](#local-reproduction). In smaller encounters
@@ -462,20 +467,18 @@ is four units per beat when young and nine when mature, multiplied by the same i
 missing link removes one sixth of this capacity. Each connected tile outside the core and embryos can
 collect at most one unit per beat. Income lost to disconnection stays lost.
 
-**Local defence** requires a living route through tissue. It is separate from the calm-colony
-[reinforcement](#reinforcing-a-colony) above. In regulated events, each wounded heart can receive energy
-from other hearts at 60% of the current global income rate, up to six units per beat. The engine
-carries only the fraction of a unit left after each beat, including across restarts. A burst cannot
-change the allowance for previous beats. Unused whole units expire. At zero activity there is no aid.
-Every delivered unit comes out of a donor's surplus. This keeps a large connected colony from
-refilling a single target faster than a small group of players can damage it at low power.
+**Energy transfers** share 60% of the current global income rate, up to six units per beat.
+Only the fractional remainder carries across beats and restarts. Unused whole units expire. At
+zero activity there is no aid. A transfer always debits a donor. The world uses the
+[colony rules](#reinforcing-a-colony) after the counterattack. Mature hearts then save 36 before
+ordinary expansion, in both automatic and manual modes. The growing number of hearts never
+multiplies the allowance or concentrates everyone's bonus income on a wounded core.
 
-In automatic outbreaks above 100% effective power, hearts hit in the core or lobes in the past two
-beats get priority for fresh bonus energy. Each donor keeps at least its unboosted share and at least
-half the available rate. The recipient's supply and storage capacity limit the transfer.
-Mature hearts keep a fixed 72 units before buying ordinary land or sea crossings. Cutting power
-cannot release that reserve for a burst of expansion. Repairs, aid and reproduction still have
-access to it. Manual mode keeps the usual 36-unit emergency reserve.
+During the counterattack and in smaller encounters, a wounded heart can draw up to two units per
+route on up to three routes. In this phase automatic outbreaks above 100% effective power also
+redirect some fresh bonus income towards threatened cores. Each contributor keeps at least its
+unboosted share and at least half the available rate. Before the world network takes over,
+automatic outbreaks hold 72 energy back from ordinary expansion.
 With at least 37 connected body tiles, a threatened or depleted mature heart can spend up to three
 energy per beat to finish its most advanced embryo once it reaches 20 of 30 units. The parent always
 retains at least one unit. After a cut, an embryo can only use its fragment's stored sap.

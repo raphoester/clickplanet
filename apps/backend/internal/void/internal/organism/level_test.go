@@ -43,20 +43,21 @@ func TestHeartLevelsOnlyAccrueOnActiveSuppliedBeats(t *testing.T) {
 		h.Experience = 0
 		advance(floor)
 		if h.Experience != floor {
-			t.Fatal("the full territory should count upon reaching the threshold")
+			t.Fatal("growth should start upon reaching the threshold")
 		}
 		larger := min(nurserySize, floor+5)
 		advance(larger)
-		if h.Experience != floor+larger {
-			t.Fatal("every extra local tile should contribute")
+		if h.Experience != 2*floor {
+			t.Fatal("extra tiles should give a safety margin without changing the clock")
 		}
 		advance(len(cells))
-		if h.Experience != floor+larger+nurserySize {
-			t.Fatal("growth should saturate at the nursery size")
+		if h.Experience != 3*floor {
+			t.Fatal("large territories should have the same countdown")
 		}
 		h.Experience = cost / 2
 		before := v.Tissue(h.Tile)
-		if int(before.Level) != level || int(before.NextLevelTiles) != floor || before.LevelProgress != 50 {
+		if int(before.Level) != level || int(before.NextLevelTiles) != floor || before.LevelProgress != 50 || before.LevelHeld ||
+			int(before.NextLevelBeats) != (cost/2+floor-1)/floor {
 			t.Fatal(before)
 		}
 		if v.Tissue(at(0, 1)).Development != (Development{}) {
@@ -67,10 +68,6 @@ func TestHeartLevelsOnlyAccrueOnActiveSuppliedBeats(t *testing.T) {
 		if h.Experience != cost/2 || v.Tissue(h.Tile) != before {
 			t.Fatal("lost progress after a supply cut")
 		}
-		h.Experience++
-		if v.Tissue(h.Tile) != before {
-			t.Fatal("small XP gain published a redundant map change")
-		}
 		h.Experience = cost - 1
 		advance(floor)
 		if h.Level != level+1 || h.Experience != 0 || h.Reserve != 110 || h.Capacity() != matureCapacity {
@@ -80,6 +77,41 @@ func TestHeartLevelsOnlyAccrueOnActiveSuppliedBeats(t *testing.T) {
 	advance(len(cells))
 	if got := v.Tissue(h.Tile).Development; got != (Development{Level: seedLevel}) || h.Experience != 0 {
 		t.Fatal(got)
+	}
+}
+
+func TestNextLevelCountdownNeedsTerritoryOnly(t *testing.T) {
+	v, _ := flightFixture(t)
+	h := v.Hearts[at(0, 0)]
+	h.Level, h.Reserve, h.Experience = aidLevel, 54, 3000
+	v.Beat, v.Power = OpeningBeats+CounterBeats+1, 1
+	g := &basin{heart: h, cells: make([]uint32, 195)}
+	advance := func(n int) Development {
+		g.cells = g.cells[:n]
+		v.advanceLevels([]*basin{g})
+		return v.Tissue(h.Tile).Development
+	}
+	if d := advance(177); d.NextLevelBeats != 150 || d.LevelProgress != 10 || d.NextLevelTiles != 180 {
+		t.Fatal(d)
+	}
+	if d := advance(180); d.NextLevelBeats != 149 {
+		t.Fatal(d)
+	}
+	v.Power = 0
+	if d := advance(195); d.NextLevelBeats != 149 || !d.LevelHeld {
+		t.Fatal(d)
+	}
+	v.Power = 1
+	if d := advance(179); d.NextLevelBeats != 149 || d.LevelHeld {
+		t.Fatal(d)
+	}
+	for remaining := 148; remaining > 0; remaining-- {
+		if d := advance(195); int(d.NextLevelBeats) != remaining || d.Level != aidLevel {
+			t.Fatal(d)
+		}
+	}
+	if d := advance(180); d != (Development{Level: seedLevel}) || h.Reserve != 54 {
+		t.Fatalf("time alone should unlock the next ability: %+v", d)
 	}
 }
 
@@ -151,14 +183,13 @@ func TestHeartLevelStrengthensAidWithoutCreatingEnergy(t *testing.T) {
 		g := aidLine(v, 144, 30)
 		donor, recipient := g[0], g[1]
 		donor.heart.Level = level
-		recipient.heart.Wounded = v.Beat
-		v.redirectIncome(g)
-		want, bonus := float64(3), 0
+		v.circulate(g, 3)
+		bonus := 1
 		if level >= aidLevel {
-			want, bonus = 3.5, 1
+			bonus = 2
 		}
-		if recipient.income != want || recipient.heart.Reserve != 30+bonus || donor.heart.Reserve != 144-bonus ||
-			!recipient.heart.Aided || recipient.income+donor.income != 4 {
+		if recipient.heart.Reserve != 30+bonus || donor.heart.Reserve != 144-bonus ||
+			recipient.heart.AidFrom != donor.heart.Tile || int(recipient.heart.Aid) != bonus {
 			t.Fatalf("bad transfer at level %d", level)
 		}
 	}
@@ -167,6 +198,9 @@ func TestHeartLevelStrengthensAidWithoutCreatingEnergy(t *testing.T) {
 func TestHeartLevelFinishesBeforeAnySporeUsesSponsors(t *testing.T) {
 	v, g := flightFixture(t)
 	parent := v.Hearts[at(0, 0)]
+	for _, h := range v.Hearts {
+		h.Level = broodLevel
+	}
 	parent.Level = aidLevel
 	v.Step(1)
 	if parent.Nest != 0 || v.motion.Charge != 0 || v.Migration().From != 0 || parent.Experience <= 0 {

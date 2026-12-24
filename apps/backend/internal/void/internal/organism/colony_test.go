@@ -253,7 +253,7 @@ func forkedColony(t *testing.T) *Invasion {
 		}
 	}
 	h := v.Hearts[root]
-	h.Mature, h.Home, h.Reserve, h.Level = true, root, 100, broodLevel
+	h.Mature, h.Home, h.Reserve, h.Level = true, root, 60, broodLevel
 	v.markCore(h)
 	v.motion = newMigration(ground)
 	v.motion.found(root, root, 0)

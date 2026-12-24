@@ -40,9 +40,7 @@ func (v *Invasion) planNurseries(groups []*basin) {
 		if g.colony.needsPair() {
 			required = broodSize
 		}
-		// A nursery needs both real space and its own supply. Crediting a
-		// sponsored tile again here makes the local heart divide too soon.
-		if len(g.cells) < required || g.territory() < required {
+		if len(g.cells) < required {
 			h.Nest = 0
 			continue
 		}
@@ -96,10 +94,19 @@ func (v *Invasion) sheltered(id, parent uint32) bool {
 	return true
 }
 
+// A lone founder can establish a second heart at half energy. An
+// established family saves a full tank before developing another bud.
+func (c *colony) birthEnergy(h *Heart) int {
+	if c.needsPair() {
+		return h.Capacity() / 2
+	}
+	return h.Capacity()
+}
+
 func (v *Invasion) broodSite(g *basin) uint32 {
 	if g.colony != nil {
 		h := g.heart
-		if h.Reserve == h.Capacity() && h.Nest != 0 && v.canMigrate() && v.sheltered(h.Nest, h.Tile) {
+		if h.Reserve >= g.colony.birthEnergy(h) && h.Nest != 0 && v.canMigrate() && v.sheltered(h.Nest, h.Tile) {
 			return h.Nest
 		}
 		return 0

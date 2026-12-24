@@ -790,6 +790,27 @@ export class SeedWindow extends Message<SeedWindow> {
    */
   chargingTile = 0;
 
+  /**
+   * The actual footprint at this power. Zero when no footprint fits.
+   *
+   * @generated from field: uint32 colony_tiles = 5;
+   */
+  colonyTiles = 0;
+
+  /**
+   * Preparation and travel together, for the confirmed parent's gauge.
+   *
+   * @generated from field: uint32 journey_beats = 6;
+   */
+  journeyBeats = 0;
+
+  /**
+   * Only for the beat on which this parent successfully founded a colony.
+   *
+   * @generated from field: uint32 landed_from = 7;
+   */
+  landedFrom = 0;
+
   constructor(data?: PartialMessage<SeedWindow>) {
     super();
     proto3.util.initPartial(data, this);
@@ -802,6 +823,9 @@ export class SeedWindow extends Message<SeedWindow> {
     { no: 2, name: "wait_beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 3, name: "suspended", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 4, name: "charging_tile", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "colony_tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 6, name: "journey_beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "landed_from", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SeedWindow {
@@ -945,7 +969,7 @@ export class Tissue extends Message<Tissue> {
   aided = false;
 
   /**
-   * Heart only. Level 1–5, progress in 5% steps and the minimum local
+   * Heart only. Level 1–5, percent of growth time and the minimum local
    * supply to keep progressing. The latter two are zero at level 5.
    *
    * @generated from field: uint32 level = 11;
@@ -963,7 +987,7 @@ export class Tissue extends Message<Tissue> {
   nextLevelTiles = 0;
 
   /**
-   * Only for a sponsored tile. Source receives its territory credit.
+   * Old maps could credit a sponsor. Prefer this local supplier when present.
    *
    * @generated from field: uint32 local_source = 14;
    */
@@ -975,6 +999,39 @@ export class Tissue extends Message<Tissue> {
    * @generated from field: void.v1.SeedBlock seed_block = 15;
    */
   seedBlock = SeedBlock.UNSPECIFIED;
+
+  /**
+   * One paid transfer on this beat. Remote means no continuous supply path.
+   *
+   * @generated from field: uint32 aid_from = 16;
+   */
+  aidFrom = 0;
+
+  /**
+   * @generated from field: bool remote_aid = 17;
+   */
+  remoteAid = false;
+
+  /**
+   * A move within connected tissue. Only present on the arrival beat.
+   *
+   * @generated from field: uint32 moved_from = 18;
+   */
+  movedFrom = 0;
+
+  /**
+   * Active beats still required at or above next_level_tiles. Zero at max level.
+   *
+   * @generated from field: uint32 next_level_beats = 19;
+   */
+  nextLevelBeats = 0;
+
+  /**
+   * World activity or the event phase prevents all hearts from growing.
+   *
+   * @generated from field: bool level_held = 20;
+   */
+  levelHeld = false;
 
   constructor(data?: PartialMessage<Tissue>) {
     super();
@@ -999,6 +1056,11 @@ export class Tissue extends Message<Tissue> {
     { no: 13, name: "next_level_tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 14, name: "local_source", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 15, name: "seed_block", kind: "enum", T: proto3.getEnumType(SeedBlock) },
+    { no: 16, name: "aid_from", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 17, name: "remote_aid", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 18, name: "moved_from", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 19, name: "next_level_beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 20, name: "level_held", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Tissue {

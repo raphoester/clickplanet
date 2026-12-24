@@ -17,7 +17,7 @@ func (f migrationField) Proximity(a, b uint32) float64 {
 	return 0
 }
 
-func (f migrationField) LandingSites(from, _ uint32) []uint32 {
+func (f migrationField) LandingSites(from, _ uint32, _ bool) []uint32 {
 	if from < nextLand {
 		return []uint32{at(0, 0) + nextLand}
 	}
@@ -116,6 +116,13 @@ func TestMigrationPlantsAPaidDaughterWithoutMovingHerParent(t *testing.T) {
 	if got := v.Colonies(); !reflect.DeepEqual(got, []Colony{{f.From, 3, "advancing"}, {f.To, 1, "settling"}}) {
 		t.Fatalf("wrong birth: %+v", got)
 	}
+	if w := v.SeedWindow(); w.LandedFrom != f.From || w.ColonyTiles != arrived {
+		t.Fatalf("missing the confirmed parent or actual colony size: %+v", w)
+	}
+	v.Step(1)
+	if v.SeedWindow().LandedFrom != 0 {
+		t.Fatal("announced the same birth twice")
+	}
 }
 
 func TestMigrationRespectsTheLiveClockAndGrowthControls(t *testing.T) {
@@ -178,7 +185,7 @@ func TestMigrationSeparatesNetGrowthFromEmergencyResponses(t *testing.T) {
 	}
 	e.response, e.hold = Defending, 3
 	v.Step(1)
-	if v.Migration() != (Flight{}) || v.Hearts[f.From] == nil || v.Hearts[f.To] != nil {
+	if v.Migration() != (Flight{}) || v.Hearts[f.From] == nil || v.Hearts[f.To] != nil || v.SeedWindow().LandedFrom != 0 {
 		t.Fatal("emergency defence did not cancel the migration")
 	}
 }
@@ -222,6 +229,8 @@ func TestMigrationNeverEscapesASiegeOrStealsProtectedLand(t *testing.T) {
 func TestFlightChargesOnlyMaximumHeartsAndKeepsItsTarget(t *testing.T) {
 	v, g := flightFixture(t)
 	h := v.Hearts[at(0, 0)]
+	v.Hearts[at(-9, 0)].Level = broodLevel
+	v.Hearts[at(9, 0)].Level = broodLevel
 	h.Reserve = matureCapacity - 2
 	v.Step(1)
 	if v.Migration().From != 0 || v.motion.Charge != h.Tile {
@@ -296,7 +305,7 @@ func TestMigrationRestAfterUpgrade(t *testing.T) {
 		if err != nil {
 			t.Fatalf("restore with %d beats left: %v", wait, err)
 		}
-		want := min(wait, 120)
+		want := min(wait, migrationRest)
 		if resumed.motion.Wait != want || resumed.Checkpoint().Motion.Wait != want {
 			t.Fatalf("saved wait %d became %d, want %d", wait, resumed.motion.Wait, want)
 		}
@@ -310,7 +319,7 @@ func TestMigrationRestAfterUpgrade(t *testing.T) {
 	}
 }
 
-func TestMigrationCountsThreeActiveMinutes(t *testing.T) {
+func TestMigrationCountsNinetyActiveSeconds(t *testing.T) {
 	v, _ := flightFixture(t)
 	v.motion.Wait = migrationRest
 	v.Power, v.Idle = 0, idleBeats
@@ -322,9 +331,9 @@ func TestMigrationCountsThreeActiveMinutes(t *testing.T) {
 	}
 	// Isolate the clock so local births cannot spend the test reserve.
 	v.Power = 5
-	for beat := 1; beat <= 120; beat++ {
+	for beat := 1; beat <= 60; beat++ {
 		v.advanceMigration()
-		if v.motion.Wait != 120-beat {
+		if v.motion.Wait != 60-beat {
 			t.Fatalf("unexpected wait at beat %d: %d", beat, v.motion.Wait)
 		}
 	}
@@ -333,6 +342,36 @@ func TestMigrationCountsThreeActiveMinutes(t *testing.T) {
 	v.seed(groups)
 	if v.Migration().From == 0 {
 		t.Fatal("the end of the rest period did not unlock seeding")
+	}
+}
+
+func TestReadySatelliteExtendsTheRangeWithoutStealingAnExistingLaunch(t *testing.T) {
+	v, _ := flightFixture(t)
+	groups, _ := v.partition()
+	v.prepareColonies(groups)
+	var home, away *basin
+	for _, g := range groups {
+		if g.heart.Tile == at(0, 0) {
+			home = g
+		} else if g.heart.Tile == at(9, 0) {
+			away = g
+		}
+	}
+	// Both bodies have a pair. The newest can prepare a flight despite
+	// the older parent's larger territory and full energy.
+	away.colony = &colony{colonyState: colonyState{Arrived: v.Beat - 1}, hearts: 2}
+	away.heart.Reserve = matureCapacity - 10
+	if v.seedParent(groups, seedLevel) != away {
+		t.Fatal("eligible daughter never takes a turn")
+	}
+	v.motion.Charge = home.heart.Tile
+	if v.seedParent(groups, seedLevel) != home {
+		t.Fatal("replaced a committed parent")
+	}
+	v.motion.Charge = 0
+	away.colony.hearts--
+	if v.seedParent(groups, seedLevel) != home {
+		t.Fatal("risked an isolated founder")
 	}
 }
 
@@ -367,19 +406,25 @@ func TestSeedInspectionFollowsTheParentDecision(t *testing.T) {
 		}
 		v.motion.Wait = retryRest
 		v.seed(groups)
-		if v.Tissue(id).SeedBlock != SeedReady || v.SeedWindow().Wait != retryRest {
-			t.Fatal("shared wait retained a stale reason")
+		// During a shared wait helper offers expire. A physical obstruction
+		// remains visible even when the network is busy elsewhere.
+		want := tc.want
+		if want == SeedHelpers {
+			want = SeedReady
+		}
+		if v.Tissue(id).SeedBlock != want || v.SeedWindow().Wait != retryRest {
+			t.Fatal("incorrect local eligibility during a shared wait")
 		}
 	}
 }
 
-func TestMigrationRequiresMaximumMassAndCollectiveProtection(t *testing.T) {
+func TestMigrationRequiresAStableBodyAndCollectiveProtection(t *testing.T) {
 	for _, tc := range []struct {
 		name       string
 		size, help int
 		want       bool
 	}{
-		{"too small", 181, matureCapacity, false}, {"missing one unit", 182, matureCapacity - 1, false}, {"full price", 182, matureCapacity, true},
+		{"too small", matureSize - 1, matureCapacity, false}, {"missing one unit", 182, matureCapacity - 1, false}, {"full price", matureSize, matureCapacity, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			v, _ := flightFixture(t)
@@ -392,6 +437,8 @@ func TestMigrationRequiresMaximumMassAndCollectiveProtection(t *testing.T) {
 						t.Fatalf("fixture supplies only %d", len(g.cells))
 					}
 					g.cells = g.cells[:tc.size]
+				} else {
+					g.heart.Level = aidLevel
 				}
 			}
 			v.Hearts[at(9, 0)].Reserve = tc.help

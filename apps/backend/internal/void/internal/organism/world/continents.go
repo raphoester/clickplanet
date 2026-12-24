@@ -115,7 +115,7 @@ func (b Board) BridgeCandidates(components [][]uint32, steps int) []bool {
 // Choose a range before comparing vacant ground. Otherwise a single
 // empty long-distance site can beat every regional site on every flight.
 // The seed depends on the event, not the process or the map epoch.
-func (b Board) LandingSites(from, seed uint32) []uint32 {
+func (b Board) LandingSites(from, seed uint32, overseas bool) []uint32 {
 	if b.land == nil || from == 0 || from > b.Ground.Tiles() {
 		return nil
 	}
@@ -124,20 +124,19 @@ func (b Board) LandingSites(from, seed uint32) []uint32 {
 	// A regional jump can cross a strait. Once on Antarctic ice, look for a
 	// way out instead of hopping between equally empty sites on the ice.
 	borders := b.Ground.Borders()
-	onIce := borders.CountryOf(from) == "aq"
-	overseas := seed%5 == 0 || onIce
+	overseas = overseas || borders.CountryOf(from) == "aq"
 	const samples = 32
 	sites := make([]uint32, 0, samples)
 	// Regional sites occupy a much smaller part of the globe. Bound the
 	// geometry probes and only consult live defences inside the chosen band.
 	for i := uint32(0); i < 2048 && len(sites) < samples; i++ {
 		id := 1 + (seed+i*2654435761)%b.Ground.Tiles()
-		if land[id] == 0 {
+		if land[id] == 0 || borders.CountryOf(id) == "aq" {
 			continue
 		}
 		dot := b.Proximity(from, id)
 		if overseas {
-			if land[id] == land[from] || dot >= .8 || dot <= .16 || onIce && borders.CountryOf(id) == "aq" {
+			if land[id] == land[from] || dot >= .8 || dot <= .16 {
 				continue
 			}
 		} else if dot > .99 || dot < .93 {

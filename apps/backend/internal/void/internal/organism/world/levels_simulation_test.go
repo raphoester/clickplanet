@@ -60,8 +60,9 @@ func TestHeartDistribution(t *testing.T) {
 					t.Fatal(err)
 				}
 				const minute = int(time.Minute / organism.Period)
-				var strikes, kills, first int
+				var strikes, kills, first, moves, landings int
 				var attack raid
+				locations := make(map[*organism.Heart]uint32)
 				for beat := 1; beat <= sim.minutes*minute; beat++ {
 					// Intermittent fighting for 90 minutes on either side of
 					// nine quiet hours. A wave can finish after the lull begins.
@@ -81,8 +82,18 @@ func TestHeartDistribution(t *testing.T) {
 					paid, dead := attack.spend(&f, clicks)
 					strikes += paid
 					kills += dead
+					trip := f.invasion.Migration()
 					f.Beat(clicks - paid)
 					v := f.invasion
+					if trip.To != 0 && v.Hearts[trip.To] != nil {
+						landings++
+					}
+					for id, h := range v.Hearts {
+						if old := locations[h]; old != 0 && old != id {
+							moves++
+						}
+						locations[h] = id
+					}
 					if first == 0 && v.Migration().From != 0 {
 						first = beat
 					}
@@ -104,7 +115,8 @@ func TestHeartDistribution(t *testing.T) {
 					if counted != len(v.Hearts) {
 						t.Fatalf("invalid distribution %v for %d hearts", levels, len(v.Hearts))
 					}
-					t.Logf("distribution %s %s %d %d %d %d %d %v", site.region, sim.profile, beat, len(v.Cells), strikes, kills, first, levels)
+					t.Logf("distribution %s %s %d %d %d %d %d %v moves=%d landings=%d fronts=%d",
+						site.region, sim.profile, beat, len(v.Cells), strikes, kills, first, levels, moves, landings, len(v.Colonies()))
 					if !f.Active() {
 						break
 					}
@@ -137,19 +149,30 @@ func (r *raid) start(f *Front, budget int) {
 		return
 	}
 	r.left = budget
+	if !r.approach(f) {
+		r.left = 0
+	}
+}
+
+// Find a legal entrance even to a deep interior heart. Follow living
+// land to the first exposed tile, never an arbitrary search radius or
+// a nearer opening in an unrelated colony across the water.
+func (r *raid) approach(f *Front) bool {
 	r.order = append(r.order[:0], r.target)
 	seen := cpcolls.NewSet[uint32]()
 	seen.Add(r.target)
-	// One wave can reach beyond a seven-ring colony but never changes
-	// continent to look for a more convenient target mid-attack.
-	for i := 0; i < len(r.order) && i < 450; i++ {
+	for i := 0; i < len(r.order); i++ {
+		if _, ok := f.Target(r.order[i]); ok {
+			return true
+		}
 		for _, n := range f.board.Neighbours(r.order[i]) {
-			if !seen.Contains(n) {
+			if !seen.Contains(n) && f.Covered(n) {
 				r.order = append(r.order, n)
 				seen.Add(n)
 			}
 		}
 	}
+	return false
 }
 
 func (r *raid) spend(f *Front, clicks int) (paid, kills int) {
@@ -173,7 +196,7 @@ func (r *raid) spend(f *Front, clicks int) (paid, kills int) {
 				}
 			}
 		}
-		if !hit {
+		if !hit && !r.approach(f) {
 			r.left = 0
 		}
 	}

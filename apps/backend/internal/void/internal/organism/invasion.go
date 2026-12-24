@@ -65,11 +65,9 @@ type Cell struct {
 	Hit        int // last strike on this tile, including a heart's lobes
 	Born       int
 	Source     uint32
-	// Sponsor bought this tile from the interior. Physical defence still
-	// follows the shortest route to Source.
-	Sponsor  uint32
-	Isolated int
-	Sap      int
+	Sponsor    uint32 // read only to repair pre-local-territory checkpoints
+	Isolated   int
+	Sap        int
 }
 
 type Heart struct {
@@ -83,7 +81,11 @@ type Heart struct {
 	Credit            float64
 	// Local birth site. A reservation is not an embryo and carries no energy.
 	Nest        uint32
-	Aided       bool
+	Moved       int    // last relocation, carried over a restart
+	From        uint32 // previous centre, only in the relocation patch
+	AidFrom     uint32 // the donor on the latest beat
+	Aid         uint8
+	RemoteAid   bool
 	Contracting bool // drew energy from outer tissue on the latest beat
 }
 
@@ -128,6 +130,7 @@ type Invasion struct {
 	Cells     map[uint32]*Cell
 	Hearts    map[uint32]*Heart
 	Freed     map[uint32]int
+	fallen    []uint32 // dead centres pending the next public pulse
 	Transfers []Transfer
 	ground    Ground
 	blocked   *cpcolls.Set[uint32] // a shield, mine or trap resisted this beat
@@ -173,7 +176,7 @@ func (v *Invasion) addHeart(id uint32, energy int) *Heart {
 	}
 	v.Hearts[id] = h
 	c := v.Cells[id]
-	c.HP, c.Core, c.Source, c.Isolated, c.Sponsor = 0, id, id, 0, 0
+	c.HP, c.Core, c.Source, c.Isolated = 0, id, id, 0
 	return h
 }
 
@@ -287,13 +290,35 @@ func (v *Invasion) discardSpentHearts() {
 }
 
 func (v *Invasion) release(id uint32) {
-	if v.motion != nil && v.motion.Charge == id {
-		v.motion.abort()
+	if v.motion != nil && v.Hearts[id] != nil {
+		v.fallen = append(v.fallen, id)
+		if v.motion.Charge == id {
+			v.motion.abort()
+		}
 	}
 	delete(v.Hearts, id)
 	v.sever(id)
 	delete(v.Cells, id)
 	v.Freed[id] = v.Beat
+}
+
+// A lethal hit is journalled one tile at a time. On the next pulse the
+// three rings of ordinary tissue around a dead centre retract together.
+// The old territory may already have changed hands during isolation.
+// Never take a living neighbour's core or a paid embryo with it.
+func (v *Invasion) retract() {
+	if len(v.fallen) == 0 {
+		return
+	}
+	sites, _ := routes(v.ground, v.fallen, 3)
+	v.fallen = nil
+	for _, id := range sites {
+		c := v.Cells[id]
+		if c == nil || c.Investment > 0 || c.Core != 0 && v.Hearts[c.Core] != nil {
+			continue
+		}
+		v.release(id)
+	}
 }
 
 // End removes the overlay at once. There is no strike, liberation credit
@@ -302,6 +327,7 @@ func (v *Invasion) End() {
 	clear(v.Cells)
 	clear(v.Hearts)
 	clear(v.Freed)
+	v.fallen = nil
 	v.sea = sea{}
 	v.supply = supplyGraph{}
 	v.motion = nil
@@ -335,6 +361,7 @@ func (v *Invasion) Step(clicks int) {
 		v.advanceWave()
 		return
 	}
+	v.retract()
 	if e := v.event; e != nil {
 		before := len(v.Cells)
 		v.beginBeat(before)
@@ -345,8 +372,14 @@ func (v *Invasion) Step(clicks int) {
 			e.endBeat(before, len(v.Cells))
 		}()
 	}
+	// Give players half a minute to build on a victory. Emergency
+	// repairs still have their own smaller budget and reaction time.
+	rest := 8
+	if v.motion != nil {
+		rest = WindowBeats
+	}
 	for t, at := range v.Freed {
-		if v.Beat-at > 8 {
+		if v.Beat-at > rest {
 			delete(v.Freed, t)
 		}
 	}
@@ -355,6 +388,9 @@ func (v *Invasion) Step(clicks int) {
 	if v.advanceSea() || len(v.Hearts) != len(groups) {
 		// A landing can save an orphan, or a trap can kill the paying
 		// heart. Reassign tissue before feeding, transfers or necrosis.
+		groups, fragments = v.partition()
+	}
+	if v.roam(groups) {
 		groups, fragments = v.partition()
 	}
 	v.advanceLevels(groups)
@@ -383,6 +419,7 @@ func (v *Invasion) Step(clicks int) {
 		}
 		return
 	}
+	previousHearts := len(v.Hearts)
 	for _, f := range fragments {
 		v.survive(f)
 	}
@@ -396,7 +433,6 @@ func (v *Invasion) Step(clicks int) {
 			v.tend(g)
 		}
 	}
-	v.relayGrowth(groups)
 	v.dispatch()
 	// New tissue touching a chamber is one of its lobes immediately,
 	// including when the strand grew from the severed side.
@@ -405,15 +441,21 @@ func (v *Invasion) Step(clicks int) {
 		for _, near := range v.ground.Neighbours(h.Tile) {
 			c := v.Cells[near]
 			if c != nil && c.Born == v.Beat && c.Core == 0 && c.Investment == 0 {
-				c.Core, c.Source, c.Isolated, c.Sponsor = h.Tile, h.Tile, 0, 0
+				c.Core, c.Source, c.Isolated = h.Tile, h.Tile, 0
 			}
 		}
+	}
+	if len(v.Hearts) != previousHearts {
+		// A new heart changes the entire border with its neighbours, not
+		// just its lobes. Publish the new territories before the next tap.
+		v.partition()
 	}
 }
 
 func (v *Invasion) feed(groups []*basin) {
 	for _, g := range groups {
-		g.heart.Aided = false
+		g.lastDonor = g.heart.AidFrom
+		g.heart.AidFrom, g.heart.Aid, g.heart.RemoteAid = 0, 0, false
 	}
 	if len(groups) == 0 || v.Power == 0 {
 		return
@@ -423,7 +465,8 @@ func (v *Invasion) feed(groups []*basin) {
 	focus := false
 	if v.event != nil {
 		factor = incomeMultiplier(v.event.strength())
-		focus = v.event.outbreak() && v.event.settings.Automatic && factor > 1 && len(groups) > 1
+		// Once the world has a network, it has a single donor system.
+		focus = v.motion == nil && v.event.outbreak() && v.event.settings.Automatic && factor > 1 && len(groups) > 1
 	}
 	var available, needed float64
 	for _, g := range groups {
@@ -448,9 +491,8 @@ func (v *Invasion) feed(groups []*basin) {
 			}
 		}
 		capacity := min(float64(g.body), factor*limit*float64(g.links)/6)
-		g.capacity = capacity
 		g.income = min(capacity, factor*share)
-		if !focus || v.motion != nil && (g.links < 3 || v.event.settings.Contain || v.event.response == Braking) {
+		if !focus {
 			continue
 		}
 		// Divert only fresh bonus income. Never drain a distant heart's
@@ -480,9 +522,7 @@ func (v *Invasion) feed(groups []*basin) {
 			ratio = take
 		}
 		g.income += g.shift * ratio
-		g.heart.Aided = g.shift > 0 && ratio > 0
 	}
-	v.redirectIncome(groups)
 	for _, g := range groups {
 		if g.body == 0 {
 			continue

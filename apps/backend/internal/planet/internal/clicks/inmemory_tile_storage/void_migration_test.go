@@ -92,7 +92,9 @@ func TestOccupationMigrationAcrossRestart(t *testing.T) {
 	require.Empty(t, tile(trip.ToTile).Cells)
 	from := tile(trip.FromTile)
 	window := world.Outbreak(t, from.Appearance).GetSeedWindow()
-	require.Equal(t, uint32(182), window.GetMinimumTiles())
+	// A level-five parent needs its own protected body. It does not have
+	// to grow enough territory for another local birth to use its unlock.
+	require.Equal(t, uint32(37), window.GetMinimumTiles())
 	require.Equal(t, trip.FromTile, window.GetChargingTile())
 	require.Zero(t, window.GetWaitBeats())
 	require.False(t, window.GetSuspended())
@@ -100,6 +102,7 @@ func TestOccupationMigrationAcrossRestart(t *testing.T) {
 	donor := from.Cells[0]
 	require.True(t, donor.Anchor)
 	require.Equal(t, uint32(5), world.Tissue(t, donor.Appearance).GetLevel())
+	require.Zero(t, world.Tissue(t, donor.Appearance).GetNextLevelBeats())
 	require.NoError(t, s.Flush(ctx))
 	inFlight, err := rows.LoadOccupation(ctx, clicks.World)
 	require.NoError(t, err)
@@ -126,7 +129,7 @@ func TestOccupationMigrationAcrossRestart(t *testing.T) {
 	require.Equal(t, 144, donor.HP)
 	landed := tile(trip.ToTile)
 	rest := world.Outbreak(t, landed.Appearance).GetSeedWindow()
-	require.Equal(t, uint32(120), rest.GetWaitBeats())
+	require.Equal(t, uint32(60), rest.GetWaitBeats())
 	require.Zero(t, rest.GetChargingTile())
 	require.Len(t, landed.Cells, 1)
 	require.True(t, landed.Cells[0].Anchor)
@@ -134,7 +137,9 @@ func TestOccupationMigrationAcrossRestart(t *testing.T) {
 	require.Equal(t, 108, landed.Cells[0].HP)
 	child := world.Tissue(t, landed.Cells[0].Appearance)
 	require.Equal(t, uint32(1), child.GetLevel())
-	require.Positive(t, child.GetNextLevelTiles())
+	require.Equal(t, uint32(75), child.GetNextLevelTiles())
+	require.Equal(t, uint32(27), child.GetNextLevelBeats())
+	require.False(t, child.GetLevelHeld())
 	require.Zero(t, child.GetLevelProgress())
 	require.Greater(t, landed.Cells[0].Born, donor.Born)
 	require.Equal(t, []uint32{origin, trip.ToTile}, world.Outbreak(t, landed.Appearance).GetColonies())
@@ -211,6 +216,7 @@ func TestOccupationRepublishesRestoredHeartLevelsOnce(t *testing.T) {
 			a := &voidv1.Tissue{}
 			require.NoError(t, proto.Unmarshal(c.Appearance, a))
 			a.Level, a.LevelProgress, a.NextLevelTiles = 0, 0, 0
+			a.NextLevelBeats, a.LevelHeld = 0, false
 			raw, marshalErr := proto.Marshal(a)
 			require.NoError(t, marshalErr)
 			c.Appearance = raw
@@ -266,8 +272,11 @@ func TestOccupationRepublishesRestoredHeartLevelsOnce(t *testing.T) {
 			require.Equal(t, energy[c.ID], c.HP)
 			require.Positive(t, tissue.GetLevel())
 			require.Positive(t, tissue.GetNextLevelTiles())
+			require.Positive(t, tissue.GetNextLevelBeats())
+			require.True(t, tissue.GetLevelHeld())
 		} else {
 			require.Zero(t, tissue.GetLevel())
+			require.Zero(t, tissue.GetNextLevelBeats())
 		}
 	}
 }

@@ -125,6 +125,12 @@ message SeedWindow {
   uint32 wait_beats = 2;
   bool suspended = 3;
   uint32 charging_tile = 4;
+  // The actual footprint at this power. Zero when no footprint fits.
+  uint32 colony_tiles = 5;
+  // Preparation and travel together, for the confirmed parent's gauge.
+  uint32 journey_beats = 6;
+  // Only for the beat on which this parent successfully founded a colony.
+  uint32 landed_from = 7;
 }
 
 enum SeedBlock {
@@ -160,13 +166,22 @@ message Tissue {
   bool seeding = 9;
   // This heart received shared energy on the latest beat.
   bool aided = 10;
-  // Heart only. Level 1–5, progress in 5% steps and the minimum local
+  // Heart only. Level 1–5, percent of growth time and the minimum local
   // supply to keep progressing. The latter two are zero at level 5.
   uint32 level = 11;
   uint32 level_progress = 12;
   uint32 next_level_tiles = 13;
-  // Only for a sponsored tile. Source receives its territory credit.
+  // Old maps could credit a sponsor. Prefer this local supplier when present.
   uint32 local_source = 14;
   // The latest parent selection can rule out an otherwise large enough heart.
   SeedBlock seed_block = 15;
+  // One paid transfer on this beat. Remote means no continuous supply path.
+  uint32 aid_from = 16;
+  bool remote_aid = 17;
+  // A move within connected tissue. Only present on the arrival beat.
+  uint32 moved_from = 18;
+  // Active beats still required at or above next_level_tiles. Zero at max level.
+  uint32 next_level_beats = 19;
+  // World activity or the event phase prevents all hearts from growing.
+  bool level_held = 20;
 }
