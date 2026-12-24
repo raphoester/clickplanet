@@ -412,6 +412,7 @@ func (v *Invasion) Step(clicks int) {
 		groups, fragments = v.partition()
 		v.prepareColonies(groups)
 	}
+	source := v.balanceTerritory(groups)
 	v.planNurseries(groups)
 	v.feed(groups)
 	v.contract(groups)
@@ -444,6 +445,9 @@ func (v *Invasion) Step(clicks int) {
 		if g != parent && g.heart.Reserve > 0 && !v.inTransit(g.heart) {
 			v.tend(g)
 		}
+	}
+	if source != nil {
+		v.withdraw(groups, source)
 	}
 	v.dispatch()
 	// New tissue touching a chamber is one of its lobes immediately,

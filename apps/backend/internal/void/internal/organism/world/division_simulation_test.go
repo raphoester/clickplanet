@@ -73,6 +73,32 @@ func TestGroupMigrationOnEarth(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Run("distribution", func(t *testing.T) {
+		// Track the original region even if hearts change home, die,
+		// or split up. A falling percentage alone could be dilution.
+		region := func() int {
+			tiles := 0
+			for id := range f.invasion.Cells {
+				if f.board.Proximity(id, origin) >= .9922 {
+					tiles++
+				}
+			}
+			return tiles
+		}
+		start, total := region(), len(f.invasion.Cells)
+		for elapsed := 1; elapsed <= 120*minute; elapsed++ {
+			f.Beat(6)
+			if elapsed%(10*minute) != 0 {
+				continue
+			}
+			local, world := region(), len(f.invasion.Cells)
+			t.Logf("%d minutes, %d of %d tiles in the original region", elapsed/minute, local, world)
+			if local < start && world >= total && 10*local <= 6*world {
+				return
+			}
+		}
+		t.Fatalf("no redistribution from %d/%d, now %d/%d", start, total, region(), len(f.invasion.Cells))
+	})
 	for _, run := range []struct {
 		name   string
 		attack int

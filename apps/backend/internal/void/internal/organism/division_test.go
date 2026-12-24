@@ -53,7 +53,7 @@ func (g *localField) Proximity(a, b uint32) float64 {
 	return 0
 }
 
-func TestDivisionUsesLocalConcentrationAndAgeWithHysteresis(t *testing.T) {
+func TestDivisionUsesLocalConcentrationWithHysteresis(t *testing.T) {
 	v, g := divisionFixture(t)
 	local := &localField{migrationField: g}
 	v.motion.ground = local
@@ -65,10 +65,17 @@ func TestDivisionUsesLocalConcentrationAndAgeWithHysteresis(t *testing.T) {
 		want bool
 	}{{17, false}, {18, true}, {15, true}, {14, false}} {
 		local.last = groups[step.near-1].heart.Tile
-		if got := v.divisionSource(groups) != nil; got != step.want {
+		if got := v.crowdedBody(groups) != nil; got != step.want {
 			t.Fatalf("%d nearby, got %t", step.near, got)
 		}
 	}
+	if v.divisionSource(groups) == nil {
+		t.Fatal("a single connected body still holds all the territory")
+	}
+}
+
+func TestTerritoryAgeWithHysteresis(t *testing.T) {
+	v, _ := divisionFixture(t)
 	v.Beat = oldGround
 	ids := sorted(v.Cells)
 	fifth, tenth := len(ids)/5, len(ids)/10
@@ -82,7 +89,9 @@ func TestDivisionUsesLocalConcentrationAndAgeWithHysteresis(t *testing.T) {
 				v.Cells[id].Born = 0
 			}
 		}
-		if got := v.divisionSource(groups) != nil; got != step.want {
+		groups, _ := v.partition()
+		v.excessBody(groups)
+		if got := v.motion.division.Stale; got != step.want {
 			t.Fatalf("%d old tiles, got %t", step.old, got)
 		}
 	}
@@ -140,6 +149,58 @@ func TestDivisionRecoveryStillAllowsAnOrdinaryBirth(t *testing.T) {
 		}
 		if _, required := v.GroupRecovery(); (required == 0) != (rest == 0) {
 			t.Fatal("recovery requires both the population and the clock")
+		}
+	}
+}
+
+func TestDivisionTriesAnotherRegionAfterLosingTheLastGroup(t *testing.T) {
+	first, other := at(-9, 0)+nextLand, at(9, 0)+nextLand
+	for _, step := range []struct {
+		lost, blocked bool
+		want          uint32
+	}{{false, false, first}, {true, false, other}, {true, true, first}} {
+		v, ground := divisionFixture(t)
+		v.motion.ground = twoDestinations{ground}
+		if step.lost {
+			v.motion.division = division{Population: len(v.Hearts), Site: first}
+		}
+		if step.blocked {
+			ground.blocked.Add(other)
+		}
+		v.Step(2)
+		if to := v.Migration().To; to != step.want || !v.motion.division.travelling() {
+			t.Fatalf("lost=%t blocked=%t: expected a group at %d, got %d", step.lost, step.blocked, step.want, to)
+		}
+	}
+}
+
+type spacedDestinations struct {
+	twoDestinations
+	proximity float64
+}
+
+func (g spacedDestinations) Proximity(a, b uint32) float64 {
+	if a < nextLand && b == at(-9, 0)+nextLand {
+		return g.proximity
+	}
+	return g.twoDestinations.Proximity(a, b)
+}
+
+func TestDivisionRanksDistanceFromLivingHearts(t *testing.T) {
+	first, other := at(-9, 0)+nextLand, at(9, 0)+nextLand
+	for _, step := range []struct {
+		proximity float64
+		blockFar  bool
+		want      uint32
+	}{{.995, false, other}, {.995, true, first}, {.9999, true, 0}} {
+		v, ground := divisionFixture(t)
+		v.motion.ground = spacedDestinations{twoDestinations{ground}, step.proximity}
+		if step.blockFar {
+			ground.blocked.Add(other)
+		}
+		v.Step(2)
+		if to := v.Migration().To; to != step.want || v.motion.division.travelling() != (step.want != 0) {
+			t.Fatalf("proximity=%f blocked=%t: expected group at %d, got %d", step.proximity, step.blockFar, step.want, to)
 		}
 	}
 }
