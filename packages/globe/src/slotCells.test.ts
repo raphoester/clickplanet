@@ -37,10 +37,10 @@ describe("the slot texture", () => {
     it("holds about as many texels as the screen has pixels, and no side past 4096", () => {
         expect(slotBudgetOf(2880, 1800)).toEqual({roots: 2, largest: 0})
         expect(textureSizeOf(slotBudgetOf(2880, 1800))).toEqual({width: 2048, height: 2048})
-        expect(slotBudgetOf(786, 1704)).toEqual({roots: 1, largest: 1})
-        expect(textureSizeOf(slotBudgetOf(786, 1704))).toEqual({width: 2048, height: 1024})
+        expect(slotBudgetOf(786, 1704)).toEqual({roots: 2, largest: 1})
+        expect(textureSizeOf(slotBudgetOf(786, 1704))).toEqual({width: 2048, height: 2048})
         expect(textureSizeOf(slotBudgetOf(5120, 2880))).toEqual({width: 2048, height: 4096})
-        expect(slotBudgetOf(393, 852)).toEqual({roots: 1, largest: 3})
+        expect(slotBudgetOf(393, 852)).toEqual({roots: 2, largest: 3})
     })
 })
 

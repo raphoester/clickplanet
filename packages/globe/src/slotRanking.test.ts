@@ -25,21 +25,30 @@ describe("rankSlots", () => {
         expect(rankSlots(needs({fr: flag(300)}), new Map(), BUDGET)).toEqual([{code: "fr", level: 4, least: 6}])
     })
 
-    it("holds a flag with little land on screen to a cell its land pays for, however wide its frame", () => {
-        expect(levels(rankSlots(needs({cl: flag(1500, 10_000), br: flag(1500)}), new Map(), BUDGET))).toEqual({br: 1, cl: 4})
+    it("gives a flag with little land the smaller cell when the texture is full, however wide its frame", () => {
+        expect(levels(rankSlots(needs({cl: flag(1500, 10_000), br: flag(1500), ar: flag(1500, 500_000)}), new Map(), BUDGET)))
+            .toEqual({br: 1, ar: 2, cl: 4})
+    })
+
+    it("gives a cell to a small patch of a huge frame before a flag of the same land that fills its own", () => {
+        const large = {ru: flag(2000, 600_000), kz: flag(2000, 300_000), ua: flag(2000, 300_000)}
+        const ranked = levels(rankSlots(needs({...large, patch: flag(1650, 12_000), whole: flag(150, 12_000)}), new Map(), BUDGET))
+
+        expect(ranked.patch).toBeLessThanOrEqual(4)
+        expect(ranked.whole).toBeUndefined()
     })
 
     it("shares a full texture by land, and raises the most land it has room for to the share above", () => {
         const ranked = rankSlots(needs({ru: flag(2000, 600_000), kz: flag(2000, 300_000), ua: flag(2000, 100_000)}), new Map(), BUDGET)
 
         expect(ranked.map(({code}) => code)).toEqual(["ru", "kz", "ua"])
-        expect(levels(ranked)).toEqual({ru: 1, kz: 2, ua: 3})
+        expect(levels(ranked)).toEqual({ru: 1, kz: 2, ua: 2})
     })
 
     it("pays a flag of fine detail more texels for its land than a flag of bands", () => {
-        const ranked = rankSlots(needs({ru: flag(2000, 600_000), sa: flag(400, 30_000, 2), pl: flag(400, 30_000, 0.35)}), new Map(), BUDGET)
+        const ranked = rankSlots(needs({ru: flag(2000, 600_000), kz: flag(2000, 300_000), sa: flag(400, 30_000, 2), pl: flag(400, 30_000, 0.35)}), new Map(), BUDGET)
 
-        expect(levels(ranked)).toEqual({ru: 1, sa: 3, pl: 4})
+        expect(levels(ranked)).toEqual({ru: 1, kz: 2, sa: 4, pl: 6})
     })
 
     it("keeps a flag's cell while it needs neither clearly more nor far less", () => {

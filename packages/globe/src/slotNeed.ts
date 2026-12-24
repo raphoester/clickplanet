@@ -1,3 +1,5 @@
+import {eastOf, type FootprintFrame} from "./domain/footprints.ts"
+
 export type Vec3 = {x: number, y: number, z: number}
 
 export type ScreenView = {
@@ -76,14 +78,37 @@ export function tileAreaOf(cols: number): number {
 export function flagNeedOf(centre: Vec3, halfU: number, halfV: number, aspect: number, view: ScreenView): number {
     const polar = Math.abs(centre.y) > 0.9999
     const east = polar ? {x: 1, y: 0, z: 0} : normalised({x: centre.z, y: 0, z: -centre.x})
-    const north = {
-        x: centre.y * east.z - centre.z * east.y,
-        y: centre.z * east.x - centre.x * east.z,
-        z: centre.x * east.y - centre.y * east.x,
-    }
+    const north = cross(centre, east)
     const across = Math.sqrt(Math.max(0, 1 - dot(east, view.toward) ** 2))
     const upward = Math.sqrt(Math.max(0, 1 - dot(north, view.toward) ** 2))
     return Math.max(2 * halfU * across, 2 * halfV * aspect * upward) * view.pixelsPerRadian
+}
+
+// The pixels of land a footprint shows: its tiles, by how much of its spread is on screen. Not its share of its ground's
+// land on screen: most of Russia can be off screen with a flag's every tile there in view.
+export function footprintLandOf({centre, halfEast, halfNorth}: FootprintFrame, tiles: number, tileArea: number, view: ScreenView): number {
+    const middle = vec(centre)
+    const towards = dot(middle, view.toward)
+    if (towards <= 0) return 0
+    const scale = view.pixelsPerRadian
+    const east = vec(eastOf(centre))
+    const north = cross(middle, east)
+    const seenAlong = (axis: Vec3, origin: number, side: number) => {
+        const at = origin + dot(middle, axis) * scale
+        const half = Math.max(1, (halfEast * Math.abs(dot(east, axis)) + halfNorth * Math.abs(dot(north, axis))) * scale)
+        const seen = Math.min(at + half, side / 2) - Math.max(at - half, -side / 2)
+        return Math.max(0, seen) / (2 * half)
+    }
+    const seen = seenAlong(view.right, view.origin.x, view.width) * seenAlong(view.up, view.origin.y, view.height)
+    return tiles * tileArea * scale * scale * towards * seen
+}
+
+function vec([x, y, z]: readonly number[]): Vec3 {
+    return {x, y, z}
+}
+
+function cross(a: Vec3, b: Vec3): Vec3 {
+    return {x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x}
 }
 
 function normalised({x, y, z}: Vec3): Vec3 {

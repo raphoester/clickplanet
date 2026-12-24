@@ -221,7 +221,8 @@ export async function createGlobe(
     field.setProvinces(provinces.province, provinces.landmass)
     const landmasses = new Landmasses(borders.assignment, borders.codes.length)
     const leaders = new LandmassLeaders(borders.assignment, borders.codes.length)
-    const sight = new LandmassSight((landmass) => landmasses.tilesOf(landmass), borders.codes.length, geometry.positions, tileAreaOf(board.lattice.cols))
+    const tileArea = tileAreaOf(board.lattice.cols)
+    const sight = new LandmassSight((landmass) => landmasses.tilesOf(landmass), borders.codes.length, geometry.positions, tileArea)
     const settling = new Settling()
     // The view the flags were last ranked for: a recount ranks them for it too, never for a camera in motion.
     let settled: {view: ScreenView, areas: Float32Array} | undefined
@@ -235,7 +236,7 @@ export async function createGlobe(
     const arrangeSlots = () => {
         if (flagPaint(camera.zoom, renderer.getSize(viewSize).y, MAP_VIEW, scale) <= 0) return
         const {view, areas} = settled ?? settle()
-        const footprints = field.footprints.flagNeeds("countries", view, areas, territories, uniforms.leastFlagRadius.value)
+        const footprints = field.footprints.flagNeeds("countries", view, tileArea, territories, uniforms.leastFlagRadius.value)
         slots.arrange(joinedNeeds(territories.flagNeeds(view, areas), footprints), slotBudgetOf(renderer.domElement.width, renderer.domElement.height))
     }
 

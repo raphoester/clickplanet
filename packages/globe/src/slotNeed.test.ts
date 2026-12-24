@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {flagNeedOf, LandmassSight, type ScreenView} from "./slotNeed.ts"
+import {flagNeedOf, footprintLandOf, LandmassSight, type ScreenView} from "./slotNeed.ts"
 
 const FACING_Z: ScreenView = {
     toward: {x: 0, y: 0, z: 1},
@@ -36,6 +36,26 @@ describe("LandmassSight", () => {
         const crowd = new LandmassSight((landmass) => (landmass === 1 ? many : []), 2, positions, 1e-4)
 
         expect(crowd.areasOnScreen(FACING_Z)[1]).toBeCloseTo(64 * 1e-4 * 1e6, 0)
+    })
+})
+
+describe("footprintLandOf", () => {
+    const at = (x: number, z: number) => ({centre: [x, 0, z] as [number, number, number], halfEast: 0.1, halfNorth: 0.1})
+
+    it("counts every tile of a footprint in view, foreshortened by its slant", () => {
+        expect(footprintLandOf(at(0, 1), 50, 1e-4, FACING_Z)).toBeCloseTo(50 * 1e-4 * 1e6)
+        expect(footprintLandOf(at(0.28, 0.96), 50, 1e-4, FACING_Z)).toBeCloseTo(50 * 0.96 * 1e-4 * 1e6)
+    })
+
+    it("counts the part of a footprint on screen, and nothing off screen or behind the earth", () => {
+        const edge = at(0.5, Math.sqrt(0.75))
+        expect(footprintLandOf(edge, 50, 1e-4, FACING_Z)).toBeCloseTo(25 * Math.sqrt(0.75) * 1e-4 * 1e6)
+        expect(footprintLandOf(at(0.8, 0.6), 50, 1e-4, FACING_Z)).toBe(0)
+        expect(footprintLandOf(at(0, -1), 50, 1e-4, FACING_Z)).toBe(0)
+    })
+
+    it("counts a footprint of one tile, which has no spread", () => {
+        expect(footprintLandOf({centre: [0, 0, 1], halfEast: 0, halfNorth: 0}, 1, 1e-4, FACING_Z)).toBeCloseTo(100)
     })
 })
 

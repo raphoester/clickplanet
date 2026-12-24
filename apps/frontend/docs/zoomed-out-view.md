@@ -98,16 +98,21 @@ wears exactly its own tile's flag, and a drawing keeps the shape of its cells.
 on a retina screen, Algeria, Libya and Sudan stretch their sprite 6 to 7 times, and a crescent or a coat of arms is
 mud. A sold flag uses its own picture, up to 768 × 512.
 
-- **The texture is sized from the drawing buffer** (`slotBudgetOf`): one 2048 × 1024 block per 2 million pixels, 1 to 4
-  blocks. No side passes 4,096, the `MAX_TEXTURE_SIZE` (the largest texture a GPU accepts) of some players.
+- **The texture is sized from the drawing buffer** (`slotBudgetOf`): one 2048 × 1024 block per 2 million pixels, 2 to 4
+  blocks. A phone has 2, not the 1 its pixels ask for: it shows as many flags as a laptop, and half of them stayed on
+  the atlas. No side passes 4,096, the `MAX_TEXTURE_SIZE` (the largest texture a GPU accepts) of some players.
 - **Cells halve from a block, each on a multiple of its own size** (`CellPacking`). So a mip level never mixes two
   cells. Each flag's last row and column repeat out to the cell's edge, so a coarse mip level finds the flag's own
   colours at its edge.
-- **A pixel of land pays as much as its flag's detail** (`worthOf`: land × `detail`^(2/3)). `detail` is how much a flag
-  loses drawn from its sprite, measured by `npm run flagFit`: Germany 0.23, the United States 4.34. The power is no
-  knob: the cells that leave the least blur over all the land are as wide as the detail to the third power. When every
-  pixel of land paid the same, plain flags took the texels and Saudi Arabia's script and sword were a blur. A cell is
-  capped by the land the flag shows: ranked on width alone, Chile's thin strip and Brazil took the whole texture.
+- **A flag pays by its land, its frame and its detail** (`worthOf`: √(land × frame) × `detail`^(2/3), the frame being the
+  whole flag's pixels). A flag that fills its frame counts as its land. Trap: ranked on land alone, two small patches of
+  one flag at the two ends of Russia, framed as one flag 1,650 px wide, got no cell and showed 100 px stretched 16 times.
+  `detail` is how much a flag loses drawn from its sprite, measured by `npm run flagFit`: Germany 0.23, the United
+  States 4.34. The power is no knob: the cells that leave the least blur over all the land are as wide as the detail to the third power. When every
+  pixel of land paid the same, plain flags took the texels and Saudi Arabia's script and sword were a blur. Never
+  rank on width alone: Chile's thin strip and Brazil took the whole texture.
+- **A flag that leads no ground counts its own tiles on screen** (`footprintLandOf`), not its share of the ground's land on
+  screen: with most of Russia off screen, a patch in full view counted for a third of itself.
 - **Who gets a cell is ranked as if no flag held one**, then a held cell changes as little as it can
   (`EVICTION_MARGIN`). When a flag kept a larger cell whatever the room, the last view's cells filled the texture and a
   flag in the middle of the screen stayed on the atlas.

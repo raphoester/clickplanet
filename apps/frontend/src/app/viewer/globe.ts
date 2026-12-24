@@ -587,7 +587,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         const leaders = grounds.flagNeeds(view, areas)
         // In Split, every other flag is painted too, over its own footprint.
         const needs = mapView === "split"
-            ? joinedNeeds(leaders, field.footprints.flagNeeds(divisions, view, areas, grounds, uniforms.leastFlagRadius.value))
+            ? joinedNeeds(leaders, field.footprints.flagNeeds(divisions, view, tileArea, grounds, uniforms.leastFlagRadius.value))
             : leaders
         slots.arrange(needs, slotBudgetOf(renderer.domElement.width, renderer.domElement.height))
     }

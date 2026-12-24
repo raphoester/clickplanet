@@ -1,7 +1,6 @@
 import {describe, expect, it} from "vitest"
 import {flagCodeOf, regions} from "./atlas.ts"
 import {FootprintField, FOOTPRINT_COLUMNS, MOST_FOOTPRINTS, type PaintedGrounds} from "./footprintField.ts"
-import type {Divisions} from "./pointSize.ts"
 import {flagNeedOf, type ScreenView} from "./slotNeed.ts"
 
 const TEXEL = 4
@@ -55,35 +54,37 @@ describe("FootprintField", () => {
         }
         const leader = flagCodeOf(1)!
         const other = flagCodeOf(2)!
-        const sizes = {countries: [0, 4], provinces: [0, 2, 2]}
-        const grounds = (divisions: Divisions, holder: string | undefined): PaintedGrounds => ({
-            holderOf: () => holder,
-            sizeOf: (ground) => sizes[divisions][ground],
-        })
+        const ledBy = (holder: string | undefined): PaintedGrounds => ({holderOf: () => holder})
         const LEAST = 0.05
+        // A tile that faces the camera is 100 pixels.
+        const TILE_AREA = 1e-4
+        const behind: ScreenView = {...view, toward: {x: 0, y: 0, z: -1}}
 
         it("asks for each flag that does not lead a ground in view, as wide as its footprint's frame on screen", () => {
-            const needs = make().flagNeeds("countries", view, Float32Array.of(0, 1000), grounds("countries", leader), LEAST)
+            const needs = make().flagNeeds("countries", view, TILE_AREA, ledBy(leader), LEAST)
             const {width, height} = regions.get(other)!
             const aspect = width / height
             const centre = {x: 0.3 / Math.hypot(0.3, 1), y: 0, z: 1 / Math.hypot(0.3, 1)}
             expect([...needs.keys()]).toEqual([other])
             expect(needs.get(other)!.need).toBeCloseTo(flagNeedOf(centre, LEAST * aspect, LEAST, aspect, view))
-            expect(needs.get(other)!.area).toBeCloseTo(250)
+            expect(needs.get(other)!.area).toBeCloseTo(100 * centre.z)
         })
 
-        it("asks for every flag on a ground nobody leads, each with its share of the land", () => {
-            const needs = make().flagNeeds("countries", view, Float32Array.of(0, 1000), grounds("countries", undefined), LEAST)
-            expect(needs.get(leader)!.area).toBeCloseTo(750)
-            expect(needs.get(other)!.area).toBeCloseTo(250)
+        it("asks for every flag on a ground nobody leads, each with its own tiles' land", () => {
+            const needs = make().flagNeeds("countries", view, TILE_AREA, ledBy(undefined), LEAST)
+            expect(needs.get(leader)!.area).toBeGreaterThan(290)
+            expect(needs.get(leader)!.area).toBeLessThan(300)
+            expect(needs.get(other)!.area).toBeLessThan(100)
         })
 
-        it("asks for nothing on a ground off screen, and reads the provinces' footprints past the provinces' line", () => {
+        it("asks for nothing behind the earth, and reads the provinces' footprints past the provinces' line", () => {
             const field = make()
-            expect(field.flagNeeds("countries", view, Float32Array.of(0, 0), grounds("countries", undefined), LEAST).size).toBe(0)
-            const needs = field.flagNeeds("provinces", view, Float32Array.of(0, 0, 600), grounds("provinces", leader), LEAST)
-            expect([...needs.keys()]).toEqual([other])
-            expect(needs.get(other)!.area).toBeCloseTo(300)
+            expect(field.flagNeeds("countries", behind, TILE_AREA, ledBy(undefined), LEAST).size).toBe(0)
+            const needs = field.flagNeeds("provinces", view, TILE_AREA, ledBy(undefined), LEAST)
+            expect([...needs.keys()].sort()).toEqual([leader, other].sort())
+            // A tile in each province: the frame is the wider of the two, not one over both.
+            const both = field.flagNeeds("countries", view, TILE_AREA, ledBy(undefined), LEAST)
+            expect(needs.get(leader)!.need).toBeLessThan(both.get(leader)!.need)
         })
     })
 

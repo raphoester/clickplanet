@@ -7,6 +7,8 @@ export const LEVELS = 9
 
 // Some players' MAX_TEXTURE_SIZE is 4096.
 const MOST_ROOTS = 4
+// One block a phone left half the flags in view on the atlas: a phone shows as many flags as a laptop, only smaller.
+const LEAST_ROOTS = 2
 
 export function cellSize(level: number): {width: number, height: number} {
     const halvings = Math.floor(level / 2)
@@ -59,7 +61,7 @@ export type SlotBudget = {
 }
 
 export function slotBudgetOf(width: number, height: number): SlotBudget {
-    const roots = Math.min(MOST_ROOTS, Math.max(1, Math.round((width * height) / (ROOT.width * ROOT.height))))
+    const roots = Math.min(MOST_ROOTS, Math.max(LEAST_ROOTS, Math.round((width * height) / (ROOT.width * ROOT.height))))
     const widest = 2 ** Math.floor(Math.log2(Math.max(width, height, 1)))
     let largest = 0
     while (largest < LEVELS - 1 && cellSize(largest).width > widest) largest++
