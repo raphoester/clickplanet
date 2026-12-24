@@ -110,12 +110,12 @@ func (p *planet) lockedLocked(tile clash.TileID) bool {
 	return false
 }
 
-func (p *planet) HeldNear(_ context.Context, account clash.AccountID, epicentre clash.TileID) (string, []clash.TileID, error) {
+func (p *planet) HeldNear(_ context.Context, account clash.AccountID, country clash.Country, epicentre clash.TileID) (string, []clash.TileID, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	var tiles []clash.TileID
 	for tile, holder := range p.holders {
-		if holder == account && !p.lockedLocked(tile) {
+		if holder == account && p.countries[tile] == country && !p.lockedLocked(tile) {
 			tiles = append(tiles, tile)
 		}
 	}
@@ -147,7 +147,7 @@ func (p *planet) hangs(ctx context.Context, next *int) error {
 	return fmt.Errorf("%w: the call hung", ctx.Err())
 }
 
-func (p *planet) Lock(ctx context.Context, board string, held clash.BetLock) error {
+func (p *planet) Lock(ctx context.Context, board string, country clash.Country, held clash.BetLock) error {
 	p.forbid("LockTiles")
 	if err := p.hangs(ctx, &p.hangLock); err != nil {
 		return err
@@ -176,7 +176,7 @@ func (p *planet) Lock(ctx context.Context, board string, held clash.BetLock) err
 		return fmt.Errorf("%w: lock %s", clash.ErrPlanetRefused, held.Lock)
 	}
 	for _, tile := range held.Tiles {
-		if p.holders[tile] != held.Account || p.lockedLocked(tile) {
+		if p.holders[tile] != held.Account || p.countries[tile] != country || p.lockedLocked(tile) {
 			return fmt.Errorf("%w: tile %d", clash.ErrPlanetRefused, tile)
 		}
 	}
@@ -362,7 +362,7 @@ func (a allegiances) CountryOf(_ context.Context, account clash.AccountID) (clas
 
 type regions map[clash.AccountID]uint32
 
-func (r regions) RegionOf(_ context.Context, organiser clash.AccountID, province uint32) (clash.Region, error) {
+func (r regions) RegionOf(_ context.Context, organiser clash.AccountID, _ clash.Country, province uint32) (clash.Region, error) {
 	if province != 173 {
 		return clash.Region{}, fmt.Errorf("%w: province %d", clash.ErrRegion, province)
 	}

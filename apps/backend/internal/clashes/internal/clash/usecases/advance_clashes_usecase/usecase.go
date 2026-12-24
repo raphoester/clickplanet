@@ -43,8 +43,8 @@ type Stores struct {
 }
 
 type Planet interface {
-	HeldNear(ctx context.Context, account clash.AccountID, epicentre clash.TileID) (string, []clash.TileID, error)
-	Lock(ctx context.Context, board string, held clash.BetLock) error
+	HeldNear(ctx context.Context, account clash.AccountID, country clash.Country, epicentre clash.TileID) (string, []clash.TileID, error)
+	Lock(ctx context.Context, board string, country clash.Country, held clash.BetLock) error
 	Unlock(ctx context.Context, lock clash.LockID) error
 	Transfer(ctx context.Context, id clash.ID, board string, locks []clash.LockID, awards []clash.Award, country clash.Country) error
 	Positions(ctx context.Context, tiles []clash.TileID) (string, clash.Positions, error)
@@ -286,7 +286,7 @@ func (u *UseCase) lock(ctx context.Context, l *clash.Clash) error {
 	for _, player := range l.Unheld() {
 		held, ok := l.LockOf(player.Account)
 		if !ok {
-			board, tiles, err := u.ports.Planet.HeldNear(ctx, player.Account, player.Bet.Epicentre)
+			board, tiles, err := u.ports.Planet.HeldNear(ctx, player.Account, player.Country, player.Bet.Epicentre)
 			if errors.Is(err, clash.ErrPlanetRefused) || (err == nil && board != snapshot.Board) {
 				return u.cancel(ctx, snapshot.ID, clash.PlanetRefused)
 			}
@@ -305,7 +305,7 @@ func (u *UseCase) lock(ctx context.Context, l *clash.Clash) error {
 				return err
 			}
 		}
-		err := planet.Lock(ctx, snapshot.Board, held)
+		err := planet.Lock(ctx, snapshot.Board, player.Country, held)
 		if errors.Is(err, clash.ErrPlanetRefused) {
 			return u.refused(ctx, snapshot, player, held)
 		}
@@ -325,7 +325,7 @@ func (u *UseCase) lock(ctx context.Context, l *clash.Clash) error {
 }
 
 func (u *UseCase) refused(ctx context.Context, snapshot clash.Snapshot, player clash.Player, held clash.BetLock) error {
-	board, tiles, err := u.ports.Planet.HeldNear(ctx, player.Account, player.Bet.Epicentre)
+	board, tiles, err := u.ports.Planet.HeldNear(ctx, player.Account, player.Country, player.Bet.Epicentre)
 	if errors.Is(err, clash.ErrPlanetRefused) || (err == nil && board != snapshot.Board) {
 		return u.cancel(ctx, snapshot.ID, clash.PlanetRefused)
 	}
@@ -476,7 +476,7 @@ func (u *UseCase) planet(snapshot clash.Snapshot) Planet {
 
 type dryRun struct{ Planet }
 
-func (dryRun) Lock(context.Context, string, clash.BetLock) error { return nil }
+func (dryRun) Lock(context.Context, string, clash.Country, clash.BetLock) error { return nil }
 
 func (dryRun) Unlock(context.Context, clash.LockID) error { return nil }
 

@@ -12,7 +12,7 @@ import (
 )
 
 type Tiles interface {
-	HeldNearest(account locks.AccountID, near uint32) ([]uint32, clicks.BoardID, error)
+	HeldNearest(account locks.AccountID, country string, near uint32) ([]uint32, clicks.BoardID, error)
 }
 
 func New(tiles Tiles, grounds lockmessage.Grounds) GetHeldTilesOfHandler {
@@ -32,7 +32,7 @@ func (h GetHeldTilesOfHandler) GetHeldTilesOf(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
-	tiles, at, err := h.tiles.HeldNearest(holder, req.Msg.GetNearTileId())
+	tiles, at, err := h.tiles.HeldNearest(holder, req.Msg.GetCountryId(), req.Msg.GetNearTileId())
 	if err != nil {
 		return nil, lockmessage.ToConnect(err, connect.CodeFailedPrecondition) //nolint:wrapcheck // the error net answers what is not the caller's fault.
 	}

@@ -10,15 +10,16 @@ import (
 
 type Tiles interface {
 	During(write func(on clicks.Stage))
-	Lock(lock clicks.LockID, holder locks.AccountID, board clicks.BoardName, tiles []uint32) error
+	LockForCountry(lock clicks.LockID, holder locks.AccountID, board clicks.BoardName, tiles []uint32, country string) error
 	Flush(ctx context.Context) error
 }
 
 type In struct {
-	Lock   locks.ID
-	Holder locks.AccountID
-	Board  clicks.BoardName
-	Tiles  []uint32
+	Country string
+	Lock    locks.ID
+	Holder  locks.AccountID
+	Board   clicks.BoardName
+	Tiles   []uint32
 }
 
 type UseCase struct {
@@ -56,7 +57,7 @@ func (u UseCase) Execute(ctx context.Context, in In) error {
 }
 
 func (u UseCase) lock(ctx context.Context, in In) error {
-	if err := u.Tiles.Lock(in.Lock, in.Holder, in.Board, in.Tiles); err != nil {
+	if err := u.Tiles.LockForCountry(in.Lock, in.Holder, in.Board, in.Tiles, in.Country); err != nil {
 		return fmt.Errorf("could not lock the tiles: %w", err)
 	}
 	if err := u.Tiles.Flush(ctx); err != nil {

@@ -538,6 +538,7 @@ message LockTilesRequest {
   string holder_account_id = 2;
   string board = 3;
   repeated uint32 tile_ids = 4;
+  string country_id = 5;
 }
 
 message LockTilesResponse {}
@@ -577,6 +578,7 @@ message GetProvinceHoldersResponse {
 message GetHeldTilesOfRequest {
   string holder_account_id = 1;
   uint32 near_tile_id = 2;
+  string country_id = 3;
 }
 
 message GetHeldTilesOfResponse {

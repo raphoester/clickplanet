@@ -139,12 +139,12 @@ func (s *testSuite) TestALockForAnotherBoardIsRefused() {
 func (s *testSuite) TestHeldTilesComeNearestFirstAndSkipLockedOnes() {
 	storage := s.onTheEquator(heldBy(holder, "fr", 1, 3, 5, 8, 12))
 
-	nearest, _, err := storage.HeldNearest(holder, 6)
+	nearest, _, err := storage.HeldNearest(holder, "fr", 6)
 	s.Require().NoError(err)
 	s.Equal([]uint32{5, 8, 3, 1, 12}, nearest)
 
 	s.locked(storage, held, holder, 5)
-	nearest, _, err = storage.HeldNearest(holder, 6)
+	nearest, _, err = storage.HeldNearest(holder, "fr", 6)
 	s.Require().NoError(err)
 	s.Equal([]uint32{8, 3, 1, 12}, nearest)
 }
@@ -431,4 +431,18 @@ func (s *testSuite) TestAProvinceSaysWhoHoldsItsTilesForWhichFlag() {
 	s.ElementsMatch([]clicks.Holding{{Account: holder, Flag: "fr", Tiles: 2}}, holdings)
 	_, _, known = storage.ProvinceHoldings(9)
 	s.False(known)
+}
+
+func (s *testSuite) TestOnlyTilesOfTheSeatCountryCanBeStaked() {
+	p := inmemory_tile_storage.NewMemoryPersistence(map[uint32]string{1: "fr", 2: "pt", 3: "fr"})
+	for _, tile := range []uint32{1, 2, 3} {
+		p.Hold(tile, holder)
+	}
+	storage := s.onTheEquator(p)
+	nearest, _, err := storage.HeldNearest(holder, "fr", 2)
+	s.Require().NoError(err)
+	s.ElementsMatch([]uint32{1, 3}, nearest)
+	s.Require().ErrorIs(storage.LockForCountry(held, holder, testBoard, []uint32{1, 2}, "fr"), clicks.ErrNotHeld)
+	s.Equal(clicks.NoLock, s.tileOf(storage, 1).Lock)
+	s.Require().NoError(storage.LockForCountry(held, holder, testBoard, nearest, "fr"))
 }

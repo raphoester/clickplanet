@@ -21,7 +21,7 @@ type Store interface {
 
 type Ports struct {
 	Tiles interface {
-		HeldNear(ctx context.Context, account clash.AccountID, epicentre clash.TileID) (string, []clash.TileID, error)
+		HeldNear(ctx context.Context, account clash.AccountID, country clash.Country, epicentre clash.TileID) (string, []clash.TileID, error)
 	}
 	Allegiances interface {
 		CountryOf(ctx context.Context, account clash.AccountID) (clash.Country, error)
@@ -66,7 +66,7 @@ func (u *UseCase) Execute(ctx context.Context, account clash.AccountID, id clash
 	var held []clash.TileID
 	if bet.Count > 0 {
 		var current string
-		current, held, err = u.ports.Tiles.HeldNear(ctx, account, bet.Epicentre)
+		current, held, err = u.ports.Tiles.HeldNear(ctx, account, country, bet.Epicentre)
 		if err != nil {
 			return err //nolint:wrapcheck // the port names the account.
 		}

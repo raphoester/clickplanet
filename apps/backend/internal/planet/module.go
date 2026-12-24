@@ -770,7 +770,7 @@ func NewModule(config Config) cpbootstrap.Module {
 				GetAllegianceHandler:    pledge,
 				PledgeAllegianceHandler: pledge_allegiance_handler.New(book),
 				KeepTilesHandler:        keep_tiles_handler.New(keep_tiles_usecase.New(moveStore, clock, moveTeller)),
-				GetHeldTilesHandler:     get_held_tiles_handler.New(tilesStorage, grounds),
+				GetHeldTilesHandler:     get_held_tiles_handler.New(tilesStorage, pledge, grounds),
 			}
 
 			return props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {

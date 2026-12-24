@@ -46,7 +46,7 @@ func TestRetiringATestClashNeverMovesTiles(t *testing.T) {
 
 func (g *game) legacyClash(organiser clash.AccountID, country clash.Country, count uint32) clash.ID {
 	g.t.Helper()
-	region, err := g.held.RegionOf(g.ctx(), organiser, 173)
+	region, err := g.held.RegionOf(g.ctx(), organiser, country, 173)
 	require.NoError(g.t, err)
 	id := clash.NewID()
 	snapshot := clash.Snapshot{

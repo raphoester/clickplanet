@@ -38,8 +38,9 @@ the player must wait for its release. If the pledge wins, the player's tiles can
 - **Custom starts new players with the organiser’s opening bet.** The server picks their own free tiles nearest the region’s
   centre, up to the opening count and the current bet limit. Players can change the amount or epicentre. Changing
   the organiser’s bet later leaves the default unchanged, and retrying a join preserves the player’s choice.
-- **A bet is an epicentre and 0 to 1,000 tiles**: the player's tiles nearest the epicentre, from every tile it holds,
-  not only the region's. A bet of 0 needs none. The
+- **A bet is an epicentre and 0 to 1,000 tiles.** Only tiles held by the player under the seat's flag count, anywhere on the board.
+  The organiser's region share uses the same flag. Planet filters before sorting by proximity and checks the flag again
+  under the write lock so a change between selection and locking cannot slip through. A bet of 0 needs none. The
   epicentre must be a tile of the clash's board (read from planet's `GetTiles` at each bet change), or the call is
   `InvalidArgument`: a tile planet does not know would void the clash at the end. The organiser's is the region's
   centre, from planet.

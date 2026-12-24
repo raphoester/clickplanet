@@ -2738,7 +2738,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         driveGhosts(seconds)
         driveTap(seconds)
         const boxed = driveBonusBox(seconds)
-        const fortifying = waves.update(seconds) || payoffWave.update(seconds, camera)
+        const turning = payoffWave.update(seconds, camera)
+        const fortifying = waves.update(seconds) || turning
         const blasting = driveBlasts(seconds) || fortifying
         const shown = divisionsNow(divisions)
         if (shown !== divisions) divide(shown)

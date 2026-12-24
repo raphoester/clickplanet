@@ -47,7 +47,7 @@ export default function ClashesPlace(props: ClashesPlaceProps) {
     const refused = useClashes((state) => state.refused)
     const creating = useClashDoor((door) => door.draft !== undefined)
     const [limit, setLimit] = useState<Key>()
-    const regions = useRegions(backend, ground, props.level, props.accountId, mine === undefined)
+    const regions = useRegions(backend, ground, props.level, props.accountId, props.country, mine === undefined)
     const mineId = mine?.id
     useEffect(() => {
         if (useClashDoor.getState().chatting !== mineId) useClashDoor.getState().chatIn(undefined)
@@ -468,7 +468,7 @@ function useAllowance(backend: ClashesBackend | undefined, accountId: string | u
 const MOST_TIMER_MS = 2 ** 31 - 1
 const DAY_END_SLACK_MS = 1_000
 
-function useRegions(backend: ClashesBackend | undefined, ground: BoardGround | undefined, level: number | undefined, accountId: string | undefined, reading: boolean): Region[] | undefined {
+function useRegions(backend: ClashesBackend | undefined, ground: BoardGround | undefined, level: number | undefined, accountId: string | undefined, country: string, reading: boolean): Region[] | undefined {
     const rules = useClashes((state) => state.rules)
     const [regions, setRegions] = useState<Region[]>()
     const eligible = rules !== undefined && ground !== undefined && accountId !== undefined && (level ?? 0) >= rules.organiserLevel
@@ -488,6 +488,6 @@ function useRegions(backend: ClashesBackend | undefined, ground: BoardGround | u
             setRegions([])
         })
         return () => stop.abort()
-    }, [backend, eligible, ground, rules, level, reading])
+    }, [backend, eligible, ground, rules, level, accountId, country, reading])
     return regions
 }

@@ -136,7 +136,7 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
   count.
 - **The page sends only tiles of the board it draws**: the picker opens only when the page's board is the clash's. The
   server refuses a tile it does not know (`InvalidArgument`); the page says the map changed.
-- **The regions a player may open come from its held tiles and the board's provinces** (`organisableRegions`). The
+- **The regions a player may open come from tiles held under their current flag and the board's provinces** (`organisableRegions`). The
   server checks again; the page leaves out tiles already locked in another clash.
 - **The rule is told, never guessed from an empty form** (`RegionRule`): the form says, under its region cards, which
   regions can host a clash, and a player with none reads the same line over the list, with the level when its own is
@@ -416,6 +416,9 @@ clash, in each language's own word (the glossary's `clash`). The game inside a c
   was another country's lone flag, as if that country had sent the player out.
 - **The result card is only for a player who did not see the end card**: one who closed it before the result came, or
   who comes back after the match. It shows the same takings.
+- **Spectators see the same transfer after closing the score card.** The runtime keeps the stakes while the card is open,
+  even after the map pin expires. Closing during settlement waits for the finished event. Leaving during play skips the
+  animation. A spectator sees the winning flag spread without a personal gain or loss.
 - **Closing the card plays the payoff on the globe where the tiles turn** (`payoffOf` → `clashDoor.payoff` →
   `globe.playPayoff`): the sheet closes on a phone and the menu on a desktop, so the "−40" is never under the panel. A
   joiner's stake lies round its own epicentre, often far outside the region, so the globe frames the tiles that turn,

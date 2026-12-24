@@ -6,6 +6,7 @@ import {PLAIN_TURN} from "../../backends/turn.ts"
 import ClashesRuntime from "./ClashesRuntime.tsx"
 import {pauseClashes, useClashAccess, useClashDoor} from "./clashDoor.ts"
 import {useScreen} from "../hud/screenStore.ts"
+import {useClashes} from "./clashesStore.ts"
 
 function refusing() {
     return {
@@ -19,6 +20,33 @@ function refusing() {
 }
 
 describe("ClashesRuntime", () => {
+    it.each(["before", "after"])("shows the spectator the transfer when closing %s settlement", async (when) => {
+        const backend = {...refusing(), rules: vi.fn(async () => ({} as ClashRules))}
+        render(<ClashesRuntime backend={Promise.resolve(backend as unknown as ClashesBackend)} country="pt" ground={() => undefined}/>)
+        await waitFor(() => expect(backend.follow).toHaveBeenCalled())
+        const id = "spectated-" + when
+        const state = useClashes.getState()
+        const door = useClashDoor.getState()
+        act(() => {
+            useClashDoor.setState({payoff: undefined})
+            state.list([{id, version: 1, organiser: "a", board: "earth-2", province: 1, centre: 1, teamSize: 1,
+                game: "plane", phase: "playing", openedAt: 1, kicked: [],
+                players: [{accountId: "a", country: "fr", bet: {epicentre: 5, count: 1}, stake: [5], ready: true, short: false}]}])
+            door.watch({clashId: id, live: true})
+            state.take({kind: "settling", clashId: id, version: 2, ranking: ["de", "fr"]})
+            if (when === "before") door.watch(undefined)
+            state.take({kind: "finished", clashId: id, version: 3, ranking: ["de", "fr"], outcomes: [], gifts: []})
+            state.forget(id)
+        })
+        if (when === "after") {
+            expect(useClashDoor.getState().payoff).toBeUndefined()
+            act(() => door.watch(undefined))
+        }
+        expect(useClashDoor.getState().payoff).toMatchObject({
+            winner: "de", tiles: [{tile: 5, from: "fr", account: "a"}], delta: 0, asked: 1,
+        })
+    })
+
     afterEach(() => {
         cleanup()
         vi.restoreAllMocks()

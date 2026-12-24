@@ -39,9 +39,9 @@ type Tiles struct {
 	planet Planet
 }
 
-func (t Tiles) HeldNear(ctx context.Context, account clash.AccountID, epicentre clash.TileID) (string, []clash.TileID, error) {
+func (t Tiles) HeldNear(ctx context.Context, account clash.AccountID, country clash.Country, epicentre clash.TileID) (string, []clash.TileID, error) {
 	res, err := t.planet.GetHeldTilesOf(ctx, connect.NewRequest(&planetv1.GetHeldTilesOfRequest{
-		HolderAccountId: account.String(), NearTileId: uint32(epicentre),
+		CountryId: string(country), HolderAccountId: account.String(), NearTileId: uint32(epicentre),
 	}))
 	if refused(err) {
 		return "", nil, fmt.Errorf("%w: the tiles of account %s: %w", clash.ErrPlanetRefused, account, err)
@@ -56,13 +56,13 @@ func (t Tiles) HeldNear(ctx context.Context, account clash.AccountID, epicentre 
 	return res.Msg.GetBoard(), tiles, nil
 }
 
-func (t Tiles) Lock(ctx context.Context, board string, held clash.BetLock) error {
+func (t Tiles) Lock(ctx context.Context, board string, country clash.Country, held clash.BetLock) error {
 	ids := make([]uint32, 0, len(held.Tiles))
 	for _, tile := range held.Tiles {
 		ids = append(ids, uint32(tile))
 	}
 	_, err := t.planet.LockTiles(ctx, connect.NewRequest(&planetv1.LockTilesRequest{
-		LockId: held.Lock.String(), HolderAccountId: held.Account.String(), Board: board, TileIds: ids,
+		LockId: held.Lock.String(), CountryId: string(country), HolderAccountId: held.Account.String(), Board: board, TileIds: ids,
 	}))
 	if refused(err) {
 		return fmt.Errorf("%w: lock %s: %w", clash.ErrPlanetRefused, held.Lock, err)

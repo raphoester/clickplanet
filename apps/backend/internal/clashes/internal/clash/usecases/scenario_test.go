@@ -1518,3 +1518,17 @@ func cleo2(g *game) clash.AccountID {
 	g.levels[cleo], g.held[cleo] = 12, 300
 	return cleo
 }
+
+func TestChangingFlagsLeavesOldTilesOutOfTheStake(t *testing.T) {
+	g := newGame(t)
+	g.flags[bob] = "fr"
+	g.planet.give(bob, "fr", 2010, 2011)
+	id := g.open(ada, 2, 3)
+	require.NoError(t, g.join.Execute(g.ctx(), bob, id, nil))
+	assert.Equal(t, []clash.TileID{2010, 2011}, g.clash(id).Players[1].Stake)
+	require.NoError(t, g.bet.Execute(g.ctx(), bob, id, clash.Bet{Epicentre: 2000, Count: 3}))
+	seat := g.clash(id).Players[1]
+	assert.True(t, seat.Short)
+	assert.Equal(t, []clash.TileID{2010, 2011}, seat.Stake)
+	require.ErrorIs(t, g.ready.Execute(g.ctx(), bob, id), clash.ErrShortBet)
+}

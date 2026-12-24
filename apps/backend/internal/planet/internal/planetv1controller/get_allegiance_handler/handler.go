@@ -35,6 +35,14 @@ func (h GetAllegianceHandler) GetAllegiance(
 		return nil, connect.NewError(connect.CodeUnauthenticated, allegiances.ErrNoAccount)
 	}
 
+	allegiance, err := h.Allegiance(ctx, account)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // the error net answers what is not the caller's fault.
+	}
+	return connect.NewResponse(allegiance), nil
+}
+
+func (h GetAllegianceHandler) Allegiance(ctx context.Context, account allegiances.Account) (*planetv1.GetAllegianceResponse, error) {
 	allegiance, err := h.query.Allegiance(ctx, account)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // the error net answers what is not the caller's fault.
@@ -42,5 +50,5 @@ func (h GetAllegianceHandler) GetAllegiance(
 	if h.Support != nil && account != allegiances.NoAccount {
 		allegiance.Allegiance = allegiancemessage.Active(allegiance.GetAllegiance(), h.Support.SupportOf(string(account)))
 	}
-	return connect.NewResponse(allegiance), nil
+	return allegiance, nil
 }
