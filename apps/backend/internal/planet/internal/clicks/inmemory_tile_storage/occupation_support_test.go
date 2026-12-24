@@ -131,6 +131,21 @@ func TestOccupationAdvanceChecksTheEdgeAndSharesTheRealBank(t *testing.T) {
 	require.Equal(t, 3, budget.Capacity)
 	require.InDelta(t, 3, budget.Tokens, 1e-8)
 	require.InDelta(t, .1, budget.PerSecond, 1e-8)
+	click.TileID = 8
+	detached, err := play.Execute(ctx, click)
+	require.ErrorIs(t, err, clicks.ErrOccupationTarget)
+	require.NotNil(t, detached.Advance)
+	require.Equal(t, clicks.AdvanceDetached, detached.Advance.Result)
+	require.Equal(t, opening, detached.Advance.Patch.Opening)
+	require.ElementsMatch(t, []uint32{7, 8, 9}, detached.Advance.Patch.Freed)
+	require.Empty(t, detached.Advance.Patch.Cells)
+	require.Zero(t, detached.Budget.Spent)
+	click.TileID = 10
+	protected, err := play.Execute(ctx, click)
+	require.ErrorIs(t, err, clicks.ErrOccupationTarget)
+	require.Equal(t, clicks.AdvanceBlocked, protected.Advance.Result)
+	require.Nil(t, protected.Advance.Patch)
+	require.Zero(t, protected.Budget.Spent)
 	for i, id := range []uint32{7, 7, 8} {
 		click.TileID = id
 		out, err := play.Execute(ctx, click)
@@ -138,8 +153,24 @@ func TestOccupationAdvanceChecksTheEdgeAndSharesTheRealBank(t *testing.T) {
 		require.InDelta(t, 1, out.Budget.Spent, 1e-8)
 		require.InDelta(t, 2-i, out.Budget.Tokens, 1e-8)
 		require.Equal(t, i > 0, s.Covered(id))
+		require.NotNil(t, out.Advance)
+		if i == 0 {
+			require.Equal(t, clicks.AdvanceShield, out.Advance.Result)
+			require.Nil(t, out.Advance.Patch)
+			continue
+		}
+		require.Equal(t, clicks.AdvancePlaced, out.Advance.Result)
+		require.Equal(t, s.ReadOccupation(0, "", 0, false).Version, out.Advance.Version)
+		require.Equal(t, opening, out.Advance.Patch.Opening)
+		require.Equal(t, id, out.Advance.Patch.Cells[0].ID)
+		require.Equal(t, 3-i, out.Advance.Patch.AdvancesLeft)
 	}
-	refuse(click)
+	duplicate, err := play.Execute(ctx, click)
+	require.ErrorIs(t, err, clicks.ErrOccupationTarget)
+	require.Zero(t, duplicate.Budget.Spent)
+	require.Equal(t, clicks.AdvanceCovered, duplicate.Advance.Result)
+	require.Len(t, duplicate.Advance.Patch.Cells, 2)
+	require.Equal(t, []uint32{9}, duplicate.Advance.Patch.Freed)
 	click.TileID = 9
 	empty, err := play.Execute(ctx, click)
 	require.ErrorIs(t, err, clicks.ErrThrottled)
@@ -156,8 +187,10 @@ func TestOccupationAdvanceChecksTheEdgeAndSharesTheRealBank(t *testing.T) {
 	require.ErrorIs(t, restart.SetSupport(supporterID, "fr", side.Opening, false, time.Time{}), clicks.ErrOccupationTarget)
 	require.True(t, restart.StrikeOccupation(clicks.OccupationTarget{Opening: side.Opening, Tile: 8, Born: 10}, cpsession.NoAccount, func() bool { return true }))
 	require.False(t, restart.Covered(8))
-	_, accepted := restart.AdvanceOccupation(8, side.Opening, clicks.Payer{Account: supporterID}, 4, func() bool { t.Fatal("same beat reoccupation charged"); return true }, nil)
+	cleared, accepted := restart.AdvanceOccupation(8, side.Opening, clicks.Payer{Account: supporterID}, 4, func() bool { t.Fatal("same beat reoccupation charged"); return true }, nil)
 	require.False(t, accepted)
+	require.Equal(t, clicks.AdvanceCleared, cleared.Result)
+	require.Contains(t, cleared.Patch.Freed, uint32(8))
 	owner, _ := restart.Visible().Owner(8)
 	require.Equal(t, "fr", owner)
 	require.NoError(t, restart.Flush(ctx))
@@ -260,13 +293,16 @@ func TestOccupationAdvanceHonoursTrapsWindowPauseAndSameAccountWait(t *testing.T
 	require.NoError(t, s.SetSupport(supporterID, "fr", opening, true, until))
 	snare := clicks.NewSnareLog()
 	var paid int
+	var last clicks.AdvanceResult
 	advance := func(id uint32) bool {
-		_, ok := s.AdvanceOccupation(id, opening, payer, 4, func() bool { paid++; return true }, snare)
+		a, ok := s.AdvanceOccupation(id, opening, payer, 4, func() bool { paid++; return true }, snare)
+		last = a.Result
 		return ok
 	}
 	stale := proposal(s.ReadOccupation(0, "", 0, false), 1)
 	stale.Patch.Anchors = 1
 	require.True(t, advance(2))
+	require.Equal(t, clicks.AdvanceDefence, last)
 	require.False(t, s.Covered(2))
 	require.Empty(t, s.ReadOccupation(0, "", 0, false).Impacts)
 	require.Equal(t, []clicks.Spring{{Payer: payer, Trap: trapOn(2, "fr")}}, snare.Springs())
@@ -277,6 +313,7 @@ func TestOccupationAdvanceHonoursTrapsWindowPauseAndSameAccountWait(t *testing.T
 	require.True(t, advance(3))
 	require.True(t, advance(4))
 	require.False(t, advance(5), "the common window was exhausted")
+	require.Equal(t, clicks.AdvanceLimit, last)
 	require.Equal(t, 4, paid)
 	read := s.ReadOccupation(0, "", 0, false)
 	paused := proposal(read, 4)
@@ -289,6 +326,7 @@ func TestOccupationAdvanceHonoursTrapsWindowPauseAndSameAccountWait(t *testing.T
 	require.NoError(t, err)
 	require.True(t, result.Accepted)
 	require.False(t, advance(5))
+	require.Equal(t, clicks.AdvanceWait, last)
 	require.NoError(t, s.SetSupport(supporterID, "fr", opening, false, until))
 	require.False(t, s.SupportOf(supporterID).Supporting)
 	require.ErrorIs(t, s.SetSupport(supporterID, "fr", opening, true, until), clicks.ErrOccupationTarget)

@@ -10,7 +10,7 @@ export interface TileClicker {
     // A vanished PvE target must never turn into a conquest.
     strikeWorldVoid?(tileId: number, countryId: string, target: VoidTarget, switches?: Switches, cost?: number): Promise<void>
     supportingVoid?(): MapVersion | undefined
-    advanceWorldVoid?(tileId: number, countryId: string, opening: MapVersion): Promise<void>
+    advanceWorldVoid?(tileId: number, countryId: string, opening: MapVersion): Promise<VoidAdvance | undefined>
 }
 
 // Every write of the map counts one in seq; epoch is the second the server started, when seq started from 0.
@@ -26,6 +26,10 @@ export type TileRange = {
 }
 
 export type VoidTarget = {opening: MapVersion, born: number}
+export type VoidAdvance = {
+    result: "placed" | "shield" | "defence" | "wait" | "limit" | "cleared" | "blocked" | "covered" | "detached"
+    patch?: VoidPatch
+}
 export type VoidSeedBlock = "maturity" | "companion" | "birth" | "recovery" | "cover" | "helpers"
 export type VoidCell = {
     // A heart's hp is its current energy. Ordinary tiles have no energy capacity.
@@ -539,9 +543,11 @@ export class FrozenError extends Error {
 
 // The front moved after the local hit test and before the server could debit it.
 export class OccupationChangedError extends Error {
-    constructor(options?: {cause?: unknown}) {
+    readonly advance?: VoidAdvance
+    constructor(options?: {cause?: unknown, advance?: VoidAdvance}) {
         super("the occupied area changed", options)
         this.name = "OccupationChangedError"
+        this.advance = options?.advance
     }
 }
 

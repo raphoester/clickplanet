@@ -3,6 +3,7 @@ import type {MapClock} from "./mapClock.ts"
 import type {Peeked, Point} from "./tilePeek.ts"
 
 type Head = Omit<VoidPatch, "cells" | "freed" | "routes">
+export type AdvanceBlock = "paused" | "wait" | "limit" | "covered" | "detached"
 export type VoidStatus = Pick<Head, "area" | "hearts" | "remainingBeats" | "paused" | "support"> & {
     hits?: number
     energyCapacity?: number
@@ -95,12 +96,14 @@ export class WorldVoid {
         return {opening: this.state.opening, born: c.born}
     }
 
-    canAdvance(tile: number, side: MapVersion, neighbours: Iterable<number>): boolean {
+    advanceBlock(tile: number, side: MapVersion, neighbours: Iterable<number>): AdvanceBlock | undefined {
         const head = this.state
-        if (!head?.support?.left || head.paused || head.remainingBeats || !head.hearts || this.tissue.has(tile) ||
-            side.epoch !== head.opening.epoch || side.seq !== head.opening.seq) return false
-        for (const id of neighbours) if (this.tissue.has(id)) return true
-        return false
+        if (head?.paused) return "paused"
+        if (!head?.support || head.remainingBeats || !head.hearts ||
+            side.epoch !== head.opening.epoch || side.seq !== head.opening.seq) return "wait"
+        if (this.tissue.has(tile)) return "covered"
+        for (const id of neighbours) if (this.tissue.has(id)) return head.support.left ? undefined : "limit"
+        return "detached"
     }
 
     // The origin may have been liberated long ago. Find a live front on
@@ -260,6 +263,14 @@ export class WorldVoid {
             if (!this.hits.has(cell.tileId)) this.tissue.set(cell.tileId, cell)
         }
         return true
+    }
+
+    // A reply can beat the public stream. Its cells use the same per-tile
+    // clock but it can never open, switch or end an invasion.
+    acceptAdvance(change: VoidPatch): boolean {
+        const opening = this.state?.opening
+        return !!opening && change.area > 0 && opening.epoch === change.opening.epoch &&
+            opening.seq === change.opening.seq && this.apply(change)
     }
 
     apply(change: VoidPatch): boolean {

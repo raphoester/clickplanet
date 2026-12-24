@@ -43,6 +43,13 @@ and any replacement crossing list. A terminal event with zero area clears the oc
 Planet carries opaque `appearance` bytes. The game resolves kind `void` using [Void's messages](../../../proto/void/v1/void.proto).
 It advances the stream version even for an unrecognised kind.
 
+For an advance, `ClickResponse.advance` can deliver the placement before the stream.
+A refused tap can carry an `AdvanceFeedback` detail on the `Aborted` error. A correction
+includes the target and its land neighbours, including explicit absences in `freed`.
+The client checks the opening and merges each cell by version. A reply never advances
+the stream cursor or marks a whole range as read. After a gap, successful reads stand
+and only the outstanding ranges need another request.
+
 An advance can spring a mine or trap and fail to take the tile. The stream then includes its ID in
 `occupation.disarmed` even if neither the flag nor the occupied area changes. The client clears both
 marks and remembers the version so that a late placement receipt or an older inventory read cannot

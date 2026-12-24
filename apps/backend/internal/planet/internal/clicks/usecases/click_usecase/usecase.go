@@ -38,6 +38,7 @@ type Out struct {
 	Limited bool
 
 	Outcome clicks.Outcome
+	Advance *clicks.Advance
 	// The flag the tile wore before the click.
 	Owner string
 	// The traps the click's takes sprang: its tile's, and its spread's and enclosure's.

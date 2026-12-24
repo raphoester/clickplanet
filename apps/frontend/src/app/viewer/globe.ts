@@ -68,6 +68,7 @@ import {
     ShieldRefusedError,
     Ownerships,
     OwnershipsGetter,
+    VoidAdvance,
     VoidPatch,
     VoidTarget,
     RateLimitedError,
@@ -93,6 +94,7 @@ import {
 import {clickCostOf, Rallies, WHOLE_CLICK} from "../../domain/rallies.ts";
 import {createRallyMarks, RallyCallers} from "./rallyMarks.ts";
 import {createRallyPops} from "./rallyPops.ts";
+import {VoidAdvances} from "./voidAdvances.ts"
 import {createTrapSnaps} from "./trapSnaps.ts";
 import {createClickJuice} from "@clickplanet/globe/clickJuice.ts";
 import {useCosmetics} from "../cosmetics/cosmeticsStore.ts";
@@ -115,7 +117,7 @@ import {LeaderboardEntry, rankCountries} from "../../domain/leaderboard.ts";
 import type {OwnerChange} from "@clickplanet/globe/domain/tileChanges.ts";
 import {MapTiles, noTileChanges, TileChanges} from "../../domain/mapTiles.ts";
 import {MapClock} from "../../domain/mapClock.ts";
-import {eruptionZoom, sameVoidStatus, WorldVoid, type VoidStatus} from "../../domain/worldVoid.ts";
+import {type AdvanceBlock, eruptionZoom, sameVoidStatus, WorldVoid, type VoidStatus} from "../../domain/worldVoid.ts";
 import {createVoidLayer} from "./voidLayer.ts";
 import {Holdings, Recount} from "../../domain/holdings.ts";
 import {layoutViewport} from "@clickplanet/globe/viewport.ts";
@@ -609,6 +611,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     const clock = new MapClock()
     const tiles = new MapTiles(field.size, TILES_PER_BATCH, clock)
     const invasion = new WorldVoid(clock, TILES_PER_BATCH)
+    const advances = new VoidAdvances(invasion)
     let voidLayer: ReturnType<typeof createVoidLayer> | undefined
     let redrawVoid = false
     let announced: VoidStatus | undefined
@@ -962,6 +965,14 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         height: renderer.domElement.height / renderer.getPixelRatio(),
     })
     const rallyPops = createRallyPops(eventTarget)
+    const advancePops = createRallyPops(eventTarget, {className: "rally-pop void-advance-pop", ms: 1350, single: true})
+    const showAdvance = (tile: number, result: VoidAdvance["result"] | AdvanceBlock | "unconfirmed") => {
+        if (result === "placed") {
+            advancePops.dispose()
+            return
+        }
+        advancePops.pop(pointAt(tile), camera, translator().t(`worldVoid.${result}`))
+    }
     const trapSnaps = createTrapSnaps(eventTarget)
     const juice = createClickJuice(eventTarget, {
         reducedMotion: prefersReducedMotion,
@@ -2144,27 +2155,40 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         const supporting = tileClicker.supportingVoid?.()
         if (supporting) {
             endTap()
-            if (!tileClicker.advanceWorldVoid || !invasion.canAdvance(tile, supporting, neighbourhood().of(tile))) {
-                playSound("refused")
-                juice.break()
-                return
-            }
-            if (!canClick(budget, monotonicNow(), WHOLE_CLICK)) {
-                onRateLimited()
-                playSound("refused")
-                juice.break()
-                return
-            }
             const touch = isTouch(event)
-            tileClicker.advanceWorldVoid(tile, country.code, supporting).then(() => {
+            const receive = (advance: VoidAdvance) => {
+                // A reply describes a few cells, not every event up to its
+                // version. Only the public stream can advance tiles.heard.
+                const patch = advance.patch
+                if (patch && invasion.acceptAdvance(patch)) updateVoid(patch)
+                showAdvance(tile, advance.result)
+            }
+            void advances.tap(tile, supporting, neighbourhood().of(tile), async () => {
+                const side = tileClicker.supportingVoid?.()
+                if (lifetime.signal.aborted || side?.epoch !== supporting.epoch || side.seq !== supporting.seq) return
+                if (!tileClicker.advanceWorldVoid) throw new OccupationChangedError()
+                if (budget?.frozen) throw new FrozenError()
+                if (!canClick(budget, monotonicNow(), WHOLE_CLICK)) throw new RateLimitedError()
+                const advance = await tileClicker.advanceWorldVoid(tile, country.code, supporting)
                 if (lifetime.signal.aborted) return
+                if (advance) receive(advance)
                 buzz("tick", touch)
                 playSound("click")
                 if (useDisplaySettings.getState().clickEffects) juice.hit(pointAt(tile), camera, false)
                 invalidate()
+            }).then(block => {
+                if (!block || lifetime.signal.aborted) return
+                showAdvance(tile, block)
+                playSound("refused")
+                juice.break()
             }, e => {
                 if (lifetime.signal.aborted) return
-                reportClickFailure(e, {onRateLimited, onFrozen, onVPNBlocked, onBanned, onSessionUnavailable, onAllegianceLocked, onOutOfReach})
+                if (e instanceof OccupationChangedError) {
+                    if (e.advance) receive(e.advance)
+                    else showAdvance(tile, "wait")
+                } else if (!reportClickFailure(e, {onRateLimited, onFrozen, onVPNBlocked, onBanned, onSessionUnavailable, onAllegianceLocked, onOutOfReach})) {
+                    showAdvance(tile, "unconfirmed")
+                }
                 playSound("refused")
                 juice.break()
             })
@@ -2465,33 +2489,26 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         firstOpened = resolve
     })
 
-    // Reads again, every READ_AGAIN_MS and a few times at most, what comes back older than the stream's opening.
     const catchUp = async (ranges: readonly TileRange[], holdingsToo: boolean, locksToo: boolean) => {
         reading?.abort()
         const round = new AbortController()
         reading = round
+        if (!ranges.length && !holdingsToo) return
 
         let stale = ranges
         let staleHoldings = holdingsToo
         try {
-            for (let attempt = 0; attempt < READS_AT_MOST && (stale.length > 0 || staleHoldings); attempt++) {
-                if (attempt > 0) {
-                    await pause(READ_AGAIN_MS, round.signal)
-                    stale = tiles.stale(stale)
-                    staleHoldings = !holdingsCurrent()
-                }
-                await Promise.all([
-                    staleHoldings ? ownershipsGetter.getHoldings(round.signal).then((read) => {
-                        if (!round.signal.aborted) takeHoldings(read)
-                    }) : undefined,
-                    stale.length > 0 ? ownershipsGetter.getOwnerships(stale, takeBatch, round.signal) : undefined,
-                    locksToo && attempt === 0 ? readFortresses(round.signal) : undefined,
-                ])
-                if (firstOpened) await opened
-                if (round.signal.aborted) return
+            await readMapGaps(round.signal, opened, first => [
+                staleHoldings ? ownershipsGetter.getHoldings(round.signal).then((read) => {
+                    if (!round.signal.aborted) takeHoldings(read)
+                }) : undefined,
+                stale.length > 0 ? ownershipsGetter.getOwnerships(stale, takeBatch, round.signal) : undefined,
+                locksToo && first ? readFortresses(round.signal) : undefined,
+            ], () => {
                 stale = tiles.stale(stale)
                 staleHoldings = !holdingsCurrent()
-            }
+                return stale.length > 0 || staleHoldings
+            })
         } catch (e) {
             if (round.signal.aborted) return
             console.error("could not read the map", e)
@@ -2504,6 +2521,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     // A stream that opens again had a gap, and nothing replays it: what it may have missed is read again at once.
     const stopOpenings = updatesListener.listenForOpenings((version) => {
         waitingForOpening = false
+        advances.reset()
         if (holdingsCurrent() && holdingsTold && holdingsAt && holdingsTold.epoch === holdingsAt.epoch && holdingsTold.seq > holdingsAt.seq) holdingsAt = holdingsTold
         const {restarted} = tiles.opened(version)
         if (restarted) {
@@ -2953,6 +2971,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             // A new stream opening on wake will reconcile every missed change.
             if (asleep) {
                 waitingForOpening = true
+                advances.reset()
                 reading?.abort()
             }
             sleep(asleep)
@@ -3104,6 +3123,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             wavePointer.dispose()
             rallyMarks.dispose()
             rallyPops.dispose()
+            advances.reset()
+            advancePops.dispose()
             trapSnaps.dispose()
             juice.dispose()
             tags?.dispose()
@@ -3369,6 +3390,26 @@ export function reportClaimFailure(
     if (error instanceof SessionUnavailableError) handlers.onSessionUnavailable(error.reason)
     else if (error instanceof BannedError) handlers.onBanned(error.until)
     else console.error(error)
+}
+
+// Let each successful range land even if a different read failed. Recheck
+// after the cache interval in case the stream caught up in the meantime.
+export async function readMapGaps(
+    signal: AbortSignal, opened: Promise<void>,
+    read: (first: boolean) => (Promise<void> | undefined)[], missing: () => boolean,
+) {
+    for (let attempt = 0; attempt < READS_AT_MOST; attempt++) {
+        if (attempt) {
+            await pause(READ_AGAIN_MS, signal)
+            if (!missing()) return
+        }
+        const reads = await Promise.allSettled(read(attempt === 0))
+        if (signal.aborted) return
+        const failure = reads.find(read => read.status === "rejected")
+        if (failure && attempt + 1 === READS_AT_MOST) throw failure.reason
+        if (!failure) await opened
+        if (signal.aborted || !missing()) return
+    }
 }
 
 export function reportClickFailure(

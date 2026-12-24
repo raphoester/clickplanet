@@ -18,16 +18,16 @@ describe("world invasion on a map assembled from separate batches", () => {
         const v = new WorldVoid(new MapClock(), 10)
         const opening = version(3)
         const support = {opening, cost: 4, left: 2}
-        const advance = () => v.canAdvance(3, opening, [1, 2])
+        const advance = () => !v.advanceBlock(3, opening, [1, 2])
         expect(advance()).toBe(false)
         v.apply(patch(3, {support, cells: [cell(2)]}))
         const live = v.inspect()
         expect(live?.support).toEqual(support)
         expect(advance()).toBe(true)
-        expect(v.canAdvance(2, opening, [2])).toBe(false)
-        expect(v.canAdvance(4, opening, [5, 6])).toBe(false)
-        expect(v.canAdvance(3, version(1), [2])).toBe(false)
-        expect(v.canAdvance(3, {...opening, epoch: 5}, [2])).toBe(false)
+        expect(v.advanceBlock(2, opening, [2])).toBe("covered")
+        expect(v.advanceBlock(4, opening, [5, 6])).toBe("detached")
+        expect(v.advanceBlock(3, version(1), [2])).toBe("wait")
+        expect(v.advanceBlock(3, {...opening, epoch: 5}, [2])).toBe("wait")
         let seq = 3
         for (const change of [{paused: true}, {remainingBeats: 10}, {hearts: 0}, {support: undefined},
             {support: {...support, left: 0}}]) {
@@ -37,6 +37,56 @@ describe("world invasion on a map assembled from separate batches", () => {
         }
         v.apply(patch(++seq, {support, freed: [2]}))
         expect(advance()).toBe(false)
+    })
+
+    it("reopens after the shared allowance refills, including when a denial arrives late", () => {
+        const v = new WorldVoid(new MapClock(), 10)
+        const opening = version(3)
+        const support = {opening, cost: 4, left: 1}
+        v.apply(patch(3, {support, cells: [cell(2)]}))
+        const limit = patch(4, {support: {...support, left: 0}})
+        v.acceptAdvance(limit)
+        expect(v.advanceBlock(3, opening, [2])).toBe("limit")
+        v.apply(patch(5, {support}))
+        v.acceptAdvance(limit)
+        expect(v.advanceBlock(3, opening, [2])).toBeUndefined()
+    })
+
+    it("lets a second tap extend a confirmed tile before its stream echo, without reviving it after a liberation", () => {
+        const v = new WorldVoid(new MapClock(), 10)
+        const opening = version(3)
+        const support = {opening, cost: 4, left: 3}
+        v.apply(patch(3, {support, cells: [cell(2)]}))
+        const next = () => v.advanceBlock(4, opening, [3, 5])
+        expect(next()).toBe("detached")
+        const reply = patch(5, {support: {...support, left: 2}, cells: [cell(3)]})
+        expect(v.acceptAdvance(reply)).toBe(true)
+        expect(next()).toBeUndefined()
+        v.apply(patch(4, {support, cells: [cell(9)]}))
+        v.apply(reply)
+        expect(v.head?.support?.left).toBe(2)
+        expect(v.cells.size).toBe(3)
+        v.apply(patch(6, {support, freed: [3]}))
+        v.acceptAdvance(reply)
+        expect(next()).toBe("detached")
+        expect(v.head?.support?.left).toBe(3)
+    })
+
+    it("repairs only the reported edge on a refused tap, and ignores replies from another invasion", () => {
+        const v = new WorldVoid(new MapClock(), 10)
+        const opening = version(3)
+        const support = {opening, cost: 4, left: 2}
+        v.apply(patch(3, {support, cells: [cell(2), cell(3), cell(7)]}))
+        expect(v.acceptAdvance(patch(6, {support, freed: [2, 3], cells: [cell(4)]}))).toBe(true)
+        expect([...v.cells.keys()]).toEqual([7, 4])
+        v.apply(patch(5, {support, cells: [cell(2)]}))
+        expect(v.cells.has(2)).toBe(false)
+        expect(v.acceptAdvance(patch(8, {opening: version(1), cells: [cell(6)]}))).toBe(false)
+        expect(v.acceptAdvance(patch(8, {opening: {...opening, epoch: 2}}))).toBe(false)
+        expect([...v.cells.keys()]).toEqual([7, 4])
+        v.reset()
+        expect(v.acceptAdvance(patch(7, {support}))).toBe(false)
+        expect(v.head).toBeUndefined()
     })
 
     it("refreshes a held tooltip when only its intent, incoming aid or supplied area changes", () => {

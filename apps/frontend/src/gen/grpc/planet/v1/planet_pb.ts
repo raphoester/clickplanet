@@ -919,6 +919,13 @@ export class ClickResponse extends Message<ClickResponse> {
    */
   budget?: ClickBudget;
 
+  /**
+   * Only for an intentional advance. No need to wait for the public stream to extend the new edge.
+   *
+   * @generated from field: planet.v1.AdvanceFeedback advance = 2;
+   */
+  advance?: AdvanceFeedback;
+
   constructor(data?: PartialMessage<ClickResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -928,6 +935,7 @@ export class ClickResponse extends Message<ClickResponse> {
   static readonly typeName = "planet.v1.ClickResponse";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "budget", kind: "message", T: ClickBudget },
+    { no: 2, name: "advance", kind: "message", T: AdvanceFeedback },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ClickResponse {
@@ -6172,4 +6180,118 @@ export class TileUpdate extends Message<TileUpdate> {
     return proto3.util.equals(TileUpdate, a, b);
   }
 }
+
+/**
+ * Also sent as an Aborted detail when the tile can no longer be taken.
+ * A correction covers at most the target and its land neighbours, at the version of the decision.
+ *
+ * @generated from message planet.v1.AdvanceFeedback
+ */
+export class AdvanceFeedback extends Message<AdvanceFeedback> {
+  /**
+   * @generated from field: planet.v1.AdvanceFeedback.Result result = 1;
+   */
+  result = AdvanceFeedback_Result.UNSPECIFIED;
+
+  /**
+   * @generated from field: planet.v1.Occupation patch = 2;
+   */
+  patch?: Occupation;
+
+  constructor(data?: PartialMessage<AdvanceFeedback>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.AdvanceFeedback";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "result", kind: "enum", T: proto3.getEnumType(AdvanceFeedback_Result) },
+    { no: 2, name: "patch", kind: "message", T: Occupation },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AdvanceFeedback {
+    return new AdvanceFeedback().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AdvanceFeedback {
+    return new AdvanceFeedback().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AdvanceFeedback {
+    return new AdvanceFeedback().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: AdvanceFeedback | PlainMessage<AdvanceFeedback> | undefined, b: AdvanceFeedback | PlainMessage<AdvanceFeedback> | undefined): boolean {
+    return proto3.util.equals(AdvanceFeedback, a, b);
+  }
+}
+
+/**
+ * @generated from enum planet.v1.AdvanceFeedback.Result
+ */
+export enum AdvanceFeedback_Result {
+  /**
+   * @generated from enum value: RESULT_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: RESULT_PLACED = 1;
+   */
+  PLACED = 1,
+
+  /**
+   * @generated from enum value: RESULT_SHIELD = 2;
+   */
+  SHIELD = 2,
+
+  /**
+   * @generated from enum value: RESULT_DEFENCE = 3;
+   */
+  DEFENCE = 3,
+
+  /**
+   * @generated from enum value: RESULT_WAIT = 4;
+   */
+  WAIT = 4,
+
+  /**
+   * @generated from enum value: RESULT_CLEARED = 5;
+   */
+  CLEARED = 5,
+
+  /**
+   * @generated from enum value: RESULT_BLOCKED = 6;
+   */
+  BLOCKED = 6,
+
+  /**
+   * @generated from enum value: RESULT_COVERED = 7;
+   */
+  COVERED = 7,
+
+  /**
+   * @generated from enum value: RESULT_DETACHED = 8;
+   */
+  DETACHED = 8,
+
+  /**
+   * @generated from enum value: RESULT_LIMIT = 9;
+   */
+  LIMIT = 9,
+}
+// Retrieve enum metadata with: proto3.getEnumType(AdvanceFeedback_Result)
+proto3.util.setEnumType(AdvanceFeedback_Result, "planet.v1.AdvanceFeedback.Result", [
+  { no: 0, name: "RESULT_UNSPECIFIED" },
+  { no: 1, name: "RESULT_PLACED" },
+  { no: 2, name: "RESULT_SHIELD" },
+  { no: 3, name: "RESULT_DEFENCE" },
+  { no: 4, name: "RESULT_WAIT" },
+  { no: 5, name: "RESULT_CLEARED" },
+  { no: 6, name: "RESULT_BLOCKED" },
+  { no: 7, name: "RESULT_COVERED" },
+  { no: 8, name: "RESULT_DETACHED" },
+  { no: 9, name: "RESULT_LIMIT" },
+]);
 

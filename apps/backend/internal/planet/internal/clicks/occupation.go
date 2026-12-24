@@ -52,6 +52,29 @@ type SpreadAim map[uint32]OccupationTarget
 
 var ErrOccupationTarget = errors.New("the occupied tile is gone or protected")
 
+// An advance is decided under the map lock. Its receipt can reach a player
+// before the stream, and only speaks for the tiles named in the patch.
+type Advance struct {
+	Result  AdvanceResult
+	Version MapVersion
+	Patch   *OccupationChange
+	Sprung  *TrapSnapshot
+}
+
+type AdvanceResult uint8
+
+const (
+	AdvancePlaced AdvanceResult = iota + 1
+	AdvanceShield
+	AdvanceDefence
+	AdvanceWait
+	AdvanceCleared
+	AdvanceBlocked
+	AdvanceCovered
+	AdvanceDetached
+	AdvanceLimit
+)
+
 // Support is local to this opening. A returned player still has a switching
 // deadline, but no special powers or price. The country pledge never moves.
 type Support struct {

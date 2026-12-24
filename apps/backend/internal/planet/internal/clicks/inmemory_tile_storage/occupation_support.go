@@ -99,25 +99,39 @@ func (s *Storage) SetSupport(account, country string, opening clicks.MapVersion,
 
 // A supporter extends cover, never the underlying claim. Check the actual
 // land edges (no sea links) and all defences again at the debit point.
-func (s *Storage) AdvanceOccupation(id uint32, opening clicks.MapVersion, payer clicks.Payer, cost int, debit func() bool, snare clicks.Snare) (clicks.Impact, bool) {
+func (s *Storage) AdvanceOccupation(id uint32, opening clicks.MapVersion, payer clicks.Payer, cost int, debit func() bool, snare clicks.Snare) (clicks.Advance, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	a := &s.occupation
 	d := a.header
-	if !a.enabled || a.recovering || d.Paused || d.Protected || s.occupationFrozen() ||
-		d.Anchors == 0 || d.AdvancesLeft <= 0 || d.Opening != opening || cost < 1 || cost != d.AdvanceCost ||
-		!a.sides[payer.Account].Supporting || id == 0 || id > s.board.last() || s.board.covered(id) ||
-		a.cleared.Contains(id) || s.siteLocked(id)&blocked != 0 || !slices.ContainsFunc(s.played.Neighbours(id), s.board.covered) ||
-		debit == nil || !debit() {
-		return clicks.Impact{}, false
+	if !a.enabled || a.recovering || d.Opening != opening || cost < 1 || cost != d.AdvanceCost ||
+		!a.sides[payer.Account].Supporting || id == 0 || id > s.board.last() || debit == nil {
+		return clicks.Advance{}, false
 	}
 
-	result := clicks.Impact{Tile: id, Outcome: clicks.Shielded}
+	switch {
+	case d.Paused || d.Protected || s.occupationFrozen() || d.Anchors == 0:
+		return clicks.Advance{Result: clicks.AdvanceWait}, false
+	case d.AdvancesLeft <= 0:
+		return clicks.Advance{Result: clicks.AdvanceLimit, Version: s.version, Patch: &d}, false
+	case s.board.covered(id):
+		return s.correctEdgeLocked(id, clicks.AdvanceCovered), false
+	case a.cleared.Contains(id):
+		return s.correctEdgeLocked(id, clicks.AdvanceCleared), false
+	case s.siteLocked(id)&blocked != 0:
+		return clicks.Advance{Result: clicks.AdvanceBlocked}, false
+	case !slices.ContainsFunc(s.played.Neighbours(id), s.board.covered):
+		return s.correctEdgeLocked(id, clicks.AdvanceDetached), false
+	case !debit():
+		return clicks.Advance{}, false
+	}
+
 	if s.board.shieldsOn(id) > 0 {
 		s.defendOccupationLocked(id, 0)
-		return result, true
+		return clicks.Advance{Result: clicks.AdvanceShield}, true
 	}
 	if s.mines.has(id) || s.traps.has(id) {
+		result := clicks.Advance{Result: clicks.AdvanceDefence}
 		if trap, sprung := s.tripLocked(id); sprung && snare != nil {
 			snapshot := trap.TakeSnapshot()
 			result.Sprung = &snapshot
@@ -138,6 +152,23 @@ func (s *Storage) AdvanceOccupation(id uint32, opening clicks.MapVersion, payer 
 	s.applyOccupationLocked(d)
 	s.refreshAccessLocked(&d, false)
 	s.publishLocked(clicks.Change{Occupation: &d})
-	result.Outcome = clicks.Unchanged
-	return result, true
+	return clicks.Advance{Result: clicks.AdvancePlaced, Version: s.version, Patch: &d}, true
+}
+
+// A stale client may have missed either side of the border. Include explicit
+// absences, too. Never reveal defences or the claim underneath the cover.
+func (s *Storage) correctEdgeLocked(id uint32, result clicks.AdvanceResult) clicks.Advance {
+	d := s.occupation.header
+	add := func(tile uint32) {
+		if c, ok := s.board.occupied[tile]; ok {
+			d.Cells = append(d.Cells, c)
+		} else {
+			d.Freed = append(d.Freed, tile)
+		}
+	}
+	add(id)
+	for _, next := range s.played.Neighbours(id) {
+		add(next)
+	}
+	return clicks.Advance{Result: result, Version: s.version, Patch: &d}
 }

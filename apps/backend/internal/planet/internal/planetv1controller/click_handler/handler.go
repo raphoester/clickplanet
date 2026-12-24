@@ -8,6 +8,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/click_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/clickbudget"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/planetv1controller/planetmessage"
 )
 
 type UseCase interface {
@@ -44,10 +45,32 @@ func (h ClickHandler) Click(
 		return nil, toConnect(err, out)
 	}
 
-	res := &planetv1.ClickResponse{}
+	res := &planetv1.ClickResponse{Advance: advanceFeedback(out.Advance)}
 	if out.Limited {
 		res.Budget = clickbudget.Encode(out.Budget)
 	}
 
 	return connect.NewResponse(res), nil
+}
+
+var advanceResults = [...]planetv1.AdvanceFeedback_Result{
+	clicks.AdvancePlaced:   planetv1.AdvanceFeedback_RESULT_PLACED,
+	clicks.AdvanceShield:   planetv1.AdvanceFeedback_RESULT_SHIELD,
+	clicks.AdvanceDefence:  planetv1.AdvanceFeedback_RESULT_DEFENCE,
+	clicks.AdvanceWait:     planetv1.AdvanceFeedback_RESULT_WAIT,
+	clicks.AdvanceCleared:  planetv1.AdvanceFeedback_RESULT_CLEARED,
+	clicks.AdvanceBlocked:  planetv1.AdvanceFeedback_RESULT_BLOCKED,
+	clicks.AdvanceCovered:  planetv1.AdvanceFeedback_RESULT_COVERED,
+	clicks.AdvanceDetached: planetv1.AdvanceFeedback_RESULT_DETACHED,
+	clicks.AdvanceLimit:    planetv1.AdvanceFeedback_RESULT_LIMIT,
+}
+
+func advanceFeedback(a *clicks.Advance) *planetv1.AdvanceFeedback {
+	if a == nil || a.Result == 0 {
+		return nil
+	}
+	return &planetv1.AdvanceFeedback{
+		Result: advanceResults[a.Result],
+		Patch:  planetmessage.Occupation(a.Patch, a.Version),
+	}
 }

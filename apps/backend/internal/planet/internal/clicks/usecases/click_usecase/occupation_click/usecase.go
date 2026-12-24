@@ -15,7 +15,7 @@ import (
 
 type World interface {
 	clicks.SupportReader
-	AdvanceOccupation(id uint32, opening clicks.MapVersion, payer clicks.Payer, cost int, debit func() bool, snare clicks.Snare) (clicks.Impact, bool)
+	AdvanceOccupation(id uint32, opening clicks.MapVersion, payer clicks.Payer, cost int, debit func() bool, snare clicks.Snare) (clicks.Advance, bool)
 	Covered(id uint32) bool
 	PaidWorldClick(tile uint32)
 	StrikeOccupation(target clicks.OccupationTarget, by cpsession.AccountID, debit func() bool) bool
@@ -71,17 +71,24 @@ func (u *UseCase) Execute(ctx context.Context, in click_usecase.In) (click_useca
 			return click_usecase.Out{}, clicks.ErrOccupationTarget
 		}
 		checked := false
-		impact, accepted := u.board.AdvanceOccupation(in.TileID, *in.Advance, clicks.PayerOf(ctx), in.AdvanceCost, func() bool {
+		advance, accepted := u.board.AdvanceOccupation(in.TileID, *in.Advance, clicks.PayerOf(ctx), in.AdvanceCost, func() bool {
 			checked = true
 			return in.Debit()
 		}, u.Snare)
 		if !checked {
-			return click_usecase.Out{}, clicks.ErrOccupationTarget
+			return click_usecase.Out{Advance: &advance}, clicks.ErrOccupationTarget
 		}
 		if !accepted {
 			return click_usecase.Out{}, clicks.ErrThrottled
 		}
-		return click_usecase.Out{Outcome: impact.Outcome, Sprung: clicks.Sprung([]clicks.Impact{impact})}, nil
+		out := click_usecase.Out{Advance: &advance}
+		if advance.Result != clicks.AdvancePlaced {
+			out.Outcome = clicks.Shielded
+		}
+		if advance.Sprung != nil {
+			out.Sprung = []clicks.TrapSnapshot{*advance.Sprung}
+		}
+		return out, nil
 	}
 	if in.Occupation == nil {
 		return u.plain.Execute(ctx, in)
