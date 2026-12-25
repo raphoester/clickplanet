@@ -228,14 +228,22 @@ func (v *Invasion) passengers(source []*basin, leader *basin) []parcel {
 		return cmp.Or(b.heart.Reserve-a.heart.Reserve, cmp.Compare(a.heart.Tile, b.heart.Tile))
 	})
 	pool = pool[:divisionHearts]
+	if !v.canWithdraw(pool, leader.heart.Tile, size) {
+		return nil
+	}
+	return pool
+}
+
+func (v *Invasion) canWithdraw(pool []parcel, remaining uint32, size int) bool {
 	// Removing several individually safe cores can still cut an isthmus.
 	// Check the entire withdrawal as one operation, including live bridges.
 	seen := cpcolls.NewSetWithCapacity[uint32](size)
 	for _, p := range pool {
 		seen.Add(p.tiles[:]...)
 	}
-	q := make([]uint32, 1, size-divisionArea)
-	q[0] = leader.heart.Tile
+	want := size - len(pool)*compactSize
+	q := make([]uint32, 1, want)
+	q[0] = remaining
 	seen.Add(q[0])
 	for i := 0; i < len(q); i++ {
 		for _, id := range v.connected(q[i]) {
@@ -245,10 +253,7 @@ func (v *Invasion) passengers(source []*basin, leader *basin) []parcel {
 			}
 		}
 	}
-	if len(q) != size-divisionArea {
-		return nil
-	}
-	return pool
+	return len(q) == want
 }
 
 // The common recovery clock runs only while migration is allowed.

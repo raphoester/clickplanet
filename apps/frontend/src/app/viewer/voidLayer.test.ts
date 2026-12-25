@@ -11,6 +11,38 @@ const positions = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1])
 type Layers = [THREE.Mesh, THREE.Points, THREE.Mesh<THREE.InstancedBufferGeometry>, THREE.Group]
 
 describe("the Void layer", () => {
+    it("traces one remote reinforcement only on a fresh move with motion enabled", () => {
+        const from = {tileId: 1, core: 1, level: 2, hp: 77, source: 1, born: 1,
+            energyCapacity: 144, open: false, contracting: false, dying: 0, gestation: 0}
+        const to = {...from, tileId: 3, core: 3, source: 3, born: 2, movedFrom: 1}
+        const version = {epoch: 6, seq: 2}
+        const head = {version, opening: version, origin: 1, area: 500, hearts: 3, paused: false, remainingBeats: 0}
+        for (const mode of ["relief", "convoy", "reduced", "paused"]) {
+            const cells = new Map<number, VoidCell>([[1, from]])
+            const seedWindow = mode === "convoy"
+                ? {minimumTiles: 37, waitBeats: 0, suspended: false, chargingTile: 1, movingHearts: 10} : undefined
+            const world = {cells, routes: [], head: {...head, seedWindow, paused: mode === "paused"}}
+            const layer = createVoidLayer(world, positions, 0.1, {
+                pointSize: {value: 40}, pixelsPerRadian: {value: 1}, pixelRatio: {value: 1},
+                motion: {value: mode === "reduced" ? 0 : 1},
+            }, () => [], () => 10)
+            layer.sync()
+            const [, , , trails] = layer.object.children as Layers
+            cells.delete(1)
+            cells.set(3, to)
+            const patch = {cells: [to], freed: [1]}
+            layer.sync(patch)
+            expect(trails.visible).toBe(mode === "relief")
+            layer.sync(patch)
+            expect(trails.children).toHaveLength(mode === "relief" ? 1 : 0)
+            layer.sync()
+            expect(trails.visible).toBe(false)
+            layer.sync(patch)
+            expect(trails.children).toHaveLength(0)
+            layer.dispose()
+        }
+    })
+
     it("moves only the organ along live tissue, with no second capture or replay on reload", () => {
         const start = {tileId: 1, core: 1, level: 2, hp: 77, source: 1, born: 1,
             energyCapacity: 144, open: false, contracting: false, dying: 0, gestation: 0}

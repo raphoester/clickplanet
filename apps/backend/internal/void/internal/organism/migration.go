@@ -115,7 +115,10 @@ func (v *Invasion) inTransit(h *Heart) bool {
 		return true
 	}
 	c := v.motion.colonies[h.Home]
-	return c != nil && c.Arrived == v.Beat && (c.Site == h.Tile || h.Moved == v.Beat)
+	landed := c != nil && c.Arrived == v.Beat && c.Site == h.Tile
+	// A travelling core leaves its old tile empty. A local move
+	// through living tissue leaves a supplied tile behind.
+	return landed || h.Moved == v.Beat && h.From != 0 && v.Freed[h.From] == v.Beat
 }
 
 func (v *Invasion) interrupt(id uint32) {
@@ -521,13 +524,17 @@ func (v *Invasion) landing(id uint32) ([]uint32, int) {
 }
 
 func (v *Invasion) landingSite(id uint32) Site {
-	if _, recent := v.Freed[id]; recent || v.Cells[id] != nil || v.motion.division.Vacated[id] > v.Beat || len(v.ground.Neighbours(id)) != 6 {
-		return Protected
-	}
 	for _, n := range v.ground.Neighbours(id) {
 		if v.Cells[n] != nil {
 			return Protected
 		}
+	}
+	return v.landingGround(id)
+}
+
+func (v *Invasion) landingGround(id uint32) Site {
+	if _, recent := v.Freed[id]; recent || v.Cells[id] != nil || v.motion.division.Vacated[id] > v.Beat || len(v.ground.Neighbours(id)) != 6 {
+		return Protected
 	}
 	return v.motion.ground.LandingSite(id)
 }
@@ -539,7 +546,7 @@ func (v *Invasion) finishLanding(parent *Heart, size int) {
 	m.division.Target = formation{}
 	// This birth fulfils the last outstanding replacement request. Even
 	// at high income it cannot leave that same loss available for a bud.
-	m.dispersal.Pending = false
+	m.dispersal.Pending, m.dispersal.Outpost = false, 0
 	m.settleUntil = max(m.settleUntil, v.Beat+v.settlementBeats(size))
 	m.Flight = Flight{}
 	m.Charge = 0

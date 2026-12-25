@@ -9,6 +9,16 @@ import (
 // before becoming a donor.
 const frontierBudget = 2 * Armor
 
+// While a sibling is under fire, give intact outer cores a chance
+// to grow collecting tissue. Never feed an isolated or breached heart.
+func (v *Invasion) reliefFlank(g *basin) bool {
+	c, h := g.colony, g.heart
+	return c != nil && c.Arrived > 0 && c.underAttack(v.Beat) && c.hearts <= divisionHearts &&
+		h.Mature && len(g.cells) < matureSize && len(g.edge) > 0 && g.root().land.hearts >= 2 &&
+		!g.freshHit && len(g.injured) == 0 && v.Beat-h.Wounded > quietBeats &&
+		v.canMigrate() && v.canExpand() && v.fullRing(h.Tile)
+}
+
 // Each gift is a real debit from one heart to another. The entire world
 // shares one activity-scaled allowance. A growing colony can draw from
 // across an ocean, but a breached core cannot use it to undo a raid.
@@ -21,7 +31,8 @@ func (v *Invasion) circulate(groups []*basin, budget int) {
 		priority, need int
 	}
 	const (
-		establish = iota
+		relief = iota
+		establish
 		landing
 		departure
 		birth
@@ -38,6 +49,11 @@ func (v *Invasion) circulate(groups []*basin, budget int) {
 		reserve := v.growthReserve(h)
 		priority, goal := frontier, reserve+frontierBudget
 		switch {
+		case v.reliefFlank(g):
+			priority, goal = relief, reserve+Armor
+			if g.body == 0 {
+				goal = matureReserve + Armor
+			}
 		// A convoy arrives with only cores, so it has no tissue to earn
 		// income. Fund the first normal purchase on an intact outer ring.
 		// An isolated, wounded or stranded heart cannot claim this help.
@@ -76,7 +92,7 @@ func (v *Invasion) circulate(groups []*basin, budget int) {
 	// A fixed order makes the same decisions after restoring a checkpoint.
 	slices.SortFunc(requests, func(a, b request) int {
 		// Finish one foothold before starting another.
-		if a.priority == landing && b.priority == landing && a.need != b.need {
+		if (a.priority == landing || a.priority == relief) && a.priority == b.priority && a.need != b.need {
 			return a.need - b.need
 		}
 		// Give one young pair room to raise a parent before spreading

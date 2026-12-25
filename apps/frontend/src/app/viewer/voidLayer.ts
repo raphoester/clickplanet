@@ -334,7 +334,7 @@ export function createVoidLayer(
         },
         sync(patch?: Pick<VoidPatch, "freed" | "cells">) {
             const now = seconds()
-            spores.sync(world.head, now)
+            spores.sync(world.head, now, patch ? world.cells : undefined)
             if (uniforms.inspected.value) aid.sync(uniforms.inspected.value, patch?.freed)
             if (patch) expire(now)
             const resized = arms.sync(world.cells, now, patch)
@@ -346,6 +346,14 @@ export function createVoidLayer(
                     const arrived = cell?.core === tileId && !organs.has(tileId)
                     put(tileId, now)
                     if (!arrived || !cell?.movedFrom || !shared.motion.value) continue
+                    // A remote donor leaves an empty footprint. A ten-heart
+                    // convoy already had its own announced flight.
+                    if (patch.freed.includes(cell.movedFrom)) {
+                        if (!world.head?.paused && !world.head?.seedWindow?.movingHearts) {
+                            spores.reinforce(cell.movedFrom, tileId, cell.born, now)
+                        }
+                        continue
+                    }
                     const route = vein(world, neighbours, cell.movedFrom, tileId)
                     if (route.length < 2) continue
                     slide(Infinity)

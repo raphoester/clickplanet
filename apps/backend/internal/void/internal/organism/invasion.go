@@ -292,6 +292,13 @@ func (v *Invasion) discardSpentHearts() {
 func (v *Invasion) release(id uint32) {
 	if v.motion != nil && v.Hearts[id] != nil {
 		v.fallen = append(v.fallen, id)
+		// Record the family before deleting the heart. The next supply flood
+		// has no way to tell who held a tile that was completely stripped.
+		if c := v.motion.colonies[v.Hearts[id].Home]; c != nil && c.Arrived > 0 && c.Established && c.underAttack(v.Beat) {
+			if c.Fallen == 0 || id < c.Fallen {
+				c.Fallen = id
+			}
+		}
 		if v.motion.Charge == id {
 			v.motion.abort()
 		}
@@ -328,7 +335,15 @@ func (v *Invasion) retract() {
 	}
 	if v.motion != nil {
 		d := &v.motion.dispersal
-		d.Loss, d.At, d.Pending = loss, v.Beat, recovered >= reclaimed
+		d.Loss, d.At, d.Pending, d.Outpost = loss, v.Beat, recovered >= reclaimed, 0
+		// Give an outpost the shared response even if a lower-numbered
+		// heart on the mainland also fell during this pulse.
+		for _, c := range v.motion.colonies {
+			if c.Fallen != 0 && (d.Outpost == 0 || c.Fallen < d.Loss) {
+				d.Loss, d.Outpost = c.Fallen, c.Site
+			}
+			c.Fallen = 0
+		}
 	}
 }
 
@@ -406,6 +421,12 @@ func (v *Invasion) Step(clicks int) {
 	}
 	v.advanceLevels(groups)
 	v.prepareColonies(groups)
+	// Plan new flights and their energy pledges against the actual
+	// donors remaining after relief. A confirmed flight keeps priority.
+	if v.reinforce(groups) {
+		groups, fragments = v.partition()
+		v.prepareColonies(groups)
+	}
 	if v.seed(groups) {
 		// Only a successful landing changes the partition. No new heart
 		// collects or spends energy on its first beat.

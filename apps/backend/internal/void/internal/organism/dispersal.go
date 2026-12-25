@@ -3,8 +3,8 @@ package organism
 import "math"
 
 // A lost heart leaves one short opportunity, never a queue of lives.
-// Only tissue actually removed can pay for a bud. The parent still has
-// to finish it on a later pulse, and the bud can be cut in the meantime.
+// Either recovered tissue or an adult's surplus pays for a bud. The
+// parent must finish it on a later pulse, leaving time to cut it off.
 const (
 	broodPayment = 4
 	reclaimed    = Gestation - broodPayment
@@ -33,13 +33,16 @@ type dispersal struct {
 	Loss     uint32
 	At, Next int
 	Pending  bool
+	Outpost  uint32 // colony hit, even if none of its territory survived
+	ReliefAt int    // earliest next transfer, shared by every outpost
 }
 
 func (d dispersal) valid(beat int, last uint32) bool {
 	if d.Loss == 0 {
 		return d == (dispersal{})
 	}
-	return d.Loss <= last && d.At > 0 && d.At <= beat && d.Next >= 0 && d.Next <= beat+youngCapacity/minimumRate
+	return d.Loss <= last && d.At > 0 && d.At <= beat && d.Next >= 0 && d.Next <= beat+youngCapacity/minimumRate &&
+		d.Outpost <= last && d.ReliefAt >= 0 && d.ReliefAt <= beat+reliefRest
 }
 
 func (v *Invasion) dispersing() bool {
@@ -55,20 +58,33 @@ func (m *migration) awayFromLoss(id uint32) bool {
 // site and enough space for two hearts. The dead core never receives
 // aid or moves out from under the players who were attacking it.
 func (v *Invasion) disperse(groups []*basin) *basin {
-	if !v.dispersing() || v.settling() {
+	if !v.dispersing() {
 		return nil
 	}
 	m := v.motion
 	d := &m.dispersal
-	if !d.Pending || v.Beat < d.Next {
+	// A stripped outpost leaves no energy to recover. Even during
+	// settlement a quiet adult elsewhere can pay the whole cost instead.
+	// A flight already in progress still owns the replacement.
+	sponsor := !d.Pending || v.settling()
+	if v.Beat < d.Next || m.Flight.From != 0 || sponsor && d.Outpost == 0 {
 		return nil
+	}
+	price := 0
+	if sponsor {
+		// Once the survivors have room for a full brood each, respect
+		// normal recovery. A wiped-out outpost has no local resources.
+		if c := m.colonies[d.Outpost]; c != nil && c.size >= c.hearts*broodSize {
+			return nil
+		}
+		price = reclaimed
 	}
 	var parent *basin
 	var site uint32
 	quietest := activityBeats + 1
 	for _, g := range groups {
 		h := g.heart
-		if !h.Mature || !v.canUse(h, broodLevel) || h.Reserve < matureReserve || v.Beat-h.Wounded <= quietBeats ||
+		if !h.Mature || !v.canUse(h, broodLevel) || h.Reserve < matureReserve+price || v.Beat-h.Wounded <= quietBeats ||
 			len(g.buds) > 0 || g.saving || g.pledge > 0 || m.Charge == h.Tile || v.inTransit(h) {
 			continue
 		}
@@ -87,8 +103,9 @@ func (v *Invasion) disperse(groups []*basin) *basin {
 		return nil
 	}
 	parent.heart.Nest = 0
+	parent.heart.Reserve -= price
 	v.incubate(site, reclaimed)
-	d.Pending = false
+	d.Pending, d.Outpost = false, 0
 	// This is a shared clock, independent of how many hearts survive.
 	// A coordinated rush can outrun it.
 	income := v.Rules.Income(v.Power) * incomeMultiplier(v.event.strength())
