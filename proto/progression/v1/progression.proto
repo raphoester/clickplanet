@@ -168,7 +168,7 @@ enum XpSource {
   XP_SOURCE_UNSPECIFIED = 0;
   // A tile taken.
   XP_SOURCE_TILES_TAKEN = 1;
-  // A day played: the first take of a UTC day.
+  // A day played: the first take, or paid action on the world Void, of a UTC day.
   XP_SOURCE_DAYS_PLAYED = 2;
   // A mission done, its goal times its kind's rate.
   XP_SOURCE_MISSIONS_DONE = 3;

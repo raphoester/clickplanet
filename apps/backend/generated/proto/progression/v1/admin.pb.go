@@ -719,7 +719,7 @@ type AdminGetProgressResponse struct {
 	PlaysAgainst []*CountryTiles        `protobuf:"bytes,6,rep,name=plays_against,json=playsAgainst,proto3" json:"plays_against,omitempty"`
 	// The level kept, 0 for none: a guest, or an account no fact has raised yet.
 	Level uint32 `protobuf:"varint,7,opt,name=level,proto3" json:"level,omitempty"`
-	// The UTC days with at least one take.
+	// The UTC days with at least one take, or one paid action on the world Void.
 	DaysPlayed uint64 `protobuf:"varint,8,opt,name=days_played,json=daysPlayed,proto3" json:"days_played,omitempty"`
 	// The XP the stats give, a guest's too, though a guest has no level.
 	Xp *XpBreakdown `protobuf:"bytes,9,opt,name=xp,proto3" json:"xp,omitempty"`

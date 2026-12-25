@@ -81,6 +81,7 @@ func (s *Storage) forgetHolderInMemory(account cpsession.AccountID) int {
 	s.mines.forget(account)
 	s.traps.forget(account)
 	delete(s.occupation.strikes.Hits, account)
+	s.occupationDays.Forget(account)
 	if previous, ok := s.occupation.sides[account.String()]; ok {
 		delete(s.occupation.sides, account.String())
 		s.occupation.dirty = true

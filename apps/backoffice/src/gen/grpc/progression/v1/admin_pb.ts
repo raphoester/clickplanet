@@ -644,7 +644,7 @@ export class AdminGetProgressResponse extends Message<AdminGetProgressResponse> 
   level = 0;
 
   /**
-   * The UTC days with at least one take.
+   * The UTC days with at least one take, or one paid action on the world Void.
    *
    * @generated from field: uint64 days_played = 8;
    */
