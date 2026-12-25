@@ -67,7 +67,6 @@ func TestGroupMigrationOnEarth(t *testing.T) {
 	if hearts, area := count(); hearts != 10 || area != 190 {
 		t.Fatalf("arrival %d hearts on %d tiles", hearts, area)
 	}
-	population := len(f.invasion.Hearts)
 	state := f.Save()
 	data, err := Encode(&state)
 	if err != nil {
@@ -126,9 +125,8 @@ func TestGroupMigrationOnEarth(t *testing.T) {
 					paid += spent
 				}
 				f.Beat(4)
-				if w := f.invasion.SeedWindow(); w.MovingHearts != 0 && w.LandedFrom != 0 &&
-					(beat+10 < 10*minute || len(f.invasion.Hearts) < population) {
-					t.Fatal("sent a second group before replacing losses")
+				if w := f.invasion.SeedWindow(); w.MovingHearts != 0 && w.LandedFrom != 0 && beat+10 < 10*minute {
+					t.Fatal("sent a second group during the ten-minute cooldown")
 				}
 				hearts, area := count()
 				if beat == 5*minute || beat == 15*minute || hearts == 0 {
@@ -187,8 +185,8 @@ func checkGroupPatch(t *testing.T, f *Front, before map[uint32]organism.Tissue, 
 	if arrived != 190 || moved != 10 {
 		t.Fatalf("map received %d tiles and %d hearts", arrived, moved)
 	}
-	if s := f.Status(); s.GroupRest != int(10*time.Minute/organism.Period) || s.GroupPopulation != s.Hearts {
-		t.Fatalf("admin recovery status %d beats / %d of %d hearts", s.GroupRest, s.Hearts, s.GroupPopulation)
+	if s := f.Status(); s.GroupRest != int(10*time.Minute/organism.Period) {
+		t.Fatalf("admin recovery status %d beats", s.GroupRest)
 	}
 }
 

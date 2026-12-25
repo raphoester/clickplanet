@@ -165,6 +165,22 @@ describe("world invasion on a map assembled from separate batches", () => {
         expect(sameVoidStatus(closed, v.inspect())).toBe(true)
     })
 
+    it("shows a collective journey on its level-two departure heart until the landing clears", () => {
+        const v = new WorldVoid(new MapClock(), 10)
+        const seedWindow = {minimumTiles: 37, colonyTiles: 190, movingHearts: 10, journeyBeats: 18, waitBeats: 0,
+            suspended: false, chargingTile: 1}
+        const migration = {fromTile: 1, toTile: 8, remainingBeats: 3, flightBeats: 6, held: false}
+        v.apply(patch(4, {seedWindow, migration, cells: [{...cell(1), core: 1, level: 2}, {...cell(2), core: 2, level: 2}]}))
+        expect(v.status(1)).toMatchObject({level: 2, movingHearts: 10, colonyTiles: 190, journeyBeats: 18,
+            arrivalBeats: 3, seedMinimum: undefined})
+        expect(v.status(2)?.movingHearts).toBeUndefined()
+        v.apply(patch(5, {seedWindow: {...seedWindow, chargingTile: 0, landedFrom: 1}}))
+        expect(v.status(1)).toMatchObject({landed: true, movingHearts: 10})
+        v.apply(patch(6, {seedWindow: {...seedWindow, movingHearts: 0, chargingTile: 0}}))
+        expect(v.status(1)?.movingHearts).toBeUndefined()
+        expect(v.status(1)?.seedMinimum).toBeUndefined()
+    })
+
     it("tracks a migration from a single front without stopping play or resurrecting a stale flight", () => {
         const v = new WorldVoid(new MapClock(), 10)
         const positions = new Float32Array([1,0,0, 0,1,0, -1,0,0, -1,0.01,0])

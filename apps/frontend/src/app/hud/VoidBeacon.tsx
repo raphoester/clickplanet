@@ -188,7 +188,7 @@ function Departure({status, full}: {status: VoidStatus, full: boolean}) {
 
 function Colony({status, energy, capacity}: {status: VoidStatus, energy: number, capacity: number}) {
     const {seedMinimum, supplied, colonyTiles, arrivalBeats, otherSeeding, movingHearts} = status
-    const needsLand = !!seedMinimum && (supplied === undefined || supplied < seedMinimum)
+    const needsLand = !movingHearts && !!seedMinimum && (supplied === undefined || supplied < seedMinimum)
     const level = t("level.short", {level: 1})
     const tiles = colonyTiles ? t("common.tiles", {count: colonyTiles}) : ""
     const caption = movingHearts ? tiles : tiles ? `${level} · ${tiles}` : level
@@ -202,8 +202,8 @@ function Colony({status, energy, capacity}: {status: VoidStatus, energy: number,
         {!needsLand && <Territory supplied={supplied}/>}
         <div className="void-unlock void-colony" role="group" aria-label={reward}>
             {needsLand && <TileGoal supplied={supplied} goal={seedMinimum}/>}
-            <Goal label={t("worldVoid.energy")} current={energy} goal={capacity} icon={<Heart/>}
-                description={energy < capacity ? t("worldVoid.seedEnergy", {energy: capacity - energy}) : undefined}/>
+            {!movingHearts && <Goal label={t("worldVoid.energy")} current={energy} goal={capacity} icon={<Heart/>}
+                description={energy < capacity ? t("worldVoid.seedEnergy", {energy: capacity - energy}) : undefined}/>}
             <Departure status={status} full={!needsLand && energy === capacity}/>
             <Reward level={1} title={reward} caption={caption} movingHearts={movingHearts}
                 state={arrivalBeats && !otherSeeding ? "arriving" : "locked"}/>
@@ -237,8 +237,8 @@ export function VoidHeartTip({status}: {status: VoidStatus}) {
     const unlocked = level ? abilities[level - 1] : undefined
     const next = level && abilities[level] ? level + 1 : undefined
     const exposed = !!unlocked && sealedHeart === false && !paused && !remainingBeats
-    const colony = !exposed && level === abilities.length && !!(seedMinimum || status.arrivalBeats)
-    const compact = !!unlocked && !exposed && (!colony || status.landed && !paused)
+    const colony = !exposed && (!!status.movingHearts || level === abilities.length && !!(seedMinimum || status.arrivalBeats))
+    const compact = !!unlocked && !exposed && (!colony || !!status.movingHearts || status.landed && !paused)
     const tip = useRef<HTMLDivElement>(null)
     const hint = colony || exposed ? undefined
         : paused ? t("worldVoid.paused")

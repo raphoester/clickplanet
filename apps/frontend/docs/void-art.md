@@ -219,9 +219,10 @@ territory stay in place after landing. A direct hit on the parent or either of i
 interrupts the flight. The new heart and its protection appear together.
 
 A [group transfer](../../backend/docs/void.md#group-transfers) follows the same route.
-Two pulses on each of five strands travel to a ten-lobed marker. The selected sponsor's
-reward shows the heart count and the entire 190-tile footprint. The other level 5 hearts
-keep their own objectives. The server confirms the move on landing. Until then all ten
+Two pulses on each of five strands travel to a ten-lobed marker. The departure heart
+can be an adult of any level. Its tip temporarily shows arrival time, the ten travellers
+and their 190 tiles. Energy stays in the heading because no birth needs funding.
+Other hearts keep their own objectives. The server confirms the move on landing. Until then all ten
 hearts remain at the source, where players can still attack them.
 
 Inside a colony a hollow three-lobed mark shows the next nursery. Its centre fills with the paid

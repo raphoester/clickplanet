@@ -493,16 +493,11 @@ export class WorldVoidStatus extends Message<WorldVoidStatus> {
   seedWindow?: SeedWindow;
 
   /**
-   * Only group transfers wait for both the rest and the previous population.
+   * Active beats until the next group can be considered. Births have their own rules.
    *
    * @generated from field: uint32 group_rest_beats = 36;
    */
   groupRestBeats = 0;
-
-  /**
-   * @generated from field: uint32 group_population = 37;
-   */
-  groupPopulation = 0;
 
   constructor(data?: PartialMessage<WorldVoidStatus>) {
     super();
@@ -547,7 +542,6 @@ export class WorldVoidStatus extends Message<WorldVoidStatus> {
     { no: 34, name: "hearts_by_level", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
     { no: 35, name: "seed_window", kind: "message", T: SeedWindow },
     { no: 36, name: "group_rest_beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
-    { no: 37, name: "group_population", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorldVoidStatus {

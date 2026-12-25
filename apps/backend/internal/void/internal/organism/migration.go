@@ -358,15 +358,15 @@ func (v *Invasion) seed(groups []*basin) bool {
 	if !v.canMigrate() {
 		return false
 	}
-	parent := v.seedParent(groups, seedLevel)
-	var source []*basin
-	choosing := parent != nil && m.Charge == 0
-	if choosing {
-		source = v.divisionSource(groups)
-		if local := v.seedParent(source, seedLevel); local != nil {
-			parent = local
-		}
+	// A confirmed journey owns the route. Before a spore commits,
+	// the collective can instead move an existing group at no cost.
+	if m.division.travelling() {
+		return v.advanceDivision(groups)
 	}
+	if m.Flight.From == 0 && v.startDivision(groups) {
+		return false
+	}
+	parent := v.seedParent(groups, seedLevel)
 	f := &m.Flight
 	if f.From != 0 && (parent == nil || parent.heart.Tile != f.From || parent.heart.Reserve != matureCapacity) {
 		m.abort()
@@ -392,12 +392,7 @@ func (v *Invasion) seed(groups []*basin) bool {
 		if saving {
 			m.Charge = h.Tile
 			if funded && h.Reserve == matureCapacity {
-				if !choosing {
-					source = v.divisionSource(groups)
-				}
-				if !v.planDivision(source, parent) {
-					v.planFlight(h)
-				}
+				v.planFlight(h)
 			}
 		} else {
 			m.blocks[h.Tile] = SeedHelpers
@@ -416,9 +411,6 @@ func (v *Invasion) seed(groups []*basin) bool {
 	if !funded {
 		m.abort()
 		return false
-	}
-	if m.division.travelling() {
-		return v.divide(groups, parent)
 	}
 	to, _ := v.landing(f.To)
 	if to == nil {

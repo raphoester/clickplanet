@@ -118,9 +118,10 @@ message WorldVoidStatus {
   // Living hearts by earned level, starting with level one.
   repeated uint32 hearts_by_level = 34;
   SeedWindow seed_window = 35;
-  // Only group transfers wait for both the rest and the previous population.
+  // Active beats until the next group can be considered. Births have their own rules.
   uint32 group_rest_beats = 36;
-  uint32 group_population = 37;
+  reserved 37;
+  reserved "group_population";
 }
 
 message WorldColony {

@@ -191,7 +191,7 @@ function description(s: WorldVoidStatus) {
 }
 
 function Colonies({status}: {status: WorldVoidStatus}) {
-    const {migration, destination, colonies, seedWindow, groupRestBeats, groupPopulation} = status
+    const {migration, destination, colonies, seedWindow, groupRestBeats} = status
     const group = seedWindow?.movingHearts
     const preparing = migration && migration.remainingBeats > migration.flightBeats
     const heading = group ? (preparing ? "Preparing group transfer" : "Group in flight")
@@ -206,11 +206,10 @@ function Colonies({status}: {status: WorldVoidStatus}) {
                 : "The parent stays in place. The new heart starts with 108 of 144 energy."}</span>
             <ResolvedSite pin={destination}/>
         </div>}
-        {(rest > 0 || groupPopulation > status.hearts) && <div className="void-row">
+        {rest > 0 && <div className="void-row">
             <strong>Group transfers recovering</strong>
-            {groupPopulation > status.hearts && <span>{status.hearts} / {groupPopulation} hearts</span>}
-            {rest > 0 && <span>Cooldown {Math.floor(rest / 60)}:{String(rest % 60).padStart(2, "0")}
-                {seedWindow?.suspended && " · on hold"}</span>}
+            <span>Cooldown {Math.floor(rest / 60)}:{String(rest % 60).padStart(2, "0")}
+                {seedWindow?.suspended && " · on hold"}</span>
         </div>}
         {colonies.length > 0 && <details>
             <summary>Living colonies · {colonies.length}</summary>

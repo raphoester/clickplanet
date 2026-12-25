@@ -410,11 +410,10 @@ type WorldVoidStatus struct {
 	// Living hearts by earned level, starting with level one.
 	HeartsByLevel []uint32    `protobuf:"varint,34,rep,packed,name=hearts_by_level,json=heartsByLevel,proto3" json:"hearts_by_level,omitempty"`
 	SeedWindow    *SeedWindow `protobuf:"bytes,35,opt,name=seed_window,json=seedWindow,proto3" json:"seed_window,omitempty"`
-	// Only group transfers wait for both the rest and the previous population.
-	GroupRestBeats  uint32 `protobuf:"varint,36,opt,name=group_rest_beats,json=groupRestBeats,proto3" json:"group_rest_beats,omitempty"`
-	GroupPopulation uint32 `protobuf:"varint,37,opt,name=group_population,json=groupPopulation,proto3" json:"group_population,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Active beats until the next group can be considered. Births have their own rules.
+	GroupRestBeats uint32 `protobuf:"varint,36,opt,name=group_rest_beats,json=groupRestBeats,proto3" json:"group_rest_beats,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *WorldVoidStatus) Reset() {
@@ -688,13 +687,6 @@ func (x *WorldVoidStatus) GetSeedWindow() *SeedWindow {
 func (x *WorldVoidStatus) GetGroupRestBeats() uint32 {
 	if x != nil {
 		return x.GroupRestBeats
-	}
-	return 0
-}
-
-func (x *WorldVoidStatus) GetGroupPopulation() uint32 {
-	if x != nil {
-		return x.GroupPopulation
 	}
 	return 0
 }
@@ -1645,7 +1637,7 @@ const file_void_v1_admin_proto_rawDesc = "" +
 	"\vextra_tiles\x18\b \x03(\rR\n" +
 	"extraTiles\"J\n" +
 	"\x18ControlWorldVoidResponse\x12.\n" +
-	"\x05event\x18\x01 \x01(\v2\x18.void.v1.WorldVoidStatusR\x05event\"\xfb\n" +
+	"\x05event\x18\x01 \x01(\v2\x18.void.v1.WorldVoidStatusR\x05event\"\xe8\n" +
 	"\n" +
 	"\x0fWorldVoidStatus\x12\x1a\n" +
 	"\brevision\x18\x01 \x01(\tR\brevision\x12\x14\n" +
@@ -1686,8 +1678,7 @@ const file_void_v1_admin_proto_rawDesc = "" +
 	"\x0fhearts_by_level\x18\" \x03(\rR\rheartsByLevel\x124\n" +
 	"\vseed_window\x18# \x01(\v2\x13.void.v1.SeedWindowR\n" +
 	"seedWindow\x12(\n" +
-	"\x10group_rest_beats\x18$ \x01(\rR\x0egroupRestBeats\x12)\n" +
-	"\x10group_population\x18% \x01(\rR\x0fgroupPopulationJ\x04\b\x16\x10\x17R\abarrier\"b\n" +
+	"\x10group_rest_beats\x18$ \x01(\rR\x0egroupRestBeatsJ\x04\b\x16\x10\x17J\x04\b%\x10&R\abarrierR\x10group_population\"b\n" +
 	"\vWorldColony\x12%\n" +
 	"\x04site\x18\x01 \x01(\v2\x11.void.v1.VoidSiteR\x04site\x12\x16\n" +
 	"\x06hearts\x18\x02 \x01(\rR\x06hearts\x12\x14\n" +
