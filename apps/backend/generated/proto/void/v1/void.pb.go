@@ -858,7 +858,7 @@ type Outbreak struct {
 	Migration *Migration `protobuf:"bytes,7,opt,name=migration,proto3" json:"migration,omitempty"`
 	// Current landing sites, including later generations on other continents.
 	Colonies []uint32 `protobuf:"varint,8,rep,packed,name=colonies,proto3" json:"colonies,omitempty"`
-	// Shared by all level-five hearts. Only a Migration has a known arrival.
+	// Shared by level-five parents and the leader of a group transfer.
 	SeedWindow    *SeedWindow `protobuf:"bytes,9,opt,name=seed_window,json=seedWindow,proto3" json:"seed_window,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -965,9 +965,9 @@ type SeedWindow struct {
 	ChargingTile uint32                 `protobuf:"varint,4,opt,name=charging_tile,json=chargingTile,proto3" json:"charging_tile,omitempty"`
 	// The actual footprint at this power. Zero when no footprint fits.
 	ColonyTiles uint32 `protobuf:"varint,5,opt,name=colony_tiles,json=colonyTiles,proto3" json:"colony_tiles,omitempty"`
-	// Preparation and travel together, for the confirmed parent's gauge.
+	// Preparation and travel together, for the departure timer.
 	JourneyBeats uint32 `protobuf:"varint,6,opt,name=journey_beats,json=journeyBeats,proto3" json:"journey_beats,omitempty"`
-	// Only for the beat on which this parent successfully founded a colony.
+	// Origin of the confirmed birth or transfer, only on the arrival beat.
 	LandedFrom uint32 `protobuf:"varint,7,opt,name=landed_from,json=landedFrom,proto3" json:"landed_from,omitempty"`
 	// Existing hearts moving together during preparation, flight and the
 	// arrival beat. Zero for an ordinary birth.

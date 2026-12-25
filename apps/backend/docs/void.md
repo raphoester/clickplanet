@@ -308,7 +308,7 @@ Emergency defence cancels a flight.
 - If no level 5 parent can launch, a single eligible level 4 heart can save instead of dividing
   locally while it completes the last level. This happens only when three or more hearts survive
   and the waiting period is over. A new loss of cover or territory removes that opportunity. No
-  sponsor commits and no destination is selected until level 5.
+  parent commits to a new birth until level 5. The collective can still move existing hearts.
 - For a birth, a successful parent spends 72. Healthy mature helpers anywhere in the world supply another 36
   for the new heart and three units per surrounding tile. Helpers keep at least 72 each, or 36
   during dispersal. Richer helpers pledge first. With a shortfall, the two richest eligible
@@ -383,9 +383,16 @@ the last 30 seconds never forces a retreat. The usual migration controls apply.
 ### Group transfers
 
 At a launch opportunity the [collective](../internal/void/internal/organism/division.go)
-can use the same journey to move **10 existing adult hearts and 190 tiles** overseas.
-It prefers a level 5 sponsor in the source body and requires the usual launch funding.
-The sponsor stays. If no safe group or destination fits, ordinary seeding remains available.
+first considers moving **10 existing adult hearts and 190 tiles** overseas. An existing
+flight always finishes or aborts first. A level 5 parent still saving for a birth can yield
+the route. If a safe transfer cannot be planned, ordinary seeding remains available that
+beat. The next group search waits 12 active beats to bound repeated geography scans.
+
+The departure marker is a sheltered adult in the source body, at any level, with two
+complete rings, a quiet core, at least 36 energy and no nest or embryo. Higher reserves
+win, then lower tile ID. The marker stays home. A hit on its core interrupts the journey.
+The travellers bring their own reserves and armour, so the marker never has to reach
+144 energy or collect pledges. Only a new distant birth requires level 5.
 
 - The source identified by the territory policy has priority. Otherwise a body
   qualifies when more than 70% of all hearts are within 800 km of one heart
@@ -411,15 +418,17 @@ The sponsor stays. If no safe group or destination fits, ordinary seeding remain
   instead of 36 before optional expansion. This grants no extra energy or armour.
   Automatic growth leaves the vacated tiles alone for an hour of simulation.
   Players can reclaim them immediately under the normal placement rules.
-- Another group requires at least ten active minutes and at least the global heart
-  count recorded at the previous landing. Ordinary births can replace losses.
-  The launch clock also governs the five and ten minute timers. The checkpoint
-  keeps the three triggers, the planned formation, recovery and vacated tiles. A separate
-  flight field lets older readers drop a transfer safely on rollback.
+- Groups wait at least ten active minutes after the last group landing. A lost
+  outpost affects future decisions through today's territory and available adults.
+  Requiring the worldwide population to recover would trap a healthy source after
+  a defeat overseas. The launch clock governs both the five and ten minute timers.
+  Checkpoints retain the previous population for compatibility only. They save the
+  route and the formation together so a rollback can discard an uncommitted order
+  without interpreting the marker as a fully charged parent.
 
 During preparation, flight and the confirmation beat, `SeedWindow.moving_hearts`
-is 10 and `colony_tiles` is 190. The administrative status also reports the remaining
-recovery beats and required population while they limit another transfer.
+is 10 and `colony_tiles` is 190. The administrative status reports the remaining
+group recovery beats. Reaching zero permits a new search without promising a departure.
 
 ### Local reproduction
 

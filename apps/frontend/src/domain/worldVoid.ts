@@ -167,11 +167,12 @@ export class WorldVoid {
         const {area, hearts, remainingBeats, paused, migration} = this.state
         const cell = tile === undefined ? undefined : this.tissue.get(tile)
         const heart = !!cell && cell.core === tile
-        const seed = heart && cell.level === 5 ? this.state.seedWindow : undefined
+        // A transfer can start at any adult. Only that marker borrows
+        // the journey timer, including the confirmation after flight.
+        const shared = this.state.seedWindow
+        const group = heart && !!shared?.movingHearts && (migration?.fromTile === tile || shared.landedFrom === tile)
+        const seed = heart && (cell.level === 5 || group) ? shared : undefined
         const flight = heart && (seed || migration?.fromTile === tile) ? migration : undefined
-        // The group belongs to the confirmed sponsor alone. Other level
-        // five hearts still have an ordinary, unscheduled birth to show.
-        const group = !!seed?.movingHearts && (flight?.fromTile === tile || seed.landedFrom === tile)
         return {
             area, hearts, remainingBeats, paused, support: this.state.support,
             sealedHeart: heart && !cell.open,
@@ -181,7 +182,7 @@ export class WorldVoid {
             aid: heart && !paused && !remainingBeats ? incomingAid(this.tissue, tile) : undefined,
             migrating: !!flight && flight.fromTile === tile && flight.remainingBeats <= flight.flightBeats,
             arrivalBeats: flight?.remainingBeats,
-            seedMinimum: seed?.minimumTiles,
+            seedMinimum: group ? undefined : seed?.minimumTiles,
             colonyTiles: !seed?.movingHearts || group ? seed?.colonyTiles : undefined,
             movingHearts: group ? seed?.movingHearts : undefined,
             journeyBeats: seed?.journeyBeats,

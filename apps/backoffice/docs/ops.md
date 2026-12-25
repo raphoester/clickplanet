@@ -66,10 +66,12 @@ An allowance below 19 prevents distant seeding. Local births can still occur. A 
 of free growth holds the last beat until the whole footprint fits.
 
 A [group transfer](../../backend/docs/void.md#group-transfers) moves ten existing hearts and
-190 tiles in one update. The group keeps its energy and saves more for defence for five active
-minutes. **Group transfers recovering** shows the remaining ten-minute cooldown and any deficit
-against the global heart count at the last transfer. Both must clear before another group can leave.
-Ordinary births continue during recovery. The cooldown gives the earliest opportunity to travel.
+190 tiles in one update. A concentrated or long-established body with at least 20 hearts can
+send ten intact adults if the rest stays connected. An adult of any level can mark the origin.
+The group keeps its energy and saves more for defence for five active minutes.
+**Group transfers recovering** shows the remaining ten-minute cooldown. Births continue during
+recovery. When the clock clears the Void checks live territory and safety again. Losses elsewhere
+never require a return to a previous population.
 
 Read status again after a timeout, restart or conflicting order. A successful command can outlive its reply.
 [Release and recovery](../../backend/docs/void.md#release-and-recovery) covers rollbacks and older game clients.

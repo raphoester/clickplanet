@@ -122,6 +122,7 @@ func (v *Invasion) planDivision(source []*basin, leader *basin) bool {
 	}
 	from := leader.heart.Tile
 	seed := v.flightSeed(from)
+	m.Attempts++
 	type candidate struct {
 		id      uint32
 		nearest float64
@@ -161,7 +162,6 @@ func (v *Invasion) planDivision(source []*basin, leader *basin) bool {
 	for _, site := range options[:min(6, len(options))] {
 		id := site.id
 		if target, ok := v.fitGroup(id); ok {
-			m.Attempts++
 			m.division.Target = target
 			m.Flight = Flight{From: from, To: id, Remaining: gatherBeats + FlightBeats}
 			return true

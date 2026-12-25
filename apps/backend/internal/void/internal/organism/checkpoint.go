@@ -43,6 +43,14 @@ type Checkpoint struct {
 	Motion                              *savedMigration
 }
 
+// A collective order can have a low-level, partially charged leader.
+// Older readers cannot validate that order. On rollback they drop the
+// entire plan, including the marker, while every heart is still at home.
+type savedTransfer struct {
+	Flight Flight
+	Target formation
+}
+
 type savedMigration struct {
 	Dispersal dispersal
 	Division  division
@@ -51,7 +59,8 @@ type savedMigration struct {
 	EarlyVacancies map[uint32]int
 	// A reader without division support must not buy a child at the
 	// announced destination of a group on rollback.
-	Convoy           Flight
+	Convoy           Flight // legacy group sponsored by a fully charged level-five heart
+	Transfer         savedTransfer
 	SettleUntil      int
 	Recent           activityTrail
 	Charge, Attempts uint32
@@ -85,6 +94,18 @@ func (v *Invasion) restoreMigration(s *savedMigration, last uint32) bool {
 		return false
 	}
 	m := newMigration(g)
+	collective := s.Transfer != (savedTransfer{})
+	if collective {
+		order := s.Transfer
+		if s.Charge != 0 || s.Convoy != (Flight{}) || s.Division.Target != (formation{}) ||
+			order.Flight.From == 0 || order.Target[0] == 0 {
+			return false
+		}
+		// Share the formation and route validation with older convoys.
+		normalized := *s
+		normalized.Convoy, normalized.Division.Target, normalized.Charge = order.Flight, order.Target, order.Flight.From
+		s = &normalized
+	}
 	if !v.restoreDivision(m, s, last) {
 		return false
 	}
@@ -95,7 +116,7 @@ func (v *Invasion) restoreMigration(s *savedMigration, last uint32) bool {
 		m.Flight = s.Convoy
 	}
 	m.Charge, m.Attempts = s.Charge, s.Attempts
-	if h := v.Hearts[m.Charge]; m.Charge != 0 && (m.Wait != 0 || h == nil || !h.Mature || !v.canUse(h, seedLevel) || h.Nest != 0) {
+	if h := v.Hearts[m.Charge]; m.Charge != 0 && (m.Wait != 0 || h == nil || !h.Mature || h.Nest != 0 || !collective && !v.canUse(h, seedLevel)) {
 		return false
 	}
 	validFlight := func(f Flight) bool {
@@ -112,7 +133,10 @@ func (v *Invasion) restoreMigration(s *savedMigration, last uint32) bool {
 	}
 	f := m.Flight
 	if f != (Flight{}) {
-		if !validFlight(f) || m.Charge != f.From || v.Hearts[f.From].Reserve != matureCapacity {
+		if !validFlight(f) || m.Charge != f.From {
+			return false
+		}
+		if reserve := v.Hearts[f.From].Reserve; reserve < matureReserve || !collective && reserve != matureCapacity {
 			return false
 		}
 		if _, ok := v.disk(f.To); !ok {
@@ -165,7 +189,7 @@ func (v *Invasion) restoreMigration(s *savedMigration, last uint32) bool {
 	}
 	if f.From != 0 {
 		h := v.Hearts[f.From]
-		if c := m.colonies[h.Home]; c == nil || !h.Mature || !c.Established {
+		if c := m.colonies[h.Home]; c == nil || !h.Mature || !collective && !c.Established {
 			return false
 		}
 	}
@@ -175,6 +199,9 @@ func (v *Invasion) restoreMigration(s *savedMigration, last uint32) bool {
 
 func (v *Invasion) restoreDivision(m *migration, s *savedMigration, last uint32) bool {
 	d := s.Division
+	if d.Retry < 0 || d.Retry > retryRest || d.Retry != 0 && (d.Rest != 0 || d.travelling()) {
+		return false
+	}
 	if d.Rest < 0 || d.Rest > divisionRest || d.Site > last || (d.Population == 0) != (d.Site == 0) || d.Population > int(last) ||
 		d.Population != 0 && d.Population < 2*divisionHearts || d.Population == 0 && (d.Rest != 0 || len(d.Vacated) != 0) {
 		return false
@@ -267,7 +294,8 @@ func (v *Invasion) Checkpoint() *Checkpoint {
 			s.Motion.Division.Vacated = maps.Clone(m.division.Vacated)
 		}
 		if m.division.travelling() {
-			s.Motion.Convoy, s.Motion.Seed = m.Flight, Flight{}
+			s.Motion.Transfer = savedTransfer{Flight: m.Flight, Target: m.division.Target}
+			s.Motion.Seed, s.Motion.Charge, s.Motion.Division.Target = Flight{}, 0, formation{}
 		}
 		s.Motion.SettleUntil = m.settleUntil
 		for _, site := range sorted(m.colonies) {
