@@ -121,9 +121,16 @@ func (s *Storage) StrikeOccupation(want clicks.OccupationTarget, by cpsession.Ac
 	if s.RecordOccupationStrikes != nil {
 		s.occupation.strikes.Add(by)
 	}
+	s.playedOccupationLocked(by)
 	s.occupation.recordPaid(want.Tile)
 	s.applyHitsLocked([]uint32{want.Tile})
 	return true
+}
+
+func (s *Storage) playedOccupationLocked(by cpsession.AccountID) {
+	if s.RecordOccupationDays != nil {
+		s.occupationDays.Add(by, s.clock.Now())
+	}
 }
 
 // Freeze eligibility for the whole effect before dealing any damage. A

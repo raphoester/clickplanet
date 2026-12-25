@@ -1433,3 +1433,49 @@ export class VoidStruck extends Message<VoidStruck> {
   }
 }
 
+/**
+ * The account spent clicks on the world Void, against it or for it. Told for its first such action of a UTC day, and again
+ * after a restart: a receiver keeps the day, not a count.
+ *
+ * @generated from message planet.v1.VoidPlayed
+ */
+export class VoidPlayed extends Message<VoidPlayed> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: google.protobuf.Timestamp played_at = 2;
+   */
+  playedAt?: Timestamp;
+
+  constructor(data?: PartialMessage<VoidPlayed>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "planet.v1.VoidPlayed";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "played_at", kind: "message", T: Timestamp },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): VoidPlayed {
+    return new VoidPlayed().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): VoidPlayed {
+    return new VoidPlayed().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): VoidPlayed {
+    return new VoidPlayed().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: VoidPlayed | PlainMessage<VoidPlayed> | undefined, b: VoidPlayed | PlainMessage<VoidPlayed> | undefined): boolean {
+    return proto3.util.equals(VoidPlayed, a, b);
+  }
+}
+

@@ -3,6 +3,8 @@
 package inmemory_tile_storage_test
 
 import (
+	"context"
+	"errors"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -105,6 +107,7 @@ func TestOccupationAdvanceChecksTheEdgeAndSharesTheRealBank(t *testing.T) {
 	read.Support = s
 	// No underlying flag writer, toll or rally is needed for an advance.
 	advance := occupation_click.New(nil, s, catalog.NewOpenCatalog())
+	s.RecordOccupationDays = func(context.Context, []clicks.DayPlayed) error { return nil }
 	play := occupation_click.Guard{Board: s, Next: throttle_click.New(advance, bank, nil, nil, buckets)}
 	click := click_usecase.In{TileID: 7, CountryID: "fr", Advance: &opening}
 	refuse := func(in click_usecase.In) {
@@ -179,7 +182,17 @@ func TestOccupationAdvanceChecksTheEdgeAndSharesTheRealBank(t *testing.T) {
 	view := s.ReadOccupation(0, "", 0, false)
 	require.Zero(t, view.Paid, "support never feeds world activity")
 	require.Len(t, view.Impacts, 2)
+	failed := errors.New("no outbox")
+	s.RecordOccupationDays = func(context.Context, []clicks.DayPlayed) error { return failed }
+	require.ErrorIs(t, s.Flush(ctx), failed)
+	var played []clicks.DayPlayed
+	s.RecordOccupationDays = func(_ context.Context, days []clicks.DayPlayed) error {
+		played = append(played, days...)
+		return nil
+	}
 	require.NoError(t, s.Flush(ctx))
+	require.Len(t, played, 1, "three paid advances are one day played, told again after the failed flush")
+	require.Equal(t, supporterID, played[0].Account.String())
 	restart, _ := testSurface(t, rows, 102)
 	side := restart.SupportOf(supporterID)
 	require.True(t, side.Supporting)

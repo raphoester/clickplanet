@@ -173,7 +173,7 @@ message AdminGetProgressResponse {
   repeated CountryTiles plays_against = 6;
   // The level kept, 0 for none: a guest, or an account no fact has raised yet.
   uint32 level = 7;
-  // The UTC days with at least one take.
+  // The UTC days with at least one take, or one paid action on the world Void.
   uint64 days_played = 8;
   // The XP the stats give, a guest's too, though a guest has no level.
   XpBreakdown xp = 9;

@@ -182,7 +182,7 @@ func (s Stats) Streak() Streak { return s.streak }
 
 func (s Stats) StreakBest() uint32 { return s.streakBest }
 
-// DaysPlayed is the UTC days with at least one take: the streak's days, counted whether or not they follow each other.
+// DaysPlayed is the UTC days with at least one take or one paid action for or against the Void: the streak's days, counted whether or not they follow each other.
 func (s Stats) DaysPlayed() uint64 { return s.daysPlayed }
 
 func (s Stats) MessagesSent() uint64 { return s.messagesSent }
@@ -277,6 +277,11 @@ func VoidStrikes(inAll uint64) func(Stats) Stats {
 	}
 }
 
+// VoidPlayedAt needs no mark: a day told again is a day played already.
+func VoidPlayedAt(at time.Time) func(Stats) Stats {
+	return func(s Stats) Stats { return s.withDayPlayed(DayOf(at)) }
+}
+
 func FortifyAt(position uint64, tiles uint64) func(Stats) Stats {
 	return func(s Stats) Stats { return s.WithFortify(position, tiles) }
 }
@@ -320,16 +325,17 @@ func (s Stats) WithTake(position uint64, index uint32, at time.Time) Stats {
 		return s
 	}
 	s.counted.TakesBelow = takeMarkPast(position, index)
-
-	day := DayOf(at)
 	s.tilesTaken++
+	return s.withDayPlayed(DayOf(at))
+}
 
+func (s Stats) withDayPlayed(day Day) Stats {
 	switch {
 	case s.streak.lastDay.Empty():
 		s.streak.days = 1
 	case !s.streak.lastDay.Before(day):
 		// A repair just after midnight can beat yesterday's last ledger
-		// batch. Its first real take replaces the forgiven day exactly once.
+		// batch. Its first real play replaces the forgiven day exactly once.
 		if i, ok := slices.BinarySearchFunc(s.forgivenDays, day, Day.Compare); ok {
 			s.forgivenDays = slices.Delete(slices.Clone(s.forgivenDays), i, i+1)
 			s.daysPlayed++

@@ -28,7 +28,7 @@ export enum XpSource {
   TILES_TAKEN = 1,
 
   /**
-   * A day played: the first take of a UTC day.
+   * A day played: the first take, or paid action on the world Void, of a UTC day.
    *
    * @generated from enum value: XP_SOURCE_DAYS_PLAYED = 2;
    */

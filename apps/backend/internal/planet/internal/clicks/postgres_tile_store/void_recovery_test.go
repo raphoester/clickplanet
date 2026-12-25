@@ -19,6 +19,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/embedded_board"
 	storage "github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/inmemory_tile_storage"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/record_occupation_strikes_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/tell_occupation_days_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/eras"
 	world "github.com/raphoester/clickplanet.lol-backend/internal/void/testkit"
 
@@ -141,14 +142,17 @@ func (s *testSuite) checkVoidStrikeRollback(tiles *storage.Storage, g *clicks.Gr
 		}
 		return rollback
 	}
+	tiles.RecordOccupationDays = tell_occupation_days_usecase.New(cpoutbox.New(s.db)).Execute
 	check := func(wantHits, wantEvents int) {
-		var hits, events int
+		var hits, events, days int
 		s.Require().NoError(s.db.On(ctx).QueryRowContext(ctx, `
 			SELECT COALESCE((SELECT total FROM void_strikes WHERE account_id = $1), 0),
-				(SELECT count(*) FROM outbox WHERE event = 'planet.v1.VoidStruck')
-		`, uuid.UUID(account)).Scan(&hits, &events))
+				(SELECT count(*) FROM outbox WHERE event = 'planet.v1.VoidStruck'),
+				(SELECT count(*) FROM outbox WHERE event = 'planet.v1.VoidPlayed')
+		`, uuid.UUID(account)).Scan(&hits, &events, &days))
 		s.Equal(wantHits, hits)
 		s.Equal(wantEvents, events)
+		s.Equal(wantEvents, days, "the day is told with the hits or not at all")
 		data, err := s.store.LoadOccupation(ctx, clicks.World)
 		s.Require().NoError(err)
 		payload, journal, _ := storage.SavedOccupation(s.T(), data)

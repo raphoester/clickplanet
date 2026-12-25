@@ -818,6 +818,10 @@ Returning restores the world and its stored organism together. A wipe or carry c
   as `VoidStruck` in the same transaction as the checkpoint. Only one flush runs at a time. If the
   commit reply is lost, the retry keeps its batch ID and adds only hits beyond the saved batch count.
   Totals survive a map reset. Forgetting the account clears its pending hits and saved total.
+- **Streaks.** The first paid strike or supporter placement of an account on a UTC day is told as `VoidPlayed`, through the
+  outbox of the flush that saves it. Either side then counts as a [day played](progression.md#the-days-played), though it
+  takes no tile. Bonus damage and refusals tell nothing. The last day told is only in memory, so a restart tells the day
+  again and the receiver ignores it.
 - **Ownership and scoring.** A covered claim remains in the tile store. A claim, charge, move or province lock
   cannot change it. Occupation immediately subtracts from country, province and landmass holdings. Liberating the
   tile or stopping the run restores the counts. As in [daily scoring](scoring.md), a flag at zero held tiles drops

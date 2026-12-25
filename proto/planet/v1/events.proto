@@ -246,3 +246,10 @@ message VoidStruck {
   string account_id = 1;
   uint64 strikes_in_all = 2;
 }
+
+// The account spent clicks on the world Void, against it or for it. Told for its first such action of a UTC day, and again
+// after a restart: a receiver keeps the day, not a count.
+message VoidPlayed {
+  string account_id = 1;
+  google.protobuf.Timestamp played_at = 2;
+}

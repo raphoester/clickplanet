@@ -79,6 +79,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/listen_for_events_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/map_density_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/record_occupation_strikes_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks/usecases/tell_occupation_days_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/eras"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/eras/postgres_era_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/eras/usecases/switch_board_usecase"
@@ -382,6 +383,7 @@ func NewModule(config Config) cpbootstrap.Module {
 			tilesStorage := inmemory_tile_storage.New(grounds, played, capitalPlay, config.TilesStorage, tileStore,
 				db, escrow, clock, props.Logger)
 			tilesStorage.RecordOccupationStrikes = record_occupation_strikes_usecase.New(tileStore, cpoutbox.New(db)).Execute
+			tilesStorage.RecordOccupationDays = tell_occupation_days_usecase.New(cpoutbox.New(db)).Execute
 			tilesStorage.ObserveWorldLock = promauto.With(props.Metrics).NewHistogram(prometheus.HistogramOpts{
 				Name:    "planet_transfer_world_lock_seconds",
 				Help:    "Time a tile transfer holds the world exclusively, including failed attempts.",

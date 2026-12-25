@@ -308,6 +308,11 @@ func (s *testSuite) playForVoid(ctx context.Context, opening *planetv1.MapVersio
 		t.Fatalf("no roster change to %q: %v", flag, stream.Err())
 		return nil
 	}
+	s.strikeVoid(ctx, supporter, "ie", opening)
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		assert.EqualValues(c, 1, supporter.on(c).ownStats().GetStreakCurrent())
+	}, 10*time.Second, 100*time.Millisecond, "a day spent only on the Void is a day of the streak")
+	require.Zero(t, supporter.ownStats().GetTilesTaken())
 	join := connect.NewRequest(&planetv1.PledgeAllegianceRequest{Occupation: &planetv1.OccupationPledge{Opening: opening, Supporting: true}})
 	supporter.send(join.Header())
 	_, err = supporter.clicks().PledgeAllegiance(ctx, join)
@@ -325,6 +330,28 @@ func (s *testSuite) playForVoid(ctx context.Context, opening *planetv1.MapVersio
 		require.Nil(t, check("ie").GetPolicy())
 		require.NotEmpty(t, supporter.missions())
 	}
+}
+
+// A refused strike costs nothing, so try the open cells until one is paid.
+func (s *testSuite) strikeVoid(ctx context.Context, fighter *gamer, country string, opening *planetv1.MapVersion) {
+	t := s.T()
+	t.Helper()
+	res, err := fighter.clicks().GetMap(ctx, connect.NewRequest(&planetv1.GetMapRequest{StartTileId: 1, EndTileId: 100_000}))
+	require.NoError(t, err)
+	for _, cell := range res.Msg.GetOccupation().GetCells() {
+		if !cell.GetOpen() {
+			continue
+		}
+		req := connect.NewRequest(&planetv1.ClickRequest{
+			TileId: cell.GetTileId(), CountryId: country,
+			OccupationTarget: &planetv1.OccupationTarget{Opening: opening, Born: cell.GetBorn()},
+		})
+		fighter.send(req.Header())
+		if _, err = fighter.clicks().Click(ctx, req); err == nil {
+			return
+		}
+	}
+	t.Fatalf("no strike was accepted: %v", err)
 }
 
 func (s *testSuite) exerciseVoidBonuses(ctx context.Context, helper *gamer, origin uint32, head *planetv1.Occupation, resume func()) {

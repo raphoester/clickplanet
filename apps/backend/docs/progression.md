@@ -46,7 +46,9 @@ tables.**
   the gap. The rule is `Stats.AsOf` in Go and `progressionread.StreakNow`, the same `CASE` in each query's SQL.
   `progressionread_test.go` pins the two together across UTC midnight: change both or neither.
 - **Each account's takes of a batch are one write**, so an enclose of a continent is one write, not 51,000.
-- **Only a take advances the streak through play.** A message, a bomb, a fortify, a box, a right answer and a mission each only
+- **A take, or a paid action on the world Void, against it or for it, advances the streak through play.** The Void's comes
+  as Planet's [`VoidPlayed`](void.md#binding-the-world-adapter), once per account and UTC day: a player who spends a day
+  only on the Void makes no take. A message, a bomb, a fortify, a box, a right answer and a mission each only
   move a counter for its track.
 - **A fact counts once.** The stats row keeps a mark per kind of fact (the ledger position and index past the last
   take, the position after the last bomb and fortify, the time of the last message, box and right answer), and a fact
@@ -60,7 +62,7 @@ tables.**
   fish once, under the bomb's mark.
 - **`void_strikes` keeps the highest lifetime total from Planet's [`VoidStruck`](void.md#binding-the-world-adapter).**
   This makes repeated and out-of-order deliveries harmless. Direct hits across invasions advance The Void
-  title track and earn [XP](levels.md#what-gives-xp) without adding takes or streak days. The global hit count
+  title track and earn [XP](levels.md#what-gives-xp) without adding takes. The streak day is `VoidPlayed`'s to tell. The global hit count
   includes bonus damage and cannot reconstruct individual progress for earlier invasions.
 - **The groups kept player's names** (`player-stats`, `player-titles`, …) when the module left player. A group reads
   its stream from the start, so a new name would count every fact in the streams again. Never rename a group.
@@ -74,7 +76,7 @@ tables.**
 
 ### The days played
 
-**A day played is a UTC day with at least one take**, whether or not the days follow each other. The coins ask it for
+**A day played is a UTC day with at least one take, or one paid action on the world Void**, whether or not the days follow each other. The coins ask it for
 their flag time gate ([Flag time for coins](coins.md#flag-time-for-coins)).
 
 - **A forgiven or a frozen day is never counted as played**: the ledger has no take on it, though the streak holds it.

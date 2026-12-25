@@ -72,6 +72,8 @@ type Storage struct {
 	SupportRestored func()
 	// Saves the players' direct strikes in the checkpoint transaction.
 	RecordOccupationStrikes func(context.Context, clicks.OccupationStrikes) error
+	// Tells, in the same transaction, who played the occupation on a new UTC day, on either side.
+	RecordOccupationDays func(context.Context, []clicks.DayPlayed) error
 
 	clock         cptime.Clock
 	config        Config
@@ -84,6 +86,9 @@ type Storage struct {
 
 	// Under mu: the shields placed since the last flush, confirmed by the flush that saves their tiles.
 	placed []clicks.PlacementID
+
+	// Under mu: outside the occupation, so a wipe or an arena never drops a day not told yet.
+	occupationDays clicks.OccupationDays
 
 	// Only one speculative repaint may be writing tile rows. Ordinary play never takes it.
 	moving sync.Mutex

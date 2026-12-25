@@ -30,7 +30,7 @@ const (
 	XpSource_XP_SOURCE_UNSPECIFIED XpSource = 0
 	// A tile taken.
 	XpSource_XP_SOURCE_TILES_TAKEN XpSource = 1
-	// A day played: the first take of a UTC day.
+	// A day played: the first take, or paid action on the world Void, of a UTC day.
 	XpSource_XP_SOURCE_DAYS_PLAYED XpSource = 2
 	// A mission done, its goal times its kind's rate.
 	XpSource_XP_SOURCE_MISSIONS_DONE XpSource = 3

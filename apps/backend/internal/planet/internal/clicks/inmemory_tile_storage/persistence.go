@@ -298,6 +298,7 @@ type unsaved struct {
 	placed     []clicks.PlacementID
 	occupation *occupationSave
 	strikes    clicks.OccupationStrikes
+	days       []clicks.DayPlayed
 }
 
 func (s *Storage) drainLocked() unsaved {
@@ -308,12 +309,14 @@ func (s *Storage) drainLocked() unsaved {
 		viruses: s.viruses.drainUnsaved(), mines: s.mines.drainUnsaved(),
 		traps: s.traps.drainUnsaved(), placed: s.drainPlacedLocked(),
 		occupation: s.drainOccupationLocked(), strikes: strikes,
+		days: s.occupationDays.Drain(),
 	}
 }
 
 func (s *Storage) save(ctx context.Context, playing clicks.Stage, changes unsaved) error {
 	if len(changes.tiles) == 0 && len(changes.provinces) == 0 && len(changes.out) == 0 && len(changes.placed) == 0 &&
-		!changes.viruses.Changed && changes.mines.empty() && changes.traps.empty() && changes.occupation == nil {
+		!changes.viruses.Changed && changes.mines.empty() && changes.traps.empty() && changes.occupation == nil &&
+		len(changes.days) == 0 {
 		return nil
 	}
 	var state []byte
@@ -336,6 +339,11 @@ func (s *Storage) save(ctx context.Context, playing clicks.Stage, changes unsave
 				if err := s.RecordOccupationStrikes(ctx, changes.strikes); err != nil {
 					return fmt.Errorf("record occupation strikes: %w", err)
 				}
+			}
+		}
+		if len(changes.days) > 0 {
+			if err := s.RecordOccupationDays(ctx, changes.days); err != nil {
+				return fmt.Errorf("record occupation days: %w", err)
 			}
 		}
 		if changes.viruses.Changed {
@@ -373,6 +381,7 @@ func (s *Storage) markDirtyLocked(changes unsaved) {
 		s.occupation.dirty = true
 		s.occupation.strikes.Retry(changes.strikes)
 	}
+	s.occupationDays.Retry(changes.days)
 	s.viruses.markUnsaved(changes.viruses)
 	s.mines.markUnsaved(changes.mines)
 	s.traps.markUnsaved(changes.traps)

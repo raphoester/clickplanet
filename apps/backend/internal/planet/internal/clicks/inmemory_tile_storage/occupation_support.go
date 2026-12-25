@@ -4,9 +4,12 @@ import (
 	"slices"
 	"time"
 
+	"github.com/google/uuid"
+
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpflags"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpsession"
 )
 
 type side struct {
@@ -124,6 +127,9 @@ func (s *Storage) AdvanceOccupation(id uint32, opening clicks.MapVersion, payer 
 		return s.correctEdgeLocked(id, clicks.AdvanceDetached), false
 	case !debit():
 		return clicks.Advance{}, false
+	}
+	if by, err := uuid.Parse(payer.Account); err == nil {
+		s.playedOccupationLocked(cpsession.AccountID(by))
 	}
 
 	if s.board.shieldsOn(id) > 0 {
