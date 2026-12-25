@@ -72,7 +72,59 @@ func TestGroupMigrationOnEarth(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	reset := func(t *testing.T) {
+		t.Helper()
+		reloaded, err := Decode(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := f.Rewind(reloaded, opening); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Run("single_attacker", func(t *testing.T) {
+		reset(t)
+		// One raider spends 301 direct hits in six minutes, targeting
+		// the weakest surviving heart. Other clicks feed world activity.
+		// Track identities so a relocation cannot count as a birth.
+		const hits, duration = 301, 6 * minute
+		v := f.invasion
+		abroad := make(map[*organism.Heart]bool)
+		for _, h := range v.Hearts {
+			if h.Home != site {
+				abroad[h] = true
+			}
+		}
+		for range minute {
+			f.Beat(12)
+		}
+		var a raid
+		var paid, aid, arrivals int
+		for beat := 1; beat <= duration; beat++ {
+			spent := attackLanding(f, site, &a, beat*hits/duration-paid)
+			paid += spent
+			f.Beat(12 - spent)
+			for _, h := range v.Hearts {
+				if h.Home != site {
+					continue
+				}
+				if h.RemoteAid {
+					aid += int(h.Aid)
+				}
+				if abroad[h] {
+					arrivals++
+					delete(abroad, h)
+				}
+			}
+		}
+		alive, area := count()
+		t.Logf("%d direct hits, %d incoming energy, %d reinforcements, %d hearts on %d tiles", paid, aid, arrivals, alive, area)
+		if paid != hits || aid == 0 || arrivals == 0 || alive == 0 || alive >= 10+arrivals {
+			t.Fatal("expected a successful breach and a surviving reinforced flank")
+		}
+	})
 	t.Run("distribution", func(t *testing.T) {
+		reset(t)
 		// Track the original region even if hearts change home, die,
 		// or split up. A falling percentage alone could be dilution.
 		region := func() int {
@@ -103,13 +155,7 @@ func TestGroupMigrationOnEarth(t *testing.T) {
 		attack int
 	}{{"five_minutes", 5 * minute}, {"continuous", 15 * minute}} {
 		t.Run(run.name, func(t *testing.T) {
-			reloaded, err := Decode(data)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if err := f.Rewind(reloaded, opening); err != nil {
-				t.Fatal(err)
-			}
+			reset(t)
 			// Four players, 60 starting clicks each, 0.4/s refill and
 			// six clicks per beat each. Units in the bank are tenths.
 			bank, paid, afterRaid := 2400, 0, 0

@@ -3,6 +3,30 @@ import * as THREE from "three"
 import {createSpores} from "./voidSpore.ts"
 
 describe("opening flights", () => {
+    it("fades a relief pulse without forecasting a spore or keeping a permanent bridge", () => {
+        const positions = new Float32Array([1,0,0, 0,1,0])
+        const spores = createSpores(positions, {pixelRatio: {value: 1}, pixelsPerRadian: {value: 500}})
+        spores.reinforce(1, 2, 8, 10)
+        const trail = spores.object.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>
+        const {forecast, convoy, travel, opacity} = trail.material.uniforms
+        const release = vi.spyOn(trail.material, "dispose")
+        expect(forecast.value).toBe(false)
+        expect(convoy.value).toBe(false)
+        expect(spores.departure.value.w).toBe(0)
+        spores.frame(10.5, true)
+        expect(travel.value).toBeCloseTo(0.5)
+        spores.frame(11.25, true)
+        expect(travel.value).toBe(1)
+        expect(opacity.value).toBeCloseTo(0.5)
+        spores.frame(11.5, true)
+        expect(spores.object.visible).toBe(false)
+        expect(release).toHaveBeenCalledOnce()
+        spores.reinforce(1, 2, 9, 12)
+        spores.frame(12, false)
+        expect(spores.object.children).toHaveLength(0)
+        spores.dispose()
+    })
+
     it("traces the route while the parent charges, flies one new spore, freezes on hold and clears an intercepted flight", () => {
         const positions = new Float32Array([1,0,0, 0,1,0, -1,0,0, 0,-1,0, 0,0,1])
         const spores = createSpores(positions, {pixelRatio: {value: 1}, pixelsPerRadian: {value: 500}})

@@ -10,6 +10,7 @@ import (
 type colonyState struct {
 	Site, Line        uint32
 	Arrived, Attacked int
+	Fallen            uint32 // first casualty of a raid awaiting the next pulse
 	Established       bool
 	Shoot             shoot
 }
@@ -27,6 +28,10 @@ func (c *colony) needsPair() bool {
 
 func (c *colony) rebuilding() bool {
 	return c.needsPair() || c.size < broodSize+matureSize
+}
+
+func (c *colony) underAttack(beat int) bool {
+	return c.Attacked > 0 && beat-c.Attacked <= quietBeats
 }
 
 func (m *migration) found(site, line uint32, beat int) {
@@ -121,7 +126,7 @@ func (v *Invasion) Colonies() []Colony {
 	}
 	for i := range out {
 		c := m.colonies[out[i].Site]
-		if c.Attacked > 0 && v.Beat-c.Attacked <= quietBeats {
+		if c.underAttack(v.Beat) {
 			out[i].Phase = "defending"
 		} else if latest[c.Line] > c.Arrived {
 			out[i].Phase = "growing"

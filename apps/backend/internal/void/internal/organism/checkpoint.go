@@ -146,7 +146,8 @@ func (v *Invasion) restoreMigration(s *savedMigration, last uint32) bool {
 	const oldFirstLeg = 5
 	for _, home := range s.Colonies {
 		if home.Site == 0 || home.Site > last || home.Line == 0 || home.Line > last || home.Arrived < 0 || home.Arrived > v.Beat ||
-			home.Attacked < 0 || home.Attacked > v.Beat || m.colonies[home.Site] != nil {
+			home.Attacked < 0 || home.Attacked > v.Beat || m.colonies[home.Site] != nil ||
+			home.Fallen != 0 && !slices.Contains(v.fallen, home.Fallen) {
 			return false
 		}
 		if first, ok := s.FirstShoots[home.Site]; ok {

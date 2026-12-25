@@ -191,6 +191,11 @@ func (v *Invasion) tend(g *basin) {
 		return
 	}
 	reserve := v.growthReserve(h)
+	// A landing can be all core and have zero income. In a raid, let a
+	// healthy neighbour buy just its first tile below the landing buffer.
+	if g.body == 0 && h.Reserve < reserve+Armor && v.reliefFlank(g) {
+		reserve = max(matureReserve, h.Reserve-Armor)
+	}
 	// Leave room for the circulation budget to send surplus to another
 	// front. A stalled front cannot keep the local heart saving forever.
 	if g.root().land.exporting && h.Mature && len(g.cells) >= broodSize && !threatened {

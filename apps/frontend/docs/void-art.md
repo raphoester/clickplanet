@@ -225,6 +225,11 @@ and their 190 tiles. Energy stays in the heading because no birth needs funding.
 Other hearts keep their own objectives. The server confirms the move on landing. Until then all ten
 hearts remain at the source, where players can still attack them.
 
+An [outpost reinforcement](../../backend/docs/void.md#reinforcing-a-colony) moves a single
+adult in one update. The globe draws one short pulse along the route from the vacated
+centre to the new heart. The destination is already in play. The pulse fades after
+1.5 seconds and never plays on a full map read or with reduced motion.
+
 Inside a colony a hollow three-lobed mark shows the next nursery. Its centre fills with the paid
 gestation progress. On exposed tiles the hit marks take priority. The mark shares their draw pass
 and works without animation. Tapping the parent shows its energy and the [path of any incoming

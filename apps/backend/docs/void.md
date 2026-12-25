@@ -282,7 +282,11 @@ The [group migration experiment](../internal/void/internal/organism/world/divisi
 grows one body near Kansas before opening the rest of the map. After the first group lands,
 the quiet run checks that the original region loses tiles and falls to 60% of the
 worldwide Void or less within two hours while the organism keeps at least its starting area.
-Two attack runs replay the same landing. Four attackers start 15 seconds later with 60 clicks each
+Three attack runs replay the same landing. One challenger directs 301 hits at the weakest heart
+over six minutes starting a minute after arrival. There are 12 world clicks per beat, including
+these strikes. Check that the raider kills at least one heart, the group receives remote energy
+and an existing adult, and some hearts survive. The other two runs use four attackers.
+They start 15 seconds after landing with 60 clicks each
 and recover 0.4 clicks per second each. They focus on the weakest heart through exposed tissue.
 With five minutes of attacks, some hearts should survive and take land during ten quiet minutes.
 Continuous fire should clear the group within fifteen minutes. The test uses no player bonuses
@@ -415,7 +419,8 @@ The travellers bring their own reserves and armour, so the marker never has to r
   and occupy exactly 190 tiles in one update. No birth or death is counted, no
   additional energy is charged and the net growth allowance is unchanged.
 - For five active minutes the group holds back 72 energy per heart for defence
-  instead of 36 before optional expansion. This grants no extra energy or armour.
+  before optional expansion. An intact sibling can buy its first collecting tile
+  [during a raid](#reinforcing-a-colony) while keeping 36. This grants no extra energy or armour.
   Automatic growth leaves the vacated tiles alone for an hour of simulation.
   Players can reclaim them immediately under the normal placement rules.
 - Groups wait at least ten active minutes after the last group landing. A lost
@@ -453,9 +458,10 @@ When a heart dies, ordinary tissue within three steps recedes on the next beat. 
 It uses the usual activity, containment, pause and automatic response gates.
 
 A spore in flight takes priority over an emergency bud. Landing consumes the pending replacement
-and starts a settlement period. During flight and settlement a dead heart gives up **four** rings,
-new emergency buds wait and growth costs full price. Ordinary births, existing buds and the next
-flight can still proceed. A cancelled flight creates no settlement period.
+and starts a settlement period. During flight and settlement a dead heart gives up **four** rings
+and growth costs full price. During settlement, a raided outpost can request a fully sponsored
+bud. Ordinary births, existing buds and the next flight can still proceed. A cancelled flight
+creates no settlement period.
 
 At landing, divide the cost of the new colony plus one adult's full capacity by the current world income
 per beat (minimum one), rounding up. A 37-tile colony uses 360 units for this calculation and a
@@ -467,6 +473,13 @@ a bud if its one-minute window is open when settlement ends.
 - If at least 26 points of tissue were removed, they can fund **one** bud. The latest loss
   replaces any unused opportunity. All colonies share one cooldown based on the time needed
   to earn 36 energy at the current world rate. Losing hearts faster can exhaust the network.
+- If an established outpost loses a heart within eight beats of an attack, this loss takes
+  priority over simultaneous losses at home. If the tissue was stripped or settlement
+  still blocks recovery, a quiet adult elsewhere can spend **26 of its own energy** to
+  start the bud and must keep 36 after that payment. This sponsorship is available only
+  if the outpost has fallen or has fewer than 75 supplied tiles per surviving heart.
+  Larger colonies wait for ordinary recovery. The same window, cooldown and
+  interruption rules apply. That loss can fund only one bud, even across a restart.
 - A mature parent of level 2 or above needs eight quiet beats, at least 36 energy, 75 local
   tiles and room for 75 tiles per heart in its colony after the birth. The parent and bud must
   both be at least 200 km from the loss. Prefer quiet ground, then outposts and parents below
@@ -495,7 +508,25 @@ The current transfer identifies both endpoints and whether they share a living p
 [globe](../../frontend/docs/void-art.md#supply-between-hearts) selecting the recipient shows a vein
 along connected tissue or a tentacle between separate bodies. A gift leaves the territory unchanged.
 
-A lone founder or a recovering colony gets first claim. A newly landed group has
+During a raid on an outpost of up to ten hearts, intact outer hearts with fewer than
+37 tiles have first claim for eight beats after each hit. They need a live connection
+to another heart, two full rings and a quiet core. A heart with no collecting tissue
+can spend three above its ordinary 36-unit reserve on the first tile. After that purchase
+the normal landing buffer applies again. A continuous attack on one core still prevents
+that core from receiving energy.
+
+On the pulse after a casualty, an outpost that has already formed a pair and now has
+two to nine survivors and fewer than 750 supplied tiles can
+[receive one adult](../internal/void/internal/organism/relief.go) from a body with more than
+ten hearts and at least 750 tiles, at least 200 km from the loss. Choose a quiet adult with
+two intact rings and at least 39 energy. Check that removing its 19 tiles leaves the donor
+body connected. Place the same core on the flank farthest from the loss, touching at least
+two intact allied tiles in one connected group. Respect shields, traps, recent cuts, old
+vacancies, active flights and the usual migration controls. A blocked order costs nothing.
+One successful transfer starts a two-minute wait shared worldwide, independent of the
+ten-minute group clock. Neither a lone survivor nor a wiped-out colony receives a core.
+
+Outside that priority, a lone founder or a recovering colony gets first claim. A newly landed group has
 only cores and cannot collect income. During the five-minute reserve period an intact
 heart on its edge can receive enough to pay for its first outer tile above the 72-energy
 reserve. It needs both full rings and a live connection to another heart. Give priority

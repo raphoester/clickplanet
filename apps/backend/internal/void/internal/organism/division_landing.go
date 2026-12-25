@@ -187,26 +187,30 @@ func (v *Invasion) divide(groups []*basin, leader *basin) bool {
 	// actual heart reserves pay for the entire landing. No death, refund,
 	// replacement request, or second charge to the seed's helpers.
 	d.Rest, d.Population, d.Site = divisionRest, len(v.Hearts), d.Target[0]
-	for _, p := range pool {
-		delete(v.Hearts, p.heart.Tile)
-		for _, id := range p.tiles {
-			delete(v.Cells, id)
-			v.Freed[id] = v.Beat
-			d.leave(id, v.Beat)
-		}
-	}
 	site := d.Target[0]
 	m.found(site, leader.colony.Line, v.Beat)
 	for i, p := range pool {
-		h := p.heart
-		h.From, h.Tile, h.Moved, h.Home = h.Tile, d.Target[i], v.Beat, site
-		h.AidFrom, h.Aid, h.RemoteAid = 0, 0, false
-		v.Hearts[h.Tile] = h
-		for _, id := range tiles[i*compactSize : (i+1)*compactSize] {
-			v.Cells[id] = &Cell{HP: Armor, Core: h.Tile, Source: h.Tile, Born: v.Beat, Hit: -2}
-		}
-		v.Cells[h.Tile].HP = 0
+		v.moveCore(p, site, [compactSize]uint32(tiles[i*compactSize:]))
 	}
 	v.finishLanding(leader.heart, v.seedSize())
 	return true
+}
+
+// Both a division and a reinforcement exchange an intact, paid core for
+// the same footprint. Neither operation creates a casualty or a new life.
+func (v *Invasion) moveCore(p parcel, home uint32, to [compactSize]uint32) {
+	h := p.heart
+	delete(v.Hearts, h.Tile)
+	for _, id := range p.tiles {
+		delete(v.Cells, id)
+		v.Freed[id] = v.Beat
+		v.motion.division.leave(id, v.Beat)
+	}
+	h.From, h.Tile, h.Moved, h.Home = h.Tile, to[0], v.Beat, home
+	h.AidFrom, h.Aid, h.RemoteAid = 0, 0, false
+	v.Hearts[h.Tile] = h
+	for _, id := range to {
+		v.Cells[id] = &Cell{HP: Armor, Core: h.Tile, Source: h.Tile, Born: v.Beat, Hit: -2}
+	}
+	v.Cells[h.Tile].HP = 0
 }

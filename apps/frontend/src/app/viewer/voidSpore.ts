@@ -37,7 +37,10 @@ export function createSpores(positions: Float32Array, projection: Projection) {
     const travel = {value: 0}, opacity = {value: 1}, forecast = {value: false}
     const convoy = {value: false}
     const trails: THREE.ShaderMaterial[] = []
+    let relief: {tile: number, born: number, start: number} | undefined
     function clear() {
+        relief = undefined
+        object.visible = false
         object.clear()
         for (const material of trails) material.dispose()
         trails.length = 0
@@ -70,7 +73,26 @@ export function createSpores(positions: Float32Array, projection: Projection) {
         trails.push(material)
     }
     let at = 0, frozen = 0, prior: Head
-    function sync(head: Head, now: number) {
+    // A reinforcement has already landed. Trace the real transfer once,
+    // without a destination marker, a forecast or a second attack target.
+    function reinforce(from: number, tile: number, born: number, now: number) {
+        if (prior || relief || !from || from * 3 > positions.length) return
+        source.fromArray(positions, (from - 1) * 3).normalize()
+        add(tile)
+        if (!trails.length) return
+        relief = {tile, born, start: now}
+        forecast.value = convoy.value = false
+        opacity.value = 1
+        travel.value = 0
+        object.visible = true
+    }
+    function sync(head: Head, now: number, live?: WorldVoid["cells"]) {
+        if (relief) {
+            const cell = live?.get(relief.tile)
+            if (head && !head.paused && !countdown(head) &&
+                cell?.core === relief.tile && cell.born === relief.born) return
+            clear()
+        }
         const trip = head?.migration
         const from = trip?.fromTile ?? head?.origin
         const to = trip?.toTile ?? head?.spore
@@ -108,6 +130,13 @@ export function createSpores(positions: Float32Array, projection: Projection) {
             (head.sporeInBeats ?? 0) <= 3 && head.remainingBeats >= 2)
     }
     function frame(now: number, motion: boolean) {
+        if (relief) {
+            const age = now - relief.start
+            if (!motion || age >= 1.5) return clear()
+            travel.value = THREE.MathUtils.smoothstep(age, 0, 1)
+            opacity.value = 1 - THREE.MathUtils.smoothstep(age, 1, 1.5)
+            return
+        }
         if (!prior) return
         const elapsed = stopped(prior) ? frozen : Math.max(0, now - at)
         const part = motion ? Math.min(1, elapsed / 1.5) : 0
@@ -120,7 +149,7 @@ export function createSpores(positions: Float32Array, projection: Projection) {
         travel.value = t * t * (3 - 2 * t)
         opacity.value = left ? 1 : Math.max(0, (prior.remainingBeats - part - 1) / 5)
     }
-    return {object, departure, sync, frame, dispose() {
+    return {object, departure, sync, reinforce, frame, dispose() {
         object.removeFromParent()
         clear()
         geometry.dispose()
