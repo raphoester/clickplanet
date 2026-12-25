@@ -116,7 +116,7 @@ message Outbreak {
   Migration migration = 7;
   // Current landing sites, including later generations on other continents.
   repeated uint32 colonies = 8;
-  // Shared by all level-five hearts. Only a Migration has a known arrival.
+  // Shared by level-five parents and the leader of a group transfer.
   SeedWindow seed_window = 9;
 }
 
@@ -127,9 +127,9 @@ message SeedWindow {
   uint32 charging_tile = 4;
   // The actual footprint at this power. Zero when no footprint fits.
   uint32 colony_tiles = 5;
-  // Preparation and travel together, for the confirmed parent's gauge.
+  // Preparation and travel together, for the departure timer.
   uint32 journey_beats = 6;
-  // Only for the beat on which this parent successfully founded a colony.
+  // Origin of the confirmed birth or transfer, only on the arrival beat.
   uint32 landed_from = 7;
   // Existing hearts moving together during preparation, flight and the
   // arrival beat. Zero for an ordinary birth.

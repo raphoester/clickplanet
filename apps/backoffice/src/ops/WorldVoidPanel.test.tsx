@@ -41,12 +41,13 @@ describe("Void on the live map", () => {
         expect(orders(a)).toEqual([])
     })
 
-    it("shows outstanding losses and frozen cooldown separately from ordinary births", async () => {
+    it("shows the frozen group cooldown independently of population and ordinary births", async () => {
         const a = combat()
         a.worldVoid = new WorldVoidStatus({board: "earth-2", phase: "combat", origin: 1, hearts: 148, area: 16000,
-            groupPopulation: 156, groupRestBeats: 201, seedWindow: {suspended: true}})
+            groupRestBeats: 201, seedWindow: {suspended: true}})
         render(<WorldVoidPanel invasion={a}/>)
-        expect(await screen.findByText("148 / 156 hearts")).toBeTruthy()
+        expect(await screen.findByText("Group transfers recovering")).toBeTruthy()
+        expect(screen.queryByText(/148 \/ \d+ hearts/)).toBeNull()
         expect(screen.getByText("Cooldown 5:02 · on hold")).toBeTruthy()
         expect(orders(a)).toEqual([])
     })

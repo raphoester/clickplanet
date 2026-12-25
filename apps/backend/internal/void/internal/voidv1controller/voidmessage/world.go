@@ -80,7 +80,7 @@ func WorldStatus(s world.Status) *voidv1.WorldVoidStatus {
 	}
 	return &voidv1.WorldVoidStatus{
 		Migration: Migration(s.Migration), Destination: coordinates(s.Destination), Colonies: colonies,
-		SeedWindow: SeedWindow(s.SeedWindow), GroupRestBeats: uint32(s.GroupRest), GroupPopulation: uint32(s.GroupPopulation),
+		SeedWindow: SeedWindow(s.SeedWindow), GroupRestBeats: uint32(s.GroupRest),
 		ExtraSites: extra, HeartsByLevel: s.HeartsByLevel,
 		Fronts: fronts, OriginCoordinates: coordinates(s.OriginPin), SporeCoordinates: coordinates(s.SporePin),
 		Revision: s.Revision, Board: string(s.Board), Phase: s.Phase, Paused: r.Paused, Origin: r.Origin,

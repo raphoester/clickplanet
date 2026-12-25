@@ -131,25 +131,116 @@ func TestDivisionCannotCutItsOwnBody(t *testing.T) {
 }
 
 func TestDivisionRecoveryStillAllowsAnOrdinaryBirth(t *testing.T) {
-	for _, rest := range []int{divisionRest, 0} {
-		v, _ := divisionFixture(t)
-		v.motion.division = division{Population: 26, Site: v.event.origin, Rest: rest}
-		f := takeOff(t, v)
-		if w := v.SeedWindow(); w.MovingHearts != 0 || w.ColonyTiles != matureSize {
-			t.Fatalf("should be a paid birth while one heart is missing: %+v", w)
+	v, _ := divisionFixture(t)
+	v.motion.division = division{Population: 178, Site: v.event.origin, Rest: divisionRest}
+	f := takeOff(t, v)
+	if w := v.SeedWindow(); w.MovingHearts != 0 || w.ColonyTiles != matureSize {
+		t.Fatalf("expected a paid birth during group recovery: %+v", w)
+	}
+	for range f.Remaining {
+		v.Step(2)
+	}
+	if len(v.Hearts) != 26 || v.Hearts[f.To] == nil || v.Hearts[f.To].Reserve != seedEnergy+seedAid {
+		t.Fatal("the lost heart could not be replaced")
+	}
+	if v.GroupRest() != divisionRest-1-f.Remaining {
+		t.Fatal("birth reset the group clock")
+	}
+}
+
+func TestDivisionAfterLossesNeedsNeitherASeedParentNorBirthFunding(t *testing.T) {
+	v, ground := divisionFixture(t)
+	for _, h := range v.Hearts {
+		h.Level, h.Reserve = firstLevel, matureReserve
+	}
+	v.Hearts[v.event.origin].Reserve++
+	v.motion.division = division{Population: 178, Site: v.event.origin, Rest: 2}
+	restart, err := Restore(ground, 8000, v.Checkpoint())
+	if err != nil {
+		t.Fatal(err)
+	}
+	restart.Step(1)
+	if restart.Migration() != (Flight{}) || restart.GroupRest() != 1 {
+		t.Fatal("moved before the last recovery beat")
+	}
+	f := launchDivision(t, restart)
+	if h := restart.Hearts[f.From]; h.Level != firstLevel || h.Reserve >= matureCapacity {
+		t.Fatal("promoted or refilled a heart to authorize a transfer")
+	}
+	restart, err = Restore(ground, 8000, restart.Checkpoint())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range f.Remaining {
+		restart.Step(1)
+	}
+	if w := restart.SeedWindow(); w.LandedFrom != f.From || w.MovingHearts != 10 ||
+		len(restart.Hearts) != 25 || restart.GroupRest() != divisionRest {
+		t.Fatalf("failed to move a real group after a restart: %+v", w)
+	}
+}
+
+func TestDivisionDoesNotBypassTheLevelOfAPaidBirth(t *testing.T) {
+	v, ground := divisionFixture(t)
+	for _, h := range v.Hearts {
+		h.Level = aidLevel
+	}
+	// One full spore fits, ten connected cores do not.
+	for id := range ground.links {
+		if id >= nextLand {
+			ground.blocked.Add(id)
 		}
-		if _, required := v.GroupRecovery(); required != 26 {
-			t.Fatal("missing recovery requirement")
-		}
-		for range f.Remaining {
-			v.Step(2)
-		}
-		if len(v.Hearts) != 26 || v.Hearts[f.To] == nil || v.Hearts[f.To].Reserve != seedEnergy+seedAid {
-			t.Fatal("the lost heart could not be replaced")
-		}
-		if _, required := v.GroupRecovery(); (required == 0) != (rest == 0) {
-			t.Fatal("recovery requires both the population and the clock")
-		}
+	}
+	disk, _ := v.disk(at(0, 0) + nextLand)
+	for _, id := range disk {
+		ground.blocked.Delete(id)
+	}
+	v.Step(1)
+	if v.Migration() != (Flight{}) || v.motion.Charge != 0 || v.motion.division.Retry == 0 {
+		t.Fatal("a failed transfer must not let a level-four heart seed")
+	}
+	v.Hearts[v.event.origin].Level = seedLevel
+	takeOff(t, v)
+	if v.motion.division.travelling() {
+		t.Fatal("expected a normal birth during the group search backoff")
+	}
+}
+
+func TestDivisionHonoursAnExistingSporeAndAChargingHeartCannotBlockAMove(t *testing.T) {
+	v, _ := divisionFixture(t)
+	v.motion.division.Retry = 2
+	f := takeOff(t, v)
+	for range f.Remaining {
+		v.Step(2)
+	}
+	if w := v.SeedWindow(); w.MovingHearts != 0 || w.LandedFrom != f.From || len(v.Hearts) != 26 {
+		t.Fatal("a group displaced a confirmed birth")
+	}
+	v, _ = divisionFixture(t)
+	v.motion.Wait, v.motion.Charge = 0, v.event.origin
+	v.Hearts[v.event.origin].Reserve = 50
+	v.Step(2)
+	if w := v.SeedWindow(); w.MovingHearts != divisionHearts || w.Charging != v.Migration().From {
+		t.Fatalf("waited for an uncommitted spore to fill up: %+v", w)
+	}
+}
+
+func TestDivisionRestoresEarlierSponsoredConvoy(t *testing.T) {
+	v, ground := divisionFixture(t)
+	f := launchDivision(t, v)
+	old := v.Checkpoint()
+	m := old.Motion
+	m.Convoy, m.Division.Target, m.Charge = m.Transfer.Flight, m.Transfer.Target, f.From
+	m.Transfer = savedTransfer{}
+	restart, err := Restore(ground, 8000, old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range f.Remaining {
+		restart.Step(1)
+	}
+	if w := restart.SeedWindow(); w.LandedFrom != f.From || w.MovingHearts != divisionHearts || len(restart.Hearts) != 25 {
+		t.Fatalf("lost an older order on upgrade: %+v", w)
 	}
 }
 
@@ -290,7 +381,7 @@ func TestDivisionMovesTenRealCoresInOneBeat(t *testing.T) {
 		}
 	}
 	if moved != 10 || v.motion.division.Population != hearts {
-		t.Fatalf("moved %d, recovery needs %d hearts", moved, v.motion.division.Population)
+		t.Fatalf("moved %d, recorded %d hearts", moved, v.motion.division.Population)
 	}
 	groups, fragments := v.partition()
 	v.prepareColonies(groups)
@@ -320,7 +411,7 @@ func TestDivisionRechecksBothEndsWithoutAnyPartialMove(t *testing.T) {
 				}
 			}
 		}},
-		{"recovery no longer complete", func(v *Invasion, _ migrationField, _ Flight) { v.motion.division.Population = len(v.Hearts) + 1 }},
+		{"leader lost cover", func(v *Invasion, _ migrationField, f Flight) { delete(v.Cells, f.From+1) }},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			v, g := divisionFixture(t)
@@ -348,8 +439,9 @@ func TestDivisionRestoresFlightAndRecovery(t *testing.T) {
 	f := launchDivision(t, v)
 	v.Step(1)
 	saved := v.Checkpoint()
-	if saved.Motion.Seed != (Flight{}) || saved.Motion.Convoy != v.Migration() {
-		t.Fatal("legacy reader would charge for a birth")
+	if saved.Motion.Seed != (Flight{}) || saved.Motion.Convoy != (Flight{}) || saved.Motion.Charge != 0 ||
+		saved.Motion.Division.travelling() || saved.Motion.Transfer.Flight != v.Migration() {
+		t.Fatal("a rollback must see neither an order nor a charge")
 	}
 	restart, err := Restore(g, 8000, saved)
 	if err != nil {
@@ -401,8 +493,8 @@ func TestDivisionRestoresFlightAndRecovery(t *testing.T) {
 	for range divisionRest - landingBuffer {
 		restart.Step(4)
 	}
-	if d.ready(24) || !d.ready(25) {
-		t.Fatal("must recover the previous population before splitting again")
+	if !d.ready(20) || d.ready(19) {
+		t.Fatal("only the current source size should matter once the clock clears")
 	}
 	if len(d.Vacated) != 190 {
 		t.Fatal("autonomous growth immediately refilled the old cores")
@@ -425,10 +517,14 @@ func TestDivisionCheckpointRejectsImpossibleOrders(t *testing.T) {
 	v, g := divisionFixture(t)
 	launchDivision(t, v)
 	for _, corrupt := range []func(*savedMigration){
-		func(m *savedMigration) { m.Convoy = Flight{} },
-		func(m *savedMigration) { m.Seed = m.Convoy },
-		func(m *savedMigration) { m.Division.Target[9] = m.Division.Target[1] },
-		func(m *savedMigration) { m.Division.Target[9] = 9000 },
+		func(m *savedMigration) { m.Transfer.Flight = Flight{} },
+		func(m *savedMigration) { m.Transfer.Target = formation{} },
+		func(m *savedMigration) { m.Convoy = m.Transfer.Flight },
+		func(m *savedMigration) { m.Seed = m.Transfer.Flight },
+		func(m *savedMigration) { m.Charge = m.Transfer.Flight.From },
+		func(m *savedMigration) { m.Transfer.Target[9] = m.Transfer.Target[1] },
+		func(m *savedMigration) { m.Transfer.Target[9] = 9000 },
+		func(m *savedMigration) { m.Division.Retry = 1 },
 		func(m *savedMigration) { m.Division.Rest = divisionRest + 1 },
 		func(m *savedMigration) { m.Division.Population = -1 },
 		func(m *savedMigration) { m.Division.Vacated = map[uint32]int{0: v.Beat + 1} },

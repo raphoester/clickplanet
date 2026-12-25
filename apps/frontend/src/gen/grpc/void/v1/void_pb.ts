@@ -724,7 +724,7 @@ export class Outbreak extends Message<Outbreak> {
   colonies: number[] = [];
 
   /**
-   * Shared by all level-five hearts. Only a Migration has a known arrival.
+   * Shared by level-five parents and the leader of a group transfer.
    *
    * @generated from field: void.v1.SeedWindow seed_window = 9;
    */
@@ -798,14 +798,14 @@ export class SeedWindow extends Message<SeedWindow> {
   colonyTiles = 0;
 
   /**
-   * Preparation and travel together, for the confirmed parent's gauge.
+   * Preparation and travel together, for the departure timer.
    *
    * @generated from field: uint32 journey_beats = 6;
    */
   journeyBeats = 0;
 
   /**
-   * Only for the beat on which this parent successfully founded a colony.
+   * Origin of the confirmed birth or transfer, only on the arrival beat.
    *
    * @generated from field: uint32 landed_from = 7;
    */

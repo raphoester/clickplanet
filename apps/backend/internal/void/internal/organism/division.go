@@ -22,9 +22,12 @@ const (
 // destination is a promise only. No donor is locked or taken off the map.
 type division struct {
 	Crowded, Stale, Dominant bool
-	Population, Rest         int
-	Site                     uint32 // only this cohort keeps the five-minute buffer
-	Target                   formation
+	// Older readers require the population recorded with Site on rollback.
+	// It is historical information only. Losses elsewhere never veto a move.
+	Population  int
+	Rest, Retry int
+	Site        uint32 // only this cohort keeps the five-minute buffer
+	Target      formation
 	// Active tiles in the old footprint may be reclaimed by players.
 	// Autonomous growth leaves them alone for an hour.
 	Vacated map[uint32]int
@@ -40,25 +43,23 @@ func (d *division) leave(id uint32, beat int) {
 }
 
 func (d *division) ready(total int) bool {
-	return d.Rest == 0 && total >= max(2*divisionHearts, d.Population)
+	return d.Rest == 0 && total >= 2*divisionHearts
 }
 
-// Show the operator a recovery requirement only while it limits a
-// second departure. There is no countdown to a guaranteed launch.
-func (v *Invasion) GroupRecovery() (beats, population int) {
+// The clock is a minimum interval. The live source must still be safe.
+func (v *Invasion) GroupRest() int {
 	if v.motion == nil {
-		return 0, 0
+		return 0
 	}
-	d := &v.motion.division
-	if d.Rest == 0 && len(v.Hearts) >= d.Population {
-		return 0, 0
-	}
-	return d.Rest, d.Population
+	return v.motion.division.Rest
 }
 
 func (d *division) advance(beat int, active bool) {
 	if active && d.Rest > 0 {
 		d.Rest--
+	}
+	if active && d.Retry > 0 {
+		d.Retry--
 	}
 	for id, until := range d.Vacated {
 		if until <= beat {
@@ -116,6 +117,59 @@ func (v *Invasion) divisionSource(groups []*basin) []*basin {
 	return source
 }
 
+// A stationary adult marks the departure point. The travellers bring
+// their own tissue and energy, so this heart never has to buy a birth.
+func (v *Invasion) canLeadDivision(g *basin) bool {
+	h := g.heart
+	return h.Mature && h.Reserve >= matureReserve && h.Nest == 0 && len(g.buds) == 0 &&
+		h.Moved != v.Beat && v.readyToBreed(h) && v.fullRing(h.Tile)
+}
+
+func (v *Invasion) startDivision(groups []*basin) bool {
+	d := &v.motion.division
+	if !d.ready(len(groups)) || d.Retry != 0 {
+		return false
+	}
+	source := v.divisionSource(groups)
+	var leader *basin
+	for _, g := range source {
+		if !v.canLeadDivision(g) {
+			continue
+		}
+		if leader == nil || g.heart.Reserve > leader.heart.Reserve ||
+			g.heart.Reserve == leader.heart.Reserve && g.heart.Tile < leader.heart.Tile {
+			leader = g
+		}
+	}
+	if leader != nil && v.planDivision(source, leader) {
+		v.motion.Charge = leader.heart.Tile
+		return true
+	}
+	// Bound proximity scans and formation searches even on balanced
+	// maps. A paid spore can still leave during this short backoff.
+	d.Retry = retryRest
+	return false
+}
+
+func (v *Invasion) advanceDivision(groups []*basin) bool {
+	m := v.motion
+	for _, g := range groups {
+		if g.heart.Tile != m.Flight.From {
+			continue
+		}
+		if !v.canLeadDivision(g) {
+			break
+		}
+		if m.Flight.Remaining > 1 {
+			m.Flight.Remaining--
+			return false
+		}
+		return v.divide(groups, g)
+	}
+	m.abort()
+	return false
+}
+
 type parcel struct {
 	heart *Heart
 	tiles [compactSize]uint32
@@ -157,6 +211,9 @@ func (v *Invasion) passengers(source []*basin, leader *basin) []parcel {
 	size := 0
 	for _, g := range source {
 		size += len(g.cells)
+		if g == leader {
+			continue
+		}
 		if p, ok := v.parcel(g); ok {
 			pool = append(pool, p)
 		}
