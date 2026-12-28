@@ -856,9 +856,16 @@ message ChargesHeld {
 
   uint32 traps = 12;
 
-  // Permanent levels, zero for base storage. GetChargeRules gives the live limits.
-  uint32 shield_storage_level = 13;
-  uint32 spread_storage_level = 14;
+  reserved 13, 14;
+  reserved "shield_storage_level", "spread_storage_level";
+  // One entry per upgraded kind. Omitted kinds use their base limit.
+  repeated StorageLevel storage_levels = 15;
+}
+
+message StorageLevel {
+  BonusKind kind = 1;
+  // Permanent level, from 1 to 3. GetChargeRules supplies the live limits.
+  uint32 level = 2;
 }
 
 message GetChargesRequest {}
@@ -976,10 +983,16 @@ message GetChargeRulesResponse {
   bool viruses_off = 38;
   bool mines_off = 39;
   bool traps_off = 40;
-  // Total capacities at storage levels 1, 2 and 3 under the active rules.
-  // An unchanged limit means the next level has no effect in this mode.
-  repeated uint32 shield_storage_limits = 41;
-  repeated uint32 spread_storage_limits = 42;
+  reserved 41, 42;
+  reserved "shield_storage_limits", "spread_storage_limits";
+  // One entry per upgradeable kind under the active rules.
+  repeated StorageLimits storage_limits = 43;
+}
+
+message StorageLimits {
+  BonusKind kind = 1;
+  // Total capacities at levels 1, 2 and 3. An unchanged limit means the level has no effect.
+  repeated uint32 limits = 2;
 }
 
 message TollStep {

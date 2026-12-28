@@ -230,6 +230,17 @@ describe("what a box or a right answer holds", () => {
         expect(within(row).getByText("off")).toBeTruthy()
     })
 
+    it("edits the spread step for boxes and right answers while keeping the maximum", async () => {
+        const admin = new FakeAdmin()
+        show(admin)
+        fireEvent.click(await button("Edit default", holds()))
+        expect(screen.getByLabelText("Spread clicks per reward, at most")).toHaveProperty("value", "8")
+        expect(screen.getByLabelText("Spread clicks per step")).toHaveProperty("value", "2")
+        type("Spread clicks per step", "4")
+        save()
+        await waitFor(() => expect(bonusSent(admin)?.rules?.spread?.toJson()).toEqual({maxPerBox: 8, step: 4}))
+    })
+
     it("turns the gates on in a set", async () => {
         const admin = withCalm()
         show(admin)

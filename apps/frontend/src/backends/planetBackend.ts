@@ -100,7 +100,7 @@ import {ClickBudget, ClickBudgetSource, ClickPrice, now as budgetNow, SharedBy, 
 import {Rallies, Rally, WHOLE_CLICK} from "../domain/rallies.ts";
 import {ClickService} from "../gen/grpc/planet/v1/planet_connect.ts";
 import {BonusService} from "../gen/grpc/bonuses/v1/bonuses_connect.ts";
-import {chargeKindOf, rewardOf} from "./bonusKind.ts";
+import {chargeKindOf, rewardOf, storageByKind} from "./bonusKind.ts";
 import {Code, ConnectError, createPromiseClient, PromiseClient} from "@connectrpc/connect";
 import {clientTransport} from "./clientTransport.ts";
 import {v4 as generateUUID} from 'uuid';
@@ -853,8 +853,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
                 blastRadius: res.blastRadius,
                 enclosureMaxTiles: res.enclosureMaxTiles,
                 spreadClicks: res.spreadClicks,
-                spreadStorageLimits: res.spreadStorageLimits,
-                shieldStorageLimits: res.shieldStorageLimits,
+                storageLimits: storageByKind(res.storageLimits, row => row.limits),
                 enclosures: res.enclosures,
                 shields: res.shields,
                 tileShields: res.tileShields,
@@ -1596,8 +1595,7 @@ export function chargesOfMessage(held: ChargesHeld | undefined): Charges {
         bombs: held.bombs,
         enclosures: held.enclosures,
         spreadClicksLeft: held.spreadClicksLeft,
-        ...(held.spreadStorageLevel && {spreadStorageLevel: held.spreadStorageLevel}),
-        ...(held.shieldStorageLevel && {shieldStorageLevel: held.shieldStorageLevel}),
+        ...(held.storageLevels.length && {storageLevels: storageByKind(held.storageLevels, row => row.level)}),
         shields: held.shields,
         viruses: held.viruses,
         mines: held.mines,

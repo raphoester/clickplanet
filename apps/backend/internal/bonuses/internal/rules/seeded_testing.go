@@ -25,7 +25,7 @@ func Seeded() cprules.Snapshot[*bonusesv1.Rules] {
 				Refill: on(true), SpreadClicks: on(true), EncloseClicks: on(false), Bomb: on(false), Shields: on(true), Virus: on(false),
 				Mine: on(false), Rally: on(false), Trap: on(false),
 			}},
-			Spread:       &bonusesv1.SpreadRules{MaxPerBox: n(4)},
+			Spread:       &bonusesv1.SpreadRules{MaxPerBox: n(8), Step: n(2)},
 			Enclose:      &bonusesv1.EncloseRules{MaxPerBox: n(3)},
 			Shield:       &bonusesv1.ShieldRules{MinPerBox: n(5), MaxPerBox: n(20)},
 			Mine:         &bonusesv1.MineRules{MaxPerBox: n(2)},

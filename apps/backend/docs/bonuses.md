@@ -35,6 +35,10 @@ depend on the player's level.
 
 **A right answer is paid the same way**, from the quizzes' `QuizAnswered`. A wrong answer pays nothing.
 
+Boxes and correct answers draw spread clicks uniformly in multiples of `spread.step` through
+`spread.maxPerBox`. The default outcomes are 2, 4, 6 and 8. The step must divide the maximum evenly.
+The chance of drawing spread comes from the kind weights. Planet keeps as many as fit.
+
 ## A newcomer's welcome
 
 **A newcomer's early box pays a spread, and its first quiz shields, whatever the gates.** A newcomer is a guest, and

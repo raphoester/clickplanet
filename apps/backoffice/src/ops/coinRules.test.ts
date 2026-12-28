@@ -4,7 +4,7 @@ import {SaveRulesRequest} from "../gen/grpc/coins/v1/admin_pb.ts"
 import {MissionCoins, Rules} from "../gen/grpc/coins/v1/rules_pb.ts"
 import {BonusKind} from "../gen/grpc/planet/v1/planet_pb.ts"
 import {
-    changesOf, CHARGES, draftOf, flawOf, ITEMS, KINDS, OfferDraft, offerChangesOf, offerFlawOf, offersOf, rulesOf, saveRules,
+    changesOf, CHARGES, draftOf, flawOf, ITEMS, KINDS, OfferDraft, offerChangesOf, offerFlawOf, offersOf, rulesOf, saveRules, selectItem,
 } from "./coinRules.ts"
 
 const played = () => new FakeAdmin().coinRules
@@ -71,6 +71,7 @@ describe("the coin rules", () => {
         expect(CHARGES.map(charge => charge.kind).sort()).toEqual([...kinds].sort())
         expect(ITEMS.map(choice => choice.label)).toEqual([
             ...CHARGES.map(charge => charge.label), "Streak freeze", "Shield capacity", "Spread click capacity",
+            "Enclosure capacity", "Refill capacity", "Virus capacity", "Trap capacity", "Bomb capacity", "Mine capacity",
         ])
     })
 
@@ -87,6 +88,16 @@ describe("the coin rules", () => {
         expect(offerFlawOf([{...BOMB, price: ""}])).toBe("Offer 1 · Price: a whole number above 0.")
     })
 
+    it("starts each additional storage offer at its initial level and price", () => {
+        const initial = [
+            [BonusKind.ENCLOSE_CLICKS, "300"], [BonusKind.REFILL, "1500"], [BonusKind.VIRUS, "1200"],
+            [BonusKind.TRAP, "300"], [BonusKind.BOMB, "1200"], [BonusKind.MINE, "300"],
+        ] as const
+        const added = initial.map(([kind, price]) => ({item: {case: "capacity", kind}, quantity: "1", price}))
+        expect(offersOf(played()).slice(15)).toEqual(added)
+        expect(initial.map(([kind]) => selectItem(`capacity:${kind}`))).toEqual(added)
+    })
+
     it("allows one offer per kind and level, including when a lower level goes off sale", () => {
         const [shield, , shield3, spread] = offersOf(played()).slice(10)
 
@@ -95,7 +106,7 @@ describe("the coin rules", () => {
         for (const quantity of ["0", "1.5", "4"]) {
             expect(offerFlawOf([{...shield, quantity}])).toBe("Offer 1 has an unsupported capacity upgrade.")
         }
-        expect(offerFlawOf([{...spread, item: {case: "capacity", kind: BonusKind.BOMB}}])).toBe("Offer 1 has an unsupported capacity upgrade.")
+        expect(offerFlawOf([{...spread, item: {case: "capacity", kind: BonusKind.RALLY}}])).toBe("Offer 1 has an unsupported capacity upgrade.")
     })
 
     it("leaves out an offer of no item", () => {

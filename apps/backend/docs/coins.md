@@ -65,19 +65,28 @@ click.
   freeze needs no level.
 - **Prices come from days of play per euro, never shown to players**:
   `price = coins a player earns in a day × days of play per euro × the pack's worth in euros`. A player earns about 48
-  coins a day (measured at the default rates, about 1.8 missions done each), and 2 days of play buy a euro. A pack is
-  what one box holds at most: a bought pack is a box the player chose. Its worth is tiered by how often a box draws the
-  kind and how high the ladder puts it. A freeze is the top tier: two days of play for one day kept, which the streak's
-  XP and titles reward for weeks.
+  coins a day (measured at the default rates, about 1.8 missions done each), and 2 days of play buy a euro. The pack's
+  worth depends on how often a box draws the kind and how high the ladder puts it. The shop sets quantities separately
+  from random rewards. For example, 25 coins buy four spread clicks even after box and quiz drops double. A freeze
+  costs two days of play for one day kept, which the streak's XP and titles reward for weeks.
 - **The operator tunes the prices; a change applies to the purchases after it.**
 
 ### Permanent storage
 
-The shop sells [storage levels](charges.md#permanent-storage) for each unlocked kind that supports them. The
-initial shield offers cost 150, 300 and 600 coins for levels one through three. Spread offers cost 300 and 600
-coins for levels one and two. The operator may change a price or withdraw an offer. The account keeps its
-purchased levels. Planet's active rules determine the extra space each level provides, including during battles.
-Buying a level grants no charges and leaves the reward for gaining a player level unchanged.
+The shop supports three [storage levels](charges.md#permanent-storage) per unlocked kind except Rally.
+Each price below buys one level. A dash means the initial shop has no offer for that level.
+
+| Bonus | Level 1 (coins) | Level 2 | Level 3 |
+|---|---:|---:|---:|
+| Shields | 150 | 300 | 600 |
+| Spread clicks | 300 | 600 | — |
+| Enclose clicks, trap, mine | 300 | — | — |
+| Bomb, virus | 1,200 | — | — |
+| Refill | 1,500 | — | — |
+
+The operator may add, reprice or withdraw offers. The account keeps its purchased levels. Planet's active rules
+determine the extra space each level provides, including during battles. Buying a level grants no charges and
+leaves the reward for gaining a player level unchanged.
 
 The wallet lock covers checking the highest delivered level for this account and kind and taking the price.
 Only the next level can be bought. A pending purchase blocks another upgrade of that kind across tabs until

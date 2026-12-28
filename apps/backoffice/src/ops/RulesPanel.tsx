@@ -11,9 +11,9 @@ import {useCall} from "../useCall.ts"
 import {BoardField, SwitchField, ValueField} from "./RuleFields.tsx"
 import {
     BOARD_LABEL, changesOf, CHARGE_SWITCHES, clicksOf, complete, copyOf, DEFAULT_SET, Draft, draftOf, GROUPS, playedOf, playOf, saveRuleSet,
-    storagePreview, tempoOf, tollOf, TollStep,
+    STORAGE, storagePreview, tempoOf, tollOf, TollStep,
 } from "./rules.ts"
-import {changedAt} from "./ruleValues.ts"
+import {changedAt, Field} from "./ruleValues.ts"
 
 // made: an edit of a set kept, with its name fixed; otherwise a new set copied from `from`. Either way the form
 // shows what it changes from that set. defaults: default's values, for a set that plays them where it holds none.
@@ -114,6 +114,16 @@ function SetForm({planet, editing, onCancel, onSaved}: {
     const title = editing.made ? `Edit ${editing.from}` : `New set from ${editing.from}`
     const changes = changesOf(editing.draft, draft)
     const defaults = editing.defaults
+    const editField = (field: Field) => (
+        <ValueField
+            key={field.path}
+            field={field}
+            typed={draft.values[field.path] ?? ""}
+            inherited={defaults === undefined ? undefined : defaults.values[field.path] ?? ""}
+            was={changedAt(editing.draft, draft, field.path) ? editing.draft.values[field.path] : undefined}
+            onChange={typed => value(field.path, typed)}
+        />
+    )
 
     return (
         <section className="detail editor" aria-label={title}>
@@ -173,27 +183,28 @@ function SetForm({planet, editing, onCancel, onSaved}: {
                                         inherits={defaults !== undefined} boards={[...BOARDS.keys()]}
                                         onChange={board => change({board})}/>
                         )}
-                        {group.title === "Storage upgrades" && <>
+                        {group.title === "Storage upgrades" ? <>
                             <p className="hint">
                                 Enter each level’s total increase over the base limit, from 0 to 100% with up to two decimals.
                                 Extra slots round down. Players can only buy a level if it adds space.
                                 Set all three to 0 to pause upgrades for a bonus. Set prices in Coin rules.
                             </p>
-                            <p className="hint">Base → Level 1 → Level 2 → Level 3</p>
-                            {storagePreview(draft, defaults).map(line => <p key={line}>{line}</p>)}
-                        </>}
-                        <div className="fields">
-                            {group.fields.map(field => (
-                                <ValueField
-                                    key={field.path}
-                                    field={field}
-                                    typed={draft.values[field.path] ?? ""}
-                                    inherited={defaults === undefined ? undefined : defaults.values[field.path] ?? ""}
-                                    was={changedAt(editing.draft, draft, field.path) ? editing.draft.values[field.path] : undefined}
-                                    onChange={typed => value(field.path, typed)}
-                                />
-                            ))}
-                        </div>
+                            <p className="hint">Open a bonus to edit its levels. Base → Level 1 → Level 2 → Level 3</p>
+                            <div className="rule-parts">
+                                {STORAGE.map(bonus => {
+                                    const changed = bonus.fields.filter(field => changedAt(editing.draft, draft, field.path)).length
+                                    return (
+                                        <details className="rule-part" key={bonus.kind}>
+                                            <summary>
+                                                <span className="part-name">{storagePreview(bonus, draft, defaults)}</span>
+                                                {changed > 0 && <span className="status status-warn">{changesWord(changed)}</span>}
+                                            </summary>
+                                            <div className="part-body"><div className="fields">{bonus.fields.map(editField)}</div></div>
+                                        </details>
+                                    )
+                                })}
+                            </div>
+                        </> : <div className="fields">{group.fields.map(editField)}</div>}
                     </fieldset>
                 ))}
                 <Toll steps={draft.toll} defaults={defaults?.toll} inherits={defaults !== undefined} onChange={toll => change({toll})}/>

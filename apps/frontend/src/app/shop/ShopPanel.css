@@ -479,7 +479,7 @@
 
 /* A change of limit reads across the row. Only a consumable pack wears a quantity tag. */
 .shop-capacity-detail {
-    margin: 0 0 var(--space-3);
+    margin: 0;
     color: var(--text-soft);
     font-weight: var(--weight-body);
 }

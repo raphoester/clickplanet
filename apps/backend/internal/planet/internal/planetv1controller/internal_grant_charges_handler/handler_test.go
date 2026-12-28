@@ -71,7 +71,8 @@ func TestOnlyLastingPurchasesOfTheNextStorageLevelCanExpandAStack(t *testing.T) 
 		{planetv1.BonusKind_BONUS_KIND_SHIELDS, 1, false, false},
 		{planetv1.BonusKind_BONUS_KIND_SHIELDS, 4, true, false},
 		{planetv1.BonusKind_BONUS_KIND_SPREAD_CLICKS, 1, true, true},
-		{planetv1.BonusKind_BONUS_KIND_REFILL, 1, true, false},
+		{planetv1.BonusKind_BONUS_KIND_REFILL, 1, true, true},
+		{planetv1.BonusKind_BONUS_KIND_RALLY, 1, true, false},
 		{planetv1.BonusKind_BONUS_KIND_BOMB, 0, true, false},
 	} {
 		brief, lasting := &payment{}, &payment{}

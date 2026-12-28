@@ -4,6 +4,7 @@ import {afterEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, fireEvent, render, screen, within} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import {CoinsRead, Offer, Purchase, PurchaseRefusedError} from "../../backends/coins.ts"
+import {FAKE_OFFERS} from "../../backends/fakeCoinsBackend.ts"
 import {ChargeKind, NO_CHARGES} from "../../domain/bonus.ts"
 import {useBonus} from "../bonus/bonusStore.ts"
 import {BASIC_BONUSES, RULES} from "../../testdata/bonusRules.ts"
@@ -175,13 +176,38 @@ describe("ShopPanel", () => {
         expect(shelf()).toBeNull()
     })
 
+    it("keeps packs visible with eight upgrades, hiding disabled and unlimited kinds as rules change", () => {
+        signedIn(2000)
+        useCoins.setState({offers: [...FAKE_OFFERS]})
+        useBonus.setState({rules: RULES})
+        render(<ShopPanel backend={shop()} onClose={() => {}}/>)
+        const shelf = within(screen.getByRole("region", {name: "Permanent storage"}))
+        const toggle = shelf.getByRole("button", {name: "Permanent storage"})
+        expect(toggle.getAttribute("aria-expanded")).toBe("false")
+        expect(screen.getByRole("button", {name: "Buy Refill ×1 for 25 coins"})).toBeTruthy()
+        fireEvent.click(toggle)
+        expect(shelf.getAllByRole("listitem")).toHaveLength(8)
+        for (const name of ["Refill", "Virus", "Bomb"]) {
+            expect(shelf.getByRole("button", {name: new RegExp(`Raise the ${name} limit from 1 to 2`)})).toBeTruthy()
+        }
+        for (const name of ["Enclose", "Trap", "Mine"]) {
+            expect(shelf.getByRole("button", {name: `Raise the ${name} limit from 3 to 4 for 300 coins`})).toBeTruthy()
+        }
+        act(() => useBonus.getState().setRules({...RULES, enclosuresUnlimited: true, minesOff: true}))
+        expect(shelf.getAllByRole("listitem")).toHaveLength(6)
+        expect(shelf.queryByText("Enclose")).toBeNull()
+        expect(shelf.queryByText("Mine")).toBeNull()
+    })
+
     it("sells space on a full stack, stays pending across tabs and shows ownership only from the inventory", async () => {
         vi.useFakeTimers()
         signedIn(600)
-        useCoins.setState({offers: [MORE_SHIELDS, MORE_SPREAD, charges("shields", 20, 25)]})
-        useBonus.setState({rules: {...RULES, shields: 60, shieldStorageLimits: [63, 66, 69]}, charges: {...NO_CHARGES, shields: 60}})
+        useCoins.setState({offers: [...FAKE_OFFERS]})
+        useBonus.setState({rules: {...RULES, shields: 60, storageLimits: {...RULES.storageLimits, shields: [63, 66, 69]}},
+            charges: {...NO_CHARGES, shields: 60}})
         const backend = shop(async () => 450)
         render(<ShopPanel backend={backend} onClose={() => {}} collection={{label: "Collection", content: "My items"}}/>)
+        fireEvent.click(screen.getByRole("button", {name: "Permanent storage"}))
         const upgrade = () => screen.queryByRole("button", {name: "Raise the Shield limit from 60 to 63 for 150 coins"})
         await act(async () => fireEvent.click(upgrade()!))
 
@@ -194,8 +220,8 @@ describe("ShopPanel", () => {
         expect(screen.getByRole("button", {name: /Raise the Spread limit/})).toHaveProperty("disabled", false)
         expect(screen.getByRole("button", {name: "Buy Shield ×20 for 25 coins"})).toHaveProperty("disabled", false)
 
-        act(() => useBonus.getState().setCharges({...NO_CHARGES, shields: 60, shieldStorageLevel: 1}))
-        expect(screen.getByText("Owned")).toBeTruthy()
+        act(() => useBonus.getState().setCharges({...NO_CHARGES, shields: 60, storageLevels: {shields: 1}}))
+        expect(screen.getByRole("button", {name: "Raise the Shield limit from 63 to 66 for 300 coins"})).toBeTruthy()
         expect(screen.queryByText("Pending")).toBeNull()
         await act(async () => vi.advanceTimersByTimeAsync(COINS_READ_AGAIN_MS))
         expect(upgrade()).toBeNull()
@@ -215,24 +241,24 @@ describe("ShopPanel", () => {
         expect(screen.getByText("Lv 0")).toBeTruthy()
         expect(screen.getByRole("button", {name: "Raise the Spread limit from 8 to 9 for 300 coins"})).toBeTruthy()
 
-        act(() => useBonus.getState().setCharges({...NO_CHARGES, spreadStorageLevel: 1}))
+        act(() => useBonus.getState().setCharges({...NO_CHARGES, storageLevels: {spreadClicks: 1}}))
         expect(screen.getByText("Lv 1")).toBeTruthy()
         expect(screen.getByRole("button", {name: "Raise the Spread limit from 9 to 10 for 600 coins"})).toBeTruthy()
-        act(() => useBonus.getState().setRules({...RULES, spreadClicks: 32, spreadStorageLimits: [32, 32, 32]}))
+        act(() => useBonus.getState().setRules({...RULES, spreadClicks: 32, storageLimits: {spreadClicks: [32, 32, 32]}}))
         expect(within(shelf()!).getByText("Paused")).toBeTruthy()
         expect(within(shelf()!).getByText("Lv 1")).toBeTruthy()
         expect(within(shelf()!).getByText("32")).toBeTruthy()
-        expect(within(shelf()!).queryByRole("button")).toBeNull()
-        act(() => useBonus.getState().setRules({...RULES, spreadStorageLimits: []}))
+        expect(within(shelf()!).queryByRole("button", {name: /Raise/})).toBeNull()
+        act(() => useBonus.getState().setRules({...RULES, storageLimits: {}}))
         expect(shelf()).toBeNull()
-        act(() => useBonus.getState().setRules({...RULES, spreadClicks: 16, spreadStorageLimits: [18, 20, 22]}))
+        act(() => useBonus.getState().setRules({...RULES, spreadClicks: 16, storageLimits: {spreadClicks: [18, 20, 22]}}))
         expect(within(shelf()!).queryByText("Paused")).toBeNull()
         const second = screen.getByRole("button", {name: "Raise the Spread limit from 18 to 20 for 600 coins"})
         await act(async () => fireEvent.click(second))
         expect(backend.buy).toHaveBeenCalledWith(expect.objectContaining({offer: SECOND_SPREAD}))
         expect(screen.getByText("Pending")).toBeTruthy()
-        act(() => useBonus.getState().setCharges({...NO_CHARGES, spreadStorageLevel: 2}))
-        expect(within(shelf()!).queryByRole("button")).toBeNull()
+        act(() => useBonus.getState().setCharges({...NO_CHARGES, storageLevels: {spreadClicks: 2}}))
+        expect(within(shelf()!).queryByRole("button", {name: /Raise/})).toBeNull()
         expect(screen.getByText("Lv 2")).toBeTruthy()
         expect(screen.getByText("Owned")).toBeTruthy()
         act(() => useBonus.getState().setRules(RULES))

@@ -52,8 +52,14 @@ type Held struct {
 
 	Traps int
 
-	ShieldStorageLevel int
-	SpreadStorageLevel int
+	ShieldStorageLevel  int
+	SpreadStorageLevel  int
+	EncloseStorageLevel int
+	RefillStorageLevel  int
+	VirusStorageLevel   int
+	TrapStorageLevel    int
+	BombStorageLevel    int
+	MineStorageLevel    int
 }
 
 func (h Held) Count(kind Kind) int {
@@ -86,10 +92,10 @@ func (h Held) Empty() bool {
 }
 
 func (h Held) GrantError() error {
-	if h.ShieldStorageLevel != 0 || h.SpreadStorageLevel != 0 {
-		return ErrInvalidCapacity
-	}
 	for _, kind := range Kinds {
+		if h.StorageLevel(kind) != 0 {
+			return ErrInvalidCapacity
+		}
 		if h.Count(kind) < 0 {
 			return fmt.Errorf("%w: %+v", ErrNegativeGrant, h)
 		}

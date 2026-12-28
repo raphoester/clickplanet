@@ -27,8 +27,9 @@ freeze. Players cannot buy Coins or turn a paid purchase into bonus charges.
 - **A kind shows locked by the ladder alone, not by the bonus gates**: the server's shop refuses what the account has
   not unlocked, gates on or off.
 - **The shelf hides disabled kinds** as soon as the current charge rules change, even while the shop is open.
-- **Permanent storage sits above the consumable packs.** Each kind has a single row comparing the current
-  storage level and limit to the next listed level and its limit. The shop uses the totals from planet's
+- **Permanent storage folds above the consumable packs.** It starts collapsed when more than two kinds
+  have upgrades alongside packs, unless a purchase is pending. All bonuses except Rally support upgrades.
+  Each row compares the current level and limit to the next available upgrade. The shop uses the totals from planet's
   [active rules](charges.md), including in battles. A full inventory can still gain space. Each level starts empty.
   The regular player level requirement applies. An upgrade is unavailable if the kind is disabled or unlimited,
   or if the next level gives no extra room. When a battle suspends the extra slots for a playable bonus, the

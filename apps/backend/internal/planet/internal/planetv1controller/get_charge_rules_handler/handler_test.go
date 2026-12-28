@@ -90,14 +90,25 @@ func TestStorageLimitsChangeWithTheRulesInForce(t *testing.T) {
 	rules.Shield.Held = 60
 	inForce := func() charges.Rules { return rules }
 	handler := get_charge_rules_handler.New(inForce, charges.NewBombing(inForce, clicks.Spacing(0.004), fish.Even(1)), ringOf(inForce), toll{}, noReach, noCapitalRule)
-	got := answered(t, handler)
-	assert.Equal(t, []uint32{63, 66, 69}, got.GetShieldStorageLimits())
-	assert.Equal(t, []uint32{9, 10, 11}, got.GetSpreadStorageLimits())
-	rules.Shield.Held, rules.Spread.Clicks = 80, 16
+	limits := func() map[planetv1.BonusKind][]uint32 {
+		out := make(map[planetv1.BonusKind][]uint32)
+		for _, storage := range answered(t, handler).GetStorageLimits() {
+			out[storage.GetKind()] = storage.GetLimits()
+		}
+		return out
+	}
+	got := limits()
+	assert.Len(t, got, 8)
+	assert.Equal(t, []uint32{63, 66, 69}, got[planetv1.BonusKind_BONUS_KIND_SHIELDS])
+	assert.Equal(t, []uint32{18, 20, 22}, got[planetv1.BonusKind_BONUS_KIND_SPREAD_CLICKS])
+	assert.Equal(t, []uint32{4, 5, 6}, got[planetv1.BonusKind_BONUS_KIND_ENCLOSE_CLICKS])
+	assert.Equal(t, []uint32{2, 2, 2}, got[planetv1.BonusKind_BONUS_KIND_REFILL])
+	assert.NotContains(t, got, planetv1.BonusKind_BONUS_KIND_RALLY)
+	rules.Shield.Held, rules.Spread.Clicks = 80, 32
 	rules.Spread.Storage = charges.StorageRules{}
-	got = answered(t, handler)
-	assert.Equal(t, []uint32{84, 88, 92}, got.GetShieldStorageLimits())
-	assert.Equal(t, []uint32{16, 16, 16}, got.GetSpreadStorageLimits())
+	got = limits()
+	assert.Equal(t, []uint32{84, 88, 92}, got[planetv1.BonusKind_BONUS_KIND_SHIELDS])
+	assert.Equal(t, []uint32{32, 32, 32}, got[planetv1.BonusKind_BONUS_KIND_SPREAD_CLICKS])
 }
 
 func TestThePageIsToldEnclosuresAreOff(t *testing.T) {

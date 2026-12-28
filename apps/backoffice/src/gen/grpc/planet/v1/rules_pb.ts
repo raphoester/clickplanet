@@ -584,6 +584,11 @@ export class RefillRules extends Message<RefillRules> {
    */
   off?: boolean;
 
+  /**
+   * @generated from field: planet.v1.StorageRules storage = 3;
+   */
+  storage?: StorageRules;
+
   constructor(data?: PartialMessage<RefillRules>) {
     super();
     proto3.util.initPartial(data, this);
@@ -594,6 +599,7 @@ export class RefillRules extends Message<RefillRules> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "held", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
     { no: 2, name: "off", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
+    { no: 3, name: "storage", kind: "message", T: StorageRules },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RefillRules {
@@ -769,6 +775,11 @@ export class BombRules extends Message<BombRules> {
    */
   tsunami?: TsunamiRules;
 
+  /**
+   * @generated from field: planet.v1.StorageRules storage = 5;
+   */
+  storage?: StorageRules;
+
   constructor(data?: PartialMessage<BombRules>) {
     super();
     proto3.util.initPartial(data, this);
@@ -781,6 +792,7 @@ export class BombRules extends Message<BombRules> {
     { no: 2, name: "off", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
     { no: 3, name: "held", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
     { no: 4, name: "tsunami", kind: "message", T: TsunamiRules },
+    { no: 5, name: "storage", kind: "message", T: StorageRules },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): BombRules {
@@ -898,6 +910,11 @@ export class EncloseRules extends Message<EncloseRules> {
    */
   off?: boolean;
 
+  /**
+   * @generated from field: planet.v1.StorageRules storage = 6;
+   */
+  storage?: StorageRules;
+
   constructor(data?: PartialMessage<EncloseRules>) {
     super();
     proto3.util.initPartial(data, this);
@@ -910,6 +927,7 @@ export class EncloseRules extends Message<EncloseRules> {
     { no: 2, name: "held", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
     { no: 4, name: "unlimited", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
     { no: 5, name: "off", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
+    { no: 6, name: "storage", kind: "message", T: StorageRules },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): EncloseRules {
@@ -1022,6 +1040,11 @@ export class VirusRules extends Message<VirusRules> {
    */
   off?: boolean;
 
+  /**
+   * @generated from field: planet.v1.StorageRules storage = 5;
+   */
+  storage?: StorageRules;
+
   constructor(data?: PartialMessage<VirusRules>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1034,6 +1057,7 @@ export class VirusRules extends Message<VirusRules> {
     { no: 2, name: "every", kind: "message", T: Duration },
     { no: 3, name: "held", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
     { no: 4, name: "off", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
+    { no: 5, name: "storage", kind: "message", T: StorageRules },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): VirusRules {
@@ -1078,6 +1102,11 @@ export class MineRules extends Message<MineRules> {
    */
   off?: boolean;
 
+  /**
+   * @generated from field: planet.v1.StorageRules storage = 4;
+   */
+  storage?: StorageRules;
+
   constructor(data?: PartialMessage<MineRules>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1089,6 +1118,7 @@ export class MineRules extends Message<MineRules> {
     { no: 1, name: "held", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
     { no: 2, name: "rings", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
     { no: 3, name: "off", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
+    { no: 4, name: "storage", kind: "message", T: StorageRules },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): MineRules {
@@ -1134,6 +1164,11 @@ export class TrapRules extends Message<TrapRules> {
    */
   off?: boolean;
 
+  /**
+   * @generated from field: planet.v1.StorageRules storage = 4;
+   */
+  storage?: StorageRules;
+
   constructor(data?: PartialMessage<TrapRules>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1145,6 +1180,7 @@ export class TrapRules extends Message<TrapRules> {
     { no: 1, name: "held", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
     { no: 2, name: "clicks", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
     { no: 3, name: "off", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
+    { no: 4, name: "storage", kind: "message", T: StorageRules },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TrapRules {

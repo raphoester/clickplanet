@@ -46,7 +46,15 @@ func TestEachStorageLevelNeedsTheUnderlyingUnlockAndItsOwnPrice(t *testing.T) {
 		{Item: offers.ShieldCapacity, Quantity: 3, Price: 600},
 		{Item: offers.SpreadCapacity, Quantity: 1, Price: 300},
 		{Item: offers.SpreadCapacity, Quantity: 2, Price: 600},
+		{Item: offers.EncloseCapacity, Quantity: 1, Price: 300},
+		{Item: offers.RefillCapacity, Quantity: 1, Price: 1500},
+		{Item: offers.VirusCapacity, Quantity: 1, Price: 1200},
+		{Item: offers.TrapCapacity, Quantity: 1, Price: 300},
+		{Item: offers.BombCapacity, Quantity: 1, Price: 1200},
+		{Item: offers.MineCapacity, Quantity: 1, Price: 300},
 	} {
+		assert.True(t, offer.Item.Capacity())
+		assert.False(t, offer.Item.Charge())
 		kind, known := offers.ChargeOf(offer.Item.Theirs())
 		require.True(t, known)
 		assert.NotEqual(t, kind, offer.Item)
@@ -65,7 +73,7 @@ func TestStorageOffersNameASupportedKindAndLevelOnce(t *testing.T) {
 		return &coinsv1.Offer{Item: &coinsv1.Offer_Capacity{Capacity: &coinsv1.Capacity{Kind: kind, Level: level}}, Price: 150}
 	}
 	_, err := offers.OffersOf([]*coinsv1.Offer{
-		storage(planetv1.BonusKind_BONUS_KIND_BOMB, 1),
+		storage(planetv1.BonusKind_BONUS_KIND_RALLY, 1),
 		storage(planetv1.BonusKind_BONUS_KIND_SHIELDS, 0),
 		storage(planetv1.BonusKind_BONUS_KIND_SPREAD_CLICKS, 4),
 		storage(planetv1.BonusKind_BONUS_KIND_SHIELDS, 2),

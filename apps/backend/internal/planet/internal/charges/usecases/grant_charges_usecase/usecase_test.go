@@ -106,7 +106,7 @@ func TestAGrantStopsAtWhatFits(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	assert.Equal(t, charges.Held{Enclosures: 3, SpreadClicks: 8}, out.After)
+	assert.Equal(t, charges.Held{Enclosures: 3, SpreadClicks: 16}, out.After)
 }
 
 func TestTheAccountIsHeldAsTheClickTokenNamesIt(t *testing.T) {

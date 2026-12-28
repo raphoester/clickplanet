@@ -12,6 +12,19 @@ func everyKind() *cpcolls.Set[Kind] {
 	return cpcolls.NewSet(Kinds...)
 }
 
+func TestBoxesAndRightAnswersUseTheSameSpreadStep(t *testing.T) {
+	rules := TestRules()
+	rules.Kinds = map[Kind]float64{KindSpreadClicks: 1}
+	rules.Spread = SpreadRules{Step: 6, MaxPerBox: 6}
+	for _, draw := range []func(Rules, Unlocked) (Reward, bool){
+		CaughtBox{}.Reward, CaughtBox{Welcome: true}.Reward, Answer{}.Reward,
+	} {
+		reward, ok := draw(rules, nil)
+		assert.True(t, ok)
+		assert.Equal(t, Reward{Kind: KindSpreadClicks, Amount: 6}, reward)
+	}
+}
+
 func TestEveryKindWeighedIsDrawn(t *testing.T) {
 	weights := TestRules().Kinds
 	weights[KindVirus] = 1
@@ -93,7 +106,7 @@ func TestABoxGivesAFewEnclosuresSpreadClicksOrShieldsAndOneOfTheRest(t *testing.
 		}
 	}
 
-	assert.Equal(t, cpcolls.NewSet(1, 2, 3, 4), seen[KindSpreadClicks], "1 to 4 spread clicks")
+	assert.Equal(t, cpcolls.NewSet(2, 4, 6, 8), seen[KindSpreadClicks], "double each spread draw")
 	assert.Equal(t, cpcolls.NewSet(1, 2, 3), seen[KindEncloseClicks], "1 to 3 enclosures")
 	assert.Equal(t, cpcolls.NewSet(5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20), seen[KindShields], "5 to 20 shields")
 	assert.Equal(t, cpcolls.NewSet(1), seen[KindBomb])

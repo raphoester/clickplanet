@@ -14,8 +14,7 @@ spends it. This doc holds the wallet's decisions, then those of each kind. What 
 - **Only an account holds a charge.** The holder is the account the click token names, so a charge survives a closed
   tab, a new address and another device. A caller with no token holds nothing.
 - **Every kind has a base size in the rule set** (`charges.<kind>.held`, or `charges.spread.clicks`).
-  Only the wallet reads these sizes. A bomb and a virus stack to 1 in `default`, which stops a stockpile dropped all
-  at once.
+  The seeded default starts with room for one bomb, one virus and 16 spread clicks. Operators can adjust each limit.
 - **A grant never takes from a stack.** A stack above a smaller size is kept, and a grant adds none until it is under
   the size.
 - **Nobody asks the wallet what a hand has room for.** A grant keeps what fits and says, for each kind it paid, how many
@@ -48,15 +47,19 @@ spends it. This doc holds the wallet's decisions, then those of each kind. What 
 
 ## Permanent storage
 
-- **Each account holds a storage level per upgradeable kind.** Shields and spread clicks each start at level zero.
+- **Each account holds a storage level per upgradeable kind.** Shields, spread clicks, enclosures, refills,
+  viruses, traps, bombs and mines each start at level zero.
   The player can buy the next level with [coins](coins.md) when it is on sale. New slots start empty.
   Ordinary grants can fill the new space. Gaining a player level
   still fills only to the common base limit. Storage has no effect on a charge's strength or on the click bank.
-- **The active rules determine the capacity.** Each field of `charges.shield.storage` and `charges.spread.storage`
+- **The active rules determine the capacity.** Each field of `charges.<kind>.storage`
   holds that level's total increase in basis points. The stack holds `base + floor(base × bps / 10000)`.
   The calculation always starts from the active base, so level 2 at 10% gives 66 shields on 60 and 88 on 80.
   The three percentages must stay equal or increase. `GetChargeRules` sends the three resulting limits for each
   kind so the page can apply the level in `ChargesHeld` as soon as the rules or the account change.
+- **Spread starts at 16 and its two shop upgrades bring it to 18 and 20.** The six additional kinds start with
+  one upgrade on sale. The migration computes each initial percentage from the configured default size, rounded
+  up to give one extra slot. Subsequent base changes scale that benefit with the same percentage.
 - **Each battle inherits or overrides each percentage.** URF's initial overrides are zero to keep a larger
   spread pool from amplifying the gap between players. Every account gets the same storage ceiling there.
   Any stock over a lower ceiling remains spendable. No new charges fit until the player goes below that ceiling.

@@ -2066,7 +2066,12 @@ describe("the rules", () => {
     it("reads the toll, the sizes of the charges, the sign-in refill, unlimited enclosures and spreads, the reach and the capitals' rules", async () => {
         const getChargeRules = vi.fn().mockResolvedValue(new GetChargeRulesResponse({
             blastRadius: 0.03, enclosureMaxTiles: 25, spreadClicks: 8, enclosures: 3, shields: 12, tileShields: 10,
-            shieldStorageLimits: [13, 14, 15], spreadStorageLimits: [9, 10, 11],
+            storageLimits: [
+                {kind: BonusKind.SHIELDS, limits: [13, 14, 15]},
+                {kind: BonusKind.SPREAD_CLICKS, limits: [9, 10, 11]},
+                {kind: BonusKind.BOMB, limits: [2, 2, 2]},
+                {kind: BonusKind.RALLY, limits: [4, 5, 6]},
+            ],
             tollSteps: [{share: 0.1, slowdown: 1.5}, {share: 0.3, slowdown: 4}], enclosuresUnlimited: true,
             reach: true, knockOut: true, capitalShieldsFixed: false, bombsOff: true, spreadUnlimited: true,
             refillsOff: true, shieldsOff: true, virusesOff: true, minesOff: true, trapsOff: true,
@@ -2081,7 +2086,7 @@ describe("the rules", () => {
 
         await vi.waitFor(() => expect(seen.at(-1)).toEqual({
             blastRadius: 0.03, enclosureMaxTiles: 25, spreadClicks: 8, enclosures: 3, shields: 12, tileShields: 10,
-            shieldStorageLimits: [13, 14, 15], spreadStorageLimits: [9, 10, 11],
+            storageLimits: {shields: [13, 14, 15], spreadClicks: [9, 10, 11], bomb: [2, 2, 2]},
             toll: [{share: 0.1, slowdown: 1.5}, {share: 0.3, slowdown: 4}], signInRefill: true, enclosuresUnlimited: true,
             reach: true, knockOut: true, capitalShieldsFixed: false, bombsOff: true, spreadUnlimited: true,
             refillsOff: true, shieldsOff: true, virusesOff: true, minesOff: true, trapsOff: true,
@@ -2214,9 +2219,11 @@ describe("the rules", () => {
         let earlier = () => {}
         const getChargeRules = vi.fn()
             .mockImplementationOnce(() => new Promise(resolve => {
-                earlier = () => resolve(new GetChargeRulesResponse({spreadClicks: 8, spreadStorageLimits: [9, 10, 11]}))
+                earlier = () => resolve(new GetChargeRulesResponse({spreadClicks: 8,
+                    storageLimits: [{kind: BonusKind.SPREAD_CLICKS, limits: [9, 10, 11]}]}))
             }))
-            .mockResolvedValueOnce(new GetChargeRulesResponse({spreadClicks: 32, spreadStorageLimits: [32, 32, 32]}))
+            .mockResolvedValueOnce(new GetChargeRulesResponse({spreadClicks: 32,
+                storageLimits: [{kind: BonusKind.SPREAD_CLICKS, limits: [32, 32, 32]}]}))
         const listenForEvents = vi.fn(async function* () {
             yield new PlanetEvent({event: {case: "heartbeat", value: new Heartbeat()}})
             yield new PlanetEvent({event: {case: "rulesChanged", value: new RulesChanged()}})
@@ -2227,7 +2234,7 @@ describe("the rules", () => {
         await vi.waitFor(() => expect(seen.at(-1)?.spreadClicks).toBe(32))
         earlier()
         await new Promise(resolve => setTimeout(resolve, 0))
-        expect(seen.at(-1)?.spreadStorageLimits).toEqual([32, 32, 32])
+        expect(seen.at(-1)?.storageLimits.spreadClicks).toEqual([32, 32, 32])
         backend.close()
     })
 
@@ -2287,23 +2294,30 @@ describe("the charges held", () => {
     })
 
     it("holds what a grant on the stream says, with no read", async () => {
-        const getCharges = vi.fn().mockResolvedValue({charges: new ChargesHeld({shields: 5, shieldStorageLevel: 1})})
+        const getCharges = vi.fn().mockResolvedValue({charges: new ChargesHeld({shields: 5, storageLevels: [{kind: BonusKind.SHIELDS, level: 1}]})})
         let grant = () => {}
         const listenForEvents = vi.fn(async function* () {
             yield new PlanetEvent({event: {case: "heartbeat", value: new Heartbeat()}})
             await new Promise<void>(resolve => grant = resolve)
             yield new PlanetEvent({event: {case: "chargesGranted", value: new ChargesGranted({
-                charges: new ChargesHeld({bombs: 1, shields: 25, shieldStorageLevel: 2, spreadStorageLevel: 1}),
+                charges: new ChargesHeld({bombs: 1, shields: 25, storageLevels: [
+                    {kind: BonusKind.SHIELDS, level: 2},
+                    {kind: BonusKind.SPREAD_CLICKS, level: 1},
+                    {kind: BonusKind.BOMB, level: 1},
+                    {kind: BonusKind.RALLY, level: 1},
+                ]}),
             })}})
             await new Promise(() => {})
         })
         const backend = new PlanetBackend(clientWith({getCharges, listenForEvents}), 1_000)
         const seen = follow(backend)
-        await vi.waitFor(() => expect(seen.at(-1)).toMatchObject({shields: 5, shieldStorageLevel: 1}))
+        await vi.waitFor(() => expect(seen.at(-1)).toMatchObject({shields: 5, storageLevels: {shields: 1}}))
 
         grant()
 
-        await vi.waitFor(() => expect(seen.at(-1)).toEqual({...NO_CHARGES, bombs: 1, shields: 25, shieldStorageLevel: 2, spreadStorageLevel: 1}))
+        await vi.waitFor(() => expect(seen.at(-1)).toEqual({
+            ...NO_CHARGES, bombs: 1, shields: 25, storageLevels: {shields: 2, spreadClicks: 1, bomb: 1},
+        }))
         expect(getCharges).toHaveBeenCalledTimes(1)
         backend.close()
     })
@@ -2311,14 +2325,14 @@ describe("the charges held", () => {
     it("keeps a level granted on the stream while an inventory refresh was in flight", async () => {
         let earlier = () => {}
         const getCharges = vi.fn(() => new Promise(resolve => {
-            earlier = () => resolve({charges: new ChargesHeld({shieldStorageLevel: 1})})
+            earlier = () => resolve({charges: new ChargesHeld({storageLevels: [{kind: BonusKind.SHIELDS, level: 1}]})})
         }))
         let grant = () => {}
         const listenForEvents = vi.fn(async function* () {
             yield new PlanetEvent({event: {case: "heartbeat", value: new Heartbeat()}})
             await new Promise<void>(resolve => grant = resolve)
             yield new PlanetEvent({event: {case: "chargesGranted", value: new ChargesGranted({
-                charges: new ChargesHeld({shieldStorageLevel: 2}),
+                charges: new ChargesHeld({storageLevels: [{kind: BonusKind.SHIELDS, level: 2}]}),
             })}})
             await new Promise(() => {})
         })
@@ -2326,10 +2340,10 @@ describe("the charges held", () => {
         const seen = follow(backend)
         await vi.waitFor(() => expect(getCharges).toHaveBeenCalledOnce())
         grant()
-        await vi.waitFor(() => expect(seen.at(-1)?.shieldStorageLevel).toBe(2))
+        await vi.waitFor(() => expect(seen.at(-1)?.storageLevels?.shields).toBe(2))
         earlier()
         await new Promise(resolve => setTimeout(resolve, 0))
-        expect(seen.at(-1)?.shieldStorageLevel).toBe(2)
+        expect(seen.at(-1)?.storageLevels?.shields).toBe(2)
         backend.close()
     })
 

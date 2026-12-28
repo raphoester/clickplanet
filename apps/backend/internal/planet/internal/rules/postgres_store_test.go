@@ -9,6 +9,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/clicks"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/rules"
@@ -57,6 +58,43 @@ func TestTheMigrationSeedsDefaultWithProductionsRules(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.True(t, proto.Equal(rules.Seeded().Rules, set.TakeSnapshot().Rules), "%v", set.TakeSnapshot().Rules)
+}
+
+func TestStorageMigrationsRespectOperatorSizesAndPauseEveryUpgradeInURF(t *testing.T) {
+	ctx := t.Context()
+	db := cppg.New(server.CreateDatabase(t).ConfigFor("planet"))
+	require.NoError(t, db.ConnectCtx(ctx))
+	t.Cleanup(func() { _ = db.Close() })
+	require.NoError(t, db.MigrateTo(ctx, migrations.FS, 20261225123348))
+	_, err := db.On(ctx).ExecContext(ctx, `
+		UPDATE rule_sets SET rules = jsonb_set(jsonb_set(jsonb_set(rules,
+			'{charges,shield,held}', '60'), '{charges,spread,clicks}', '24'), '{charges,trap,held}', '7')
+		WHERE name = 'default';
+		INSERT INTO rule_sets (name, rules) VALUES
+			('urf', '{"charges":{"spread":{"clicks":40},"trap":{"held":12}}}'),
+			('rush', '{"charges":{"trap":{"held":14}}}')`)
+	require.NoError(t, err)
+	require.NoError(t, db.MigrateTo(ctx, migrations.FS, 20261228153537))
+	store := cprules.NewPostgresStore(db, parts.All())
+	read := func(name cprules.SetName) charges.Rules {
+		t.Helper()
+		set, err := store.Set(ctx, name)
+		require.NoError(t, err)
+		return charges.Part.Of(set)
+	}
+	base := read(cprules.Default)
+	assert.Equal(t, []uint32{63, 66, 69}, base.StorageLimits(charges.KindShields))
+	assert.Equal(t, 24, base.Spread.Clicks)
+	assert.Equal(t, []uint32{8, 9, 10}, base.StorageLimits(charges.KindTrap))
+	assert.Equal(t, []uint32{16, 18, 20}, read("rush").StorageLimits(charges.KindTrap))
+	urf := read("urf")
+	assert.Equal(t, 40, urf.Spread.Clicks)
+	assert.Equal(t, 12, urf.Trap.Held)
+	for _, kind := range charges.Kinds {
+		for _, limit := range urf.StorageLimits(kind) {
+			assert.EqualValues(t, urf.Size(kind), limit, kind)
+		}
+	}
 }
 
 func TestAValueThisBuildDoesNotKnowIsIgnored(t *testing.T) {

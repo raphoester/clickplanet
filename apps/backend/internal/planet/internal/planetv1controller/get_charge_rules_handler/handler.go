@@ -45,17 +45,22 @@ func (h GetChargeRulesHandler) GetChargeRules(
 	*connect.Request[planetv1.GetChargeRulesRequest],
 ) (*connect.Response[planetv1.GetChargeRulesResponse], error) {
 	rules, capitals := h.rules(), h.capitals()
+	var storage []*planetv1.StorageLimits
+	for _, kind := range charges.Kinds {
+		if kind.ValidStorageLevel(1) {
+			storage = append(storage, &planetv1.StorageLimits{Kind: charges.EncodeKind(kind), Limits: rules.StorageLimits(kind)})
+		}
+	}
 
 	return connect.NewResponse(&planetv1.GetChargeRulesResponse{
-		BlastRadius:         h.blast.Radius(),
-		EnclosureMaxTiles:   uint32(rules.Enclose.MaxTiles),
-		SpreadClicks:        uint32(rules.Spread.Clicks),
-		Enclosures:          uint32(rules.Enclose.Held),
-		TollSteps:           tollStepsOf(h.toll.Steps()),
-		Shields:             uint32(rules.Shield.Held),
-		TileShields:         uint32(rules.Shield.PerTile),
-		ShieldStorageLimits: rules.StorageLimits(charges.KindShields),
-		SpreadStorageLimits: rules.StorageLimits(charges.KindSpreadClicks),
+		BlastRadius:       h.blast.Radius(),
+		EnclosureMaxTiles: uint32(rules.Enclose.MaxTiles),
+		SpreadClicks:      uint32(rules.Spread.Clicks),
+		Enclosures:        uint32(rules.Enclose.Held),
+		TollSteps:         tollStepsOf(h.toll.Steps()),
+		Shields:           uint32(rules.Shield.Held),
+		TileShields:       uint32(rules.Shield.PerTile),
+		StorageLimits:     storage,
 
 		EnclosuresUnlimited: rules.Enclose.Unlimited,
 

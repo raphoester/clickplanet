@@ -68,8 +68,10 @@ message KindWeights {
 }
 
 message SpreadRules {
-  // What one box or right answer adds to the spread pool at most.
+  // What one box or right answer adds to the spread pool at most. A multiple of step.
   optional uint32 max_per_box = 1;
+  // Draw a positive multiple of this many clicks, with equal probability up to max_per_box.
+  optional uint32 step = 2;
 }
 
 message EncloseRules {

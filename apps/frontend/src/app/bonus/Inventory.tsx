@@ -8,13 +8,12 @@ import {
     chargeOff,
     Charges,
     gatesOf,
+    heldLimit,
     inUnlockOrder,
     lockedAt,
     NEVER,
     NO_LEVEL,
     slotOf,
-    storageLevel,
-    storageLimit,
     Switches,
 } from '../../domain/bonus.ts'
 import {BonusGuide, isLearning, isNew} from '../../domain/bonusGuide.ts'
@@ -143,13 +142,14 @@ export default function Inventory(
 
     const shownOf = (kind: ChargeKind): Omit<Shown, "lockedAt"> | undefined => {
         if (chargeOff(kind, rules)) return undefined
+        const limit = rules && heldLimit(charges, rules, kind)
         switch (kind) {
             case "refill":
                 return {
                     kind,
                     name: t("bonus.refill"),
                     held: charges.refills > 0,
-                    count: stackCountOf(charges.refills, rules?.refills),
+                    count: stackCountOf(charges.refills, limit),
                     hint: t("inventory.refill.hint"),
                     onPress: onUseRefill && (() => {
                         markUsed("refill")
@@ -162,7 +162,7 @@ export default function Inventory(
                     kind,
                     name: t("bonus.bomb"),
                     held: charges.bombs > 0,
-                    count: stackCountOf(charges.bombs, rules?.bombs),
+                    count: stackCountOf(charges.bombs, limit),
                     on: bombArmed,
                     state: bombArmed ? t("inventory.state.aim") : undefined,
                     hint: bombArmed ? t("inventory.bomb.putAway") : t("inventory.bomb.hint"),
@@ -176,7 +176,7 @@ export default function Inventory(
                     kind,
                     name: t("bonus.spread"),
                     held: spreadUnlimited || charges.spreadClicksLeft > 0,
-                    count: spreadUnlimited ? "∞" : countOf(charges.spreadClicksLeft, rules && storageLimit(rules, kind, storageLevel(charges, kind))),
+                    count: spreadUnlimited ? "∞" : countOf(charges.spreadClicksLeft, limit),
                     endless: spreadUnlimited,
                     on: switches.spread,
                     state: switches.spread ? t("inventory.state.on") : undefined,
@@ -191,7 +191,7 @@ export default function Inventory(
                     kind,
                     name: t("bonus.enclose"),
                     held: unlimited || charges.enclosures > 0,
-                    count: unlimited ? "∞" : countOf(charges.enclosures, rules?.enclosures),
+                    count: unlimited ? "∞" : countOf(charges.enclosures, limit),
                     endless: unlimited,
                     on: switches.enclose,
                     state: switches.enclose ? t("inventory.state.on") : undefined,
@@ -208,7 +208,7 @@ export default function Inventory(
                     kind,
                     name: t("bonus.shield"),
                     held: charges.shields > 0,
-                    count: countOf(charges.shields, rules && storageLimit(rules, kind, storageLevel(charges, kind))),
+                    count: countOf(charges.shields, limit),
                     on: switches.shield,
                     state: switches.shield ? t("inventory.state.on") : undefined,
                     hint: switches.shield ? t("inventory.shield.off") : t("inventory.shield.hint"),
@@ -223,7 +223,7 @@ export default function Inventory(
                     kind,
                     name: t("bonus.virus"),
                     held: charges.viruses > 0,
-                    count: stackCountOf(charges.viruses, rules?.viruses),
+                    count: stackCountOf(charges.viruses, limit),
                     on: virusAimed,
                     state: virusAimed ? t("inventory.state.aim") : undefined,
                     hint: virusAimed
@@ -242,7 +242,7 @@ export default function Inventory(
                     kind,
                     name: t("bonus.mine"),
                     held: charges.mines > 0,
-                    count: countOf(charges.mines, rules?.mines),
+                    count: countOf(charges.mines, limit),
                     on: mineAimed,
                     state: mineAimed ? t("inventory.state.aim") : undefined,
                     hint: mineAimed ? t("inventory.mine.putAway") : t("inventory.mine.hint"),
@@ -256,7 +256,7 @@ export default function Inventory(
                     kind,
                     name: t("bonus.rally"),
                     held: charges.rallies > 0,
-                    count: countOf(charges.rallies, rules?.rallies),
+                    count: countOf(charges.rallies, limit),
                     on: rallyAimed,
                     state: rallyAimed ? t("inventory.state.aim") : undefined,
                     hint: rallyAimed ? t("inventory.rally.putAway") : t("inventory.rally.hint"),
@@ -270,7 +270,7 @@ export default function Inventory(
                     kind,
                     name: t("bonus.trap"),
                     held: charges.traps > 0,
-                    count: countOf(charges.traps, rules?.traps),
+                    count: countOf(charges.traps, limit),
                     on: trapAimed,
                     state: trapAimed ? t("inventory.state.aim") : undefined,
                     hint: trapAimed ? t("inventory.trap.putAway") : t("inventory.trap.hint"),

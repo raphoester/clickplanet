@@ -34,6 +34,12 @@ func Seeded() []*coinsv1.Offer {
 		storage(planetv1.BonusKind_BONUS_KIND_SHIELDS, 3, 600),
 		storage(planetv1.BonusKind_BONUS_KIND_SPREAD_CLICKS, 1, 300),
 		storage(planetv1.BonusKind_BONUS_KIND_SPREAD_CLICKS, 2, 600),
+		storage(planetv1.BonusKind_BONUS_KIND_ENCLOSE_CLICKS, 1, 300),
+		storage(planetv1.BonusKind_BONUS_KIND_REFILL, 1, 1500),
+		storage(planetv1.BonusKind_BONUS_KIND_VIRUS, 1, 1200),
+		storage(planetv1.BonusKind_BONUS_KIND_TRAP, 1, 300),
+		storage(planetv1.BonusKind_BONUS_KIND_BOMB, 1, 1200),
+		storage(planetv1.BonusKind_BONUS_KIND_MINE, 1, 300),
 	}
 }
 

@@ -139,20 +139,32 @@ or an API with the practice handlers.
   battle sells at other prices. The coin rates and the offers are saved whole and together, so a save never drops the
   offers.
 
+### Spread rewards
+
+**Box & quiz rules → What a box or a right answer holds → What it grants** controls the spread reward for both
+sources. Enter a positive whole step and a positive maximum divisible by that step. The initial step of 2 and
+maximum of 8 give equally likely rewards of 2, 4, 6 or 8 spread clicks. The draw weight and shop quantity are
+separate settings.
+
 ### Storage upgrades
 
 **Coin rules → Offers** sets one price per bonus and level. Players buy levels in order. Withdrawing a level keeps
 existing purchases and still lets its owners buy the next one. The player's Coins tab shows the level bought, its
 price and whether it was delivered or refunded.
 
+Initially the shop offers three shield levels, two spread levels and one level each for enclosures, refills,
+viruses, traps, bombs and mines. The base limit of 16 spread clicks rises to 18 at level 1 and 20 at level 2.
+The six new level 1 offers each add one slot at the initial base limit. Rallies have no storage upgrades.
+
 **Game rules → Storage upgrades** sets what each purchased level means in this set. Enter each level’s total
 increase as a percentage of the set’s base limit. Use 0 to 100, with up to two decimals. Percentages must stay
-the same or rise from one level to the next. The preview shows the base and the three limits, rounded down to
-whole slots. For example, 10% at level 2 gives 66 shields on a base of 60 and 88 on a base of 80. Check the
+the same or rise from one level to the next. Open a bonus to edit its levels. The preview shows the base and
+all three limits, including levels off sale, rounded down to whole slots. For example, 10% at level 2 gives
+66 shields on a base of 60 and 88 on a base of 80. Check the
 preview before offering a level. When rounding leaves two limits equal, players cannot buy the upgrade between them.
 
 For a battle, leave a field blank to follow the default percentage, or enter 0 for all three levels to suspend that
-bonus’s upgrades. The initial URF settings do this for both bonuses. The account keeps its levels and any stock
+bonus’s upgrades. The initial URF settings do this for all eight bonuses. The account keeps its levels and any stock
 above a lower limit. Restoring the usual rules restores the usual caps.
 
 ## The rule schedule

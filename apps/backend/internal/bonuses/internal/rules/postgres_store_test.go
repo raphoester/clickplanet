@@ -13,6 +13,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses/internal/migrations"
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses/internal/rules"
 	"github.com/raphoester/clickplanet.lol-backend/internal/bonuses/internal/rules/parts"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cprules"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
@@ -28,12 +29,34 @@ func TestThePostgresStoreKeepsTheContract(t *testing.T) {
 		Parts:   parts.All(),
 		Default: rules.Seeded(),
 		Rush: func() *bonusesv1.Rules {
-			return &bonusesv1.Rules{Spread: &bonusesv1.SpreadRules{MaxPerBox: proto.Uint32(3)}}
+			return &bonusesv1.Rules{Spread: &bonusesv1.SpreadRules{MaxPerBox: proto.Uint32(6)}}
 		},
 		Other: func() *bonusesv1.Rules {
 			return &bonusesv1.Rules{Enclose: &bonusesv1.EncloseRules{MaxPerBox: proto.Uint32(5)}}
 		},
 	})
+}
+
+func TestSpreadMigrationDoublesCustomRewardsAndPreservesInheritance(t *testing.T) {
+	ctx := t.Context()
+	db := cppg.New(server.CreateDatabase(t).ConfigFor("bonuses"))
+	require.NoError(t, db.ConnectCtx(ctx))
+	t.Cleanup(func() { _ = db.Close() })
+	require.NoError(t, db.MigrateTo(ctx, migrations.FS, 20261123140201))
+	_, err := db.On(ctx).ExecContext(ctx, `
+		INSERT INTO rule_sets (name, rules) VALUES ('urf', '{"spread":{"maxPerBox":7}}'), ('rush', '{}')`)
+	require.NoError(t, err)
+	require.NoError(t, db.MigrateTo(ctx, migrations.FS, 20261228153537))
+	store := cprules.NewPostgresStore(db, parts.All())
+	urf, err := store.Set(ctx, "urf")
+	require.NoError(t, err)
+	assert.EqualValues(t, 14, urf.TakePlayedSnapshot().Rules.GetSpread().GetMaxPerBox())
+	assert.EqualValues(t, 2, urf.TakePlayedSnapshot().Rules.GetSpread().GetStep())
+	rush, err := store.Set(ctx, "rush")
+	require.NoError(t, err)
+	assert.Nil(t, rush.TakeSnapshot().Rules.GetSpread())
+	assert.EqualValues(t, 8, rush.TakePlayedSnapshot().Rules.GetSpread().GetMaxPerBox())
+	assert.EqualValues(t, 2, rush.TakePlayedSnapshot().Rules.GetSpread().GetStep())
 }
 
 // With no planet schema to copy from, the migration seeds production's default.

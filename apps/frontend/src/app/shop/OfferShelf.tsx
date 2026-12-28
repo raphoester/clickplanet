@@ -1,7 +1,7 @@
 import {type ReactNode, useEffect, useId, useMemo, useState} from "react"
 import {itemKey, Offer, sameItem, ShopItem} from "../../backends/coins.ts"
 import {
-    BonusRules, canUpgradeStorage, chargeOff, Charges, ladderLockedAt, NO_LEVEL, storageLevel, storageLimit, storageLimits,
+    BonusRules, canUpgradeStorage, chargeOff, Charges, ladderLockedAt, NO_LEVEL, storageLevel, storageLimit, storageLimits, storageUnavailable,
 } from "../../domain/bonus.ts"
 import {useBonus} from "../bonus/bonusStore.ts"
 import {t, translator} from "../../i18n/page.ts"
@@ -12,6 +12,7 @@ import {BOUGHT_MS, buy, CoinsBackend, readOffers, useCoins} from "../coins/coins
 import BonusIcon from "@clickplanet/ui/BonusIcon.tsx"
 import {CheckIcon, LockIcon, NextIcon} from "@clickplanet/ui/icons.tsx"
 import {useLevel} from "../level/levelStore.ts"
+import Fold from "../components/Fold.tsx"
 import FreezeIcon from "../streak/FreezeIcon.tsx"
 import FreezeOffer from "../streak/FreezeOffer.tsx"
 import RepairOffer from "../streak/RepairOffer.tsx"
@@ -28,7 +29,7 @@ function storageOffers(offers: readonly Offer[], charges: Charges, rules: BonusR
         if (item.kind !== "capacity") return false
         const {charge, level} = item
         if (canUpgradeStorage(charges, rules, charge, level)) return true
-        if (chargeOff(charge, rules) || (charge === "spreadClicks" && rules.spreadUnlimited)) return false
+        if (storageUnavailable(charge, rules)) return false
         if (level !== storageLevel(charges, charge) || level > storageLimits(rules, charge).length) return false
         return !offers.some(({item: next}) => next.kind === "capacity" && next.charge === charge
             && canUpgradeStorage(charges, rules, charge, next.level))
@@ -49,7 +50,6 @@ export default function OfferShelf({backend}: {backend: CoinsBackend}) {
     const ladder = useMemo(() => ({level, unlocks}), [level, unlocks])
     const [bought, setBought] = useState<Offer | undefined>()
     const freezesTitle = useId()
-    const capacityTitle = useId()
     const [failed, setFailed] = useState(false)
     const [attempt, retry] = useState(0)
     const walletFreeze = useWallet(sellsFreeze)
@@ -118,7 +118,7 @@ export default function OfferShelf({backend}: {backend: CoinsBackend}) {
             const current = storageLevel(charges, item.charge)
             const after = storageLimit(rules, item.charge, item.level)
             capacity = {
-                current, owned: current === item.level, paused: current === item.level && after === rules[item.charge],
+                current, owned: current === item.level, paused: current === item.level && after === storageLimit(rules, item.charge, 0),
                 before: translator().number(storageLimit(rules, item.charge, current)),
                 after: translator().number(after),
             }
@@ -141,13 +141,14 @@ export default function OfferShelf({backend}: {backend: CoinsBackend}) {
                 {t("common.retry")}
             </button>
         </div> : <p className="shop-panel-loading" role="status">{t("common.loading")}</p>)}
-        {upgrades.length > 0 && <section className="shop-panel-shelf" aria-labelledby={capacityTitle}>
-            <h3 className="menu-section-title shop-panel-shelf-title" id={capacityTitle}>{t("shop.capacity.title")}</h3>
-            <p className="shop-capacity-detail">{t("shop.capacity.detail")}</p>
-            <ul className="shop-panel-grid shop-capacity-grid" style={nameFit(upgrades.map(({item}) => itemName(item)))}>
-                {upgrades.map(card)}
-            </ul>
-        </section>}
+        {upgrades.length > 0 && <div className="shop-panel-shelf">
+            <Fold title={t("shop.capacity.title")} startOpen={bonuses.length === 0 || upgrades.length <= 2 || pending.length > 0}>
+                <p className="shop-capacity-detail">{t("shop.capacity.detail")}</p>
+                <ul className="shop-panel-grid shop-capacity-grid" style={nameFit(upgrades.map(({item}) => itemName(item)))}>
+                    {upgrades.map(card)}
+                </ul>
+            </Fold>
+        </div>}
         {bonuses.length > 0 && <section className="shop-panel-shelf" aria-label={t("shop.section.bonuses")}>
             {upgrades.length > 0 && <h3 className="menu-section-title shop-panel-shelf-title">{t("shop.section.bonuses")}</h3>}
             <ul className="shop-panel-grid" style={nameFit(bonuses.map(({item}) => itemName(item)))}>{bonuses.map(card)}</ul>

@@ -18,9 +18,9 @@ aimed and drawn.
   hands underneath the tissue. Clearing the last piece of Void over a friendly wall tile can complete the ring.
 - **Base sizes and switches are rules** (`GetChargeRules`), read at load, on each `rulesChanged`, and when the stream
   comes back after a gap that may have hidden one.
-- **Storage levels belong to the account.** `ChargesHeld` carries a level for shields and another for spread.
-  At level zero the inventory shows the active base. Each higher level selects its total from
-  `GetChargeRules` for the current game. This keeps the shop and inventory in sync when a battle changes
+- **Storage levels belong to the account.** `ChargesHeld.storageLevels` carries a level per upgraded bonus.
+  At level zero the inventory shows the active base. Each higher level selects its total from the same
+  bonus in `GetChargeRules.storageLimits`. This keeps the shop and inventory in sync when a battle changes
   those totals, including a return to a smaller limit with surplus charges still held. A [storage purchase](coins.md)
   updates the hand on the same stream as other grants. Its empty reward list avoids a spurious reward notice.
   New reads supersede earlier reads, and a grant supersedes an inventory read sent before it arrived.

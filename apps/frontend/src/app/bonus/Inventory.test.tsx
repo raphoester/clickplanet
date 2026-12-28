@@ -249,12 +249,30 @@ describe("Inventory", () => {
         expect(slot(/^Shield, 7\/12/)).toBeTruthy()
     })
 
+    it("shows upgraded stacks and pools in the tray, including bonuses normally held one at a time", () => {
+        const charges = {
+            ...NO_CHARGES, refills: 1, viruses: 1, bombs: 1, enclosures: 3, traps: 2, mines: 1,
+            storageLevels: {refill: 1, virus: 1, bomb: 1, encloseClicks: 1, trap: 1, mine: 1},
+        }
+        render(inventory({charges}))
+        fireEvent.click(all())
+        expect(inTray(/^Refill, 1\/2/)).toBeTruthy()
+        expect(inTray(/^Virus, 1\/2/)).toBeTruthy()
+        expect(inTray(/^Bomb, 1\/2/)).toBeTruthy()
+        expect(inTray(/^Enclose, 3\/4/)).toBeTruthy()
+        expect(inTray(/^Trap, 2\/4/)).toBeTruthy()
+        expect(inTray(/^Mine, 1\/4/)).toBeTruthy()
+        act(() => useBonus.getState().setRules({...RULES, enclosuresUnlimited: true, minesOff: true}))
+        expect(inTray(/^Enclose, ∞/)).toBeTruthy()
+        expect(within(tray()!).queryByRole("button", {name: /^Mine/})).toBeNull()
+    })
+
     it("uses the current rules for owned levels, preserving surplus when a battle ends", () => {
-        const charges = {...NO_CHARGES, spreadClicksLeft: 14, spreadStorageLevel: 2, shields: 7, shieldStorageLevel: 1}
-        render(inventory({charges, rules: {...RULES, spreadClicks: 16, spreadStorageLimits: [16, 16, 16]}}))
+        const charges = {...NO_CHARGES, spreadClicksLeft: 14, shields: 7, storageLevels: {spreadClicks: 2, shields: 1}}
+        render(inventory({charges, rules: {...RULES, spreadClicks: 16, storageLimits: {...RULES.storageLimits, spreadClicks: [16, 16, 16]}}}))
         expect(slot(/^Spread, 14\/16/)).toBeTruthy()
         expect(slot(/^Shield, 7\/13/)).toBeTruthy()
-        act(() => useBonus.getState().setRules({...RULES, shields: 60, shieldStorageLimits: [63, 66, 69], spreadUnlimited: true}))
+        act(() => useBonus.getState().setRules({...RULES, shields: 60, storageLimits: {shields: [63, 66, 69]}, spreadUnlimited: true}))
         expect(slot(/^Spread, ∞/)).toBeTruthy()
         expect(slot(/^Shield, 7\/63/)).toBeTruthy()
         act(() => useBonus.getState().setRules(RULES))

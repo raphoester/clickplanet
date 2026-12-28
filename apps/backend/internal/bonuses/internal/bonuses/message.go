@@ -35,7 +35,7 @@ func RulesOf(m *bonusesv1.Rules) Rules {
 				KindTrap:          open.GetTrap(),
 			},
 		},
-		Spread:       SpreadRules{MaxPerBox: int(m.GetSpread().GetMaxPerBox())},
+		Spread:       SpreadRules{MaxPerBox: int(m.GetSpread().GetMaxPerBox()), Step: int(m.GetSpread().GetStep())},
 		Enclose:      EncloseRules{MaxPerBox: int(m.GetEnclose().GetMaxPerBox())},
 		Shield:       ShieldRules{MinPerBox: int(m.GetShield().GetMinPerBox()), MaxPerBox: int(m.GetShield().GetMaxPerBox())},
 		Mine:         MineRules{MaxPerBox: int(m.GetMine().GetMaxPerBox())},

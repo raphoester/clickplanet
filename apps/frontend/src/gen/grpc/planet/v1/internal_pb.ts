@@ -2130,7 +2130,7 @@ export class InternalGrantChargesRequest extends Message<InternalGrantChargesReq
 
   /**
    * With lasting, buy the next permanent storage level. Amount is the target level
-   * for shields or spread clicks. No charges are granted.
+   * for the given kind. No charges are granted.
    *
    * @generated from field: bool capacity = 6;
    */

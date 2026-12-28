@@ -232,8 +232,8 @@ describe("buy", () => {
         const backend = shop({balance: 450, buys: async () => 150})
         useCoins.setState({balance: 450})
         expect(await buy(backend, SECOND)).toBe(false)
-        useBonus.getState().setCharges({...NO_CHARGES, shieldStorageLevel: 1})
-        useBonus.getState().setRules({...RULES, shieldStorageLimits: [12, 12, 12]})
+        useBonus.getState().setCharges({...NO_CHARGES, storageLevels: {shields: 1}})
+        useBonus.getState().setRules({...RULES, storageLimits: {shields: [12, 12, 12]}})
         expect(await buy(backend, SECOND)).toBe(false)
         expect(backend.buy).not.toHaveBeenCalled()
         expect(useCoins.getState().balance).toBe(450)
@@ -244,7 +244,7 @@ describe("buy", () => {
     it("recovers a missed capacity grant from the inventory and never spends again on an owned upgrade", async () => {
         vi.useFakeTimers()
         const backend = shop({balance: 450, buys: async () => 300})
-        const refreshCharges = vi.fn(async () => useBonus.getState().setCharges({...NO_CHARGES, shieldStorageLevel: 1}))
+        const refreshCharges = vi.fn(async () => useBonus.getState().setCharges({...NO_CHARGES, storageLevels: {shields: 1}}))
         render(<Harness reader={backend} linked inventory={{refreshCharges}}/>)
         await settle()
 

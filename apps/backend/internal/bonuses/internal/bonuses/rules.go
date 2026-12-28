@@ -26,7 +26,7 @@ func (r Rules) Validate() error {
 	return errors.Join(
 		weightsProblem(r),
 		gatesProblem(r),
-		positive("spread.maxPerBox", r.Spread.MaxPerBox),
+		r.Spread.validate(),
 		positive("enclose.maxPerBox", r.Enclose.MaxPerBox),
 		positive("shield.minPerBox", r.Shield.MinPerBox),
 		atLeast("shield.maxPerBox", r.Shield.MaxPerBox, "shield.minPerBox", r.Shield.MinPerBox),
@@ -108,6 +108,14 @@ func gatesProblem(r Rules) error {
 
 type SpreadRules struct {
 	MaxPerBox int
+	Step      int
+}
+
+func (s SpreadRules) validate() error {
+	if s.Step > 0 && s.MaxPerBox%s.Step != 0 {
+		return fmt.Errorf("spread.maxPerBox must be a multiple of spread.step")
+	}
+	return errors.Join(positive("spread.maxPerBox", s.MaxPerBox), positive("spread.step", s.Step))
 }
 
 // Offered is true for a kind a box or a right answer may be: weighed above 0. A bomb while planet's bombs are off is a

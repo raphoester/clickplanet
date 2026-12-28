@@ -714,7 +714,8 @@ type RefillRules struct {
 	// How many refills a hand holds at most.
 	Held *uint32 `protobuf:"varint,1,opt,name=held,proto3,oneof" json:"held,omitempty"`
 	// Refuse grants and use, preserving refills already held.
-	Off           *bool `protobuf:"varint,2,opt,name=off,proto3,oneof" json:"off,omitempty"`
+	Off           *bool         `protobuf:"varint,2,opt,name=off,proto3,oneof" json:"off,omitempty"`
+	Storage       *StorageRules `protobuf:"bytes,3,opt,name=storage,proto3" json:"storage,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -761,6 +762,13 @@ func (x *RefillRules) GetOff() bool {
 		return *x.Off
 	}
 	return false
+}
+
+func (x *RefillRules) GetStorage() *StorageRules {
+	if x != nil {
+		return x.Storage
+	}
+	return nil
 }
 
 // Total extra storage at each purchased level in basis points of the current
@@ -918,6 +926,7 @@ type BombRules struct {
 	Held *uint32 `protobuf:"varint,3,opt,name=held,proto3,oneof" json:"held,omitempty"`
 	// What a bomb at sea does: the wave it raises.
 	Tsunami       *TsunamiRules `protobuf:"bytes,4,opt,name=tsunami,proto3" json:"tsunami,omitempty"`
+	Storage       *StorageRules `protobuf:"bytes,5,opt,name=storage,proto3" json:"storage,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -976,6 +985,13 @@ func (x *BombRules) GetHeld() uint32 {
 func (x *BombRules) GetTsunami() *TsunamiRules {
 	if x != nil {
 		return x.Tsunami
+	}
+	return nil
+}
+
+func (x *BombRules) GetStorage() *StorageRules {
+	if x != nil {
+		return x.Storage
 	}
 	return nil
 }
@@ -1064,7 +1080,8 @@ type EncloseRules struct {
 	Unlimited *bool `protobuf:"varint,4,opt,name=unlimited,proto3,oneof" json:"unlimited,omitempty"`
 	// No enclosure: a click with enclose on closes nothing and spends nothing, and a grant keeps none, a box's, a quiz's
 	// or an operator's. The enclosures held are kept. Never with unlimited.
-	Off           *bool `protobuf:"varint,5,opt,name=off,proto3,oneof" json:"off,omitempty"`
+	Off           *bool         `protobuf:"varint,5,opt,name=off,proto3,oneof" json:"off,omitempty"`
+	Storage       *StorageRules `protobuf:"bytes,6,opt,name=storage,proto3" json:"storage,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1125,6 +1142,13 @@ func (x *EncloseRules) GetOff() bool {
 		return *x.Off
 	}
 	return false
+}
+
+func (x *EncloseRules) GetStorage() *StorageRules {
+	if x != nil {
+		return x.Storage
+	}
+	return nil
 }
 
 type ShieldRules struct {
@@ -1207,7 +1231,8 @@ type VirusRules struct {
 	// How many viruses a hand holds at most.
 	Held *uint32 `protobuf:"varint,3,opt,name=held,proto3,oneof" json:"held,omitempty"`
 	// Refuse grants and new infections by players. Existing viruses continue.
-	Off           *bool `protobuf:"varint,4,opt,name=off,proto3,oneof" json:"off,omitempty"`
+	Off           *bool         `protobuf:"varint,4,opt,name=off,proto3,oneof" json:"off,omitempty"`
+	Storage       *StorageRules `protobuf:"bytes,5,opt,name=storage,proto3" json:"storage,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1270,6 +1295,13 @@ func (x *VirusRules) GetOff() bool {
 	return false
 }
 
+func (x *VirusRules) GetStorage() *StorageRules {
+	if x != nil {
+		return x.Storage
+	}
+	return nil
+}
+
 type MineRules struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// How many mines a hand holds at most.
@@ -1277,7 +1309,8 @@ type MineRules struct {
 	// How many rings of tiles around its own a mine's blast takes. 1 to 3.
 	Rings *uint32 `protobuf:"varint,2,opt,name=rings,proto3,oneof" json:"rings,omitempty"`
 	// Refuse grants and placement. Mines already on the map remain armed.
-	Off           *bool `protobuf:"varint,3,opt,name=off,proto3,oneof" json:"off,omitempty"`
+	Off           *bool         `protobuf:"varint,3,opt,name=off,proto3,oneof" json:"off,omitempty"`
+	Storage       *StorageRules `protobuf:"bytes,4,opt,name=storage,proto3" json:"storage,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1333,6 +1366,13 @@ func (x *MineRules) GetOff() bool {
 	return false
 }
 
+func (x *MineRules) GetStorage() *StorageRules {
+	if x != nil {
+		return x.Storage
+	}
+	return nil
+}
+
 type TrapRules struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// How many traps a hand holds at most.
@@ -1341,7 +1381,8 @@ type TrapRules struct {
 	// one bank at most. At least 1.
 	Clicks *uint32 `protobuf:"varint,2,opt,name=clicks,proto3,oneof" json:"clicks,omitempty"`
 	// Refuse grants and placement. Traps already on the map remain armed.
-	Off           *bool `protobuf:"varint,3,opt,name=off,proto3,oneof" json:"off,omitempty"`
+	Off           *bool         `protobuf:"varint,3,opt,name=off,proto3,oneof" json:"off,omitempty"`
+	Storage       *StorageRules `protobuf:"bytes,4,opt,name=storage,proto3" json:"storage,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1395,6 +1436,13 @@ func (x *TrapRules) GetOff() bool {
 		return *x.Off
 	}
 	return false
+}
+
+func (x *TrapRules) GetStorage() *StorageRules {
+	if x != nil {
+		return x.Storage
+	}
+	return nil
 }
 
 type RallyRules struct {
@@ -1556,10 +1604,11 @@ const file_planet_v1_rules_proto_rawDesc = "" +
 	"\x04mine\x18\x06 \x01(\v2\x14.planet.v1.MineRulesR\x04mine\x12+\n" +
 	"\x05rally\x18\a \x01(\v2\x15.planet.v1.RallyRulesR\x05rally\x12.\n" +
 	"\x06refill\x18\b \x01(\v2\x16.planet.v1.RefillRulesR\x06refill\x12(\n" +
-	"\x04trap\x18\t \x01(\v2\x14.planet.v1.TrapRulesR\x04trap\"N\n" +
+	"\x04trap\x18\t \x01(\v2\x14.planet.v1.TrapRulesR\x04trap\"\x81\x01\n" +
 	"\vRefillRules\x12\x17\n" +
 	"\x04held\x18\x01 \x01(\rH\x00R\x04held\x88\x01\x01\x12\x15\n" +
-	"\x03off\x18\x02 \x01(\bH\x01R\x03off\x88\x01\x01B\a\n" +
+	"\x03off\x18\x02 \x01(\bH\x01R\x03off\x88\x01\x01\x121\n" +
+	"\astorage\x18\x03 \x01(\v2\x17.planet.v1.StorageRulesR\astorageB\a\n" +
 	"\x05_heldB\x06\n" +
 	"\x04_off\"\xc5\x01\n" +
 	"\fStorageRules\x12'\n" +
@@ -1579,12 +1628,13 @@ const file_planet_v1_rules_proto_rawDesc = "" +
 	"\x06_ringsB\f\n" +
 	"\n" +
 	"_unlimitedB\x06\n" +
-	"\x04_offJ\x04\b\x02\x10\x03R\vmax_per_box\"\xa4\x01\n" +
+	"\x04_offJ\x04\b\x02\x10\x03R\vmax_per_box\"\xd7\x01\n" +
 	"\tBombRules\x12\x19\n" +
 	"\x05rings\x18\x01 \x01(\x01H\x00R\x05rings\x88\x01\x01\x12\x15\n" +
 	"\x03off\x18\x02 \x01(\bH\x01R\x03off\x88\x01\x01\x12\x17\n" +
 	"\x04held\x18\x03 \x01(\rH\x02R\x04held\x88\x01\x01\x121\n" +
-	"\atsunami\x18\x04 \x01(\v2\x17.planet.v1.TsunamiRulesR\atsunamiB\b\n" +
+	"\atsunami\x18\x04 \x01(\v2\x17.planet.v1.TsunamiRulesR\atsunami\x121\n" +
+	"\astorage\x18\x05 \x01(\v2\x17.planet.v1.StorageRulesR\astorageB\b\n" +
 	"\x06_ringsB\x06\n" +
 	"\x04_offB\a\n" +
 	"\x05_held\"\x9c\x01\n" +
@@ -1596,12 +1646,13 @@ const file_planet_v1_rules_proto_rawDesc = "" +
 	"\x06_ringsB\b\n" +
 	"\x06_depthB\b\n" +
 	"\x06_bombsB\x06\n" +
-	"\x04_off\"\xc3\x01\n" +
+	"\x04_off\"\xf6\x01\n" +
 	"\fEncloseRules\x12 \n" +
 	"\tmax_tiles\x18\x01 \x01(\rH\x00R\bmaxTiles\x88\x01\x01\x12\x17\n" +
 	"\x04held\x18\x02 \x01(\rH\x01R\x04held\x88\x01\x01\x12!\n" +
 	"\tunlimited\x18\x04 \x01(\bH\x02R\tunlimited\x88\x01\x01\x12\x15\n" +
-	"\x03off\x18\x05 \x01(\bH\x03R\x03off\x88\x01\x01B\f\n" +
+	"\x03off\x18\x05 \x01(\bH\x03R\x03off\x88\x01\x01\x121\n" +
+	"\astorage\x18\x06 \x01(\v2\x17.planet.v1.StorageRulesR\astorageB\f\n" +
 	"\n" +
 	"_max_tilesB\a\n" +
 	"\x05_heldB\f\n" +
@@ -1615,7 +1666,7 @@ const file_planet_v1_rules_proto_rawDesc = "" +
 	"\astorage\x18\x06 \x01(\v2\x17.planet.v1.StorageRulesR\astorageB\a\n" +
 	"\x05_heldB\v\n" +
 	"\t_per_tileB\x06\n" +
-	"\x04_offJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\vmin_per_boxR\vmax_per_box\"\xb2\x01\n" +
+	"\x04_offJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\vmin_per_boxR\vmax_per_box\"\xe5\x01\n" +
 	"\n" +
 	"VirusRules\x12#\n" +
 	"\n" +
@@ -1623,21 +1674,24 @@ const file_planet_v1_rules_proto_rawDesc = "" +
 	"infections\x88\x01\x01\x12/\n" +
 	"\x05every\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\x05every\x12\x17\n" +
 	"\x04held\x18\x03 \x01(\rH\x01R\x04held\x88\x01\x01\x12\x15\n" +
-	"\x03off\x18\x04 \x01(\bH\x02R\x03off\x88\x01\x01B\r\n" +
+	"\x03off\x18\x04 \x01(\bH\x02R\x03off\x88\x01\x01\x121\n" +
+	"\astorage\x18\x05 \x01(\v2\x17.planet.v1.StorageRulesR\astorageB\r\n" +
 	"\v_infectionsB\a\n" +
 	"\x05_heldB\x06\n" +
-	"\x04_off\"q\n" +
+	"\x04_off\"\xa4\x01\n" +
 	"\tMineRules\x12\x17\n" +
 	"\x04held\x18\x01 \x01(\rH\x00R\x04held\x88\x01\x01\x12\x19\n" +
 	"\x05rings\x18\x02 \x01(\rH\x01R\x05rings\x88\x01\x01\x12\x15\n" +
-	"\x03off\x18\x03 \x01(\bH\x02R\x03off\x88\x01\x01B\a\n" +
+	"\x03off\x18\x03 \x01(\bH\x02R\x03off\x88\x01\x01\x121\n" +
+	"\astorage\x18\x04 \x01(\v2\x17.planet.v1.StorageRulesR\astorageB\a\n" +
 	"\x05_heldB\b\n" +
 	"\x06_ringsB\x06\n" +
-	"\x04_off\"t\n" +
+	"\x04_off\"\xa7\x01\n" +
 	"\tTrapRules\x12\x17\n" +
 	"\x04held\x18\x01 \x01(\rH\x00R\x04held\x88\x01\x01\x12\x1b\n" +
 	"\x06clicks\x18\x02 \x01(\rH\x01R\x06clicks\x88\x01\x01\x12\x15\n" +
-	"\x03off\x18\x03 \x01(\bH\x02R\x03off\x88\x01\x01B\a\n" +
+	"\x03off\x18\x03 \x01(\bH\x02R\x03off\x88\x01\x01\x121\n" +
+	"\astorage\x18\x04 \x01(\v2\x17.planet.v1.StorageRulesR\astorageB\a\n" +
 	"\x05_heldB\t\n" +
 	"\a_clicksB\x06\n" +
 	"\x04_off\"\xc5\x01\n" +
@@ -1719,16 +1773,22 @@ var file_planet_v1_rules_proto_depIdxs = []int32{
 	19, // 17: planet.v1.ChargeRules.rally:type_name -> planet.v1.RallyRules
 	9,  // 18: planet.v1.ChargeRules.refill:type_name -> planet.v1.RefillRules
 	18, // 19: planet.v1.ChargeRules.trap:type_name -> planet.v1.TrapRules
-	10, // 20: planet.v1.SpreadRules.storage:type_name -> planet.v1.StorageRules
-	13, // 21: planet.v1.BombRules.tsunami:type_name -> planet.v1.TsunamiRules
-	10, // 22: planet.v1.ShieldRules.storage:type_name -> planet.v1.StorageRules
-	20, // 23: planet.v1.VirusRules.every:type_name -> google.protobuf.Duration
-	20, // 24: planet.v1.RallyRules.lasts:type_name -> google.protobuf.Duration
-	25, // [25:25] is the sub-list for method output_type
-	25, // [25:25] is the sub-list for method input_type
-	25, // [25:25] is the sub-list for extension type_name
-	25, // [25:25] is the sub-list for extension extendee
-	0,  // [0:25] is the sub-list for field type_name
+	10, // 20: planet.v1.RefillRules.storage:type_name -> planet.v1.StorageRules
+	10, // 21: planet.v1.SpreadRules.storage:type_name -> planet.v1.StorageRules
+	13, // 22: planet.v1.BombRules.tsunami:type_name -> planet.v1.TsunamiRules
+	10, // 23: planet.v1.BombRules.storage:type_name -> planet.v1.StorageRules
+	10, // 24: planet.v1.EncloseRules.storage:type_name -> planet.v1.StorageRules
+	10, // 25: planet.v1.ShieldRules.storage:type_name -> planet.v1.StorageRules
+	20, // 26: planet.v1.VirusRules.every:type_name -> google.protobuf.Duration
+	10, // 27: planet.v1.VirusRules.storage:type_name -> planet.v1.StorageRules
+	10, // 28: planet.v1.MineRules.storage:type_name -> planet.v1.StorageRules
+	10, // 29: planet.v1.TrapRules.storage:type_name -> planet.v1.StorageRules
+	20, // 30: planet.v1.RallyRules.lasts:type_name -> google.protobuf.Duration
+	31, // [31:31] is the sub-list for method output_type
+	31, // [31:31] is the sub-list for method input_type
+	31, // [31:31] is the sub-list for extension type_name
+	31, // [31:31] is the sub-list for extension extendee
+	0,  // [0:31] is the sub-list for field type_name
 }
 
 func init() { file_planet_v1_rules_proto_init() }

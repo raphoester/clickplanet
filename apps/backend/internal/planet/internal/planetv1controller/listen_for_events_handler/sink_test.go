@@ -283,8 +283,10 @@ func TestCapacityPushesTheNewHandWithoutAChargeReward(t *testing.T) {
 	granted := stream.sent[0].GetChargesGranted()
 	assert.Empty(t, granted.GetGained())
 	assert.Equal(t, uint32(4), granted.GetCharges().GetSpreadClicksLeft())
-	assert.Equal(t, uint32(1), granted.GetCharges().GetShieldStorageLevel())
-	assert.Equal(t, uint32(2), granted.GetCharges().GetSpreadStorageLevel())
+	assert.ElementsMatch(t, []*planetv1.StorageLevel{
+		{Kind: planetv1.BonusKind_BONUS_KIND_SHIELDS, Level: 1},
+		{Kind: planetv1.BonusKind_BONUS_KIND_SPREAD_CLICKS, Level: 2},
+	}, granted.GetCharges().GetStorageLevels())
 }
 
 func TestASinkFramesAKnockOutAsOneEventWithItsTilesAndVersion(t *testing.T) {

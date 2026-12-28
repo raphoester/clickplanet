@@ -11,7 +11,7 @@ func TestRules() Rules {
 			KindTrap: 0,
 		},
 		Gates:   GateRules{Open: map[Kind]bool{KindRefill: true, KindSpreadClicks: true, KindShields: true}},
-		Spread:  SpreadRules{MaxPerBox: 4},
+		Spread:  SpreadRules{MaxPerBox: 8, Step: 2},
 		Enclose: EncloseRules{MaxPerBox: 3},
 		Shield:  ShieldRules{MinPerBox: 5, MaxPerBox: 20},
 		Mine:    MineRules{MaxPerBox: 2},

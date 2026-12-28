@@ -66,7 +66,10 @@ func (s *StoreContractSuite) TestStorageKeepsTheHighestDeliveredLevelAndReserves
 
 func (s *StoreContractSuite) TestAPurchaseOfEachItemIsReadBackPaidThenDelivered() {
 	store := s.NewStore()
-	items := []offers.Item{offers.StreakFreeze}
+	items := []offers.Item{
+		offers.StreakFreeze, offers.ShieldCapacity, offers.SpreadCapacity, offers.EncloseCapacity,
+		offers.RefillCapacity, offers.VirusCapacity, offers.TrapCapacity, offers.BombCapacity, offers.MineCapacity,
+	}
 	for number := range planetv1.BonusKind_name {
 		if charge, known := offers.ChargeOf(planetv1.BonusKind(number)); known {
 			items = append(items, charge)
@@ -79,7 +82,10 @@ func (s *StoreContractSuite) TestAPurchaseOfEachItemIsReadBackPaidThenDelivered(
 		}
 		s.Require().NoError(store.Save(s.T().Context(), paid.Restore()), "%s", item)
 		delivered := paid
-		delivered.Delivered, delivered.Kept, delivered.Refunded = true, 1, 60
+		delivered.Delivered, delivered.Kept = true, paid.Offer.Quantity
+		if !item.Capacity() {
+			delivered.Kept, delivered.Refunded = 1, 60
+		}
 		s.Require().NoError(store.Save(s.T().Context(), delivered.Restore()))
 
 		kept, err := store.Purchase(s.T().Context(), paid.ID)

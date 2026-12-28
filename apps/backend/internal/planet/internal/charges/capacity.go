@@ -44,30 +44,65 @@ func (s StorageRules) limit(base, level int) int {
 }
 
 func (k Kind) ValidStorageLevel(level int) bool {
-	return (k == KindShields || k == KindSpreadClicks) && level > 0 && level <= storageLevels
+	var held Held
+	return level > 0 && level <= storageLevels && held.storage(k) != nil
 }
 
 func (h Held) StorageLevel(kind Kind) int {
-	switch kind {
-	case KindShields:
-		return h.ShieldStorageLevel
-	case KindSpreadClicks:
-		return h.SpreadStorageLevel
+	if level := h.storage(kind); level != nil {
+		return *level
 	}
 	return 0
 }
 
-func (r Rules) limit(kind Kind, level int) int {
-	base := r.Size(kind)
+func (h *Held) storage(kind Kind) *int {
 	switch kind {
 	case KindShields:
-		if !r.Shield.Off {
-			return r.Shield.Storage.limit(base, level)
-		}
+		return &h.ShieldStorageLevel
 	case KindSpreadClicks:
-		if !r.Spread.Off && !r.Spread.Unlimited {
+		return &h.SpreadStorageLevel
+	case KindEncloseClicks:
+		return &h.EncloseStorageLevel
+	case KindRefill:
+		return &h.RefillStorageLevel
+	case KindVirus:
+		return &h.VirusStorageLevel
+	case KindTrap:
+		return &h.TrapStorageLevel
+	case KindBomb:
+		return &h.BombStorageLevel
+	case KindMine:
+		return &h.MineStorageLevel
+	}
+	return nil
+}
+
+func (r Rules) limit(kind Kind, level int) int {
+	base := r.Size(kind)
+	if level == 0 || r.Off(kind) {
+		return base
+	}
+	switch kind {
+	case KindShields:
+		return r.Shield.Storage.limit(base, level)
+	case KindSpreadClicks:
+		if !r.Spread.Unlimited {
 			return r.Spread.Storage.limit(base, level)
 		}
+	case KindEncloseClicks:
+		if !r.Enclose.Unlimited {
+			return r.Enclose.Storage.limit(base, level)
+		}
+	case KindRefill:
+		return r.Refill.Storage.limit(base, level)
+	case KindVirus:
+		return r.Virus.Storage.limit(base, level)
+	case KindTrap:
+		return r.Trap.Storage.limit(base, level)
+	case KindBomb:
+		return r.Bomb.Storage.limit(base, level)
+	case KindMine:
+		return r.Mine.Storage.limit(base, level)
 	}
 	return base
 }
@@ -96,12 +131,7 @@ func (c Charges) Expand(ctx context.Context, holder Holder, kind Kind, level int
 		if held.StorageLevel(kind)+1 != level || rules.limit(kind, level) <= rules.limit(kind, level-1) {
 			return held, nil
 		}
-		switch kind {
-		case KindShields:
-			gain.After.ShieldStorageLevel = level
-		case KindSpreadClicks:
-			gain.After.SpreadStorageLevel = level
-		}
+		*gain.After.storage(kind) = level
 		return gain.After, nil
 	}); err != nil {
 		return Gain{}, fmt.Errorf("failed to increase %s's capacity for %s: %w", holder, kind, err)

@@ -159,6 +159,7 @@ function SetForm<S extends Kept>({book, save, editing, onCancel, onSaved}: {
                 {book.groups.map(group => (
                     <fieldset key={group.title} className="rule-group">
                         <legend>{group.title}</legend>
+                        {group.hint && <p className="hint">{group.hint}</p>}
                         {group.switches.map(switchOf)}
                         <div className="fields">
                             {group.fields.map(field => (

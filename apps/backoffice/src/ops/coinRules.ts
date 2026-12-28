@@ -86,6 +86,12 @@ export const STORAGE_LEVELS = [1, 2, 3]
 const CAPACITIES = [
     {kind: BonusKind.SHIELDS, label: "Shield capacity", price: "150"},
     {kind: BonusKind.SPREAD_CLICKS, label: "Spread click capacity", price: "300"},
+    {kind: BonusKind.ENCLOSE_CLICKS, label: "Enclosure capacity", price: "300"},
+    {kind: BonusKind.REFILL, label: "Refill capacity", price: "1500"},
+    {kind: BonusKind.VIRUS, label: "Virus capacity", price: "1200"},
+    {kind: BonusKind.TRAP, label: "Trap capacity", price: "300"},
+    {kind: BonusKind.BOMB, label: "Bomb capacity", price: "1200"},
+    {kind: BonusKind.MINE, label: "Mine capacity", price: "300"},
 ]
 
 function capacityOf(kind: BonusKind) {

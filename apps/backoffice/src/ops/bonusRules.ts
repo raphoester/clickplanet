@@ -23,15 +23,22 @@ export const GROUPS: Group[] = [
         {path: "kinds.rally", label: "Rally, weight", kind: "number"},
         {path: "kinds.trap", label: "Trap, weight", kind: "number"},
     ]},
-    {title: "What it grants", switches: [], fields: [
-        {path: "spread.maxPerBox", label: "Spread clicks a box, at most", kind: "whole"},
-        {path: "enclose.maxPerBox", label: "Enclosures a box, at most", kind: "whole"},
-        {path: "shield.minPerBox", label: "Shields a box, at least", kind: "whole"},
-        {path: "shield.maxPerBox", label: "Shields a box, at most", kind: "whole"},
-        {path: "mine.maxPerBox", label: "Mines a box, at most", kind: "whole"},
-        {path: "rally.maxPerBox", label: "Rallies a box, at most", kind: "whole"},
-        {path: "trap.maxPerBox", label: "Traps a box, at most", kind: "whole"},
-    ]},
+    {
+        title: "What it grants",
+        hint: "Boxes and right answers grant spread clicks in steps. Use a positive step and a maximum divisible by it. " +
+            "A step of 2 and a maximum of 8 give 2, 4, 6 or 8 clicks.",
+        switches: [],
+        fields: [
+            {path: "spread.maxPerBox", label: "Spread clicks per reward, at most", kind: "whole"},
+            {path: "spread.step", label: "Spread clicks per step", kind: "whole"},
+            {path: "enclose.maxPerBox", label: "Enclosures a box, at most", kind: "whole"},
+            {path: "shield.minPerBox", label: "Shields a box, at least", kind: "whole"},
+            {path: "shield.maxPerBox", label: "Shields a box, at most", kind: "whole"},
+            {path: "mine.maxPerBox", label: "Mines a box, at most", kind: "whole"},
+            {path: "rally.maxPerBox", label: "Rallies a box, at most", kind: "whole"},
+            {path: "trap.maxPerBox", label: "Traps a box, at most", kind: "whole"},
+        ],
+    },
     {
         title: "Gates",
         switches: [

@@ -105,10 +105,10 @@ func drawKind(kinds *cpcolls.Set[Kind], weights map[Kind]float64) Kind {
 }
 
 func amountOf(kind Kind, rules Rules) int {
-	least, most := 1, 1
+	least, most, step := 1, 1, 1
 	switch kind {
 	case KindSpreadClicks:
-		most = rules.Spread.MaxPerBox
+		least, most, step = rules.Spread.Step, rules.Spread.MaxPerBox, rules.Spread.Step
 	case KindEncloseClicks:
 		most = rules.Enclose.MaxPerBox
 	case KindShields:
@@ -122,10 +122,10 @@ func amountOf(kind Kind, rules Rules) int {
 	case KindRefill, KindBomb, KindVirus:
 	}
 
-	n, err := rand.Int(rand.Reader, big.NewInt(int64(most-least+1)))
+	n, err := rand.Int(rand.Reader, big.NewInt(int64((most-least)/step+1)))
 	if err != nil {
 		return least
 	}
 
-	return least + int(n.Int64())
+	return least + int(n.Int64())*step
 }

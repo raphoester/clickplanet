@@ -23,28 +23,35 @@ export function clicksOf(clicks: ClickRules | undefined): string {
     return `${clicks.burst} in hand, ${clicks.perSecond} a second`
 }
 
-const STORAGE = [
-    {label: "Shields", kind: "shield", base: "held"},
-    {label: "Spread clicks", kind: "spread", base: "clicks"},
-].map(({label, kind, base}) => ({
-    label, kind,
-    base: `charges.${kind}.${base}`,
+export const CHARGE_SWITCHES = [
+    {kind: "refill", key: "refillsOff", label: "Refills off", storage: "Refills"},
+    {kind: "bomb", key: "bombsOff", label: "Bombs off", storage: "Bombs"},
+    {kind: "enclose", key: "enclosuresOff", label: "Enclose off", storage: "Enclosures"},
+    {kind: "spread", key: "spreadOff", label: "Spread off", storage: "Spread clicks"},
+    {kind: "shield", key: "shieldsOff", label: "Shields off", storage: "Shields"},
+    {kind: "virus", key: "virusesOff", label: "Viruses off", storage: "Viruses"},
+    {kind: "mine", key: "minesOff", label: "Mines off", storage: "Mines"},
+    {kind: "rally", key: "ralliesOff", label: "Rally off"},
+    {kind: "trap", key: "trapsOff", label: "Traps off", storage: "Traps"},
+] as const
+
+export const STORAGE = CHARGE_SWITCHES.filter(charge => "storage" in charge).map(({kind, key, storage: label}) => ({
+    label, kind, key,
+    base: `charges.${kind}.${kind === "spread" ? "clicks" : "held"}`,
     fields: ["levelOneBps", "levelTwoBps", "levelThreeBps"].map((key, index): Field => ({
         path: `charges.${kind}.storage.${key}`, label: `${label}, level ${index + 1} (%)`, kind: "bps",
     })),
 }))
 
 // Show the effects of whole-slot rounding while editing a battle, including the values it inherits.
-export function storagePreview(draft: Draft, defaults?: Draft): string[] {
+export function storagePreview({label, kind, key, base, fields}: typeof STORAGE[number], draft: Draft, defaults?: Draft): string {
+    if (draft[key] ?? defaults?.[key]) return `${label} · Disabled`
+    if (kind === "spread" && (draft.spreadUnlimited ?? defaults?.spreadUnlimited)) return `${label} · Unlimited`
+    if (kind === "enclose" && (draft.enclosuresUnlimited ?? defaults?.enclosuresUnlimited)) return `${label} · Unlimited`
     const valueOf = (path: string) => Number(draft.values[path]?.trim() || defaults?.values[path] || NaN)
-    return STORAGE.map(({label, kind, base, fields}) => {
-        const off = kind === "shield" ? draft.shieldsOff ?? defaults?.shieldsOff : draft.spreadOff ?? defaults?.spreadOff
-        if (off) return `${label} · Disabled`
-        if (kind === "spread" && (draft.spreadUnlimited ?? defaults?.spreadUnlimited)) return `${label} · Unlimited`
-        const held = Math.round(valueOf(base))
-        const limits = fields.map(field => held + Math.floor(held * Math.round(valueOf(field.path) * 100) / 10000))
-        return `${label} · ${[held, ...limits].map(n => Number.isFinite(n) ? n : "—").join(" → ")}`
-    })
+    const held = Math.round(valueOf(base))
+    const limits = fields.map(field => held + Math.floor(held * Math.round(valueOf(field.path) * 100) / 10000))
+    return `${label} · ${[held, ...limits].map(n => Number.isFinite(n) ? n : "—").join(" → ")}`
 }
 
 // The values of the set's JSON, by their path. The boxes are the boxes' (boxRules.ts), what they hold the bonuses'
@@ -92,18 +99,6 @@ export const GROUPS: {title: string, fields: Field[]}[] = [
 ]
 
 const FIELDS = GROUPS.flatMap(group => group.fields)
-
-export const CHARGE_SWITCHES = [
-    {kind: "refill", key: "refillsOff", label: "Refills off"},
-    {kind: "bomb", key: "bombsOff", label: "Bombs off"},
-    {kind: "enclose", key: "enclosuresOff", label: "Enclose off"},
-    {kind: "spread", key: "spreadOff", label: "Spread off"},
-    {kind: "shield", key: "shieldsOff", label: "Shields off"},
-    {kind: "virus", key: "virusesOff", label: "Viruses off"},
-    {kind: "mine", key: "minesOff", label: "Mines off"},
-    {kind: "rally", key: "ralliesOff", label: "Rally off"},
-    {kind: "trap", key: "trapsOff", label: "Traps off"},
-] as const
 
 type ChargeSwitches = Partial<Record<typeof CHARGE_SWITCHES[number]["key"], boolean>>
 

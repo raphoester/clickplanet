@@ -107,10 +107,10 @@ func TestAGainPaysNoKindTheRulesTurnOff(t *testing.T) {
 }
 
 func TestAFillingTopsEachStackNamedUpToItsSize(t *testing.T) {
-	gain := Held{Shields: 5, SpreadClicks: 8, Mines: 1}.Filling([]Kind{KindShields, KindSpreadClicks, KindBomb}, chargeRules)
+	gain := Held{Shields: 5, SpreadClicks: 16, Mines: 1}.Filling([]Kind{KindShields, KindSpreadClicks, KindBomb}, chargeRules)
 
 	assert.Equal(t, []Kind{KindSpreadClicks, KindBomb, KindShields}, gain.Paid, "a full stack is paid too")
-	assert.Equal(t, Held{Shields: 12, SpreadClicks: 8, Bombs: 1, Mines: 1}, gain.After, "a kind not named is left")
+	assert.Equal(t, Held{Shields: 12, SpreadClicks: 16, Bombs: 1, Mines: 1}, gain.After, "a kind not named is left")
 	assert.Equal(t, 7, gain.Count(KindShields))
 	assert.Zero(t, gain.Count(KindSpreadClicks))
 }

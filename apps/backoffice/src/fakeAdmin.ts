@@ -346,6 +346,12 @@ function change(minutes: number, by: string, update: PartialMessage<TileUpdate>)
     })
 }
 
+// The initial percentages add one slot per level, up to twice the original limit.
+function storageFor(held: number) {
+    const bps = (level: number) => Math.min(10000, Math.ceil(10000 * level / held))
+    return {held, storage: {levelOneBps: bps(1), levelTwoBps: bps(2), levelThreeBps: bps(3)}}
+}
+
 // What each fake was asked, and a refusal to answer with instead, by method.
 export class FakeAdmin implements ChatAdmin, PlanetAdmin, VoidAdmin, PlayerAdmin, SupportAdmin, ClipsAdmin, AuthAdmin, ShopAdmin {
     readonly kind = "fake admin"
@@ -526,16 +532,16 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, VoidAdmin, PlayerAdmin
         },
         toll: {steps: [{share: 0.1, slowdown: 1.5}, {share: 0.2, slowdown: 2.5}, {share: 0.3, slowdown: 4}]},
         charges: {
-            refill: {held: 1, off: false},
-            spread: {clicks: 8, rings: 1, unlimited: false, off: false,
+            refill: {...storageFor(1), off: false},
+            spread: {clicks: 16, rings: 1, unlimited: false, off: false,
                 storage: {levelOneBps: 1250, levelTwoBps: 2500, levelThreeBps: 3750}},
-            bomb: {rings: 4, off: false, held: 1},
-            enclose: {maxTiles: 25, held: 3, unlimited: false, off: false},
+            bomb: {...storageFor(1), rings: 4, off: false},
+            enclose: {...storageFor(3), maxTiles: 25, unlimited: false, off: false},
             shield: {held: 60, perTile: 10, off: false, storage: {levelOneBps: 500, levelTwoBps: 1000, levelThreeBps: 1500}},
-            virus: {infections: 32, every: "20s", held: 1, off: false},
-            mine: {held: 3, rings: 2, off: false},
+            virus: {...storageFor(1), infections: 32, every: "20s", off: false},
+            mine: {...storageFor(3), rings: 2, off: false},
             rally: {held: 3, rings: 18, lasts: "180s", cost: 0.5, off: false},
-            trap: {held: 3, clicks: 10, off: false},
+            trap: {...storageFor(3), clicks: 10, off: false},
         },
         frozen: false,
         allegianceLocked: false,
@@ -552,7 +558,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, VoidAdmin, PlayerAdmin
             open: {refill: true, spreadClicks: true, encloseClicks: false, bomb: false, shields: true, virus: false, mine: false,
                 rally: false, trap: false},
         },
-        spread: {maxPerBox: 4},
+        spread: {maxPerBox: 8, step: 2},
         enclose: {maxPerBox: 3},
         shield: {minPerBox: 5, maxPerBox: 20},
         mine: {maxPerBox: 2},
@@ -599,6 +605,12 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, VoidAdmin, PlayerAdmin
         {capacity: {kind: "BONUS_KIND_SHIELDS", level: 3}, price: "600"},
         {capacity: {kind: "BONUS_KIND_SPREAD_CLICKS", level: 1}, price: "300"},
         {capacity: {kind: "BONUS_KIND_SPREAD_CLICKS", level: 2}, price: "600"},
+        {capacity: {kind: "BONUS_KIND_ENCLOSE_CLICKS", level: 1}, price: "300"},
+        {capacity: {kind: "BONUS_KIND_REFILL", level: 1}, price: "1500"},
+        {capacity: {kind: "BONUS_KIND_VIRUS", level: 1}, price: "1200"},
+        {capacity: {kind: "BONUS_KIND_TRAP", level: 1}, price: "300"},
+        {capacity: {kind: "BONUS_KIND_BOMB", level: 1}, price: "1200"},
+        {capacity: {kind: "BONUS_KIND_MINE", level: 1}, price: "300"},
     ], flagTime: {daysPlayed: 7, offers: [
         {period: "TIME_PERIOD_WEEK", price: "1344"}, {period: "TIME_PERIOD_MONTH", price: "3360"},
         {period: "TIME_PERIOD_YEAR", price: "20160"},

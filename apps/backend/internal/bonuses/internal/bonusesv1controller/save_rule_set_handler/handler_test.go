@@ -25,7 +25,7 @@ func (s *stubUseCase) Execute(_ context.Context, in cprules.Snapshot[*bonusesv1.
 	return s.err
 }
 
-var rush = rules.Named("rush", func(r *bonusesv1.Rules) { r.Spread.MaxPerBox = proto.Uint32(8) })
+var rush = rules.Named("rush", func(r *bonusesv1.Rules) { r.Spread.MaxPerBox = proto.Uint32(16) })
 
 func save(t *testing.T, useCase *stubUseCase) error {
 	t.Helper()

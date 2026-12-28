@@ -329,11 +329,18 @@ export class KindWeights extends Message<KindWeights> {
  */
 export class SpreadRules extends Message<SpreadRules> {
   /**
-   * What one box or right answer adds to the spread pool at most.
+   * What one box or right answer adds to the spread pool at most. A multiple of step.
    *
    * @generated from field: optional uint32 max_per_box = 1;
    */
   maxPerBox?: number;
+
+  /**
+   * Draw a positive multiple of this many clicks, with equal probability up to max_per_box.
+   *
+   * @generated from field: optional uint32 step = 2;
+   */
+  step?: number;
 
   constructor(data?: PartialMessage<SpreadRules>) {
     super();
@@ -344,6 +351,7 @@ export class SpreadRules extends Message<SpreadRules> {
   static readonly typeName = "bonuses.v1.SpreadRules";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "max_per_box", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
+    { no: 2, name: "step", kind: "scalar", T: 13 /* ScalarType.UINT32 */, opt: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SpreadRules {

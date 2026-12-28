@@ -414,8 +414,10 @@ func (x *KindWeights) GetTrap() float64 {
 
 type SpreadRules struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// What one box or right answer adds to the spread pool at most.
-	MaxPerBox     *uint32 `protobuf:"varint,1,opt,name=max_per_box,json=maxPerBox,proto3,oneof" json:"max_per_box,omitempty"`
+	// What one box or right answer adds to the spread pool at most. A multiple of step.
+	MaxPerBox *uint32 `protobuf:"varint,1,opt,name=max_per_box,json=maxPerBox,proto3,oneof" json:"max_per_box,omitempty"`
+	// Draw a positive multiple of this many clicks, with equal probability up to max_per_box.
+	Step          *uint32 `protobuf:"varint,2,opt,name=step,proto3,oneof" json:"step,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -453,6 +455,13 @@ func (*SpreadRules) Descriptor() ([]byte, []int) {
 func (x *SpreadRules) GetMaxPerBox() uint32 {
 	if x != nil && x.MaxPerBox != nil {
 		return *x.MaxPerBox
+	}
+	return 0
+}
+
+func (x *SpreadRules) GetStep() uint32 {
+	if x != nil && x.Step != nil {
+		return *x.Step
 	}
 	return 0
 }
@@ -748,10 +757,12 @@ const file_bonuses_v1_rules_proto_rawDesc = "" +
 	"\x06_virusB\a\n" +
 	"\x05_mineB\b\n" +
 	"\x06_rallyB\a\n" +
-	"\x05_trap\"B\n" +
+	"\x05_trap\"d\n" +
 	"\vSpreadRules\x12#\n" +
-	"\vmax_per_box\x18\x01 \x01(\rH\x00R\tmaxPerBox\x88\x01\x01B\x0e\n" +
-	"\f_max_per_box\"C\n" +
+	"\vmax_per_box\x18\x01 \x01(\rH\x00R\tmaxPerBox\x88\x01\x01\x12\x17\n" +
+	"\x04step\x18\x02 \x01(\rH\x01R\x04step\x88\x01\x01B\x0e\n" +
+	"\f_max_per_boxB\a\n" +
+	"\x05_step\"C\n" +
 	"\fEncloseRules\x12#\n" +
 	"\vmax_per_box\x18\x01 \x01(\rH\x00R\tmaxPerBox\x88\x01\x01B\x0e\n" +
 	"\f_max_per_box\"w\n" +

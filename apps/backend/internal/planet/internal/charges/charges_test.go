@@ -77,8 +77,8 @@ func TestExtraSpaceFillsOnlyFromOrdinaryGrantsAndSurvivesSmallerRules(t *testing
 	require.NoError(t, err)
 	filled, err := wallet.Fill(ctx, "ada", []Kind{KindShields, KindSpreadClicks})
 	require.NoError(t, err)
-	assert.Equal(t, Held{Shields: 60, SpreadClicks: 8, ShieldStorageLevel: 2, SpreadStorageLevel: 2}, filled.After)
-	extra := map[Kind]int{KindShields: 6, KindSpreadClicks: 2}
+	assert.Equal(t, Held{Shields: 60, SpreadClicks: 16, ShieldStorageLevel: 2, SpreadStorageLevel: 2}, filled.After)
+	extra := map[Kind]int{KindShields: 6, KindSpreadClicks: 4}
 	for _, kind := range Kinds {
 		gain, err := wallet.Grant(ctx, "ada", kind, 100)
 		require.NoError(t, err)
@@ -93,7 +93,7 @@ func TestExtraSpaceFillsOnlyFromOrdinaryGrantsAndSurvivesSmallerRules(t *testing
 	require.NoError(t, err)
 	assert.Zero(t, filled.Kept())
 	assert.Equal(t, 66, filled.After.Shields)
-	assert.Equal(t, 10, filled.After.SpreadClicks)
+	assert.Equal(t, 20, filled.After.SpreadClicks)
 }
 
 func TestCapacityCanExpandAFullStackUnlessItIsOffOrUnlimited(t *testing.T) {
@@ -101,7 +101,7 @@ func TestCapacityCanExpandAFullStackUnlessItIsOffOrUnlimited(t *testing.T) {
 	rules := TestRules()
 	hands := NewMemoryStore()
 	wallet := NewCharges(hands, func() Rules { return rules })
-	hands.Keep("ada", Held{Shields: 30, SpreadClicks: 8})
+	hands.Keep("ada", Held{Shields: 30, SpreadClicks: 16})
 	rules.Shield.Off, rules.Spread.Off = true, true
 	for _, kind := range []Kind{KindShields, KindSpreadClicks} {
 		gain, err := wallet.Expand(ctx, "ada", kind, 1)
@@ -112,10 +112,36 @@ func TestCapacityCanExpandAFullStackUnlessItIsOffOrUnlimited(t *testing.T) {
 	gain, err := wallet.Expand(ctx, "ada", KindSpreadClicks, 1)
 	require.NoError(t, err)
 	assert.Equal(t, gain.Before, gain.After)
+	rules.Enclose.Unlimited = true
+	gain, err = wallet.Expand(ctx, "ada", KindEncloseClicks, 1)
+	require.NoError(t, err)
+	assert.Equal(t, gain.Before, gain.After)
 	gain, err = wallet.Expand(ctx, "ada", KindShields, 1)
 	require.NoError(t, err)
-	assert.Equal(t, Held{Shields: 30, SpreadClicks: 8, ShieldStorageLevel: 1}, gain.After)
+	assert.Equal(t, Held{Shields: 30, SpreadClicks: 16, ShieldStorageLevel: 1}, gain.After)
 	require.ErrorIs(t, gain.After.GrantError(), ErrInvalidCapacity, "an operator grant cannot buy space")
+}
+
+func TestEachNewStorageUpgradeAddsOneEmptySlotAtTheSeededBase(t *testing.T) {
+	ctx := t.Context()
+	rules := TestRules()
+	for _, kind := range []Kind{KindEncloseClicks, KindRefill, KindVirus, KindTrap, KindBomb, KindMine} {
+		t.Run(string(kind), func(t *testing.T) {
+			wallet := NewCharges(NewMemoryStore(), TestRules)
+			gain, err := wallet.Expand(ctx, "ada", kind, 1)
+			require.NoError(t, err)
+			assert.Equal(t, 1, gain.After.StorageLevel(kind))
+			assert.Zero(t, gain.After.Count(kind))
+			require.ErrorIs(t, gain.After.GrantError(), ErrInvalidCapacity)
+			filled, err := wallet.Fill(ctx, "ada", []Kind{kind})
+			require.NoError(t, err)
+			assert.Equal(t, rules.Size(kind), filled.After.Count(kind))
+			topUp, err := wallet.Grant(ctx, "ada", kind, 100)
+			require.NoError(t, err)
+			assert.Equal(t, 1, topUp.Count(kind))
+			assert.Equal(t, rules.Size(kind)+1, topUp.After.Count(kind))
+		})
+	}
 }
 
 func TestStorageFollowsBaseAndLevelRulesWithoutRewritingTheHand(t *testing.T) {
@@ -150,25 +176,25 @@ func TestABattleCanSuspendStorageWithoutLosingLevelsOrCharges(t *testing.T) {
 	_, err := wallet.Expand(ctx, "ada", KindSpreadClicks, 1)
 	require.NoError(t, err)
 
-	current.Spread.Clicks, current.Spread.Storage = 16, StorageRules{}
+	current.Spread.Clicks, current.Spread.Storage = 32, StorageRules{}
 	gain, err := wallet.Expand(ctx, "ada", KindSpreadClicks, 2)
 	require.NoError(t, err)
 	assert.Equal(t, gain.Before, gain.After, "no purchase while storage is suspended")
 	for _, player := range []Holder{"ada", "bob"} {
-		gain, err = wallet.Grant(ctx, player, KindSpreadClicks, 20)
+		gain, err = wallet.Grant(ctx, player, KindSpreadClicks, 40)
 		require.NoError(t, err)
-		assert.Equal(t, 16, gain.After.SpreadClicks)
+		assert.Equal(t, 32, gain.After.SpreadClicks)
 	}
 	current = TestRules()
 	gain, err = wallet.Grant(ctx, "ada", KindSpreadClicks, 1)
 	require.NoError(t, err)
-	assert.Equal(t, Held{SpreadStorageLevel: 1, SpreadClicks: 16}, gain.After)
-	for range 8 {
+	assert.Equal(t, Held{SpreadStorageLevel: 1, SpreadClicks: 32}, gain.After)
+	for range 16 {
 		require.NoError(t, wallet.Spend(ctx, "ada", KindSpreadClicks))
 	}
 	gain, err = wallet.Grant(ctx, "ada", KindSpreadClicks, 8)
 	require.NoError(t, err)
-	assert.Equal(t, 9, gain.After.SpreadClicks)
+	assert.Equal(t, 18, gain.After.SpreadClicks)
 	current.Spread.Clicks = 5
 	gain, err = wallet.Expand(ctx, "bob", KindSpreadClicks, 1)
 	require.NoError(t, err)

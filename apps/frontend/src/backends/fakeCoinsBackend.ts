@@ -51,6 +51,12 @@ export const FAKE_OFFERS: readonly Offer[] = [
     storage("shields", 3, 600),
     storage("spreadClicks", 1, 300),
     storage("spreadClicks", 2, 600),
+    storage("encloseClicks", 1, 300),
+    storage("refill", 1, 1500),
+    storage("virus", 1, 1200),
+    storage("trap", 1, 300),
+    storage("bomb", 1, 1200),
+    storage("mine", 1, 300),
 ]
 
 // The default flag time on sale, as GetOffers answers it.

@@ -461,7 +461,7 @@ message InternalGrantChargesRequest {
   // call is never made again after that.
   bool lasting = 5;
   // With lasting, buy the next permanent storage level. Amount is the target level
-  // for shields or spread clicks. No charges are granted.
+  // for the given kind. No charges are granted.
   bool capacity = 6;
 }
 

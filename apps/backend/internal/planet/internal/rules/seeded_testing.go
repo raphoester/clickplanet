@@ -17,6 +17,9 @@ import (
 func Seeded() cprules.Snapshot[*planetv1.Rules] {
 	d := durationpb.New
 	f, n, on := proto.Float64, proto.Uint32, proto.Bool
+	storage := func(one, two, three uint32) *planetv1.StorageRules {
+		return &planetv1.StorageRules{LevelOneBps: n(one), LevelTwoBps: n(two), LevelThreeBps: n(three)}
+	}
 	return cprules.Snapshot[*planetv1.Rules]{
 		Name: cprules.Default,
 		Rules: &planetv1.Rules{
@@ -29,24 +32,25 @@ func Seeded() cprules.Snapshot[*planetv1.Rules] {
 				{Share: 0.1, Slowdown: 1.5}, {Share: 0.2, Slowdown: 2.5}, {Share: 0.3, Slowdown: 4},
 			}},
 			Charges: &planetv1.ChargeRules{
-				Refill: &planetv1.RefillRules{Held: n(1), Off: on(false)},
+				Refill: &planetv1.RefillRules{Storage: storage(10000, 10000, 10000), Held: n(1), Off: on(false)},
 				Spread: &planetv1.SpreadRules{
-					Clicks: n(8), Rings: n(1), Unlimited: on(false), Off: on(false),
+					Clicks: n(16), Rings: n(1), Unlimited: on(false), Off: on(false),
 					Storage: &planetv1.StorageRules{LevelOneBps: n(1250), LevelTwoBps: n(2500), LevelThreeBps: n(3750)},
 				},
 				Bomb: &planetv1.BombRules{
-					Rings: f(4), Off: on(false), Held: n(1),
+					Storage: storage(10000, 10000, 10000),
+					Rings:   f(4), Off: on(false), Held: n(1),
 					Tsunami: &planetv1.TsunamiRules{Rings: f(16), Depth: n(4), Bombs: f(2), Off: on(true)},
 				},
-				Enclose: &planetv1.EncloseRules{MaxTiles: n(25), Held: n(3), Unlimited: on(false), Off: on(false)},
+				Enclose: &planetv1.EncloseRules{Storage: storage(3334, 6667, 10000), MaxTiles: n(25), Held: n(3), Unlimited: on(false), Off: on(false)},
 				Shield: &planetv1.ShieldRules{
 					Held: n(30), PerTile: n(10), Off: on(false),
 					Storage: &planetv1.StorageRules{LevelOneBps: n(500), LevelTwoBps: n(1000), LevelThreeBps: n(1500)},
 				},
-				Virus: &planetv1.VirusRules{Infections: n(32), Every: d(20 * time.Second), Held: n(1), Off: on(false)},
-				Mine:  &planetv1.MineRules{Held: n(3), Rings: n(2), Off: on(false)},
+				Virus: &planetv1.VirusRules{Storage: storage(10000, 10000, 10000), Infections: n(32), Every: d(20 * time.Second), Held: n(1), Off: on(false)},
+				Mine:  &planetv1.MineRules{Storage: storage(3334, 6667, 10000), Held: n(3), Rings: n(2), Off: on(false)},
 				Rally: &planetv1.RallyRules{Held: n(3), Rings: f(18), Lasts: d(3 * time.Minute), Cost: f(0.5), Off: on(false)},
-				Trap:  &planetv1.TrapRules{Held: n(3), Clicks: n(10), Off: on(false)},
+				Trap:  &planetv1.TrapRules{Storage: storage(3334, 6667, 10000), Held: n(3), Clicks: n(10), Off: on(false)},
 			},
 			Frozen:           on(false),
 			AllegianceLocked: on(false),

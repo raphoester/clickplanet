@@ -25,6 +25,8 @@ func TestTheChargesHeldAreAnswered(t *testing.T) {
 	assert.Equal(t, uint32(1), res.Msg.GetCharges().GetBombs())
 	assert.Zero(t, res.Msg.GetCharges().GetEnclosures())
 	assert.Equal(t, uint32(4), res.Msg.GetCharges().GetSpreadClicksLeft())
-	assert.Equal(t, uint32(1), res.Msg.GetCharges().GetShieldStorageLevel())
-	assert.Equal(t, uint32(2), res.Msg.GetCharges().GetSpreadStorageLevel())
+	assert.ElementsMatch(t, []*planetv1.StorageLevel{
+		{Kind: planetv1.BonusKind_BONUS_KIND_SHIELDS, Level: 1},
+		{Kind: planetv1.BonusKind_BONUS_KIND_SPREAD_CLICKS, Level: 2},
+	}, res.Msg.GetCharges().GetStorageLevels())
 }

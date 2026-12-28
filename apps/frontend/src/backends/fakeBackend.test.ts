@@ -1,5 +1,6 @@
-import {afterEach, describe, expect, it} from "vitest"
+import {afterEach, describe, expect, it, vi} from "vitest"
 import {FakeBackend} from "./fakeBackend.ts"
+import {CHARGE_FIELDS} from "../domain/bonus.ts"
 import {FIXTURE_1} from "../testdata/boards.ts"
 import type {Allegiance} from "../domain/allegiance.ts"
 import {type MoveOffer, type Update} from "./backend.ts"
@@ -125,13 +126,41 @@ describe("the fake planet's charges granted by a purchase", () => {
         expect(backend.expandCapacity("shields", 3)).toBe(true)
         expect(backend.expandCapacity("shields", 4)).toBe(false)
         expect(backend.grantCharges("shields", 20)).toBe(6)
-        expect(backend.grantCharges("spreadClicks", 20)).toBe(8)
+        expect(backend.grantCharges("spreadClicks", 20)).toBe(16)
         backend.unlimitSpreads(true, 1)
         expect(backend.expandCapacity("spreadClicks", 1)).toBe(false)
         backend.unlimitSpreads(false, 1)
         expect(backend.expandCapacity("spreadClicks", 1)).toBe(true)
         expect(backend.expandCapacity("spreadClicks", 2)).toBe(true)
-        expect(backend.grantCharges("spreadClicks", 4)).toBe(2)
+        expect(backend.grantCharges("spreadClicks", 8)).toBe(4)
+    })
+
+    it.each([2, 4, 6, 8])("draws %i spread clicks and caps the reward at the space available", (clicks) => {
+        const {backend} = fakePlanet()
+        const random = vi.spyOn(Math, "random").mockReturnValue((clicks - 1) / 8)
+        try {
+            expect(backend.grantBonus("spreadClicks").reward).toEqual({kind: "spreadClicks", clicks})
+            expect(backend.grantCharges("spreadClicks", 15 - clicks)).toBe(15 - clicks)
+            expect(backend.grantBonus("spreadClicks").reward).toEqual({kind: "spreadClicks", clicks: 1})
+        } finally {
+            random.mockRestore()
+        }
+    })
+
+    it("offers one more slot for each new kind and applies it to rewards", () => {
+        const {backend} = fakePlanet()
+        backend.unlimitEnclosures(true)
+        expect(backend.expandCapacity("encloseClicks", 1)).toBe(false)
+        backend.unlimitEnclosures(false)
+        for (const kind of ["encloseClicks", "mine", "trap", "refill", "virus", "bomb"] as const) {
+            const base = ["refill", "virus", "bomb"].includes(kind) ? 1 : 3
+            expect(backend.grantCharges(kind, 10)).toBe(base)
+            expect(backend.expandCapacity(kind, 1)).toBe(true)
+            const {charges} = kind === "bomb" ? backend.grantBomb() : backend.grantBonus(kind)
+            expect(charges.storageLevels?.[kind]).toBe(1)
+            expect(charges[CHARGE_FIELDS[kind]]).toBe(base + 1)
+            expect(backend.grantCharges(kind, 1)).toBe(0)
+        }
     })
 
     it("keeps what the hand holds room for, and says how many", () => {

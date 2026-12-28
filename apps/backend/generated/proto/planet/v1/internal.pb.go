@@ -2570,7 +2570,7 @@ type InternalGrantChargesRequest struct {
 	// call is never made again after that.
 	Lasting bool `protobuf:"varint,5,opt,name=lasting,proto3" json:"lasting,omitempty"`
 	// With lasting, buy the next permanent storage level. Amount is the target level
-	// for shields or spread clicks. No charges are granted.
+	// for the given kind. No charges are granted.
 	Capacity      bool `protobuf:"varint,6,opt,name=capacity,proto3" json:"capacity,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
