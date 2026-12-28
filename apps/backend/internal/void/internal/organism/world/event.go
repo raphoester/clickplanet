@@ -201,13 +201,18 @@ func (f *Front) ObserveSites(tiles []uint32) {
 // count. The live adapter includes paid impacts in that count. A host
 // using Strike directly counts them in f.hits instead.
 func (f *Front) Beat(otherClicks int) {
-	clicks := max(0, otherClicks) + f.hits
+	f.Pulse(max(0, otherClicks)+f.hits, f.hits)
+}
+
+// Pulse consumes one confirmed world sample. Paid strikes are already
+// included in clicks. Bonus impacts exist only in the hit journal.
+func (f *Front) Pulse(clicks, strikes int) {
 	f.hits = 0
 	if !f.Active() {
 		f.history.Observe(clicks)
 		return
 	}
-	f.invasion.Step(clicks)
+	f.invasion.WorldStep(clicks, strikes)
 	f.history = f.invasion.Activity
 }
 

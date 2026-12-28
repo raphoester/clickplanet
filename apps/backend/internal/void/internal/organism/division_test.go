@@ -41,6 +41,99 @@ func launchDivision(t *testing.T, v *Invasion) Flight {
 	return f
 }
 
+func smallSource(t *testing.T, size int) (*Invasion, migrationField) {
+	t.Helper()
+	v, ground := divisionFixture(t)
+	for _, id := range v.Centres() {
+		if id != v.event.origin && len(v.Hearts) > size {
+			delete(v.Hearts, id)
+			v.Cells[id].HP = Armor
+			continue
+		}
+		h := v.Hearts[id]
+		h.Level, h.Experience, h.Reserve = firstLevel, 0, matureReserve
+	}
+	v.Hearts[v.event.origin].Reserve++
+	for _, c := range v.Cells {
+		if v.Hearts[c.Core] == nil {
+			c.Core, c.Source = 0, 0
+		}
+	}
+	v.event.startCombat(len(v.Cells), len(v.Hearts))
+	return v, ground
+}
+
+func TestSmallDivisionSurvivesRestartWithoutMintingHearts(t *testing.T) {
+	v, ground := smallSource(t, 10)
+	f := takeOff(t, v)
+	if w := v.SeedWindow(); w.MovingHearts != 5 || w.ColonyTiles != 95 {
+		t.Fatalf("wrong announced group: %+v", w)
+	}
+	save := v.Checkpoint()
+	if save.Motion.SmallTransfer.Flight != f || save.Motion.Transfer != (savedTransfer{}) {
+		t.Fatal("a small convoy must not be read as a full convoy by an older server")
+	}
+	restart, err := Restore(ground, 8000, save)
+	if err != nil {
+		t.Fatal(err)
+	}
+	save.Motion.SmallTransfer.Target[7] = f.To
+	if _, err := Restore(ground, 8000, save); err == nil {
+		t.Fatal("accepted a partial sixth core")
+	}
+	save.Motion.SmallTransfer = savedTransfer{}
+	legacy, err := Restore(ground, 8000, save)
+	if err != nil || legacy.Migration() != (Flight{}) || len(legacy.Hearts) != 10 {
+		t.Fatalf("dropping a new order charged its source: %v", err)
+	}
+	for range f.Remaining {
+		restart.WorldStep(1, 0)
+		v.Step(1)
+	}
+	if w := restart.SeedWindow(); w.MovingHearts != 5 || w.ColonyTiles != 95 || w.LandedFrom != f.From {
+		t.Fatalf("wrong landing: %+v", w)
+	}
+	if !reflect.DeepEqual(restart.Hearts, v.Hearts) || len(restart.Hearts) != 10 || restart.event.trend.Deaths != 0 {
+		t.Fatal("restoring a convoy changed reserves or counted a move as a death")
+	}
+	var abroad, landed int
+	for _, h := range restart.Hearts {
+		if h.Home == f.To {
+			abroad++
+		}
+	}
+	for tile := range restart.Cells {
+		if tile >= nextLand {
+			landed++
+		}
+	}
+	if abroad != 5 || landed != 95 {
+		t.Fatalf("got %d hearts on %d tiles", abroad, landed)
+	}
+	after, err := Restore(ground, 8000, restart.Checkpoint())
+	if err != nil || after.motion.division.Population != 10 || after.GroupRest() != divisionRest {
+		t.Fatalf("lost the group clock or original population: %v", err)
+	}
+}
+
+func TestSmallDivisionRechecksSourceAtLanding(t *testing.T) {
+	v, _ := smallSource(t, 9)
+	v.Step(1)
+	if v.Migration() != (Flight{}) {
+		t.Fatal("fewer than ten hearts cannot spare five")
+	}
+	v, _ = smallSource(t, 10)
+	f := takeOff(t, v)
+	for range f.Remaining - 1 {
+		v.Step(1)
+	}
+	v.release(at(14, 14))
+	v.Step(1)
+	if len(v.Hearts) != 9 || v.Cells[f.To] != nil || v.GroupRest() != 0 || v.Migration() != (Flight{}) {
+		t.Fatal("a weakened source still paid for a landing")
+	}
+}
+
 type localField struct {
 	migrationField
 	last uint32
@@ -125,7 +218,7 @@ func TestDivisionCannotCutItsOwnBody(t *testing.T) {
 			}
 		}
 	}
-	if v.passengers(source, leader) != nil {
+	if v.passengers(source, leader, divisionHearts) != nil {
 		t.Fatal("withdrew the sole remaining connection")
 	}
 }
@@ -493,7 +586,7 @@ func TestDivisionRestoresFlightAndRecovery(t *testing.T) {
 	for range divisionRest - landingBuffer {
 		restart.Step(4)
 	}
-	if !d.ready(20) || d.ready(19) {
+	if !d.ready(10) || d.ready(9) {
 		t.Fatal("only the current source size should matter once the clock clears")
 	}
 	if len(d.Vacated) != 190 {

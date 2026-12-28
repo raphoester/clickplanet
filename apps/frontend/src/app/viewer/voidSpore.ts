@@ -35,7 +35,7 @@ export function createSpores(positions: Float32Array, projection: Projection) {
     // cancels the pulse without rebuilding the colony's geometry.
     const departure = {value: new THREE.Vector4(0, 0, 0, 0)}
     const travel = {value: 0}, opacity = {value: 1}, forecast = {value: false}
-    const convoy = {value: false}
+    const convoy = {value: 0}
     const trails: THREE.ShaderMaterial[] = []
     let relief: {tile: number, born: number, start: number} | undefined
     function clear() {
@@ -81,7 +81,8 @@ export function createSpores(positions: Float32Array, projection: Projection) {
         add(tile)
         if (!trails.length) return
         relief = {tile, born, start: now}
-        forecast.value = convoy.value = false
+        forecast.value = false
+        convoy.value = 0
         opacity.value = 1
         travel.value = 0
         object.visible = true
@@ -125,7 +126,7 @@ export function createSpores(positions: Float32Array, projection: Projection) {
         }
         prior = head
         forecast.value = !!trip
-        convoy.value = !!trip && !!head.seedWindow?.movingHearts
+        convoy.value = trip ? head.seedWindow?.movingHearts ?? 0 : 0
         object.visible = trails.length > 0 && (!!trip ||
             (head.sporeInBeats ?? 0) <= 3 && head.remainingBeats >= 2)
     }

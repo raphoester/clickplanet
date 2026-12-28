@@ -18,13 +18,13 @@ import (
 // controller hasn't seen the most recent strikes. Only the controller
 // interprets Checkpoint. The surface and journal belong to Planet.
 type occupationSave struct {
-	legacy     bool
-	Checkpoint []byte
-	Surface    clicks.OccupationChange
-	Impacts    []uint32
-	Paid       uint64
-	Sides      map[string]side
-	Cleared    []uint32
+	legacy            bool
+	Checkpoint        []byte
+	Surface           clicks.OccupationChange
+	Impacts           []uint32
+	Paid, PaidStrikes uint64
+	Sides             map[string]side
+	Cleared           []uint32
 }
 
 func (s *Storage) drainOccupationLocked() *occupationSave {
@@ -42,7 +42,7 @@ func (s *Storage) drainOccupationLocked() *occupationSave {
 	cleared := make([]uint32, 0, a.cleared.Len())
 	a.cleared.ForEach(func(id uint32) { cleared = append(cleared, id) })
 	return &occupationSave{
-		Checkpoint: a.checkpoint, Surface: d, Impacts: slices.Clone(a.impacts), Paid: a.paid,
+		Checkpoint: a.checkpoint, Surface: d, Impacts: slices.Clone(a.impacts), Paid: a.paid, PaidStrikes: a.paidStrikes,
 		Sides: maps.Clone(a.sides), Cleared: cleared,
 	}
 }
@@ -139,7 +139,7 @@ func (s *Storage) loadOccupationLocked(ctx context.Context) error {
 	}
 	a.recovering = save.legacy
 	d := save.Surface
-	if len(save.Checkpoint) == 0 || len(d.Cells) != d.Area || len(d.Freed) != 0 {
+	if len(save.Checkpoint) == 0 || len(d.Cells) != d.Area || len(d.Freed) != 0 || save.PaidStrikes > save.Paid {
 		return errors.New("invalid saved occupation")
 	}
 	seen := cpcolls.NewSetWithCapacity[uint32](len(d.Cells))
@@ -160,6 +160,7 @@ func (s *Storage) loadOccupationLocked(ctx context.Context) error {
 		d.Opening = s.version
 	}
 	a.checkpoint, a.paid, a.impacts = save.Checkpoint, save.Paid, save.Impacts
+	a.paidStrikes = save.PaidStrikes
 	a.lastAnchor = len(a.impacts)
 	s.applyOccupationLocked(d)
 	if d.Area > 0 {

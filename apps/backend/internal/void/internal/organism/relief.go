@@ -10,7 +10,7 @@ const reliefRest = int(2 * time.Minute / Period)
 
 // A loss at an outpost can move one existing core to the surviving
 // flank. Only the pulse processing the casualty can order a transfer.
-// The clock is global and independent of the next ten-heart division.
+// The clock is global and independent of the next group departure.
 func (v *Invasion) reinforce(groups []*basin) bool {
 	m := v.motion
 	if m == nil || m.dispersal.Outpost == 0 || m.dispersal.At != v.Beat ||

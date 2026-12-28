@@ -77,6 +77,7 @@ type Status struct {
 	Area, Hearts, Live, Pending  int
 	HeartsByLevel                []uint32
 	Regulatory                   organism.Regulation
+	Trend                        organism.Trend
 	Power                        float64
 	Strikes, Liberated           uint64
 	ProjectedArea, ProjectedHeld int
@@ -114,6 +115,7 @@ func (f *Front) Status() Status {
 			s.Phase = "eruption"
 		}
 		s.Area, s.Hearts, s.Regulatory = len(v.Cells), len(v.Hearts), v.Regulation()
+		s.Trend = v.WorldTrend()
 		s.HeartsByLevel = v.HeartsByLevel()
 		f.locate(&s)
 		s.Migration = v.Migration()

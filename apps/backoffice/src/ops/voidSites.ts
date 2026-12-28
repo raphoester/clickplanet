@@ -3,7 +3,7 @@ import {degreesOf, type Place, pinProblems} from "../flags/pin.ts"
 export type Site = {mode: "auto"} | {mode: "tile", tile: string} | {mode: "gps", latitude: string, longitude: string}
 type Resolved = {tile: number, coordinates?: Place}
 export const siteNames = ["Origin", "Spore landing", "Front 3", "Front 4", "Front 5"]
-export const automatic: Site[] = [{mode: "auto"}, {mode: "auto"}]
+export const automatic: Site[] = siteNames.map(() => ({mode: "auto"}))
 export const colonySize = 400
 
 export function readSites(sites: Site[]): Resolved[] | undefined {

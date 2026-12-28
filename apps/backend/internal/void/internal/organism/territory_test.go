@@ -66,8 +66,12 @@ func TestTerritoryAgeIsLocalToEachBody(t *testing.T) {
 		t.Fatal("failed to stop once the old share fell back to the target")
 	}
 	a.land.old, a.land.hearts = 3000, 10
+	if v.excessBody(groups) != a {
+		t.Fatal("ten hearts can send a smaller group off old terrain")
+	}
+	a.land.hearts--
 	if v.excessBody(groups) != nil {
-		t.Fatal("an old group cannot send its last ten hearts away")
+		t.Fatal("an old group cannot send more than half its hearts away")
 	}
 }
 

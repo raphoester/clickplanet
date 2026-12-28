@@ -10,7 +10,7 @@ type OccupationView struct {
 	Checkpoint                        []byte
 	Impacts                           []uint32
 	PaidTiles                         []uint32
-	Paid, Cursor                      uint64
+	Paid, PaidStrikes, Cursor         uint64
 	Full                              bool
 	Terrain, Changed                  []uint32
 	TrapCost                          int
@@ -19,14 +19,14 @@ type OccupationView struct {
 // OccupationBatch is an optimistic change to one map epoch. Only the local
 // controller supplies it. No client can specify a target rule or an approach.
 type OccupationBatch struct {
-	Epoch                          uint32
-	Base, Batch, OrderRevision     string
-	Impacts                        int
-	ConsumePaid                    uint64
-	Checkpoint                     []byte
-	Patch                          OccupationChange
-	Approaches                     []Approach
-	AllowFrozen, Recovery, Persist bool
+	Epoch                           uint32
+	Base, Batch, OrderRevision      string
+	Impacts                         int
+	ConsumePaid, ConsumePaidStrikes uint64
+	Checkpoint                      []byte
+	Patch                           OccupationChange
+	Approaches                      []Approach
+	AllowFrozen, Recovery, Persist  bool
 }
 
 type Approach struct {

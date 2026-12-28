@@ -4004,7 +4004,10 @@ type ReadOccupationResponse struct {
 	Active     bool     `protobuf:"varint,17,opt,name=active,proto3" json:"active,omitempty"`
 	// Bounded suffix of the pending paid clicks on an active board. Anonymous
 	// locations only. The paid counter remains authoritative for consumption.
-	PaidTiles     []uint32 `protobuf:"varint,18,rep,packed,name=paid_tiles,json=paidTiles,proto3" json:"paid_tiles,omitempty"`
+	PaidTiles []uint32 `protobuf:"varint,18,rep,packed,name=paid_tiles,json=paidTiles,proto3" json:"paid_tiles,omitempty"`
+	// Subset of paid clicks spent directly striking the occupation. Bonus
+	// impacts and supporter placements never add to this counter.
+	PaidStrikes   uint64 `protobuf:"varint,19,opt,name=paid_strikes,json=paidStrikes,proto3" json:"paid_strikes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4165,6 +4168,13 @@ func (x *ReadOccupationResponse) GetPaidTiles() []uint32 {
 	return nil
 }
 
+func (x *ReadOccupationResponse) GetPaidStrikes() uint64 {
+	if x != nil {
+		return x.PaidStrikes
+	}
+	return 0
+}
+
 type ApplyOccupationRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Epoch uint32                 `protobuf:"varint,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
@@ -4186,8 +4196,10 @@ type ApplyOccupationRequest struct {
 	Protected     bool   `protobuf:"varint,14,opt,name=protected,proto3" json:"protected,omitempty"`
 	// Generation for player-grown cells, also bounds repeat growth on a cleared tile.
 	AdvanceGeneration uint32 `protobuf:"varint,15,opt,name=advance_generation,json=advanceGeneration,proto3" json:"advance_generation,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Consume the same observed prefix as consume_paid, preserving later hits.
+	ConsumePaidStrikes uint64 `protobuf:"varint,16,opt,name=consume_paid_strikes,json=consumePaidStrikes,proto3" json:"consume_paid_strikes,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *ApplyOccupationRequest) Reset() {
@@ -4321,6 +4333,13 @@ func (x *ApplyOccupationRequest) GetProtected() bool {
 func (x *ApplyOccupationRequest) GetAdvanceGeneration() uint32 {
 	if x != nil {
 		return x.AdvanceGeneration
+	}
+	return 0
+}
+
+func (x *ApplyOccupationRequest) GetConsumePaidStrikes() uint64 {
+	if x != nil {
+		return x.ConsumePaidStrikes
 	}
 	return 0
 }
@@ -4805,7 +4824,7 @@ const file_planet_v1_internal_proto_rawDesc = "" +
 	"\vknown_batch\x18\x02 \x01(\tR\n" +
 	"knownBatch\x12\x16\n" +
 	"\x06cursor\x18\x03 \x01(\x04R\x06cursor\x12\x18\n" +
-	"\aterrain\x18\x04 \x01(\bR\aterrain\"\x92\x04\n" +
+	"\aterrain\x18\x04 \x01(\bR\aterrain\"\xb5\x04\n" +
 	"\x16ReadOccupationResponse\x12\x14\n" +
 	"\x05board\x18\x01 \x01(\tR\x05board\x12/\n" +
 	"\aversion\x18\x02 \x01(\v2\x15.planet.v1.MapVersionR\aversion\x12\x14\n" +
@@ -4830,7 +4849,8 @@ const file_planet_v1_internal_proto_rawDesc = "" +
 	"recovering\x12\x16\n" +
 	"\x06active\x18\x11 \x01(\bR\x06active\x12\x1d\n" +
 	"\n" +
-	"paid_tiles\x18\x12 \x03(\rR\tpaidTiles\"\x90\x04\n" +
+	"paid_tiles\x18\x12 \x03(\rR\tpaidTiles\x12!\n" +
+	"\fpaid_strikes\x18\x13 \x01(\x04R\vpaidStrikes\"\xc2\x04\n" +
 	"\x16ApplyOccupationRequest\x12\x14\n" +
 	"\x05epoch\x18\x01 \x01(\rR\x05epoch\x12\x12\n" +
 	"\x04base\x18\x02 \x01(\tR\x04base\x12\x14\n" +
@@ -4851,7 +4871,8 @@ const file_planet_v1_internal_proto_rawDesc = "" +
 	"\brecovery\x18\f \x01(\bR\brecovery\x12\x18\n" +
 	"\apersist\x18\r \x01(\bR\apersist\x12\x1c\n" +
 	"\tprotected\x18\x0e \x01(\bR\tprotected\x12-\n" +
-	"\x12advance_generation\x18\x0f \x01(\rR\x11advanceGeneration\"\x83\x01\n" +
+	"\x12advance_generation\x18\x0f \x01(\rR\x11advanceGeneration\x120\n" +
+	"\x14consume_paid_strikes\x18\x10 \x01(\x04R\x12consumePaidStrikes\"\x83\x01\n" +
 	"\tCoverRule\x12\x17\n" +
 	"\atile_id\x18\x01 \x01(\rR\x06tileId\x12%\n" +
 	"\x0emax_neighbours\x18\x02 \x01(\rR\rmaxNeighbours\x12\x16\n" +

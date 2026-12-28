@@ -18,6 +18,8 @@ func checkMultipleFronts(t *testing.T, base *Front) {
 	controls := organism.DefaultSettings()
 	if base.board.Ground.Name() == "earth-2" {
 		checkFortifiedOpening(t, base)
+		checkPolarOpening(t, base)
+		checkShieldPreference(t, base)
 		dense := *base
 		dense.board.Epoch = 2345678912
 		dense.board.Read = func(id uint32) TileSnapshot {
@@ -83,6 +85,60 @@ func checkMultipleFronts(t *testing.T, base *Front) {
 		}
 		if !reflect.DeepEqual(p.ExtraPins, f.Status().ExtraPins) {
 			t.Fatal("lost coordinates after the opening")
+		}
+	}
+}
+
+func checkShieldPreference(t *testing.T, base *Front) {
+	t.Helper()
+	f := *base
+	var shielded uint32
+	f.board.Read = func(id uint32) TileSnapshot {
+		tile := TileSnapshot{ID: id, Settled: true}
+		if id == shielded {
+			tile.Shields = 1
+		}
+		return tile
+	}
+	first, err := f.Preview(Placement{Fronts: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := first.Regulatory.Origin
+	plan, err := organism.PlanColony(openingBoard{f.board}, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A shield at the edge leaves the original centre eligible.
+	shielded = plan.Tiles[len(plan.Tiles)-1]
+	pick, err := f.Preview(Placement{Fronts: 1})
+	if err != nil || pick.Regulatory.Origin == id || pick.ProjectedShielded != 0 {
+		t.Fatal("automatic placement ignored a less defended site", err)
+	}
+	manual, err := f.Preview(Placement{Fronts: 1, Origin: id})
+	if err != nil || manual.Regulatory.Origin != id || manual.ProjectedShielded != 1 {
+		t.Fatal("shield preference replaced a manual origin", err)
+	}
+}
+
+func checkPolarOpening(t *testing.T, base *Front) {
+	t.Helper()
+	const ice = 804712
+	f := *base
+	f.board.Epoch = ice - 1 // First site sampled on an otherwise empty map.
+	borders := f.board.Ground.Borders()
+	pin, err := f.Preview(Placement{Fronts: 1, Origin: ice})
+	if err != nil || pin.Regulatory.Origin != ice || borders.CountryOf(ice) != "aq" {
+		t.Fatal("operator should still be able to choose a viable polar site", err)
+	}
+	preview, err := f.Preview(Placement{Fronts: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := preview.Regulatory
+	for _, id := range append([]uint32{r.Origin, r.Spore}, r.ExtraSpores...) {
+		if borders.CountryOf(id) == "aq" {
+			t.Fatal("automatic placement chose Antarctica")
 		}
 	}
 }

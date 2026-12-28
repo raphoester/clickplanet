@@ -122,6 +122,26 @@ message WorldVoidStatus {
   uint32 group_rest_beats = 36;
   reserved 37;
   reserved "group_population";
+  WorldVoidTrend trend = 38;
+}
+
+// Latest completed 30-second sample over up to five minutes of combat.
+message WorldVoidTrend {
+  uint32 beats = 1;
+  uint32 births = 2;
+  uint32 deaths = 3;
+  uint32 initial_area = 4;
+  uint32 final_area = 5;
+  // A viable colony has at least three living hearts.
+  uint32 initial_fronts = 6;
+  uint32 final_fronts = 7;
+  uint64 paid = 8;
+  uint64 paid_strikes = 9;
+  // Extra income only for uninjured hearts. The base power stays unchanged.
+  uint32 recovery_points = 10;
+  uint32 recovery_beats = 11;
+  uint32 cooldown_beats = 12;
+  bool declining = 13;
 }
 
 message WorldColony {
@@ -155,7 +175,7 @@ message ControlVoidRehearsalResponse {
 message VoidControls {
   // Base energy income, 10 to 300 inclusive. 75 corresponds to the original 200.
   uint32 strength = 1;
-  // Enables bounded responses to rapid gains or losses. The hard limits always apply.
+  // Enables bounded responses to rapid changes and sustained losses. The hard limits always apply.
   bool automatic = 2;
   // Prevents every new occupation during combat. Players may still fight.
   bool contain = 3;

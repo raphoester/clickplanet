@@ -29,15 +29,29 @@ function combat() {
 }
 
 describe("Void on the live map", () => {
-    it("distinguishes ten moving hearts from a paid birth", async () => {
+    it.each([[5, 95], [10, 190]])("distinguishes %i moving hearts from a paid birth", async (movingHearts, colonyTiles) => {
         const a = combat()
         a.worldVoid = new WorldVoidStatus({board: "earth-2", phase: "combat", origin: 1, hearts: 150, area: 16000,
             migration: {fromTile: 70, toTile: 220, remainingBeats: 4, flightBeats: 6},
-            seedWindow: {movingHearts: 10, colonyTiles: 190}})
+            seedWindow: {movingHearts, colonyTiles}})
         render(<WorldVoidPanel invasion={a}/>)
         expect(await screen.findByText("Group in flight · #70 → #220")).toBeTruthy()
-        expect(screen.getByText("10 hearts move with 190 tiles and keep their energy.")).toBeTruthy()
+        expect(screen.getByText(`${movingHearts} hearts move with ${colonyTiles} tiles and keep their energy.`)).toBeTruthy()
         expect(screen.queryByText(/108 of 144/)).toBeNull()
+        expect(orders(a)).toEqual([])
+    })
+
+    it("reads the server trend and temporary recovery without changing base power", async () => {
+        const a = combat()
+        a.worldVoid = new WorldVoidStatus({board: "earth-2", phase: "combat", controls: {strength: 175, automatic: true},
+            trend: {beats: 200, initialFronts: 5, finalFronts: 3, initialArea: 1900, finalArea: 1510,
+                births: 6, deaths: 12, paidStrikes: 54n, paid: 200n, declining: true, recoveryPoints: 25, recoveryBeats: 80}})
+        render(<WorldVoidPanel invasion={a}/>)
+        const trend = await screen.findByLabelText("Colony trend")
+        expect(Array.from(trend.querySelectorAll("dd"), n => n.textContent)).toEqual(["6 / 12", "5 → 3", "-390", "27.0%"])
+        expect(screen.getByText("Sustained losses")).toBeTruthy()
+        expect(screen.getByText("Quiet hearts +25 power points · 120s left")).toBeTruthy()
+        expect(screen.getByText("Base power · 175%")).toBeTruthy()
         expect(orders(a)).toEqual([])
     })
 
@@ -76,6 +90,7 @@ describe("Void on the live map", () => {
         const a = new FakeAdmin()
         render(<WorldVoidPanel invasion={a}/>)
         await screen.findByLabelText("Origin placement")
+        change("Starting fronts", "2")
         change("Origin placement", "tile")
         const origin = screen.getByLabelText("Origin tile")
         expect(screen.queryByText("Start live event")).toBeNull()
@@ -106,6 +121,7 @@ describe("Void on the live map", () => {
         const a = new FakeAdmin()
         render(<WorldVoidPanel invasion={a}/>)
         await screen.findByLabelText("Starting fronts")
+        change("Starting fronts", "2")
         change("Origin placement", "gps")
         change("Origin latitude", "48,85")
         expect((await button("Preview eruption")).hasAttribute("disabled")).toBe(true)
@@ -141,7 +157,7 @@ describe("Void on the live map", () => {
         fireEvent.click(await button("Yes, start live event"))
         await button("Pause")
         expect(orders(a)).toEqual([{action: "start", board: "earth-2", revision: "earth", fronts: 1, origin: 67501, spore: 0,
-            controls: {maxStrength: 300, strength: 100, automatic: true, contain: false}}])
+            controls: {maxStrength: 300, strength: 175, automatic: true, contain: false}}])
         expect(screen.queryByText(/Spore landing in/)).toBeNull()
     })
 
@@ -151,6 +167,7 @@ describe("Void on the live map", () => {
         vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null)
         render(<WorldVoidPanel invasion={a}/>)
         const pick = await button("Pick on map for Spore landing")
+        change("Starting fronts", "2")
         expect(load).not.toHaveBeenCalled()
         fireEvent.click(pick)
         const map = await screen.findByRole("img", {name: "Choose Spore landing on earth-2"})
@@ -171,10 +188,9 @@ describe("Void on the live map", () => {
     it("previews five sites and launches only their confirmed IDs, including automatic and GPS landings", async () => {
         const a = new FakeAdmin()
         render(<WorldVoidPanel invasion={a}/>)
-        await screen.findByLabelText("Starting fronts")
+        expect((await screen.findByLabelText("Starting fronts") as HTMLSelectElement).value).toBe("5")
         change("Spore landing placement", "tile")
         change("Spore landing tile", "202")
-        change("Starting fronts", "5")
         expect(screen.getByDisplayValue("202")).toBeTruthy()
         expect(screen.queryByRole("option", {name: /6 fronts/})).toBeNull()
         change("Front 3 placement", "tile")
@@ -199,7 +215,7 @@ describe("Void on the live map", () => {
         await confirm("Start live event")
         await screen.findByText(/#67501.*#202.*#304.*#180002.*#180003/)
         expect(orders(a)).toEqual([{action: "start", revision: "earth", board: "earth-2", fronts: 5,
-            origin: 67501, spore: 202, extraTiles: [304, 180002, 180003], controls: {maxStrength: 300, strength: 100, automatic: true, contain: false}}])
+            origin: 67501, spore: 202, extraTiles: [304, 180002, 180003], controls: {maxStrength: 300, strength: 175, automatic: true, contain: false}}])
     })
 
     it("discards removed sites and rejects missing or duplicate preview destinations", async () => {

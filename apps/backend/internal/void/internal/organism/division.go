@@ -9,13 +9,14 @@ import (
 )
 
 const (
-	divisionHearts = 10
-	divisionArea   = divisionHearts * compactSize
-	divisionRest   = int(10 * time.Minute / Period)
-	landingBuffer  = int(5 * time.Minute / Period)
-	vacancyBeats   = int(time.Hour / Period)
-	oldGround      = 24 * vacancyBeats
-	nearCentre     = .9921265 // 800 km on Earth
+	smallDivisionHearts = 5
+	divisionHearts      = 10
+	divisionArea        = divisionHearts * compactSize
+	divisionRest        = int(10 * time.Minute / Period)
+	landingBuffer       = int(5 * time.Minute / Period)
+	vacancyBeats        = int(time.Hour / Period)
+	oldGround           = 24 * vacancyBeats
+	nearCentre          = .9921265 // 800 km on Earth
 )
 
 // Division borrows a normal launch window. Until the last beat the
@@ -43,7 +44,7 @@ func (d *division) leave(id uint32, beat int) {
 }
 
 func (d *division) ready(total int) bool {
-	return d.Rest == 0 && total >= 2*divisionHearts
+	return d.Rest == 0 && total >= 2*smallDivisionHearts
 }
 
 // The clock is a minimum interval. The live source must still be safe.
@@ -101,11 +102,11 @@ func (v *Invasion) divisionSource(groups []*basin) []*basin {
 	}
 	crowded := v.crowdedBody(groups)
 	root := v.excessBody(groups)
-	if root == nil || root.land.hearts < 2*divisionHearts {
+	if root == nil || root.land.hearts < 2*smallDivisionHearts {
 		root = crowded
 	}
 	// Never turn the source into a smaller outpost than the one it sends.
-	if root == nil || root.land.hearts < 2*divisionHearts {
+	if root == nil || root.land.hearts < 2*smallDivisionHearts {
 		return nil
 	}
 	var source []*basin
@@ -177,7 +178,7 @@ type parcel struct {
 }
 
 // Move only intact, fully paid cores. Never refill a damaged lobe,
-// swallow a nest or cut a sea route in order to round up the ten.
+// swallow a nest or cut a sea route to fill a convoy.
 func (v *Invasion) parcel(g *basin) (parcel, bool) {
 	h := g.heart
 	if !h.Mature || h.Nest != 0 || len(g.buds) != 0 || h.Reserve < matureReserve ||
@@ -203,8 +204,8 @@ func (v *Invasion) parcel(g *basin) (parcel, bool) {
 	return p, true
 }
 
-func (v *Invasion) passengers(source []*basin, leader *basin) []parcel {
-	if len(source) < 2*divisionHearts || source[0].root() != leader.root() {
+func (v *Invasion) passengers(source []*basin, leader *basin, count int) []parcel {
+	if len(source) < 2*count || source[0].root() != leader.root() {
 		return nil
 	}
 	var pool []parcel
@@ -218,7 +219,7 @@ func (v *Invasion) passengers(source []*basin, leader *basin) []parcel {
 			pool = append(pool, p)
 		}
 	}
-	if len(pool) < divisionHearts {
+	if len(pool) < count {
 		return nil
 	}
 	slices.SortFunc(pool, func(a, b parcel) int {
@@ -227,7 +228,7 @@ func (v *Invasion) passengers(source []*basin, leader *basin) []parcel {
 		}
 		return cmp.Or(b.heart.Reserve-a.heart.Reserve, cmp.Compare(a.heart.Tile, b.heart.Tile))
 	})
-	pool = pool[:divisionHearts]
+	pool = pool[:count]
 	if !v.canWithdraw(pool, leader.heart.Tile, size) {
 		return nil
 	}

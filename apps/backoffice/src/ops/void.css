@@ -71,6 +71,20 @@
     font-weight: 650;
     margin: 4px 0 0;
 }
+.void-trend {
+    display: grid;
+    gap: 8px;
+    padding-block: 12px;
+    border-block: 1px solid var(--line);
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+}
+.void-trend dd {
+    font-size: 18px;
+}
+.void-decline {
+    color: var(--warn);
+}
 .void-levels {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 6px;

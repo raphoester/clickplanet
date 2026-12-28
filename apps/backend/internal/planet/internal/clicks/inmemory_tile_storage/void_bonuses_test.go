@@ -385,6 +385,7 @@ func testDefences(t *testing.T, b *battlefield) {
 	after, err := b.WorldVoid(t.Context(), nil)
 	require.NoError(t, err)
 	require.Greater(t, after.Strikes, before.Strikes)
+	require.Zero(t, b.ReadOccupation(0, "", 0, false).PaidStrikes, "a trap explosion is not a paid strike")
 	for _, e := range explosions {
 		for _, i := range e.Impacts {
 			require.False(t, b.Covered(i.Tile))

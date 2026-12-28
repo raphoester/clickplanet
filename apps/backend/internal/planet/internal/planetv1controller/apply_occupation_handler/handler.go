@@ -27,7 +27,8 @@ func (h ApplyOccupationHandler) ApplyOccupation(ctx context.Context, req *connec
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("each occupied tile needs a rule"))
 	}
 	p := clicks.OccupationBatch{
-		Epoch: m.GetEpoch(), Base: m.GetBase(), Batch: m.GetBatch(), Impacts: int(m.GetImpacts()), ConsumePaid: m.GetConsumePaid(),
+		ConsumePaidStrikes: m.GetConsumePaidStrikes(),
+		Epoch:              m.GetEpoch(), Base: m.GetBase(), Batch: m.GetBatch(), Impacts: int(m.GetImpacts()), ConsumePaid: m.GetConsumePaid(),
 		Checkpoint: m.GetCheckpoint(), OrderRevision: m.GetOrderRevision(), AllowFrozen: m.GetAllowFrozen(), Recovery: m.GetRecovery(), Persist: m.GetPersist(),
 		Patch: clicks.OccupationChange{
 			Kind: d.GetKind(), Appearance: string(d.GetAppearance()), Area: int(d.GetArea()), Anchors: int(d.GetAnchors()),

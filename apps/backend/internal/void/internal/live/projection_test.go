@@ -201,10 +201,11 @@ func TestPausedRestartPublishesLocalTerritoryOnlyOnce(t *testing.T) {
 		}
 		host.read.Batch, host.read.Checkpoint = "resumed", data
 		host.read.Paid, host.read.PaidTiles = 5, []uint32{123, 123, 123, 123, 123}
+		host.read.PaidStrikes = 2
 		if err := l.Pulse(t.Context()); err != nil {
 			t.Fatal(err)
 		}
-		if host.commit == nil || host.commit.ConsumePaid != 5 {
+		if host.commit == nil || host.commit.ConsumePaid != 5 || host.commit.ConsumePaidStrikes != 2 {
 			t.Fatal("the location sample changed paid click accounting")
 		}
 		next, err := world.Decode(host.commit.Checkpoint)

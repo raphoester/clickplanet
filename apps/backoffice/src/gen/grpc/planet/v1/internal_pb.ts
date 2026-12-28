@@ -3378,6 +3378,14 @@ export class ReadOccupationResponse extends Message<ReadOccupationResponse> {
    */
   paidTiles: number[] = [];
 
+  /**
+   * Subset of paid clicks spent directly striking the occupation. Bonus
+   * impacts and supporter placements never add to this counter.
+   *
+   * @generated from field: uint64 paid_strikes = 19;
+   */
+  paidStrikes = protoInt64.zero;
+
   constructor(data?: PartialMessage<ReadOccupationResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -3404,6 +3412,7 @@ export class ReadOccupationResponse extends Message<ReadOccupationResponse> {
     { no: 16, name: "recovering", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 17, name: "active", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 18, name: "paid_tiles", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 19, name: "paid_strikes", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReadOccupationResponse {
@@ -3509,6 +3518,13 @@ export class ApplyOccupationRequest extends Message<ApplyOccupationRequest> {
    */
   advanceGeneration = 0;
 
+  /**
+   * Consume the same observed prefix as consume_paid, preserving later hits.
+   *
+   * @generated from field: uint64 consume_paid_strikes = 16;
+   */
+  consumePaidStrikes = protoInt64.zero;
+
   constructor(data?: PartialMessage<ApplyOccupationRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -3532,6 +3548,7 @@ export class ApplyOccupationRequest extends Message<ApplyOccupationRequest> {
     { no: 13, name: "persist", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 14, name: "protected", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 15, name: "advance_generation", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 16, name: "consume_paid_strikes", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ApplyOccupationRequest {

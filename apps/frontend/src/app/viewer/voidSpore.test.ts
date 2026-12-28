@@ -11,7 +11,7 @@ describe("opening flights", () => {
         const {forecast, convoy, travel, opacity} = trail.material.uniforms
         const release = vi.spyOn(trail.material, "dispose")
         expect(forecast.value).toBe(false)
-        expect(convoy.value).toBe(false)
+        expect(convoy.value).toBe(0)
         expect(spores.departure.value.w).toBe(0)
         spores.frame(10.5, true)
         expect(travel.value).toBeCloseTo(0.5)
@@ -40,14 +40,16 @@ describe("opening flights", () => {
         expect(spores.object.visible).toBe(true)
         const planned = spores.object.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>
         expect(planned.material.uniforms.forecast.value).toBe(true)
-        expect(planned.material.uniforms.convoy.value).toBe(false)
+        expect(planned.material.uniforms.convoy.value).toBe(0)
         expect(planned.material.uniforms.travel.value).toBe(0)
         spores.frame(1, false)
         expect(planned.material.uniforms.travel.value).toBe(0)
         expect(spores.departure.value.w).toBe(1)
         const group = {minimumTiles: 37, waitBeats: 0, suspended: false, chargingTile: 4, movingHearts: 10}
         spores.sync({...head, migration, seedWindow: group}, 18)
-        expect(planned.material.uniforms.convoy.value).toBe(true)
+        expect(planned.material.uniforms.convoy.value).toBe(10)
+        spores.sync({...head, migration, seedWindow: {...group, movingHearts: 5}}, 18)
+        expect(planned.material.uniforms.convoy.value).toBe(5)
         spores.frame(18.75, true)
         expect(spores.object.visible).toBe(true)
         expect(spores.object.children).toHaveLength(1)

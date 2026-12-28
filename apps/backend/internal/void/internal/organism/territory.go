@@ -12,7 +12,7 @@ func (t territory) established() bool { return t.hearts >= 2 && t.tiles >= brood
 // Measure age inside each body. A surge of new tissue overseas cannot
 // make a long occupation at home any younger.
 func (t territory) stale(active bool) bool {
-	return t.hearts >= 2*divisionHearts && (10*t.old > 2*t.tiles || active && 10*t.old > t.tiles)
+	return t.hearts >= 2*smallDivisionHearts && (10*t.old > 2*t.tiles || active && 10*t.old > t.tiles)
 }
 
 // A 50% share may be healthy with two solid fronts and excessive with
@@ -36,7 +36,7 @@ func (v *Invasion) excessBody(groups []*basin) *basin {
 			continue
 		}
 		tiles += root.land.tiles
-		// A convoy arrives with ten cores but no collecting tissue.
+		// A convoy arrives with bare cores and no collecting tissue.
 		// Wait for enough land to support ten growing hearts.
 		if root.land.hearts >= divisionHearts && root.land.tiles >= divisionHearts*broodSize {
 			fronts++

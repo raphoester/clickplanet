@@ -252,7 +252,7 @@ func (l *Loop) Pulse(ctx context.Context) error {
 		}
 		active := l.front.Active() && !l.front.Header().Paused
 		l.front.ObserveSites(v.GetPaidTiles())
-		l.front.Beat(int(v.GetPaid()))
+		l.front.Pulse(int(v.GetPaid()), int(v.GetPaidStrikes()))
 		sample := l.sampling
 		if !active && (v.GetPaid() > 0 || sample > 0) {
 			sample++
@@ -298,6 +298,7 @@ func (l *Loop) commit(ctx context.Context, v *planetv1.ReadOccupationResponse, o
 		p.AllowFrozen = o.Action != "start" && o.Action != "resume"
 	} else if !v.GetRecovering() {
 		p.ConsumePaid = v.GetPaid()
+		p.ConsumePaidStrikes = v.GetPaidStrikes()
 	}
 	res, err := l.planet.ApplyOccupation(ctx, connect.NewRequest(p))
 	if err != nil {

@@ -105,7 +105,7 @@ function destinations(s: WorldVoidStatus) {
 
 function Launch({invasion, status, pending, send}: Controls & {invasion: Client}) {
     const [sites, choose] = useState(automatic)
-    const [strength, power] = useState(100)
+    const [strength, power] = useState(175)
     const {min, max} = powerLimits(status.controls)
     const [contain, block] = useState(false)
     const [preview, inspect, clear] = useAction<WorldVoidStatus>(err => {
@@ -190,6 +190,29 @@ function description(s: WorldVoidStatus) {
     return s.controls?.automatic ? "Automatic responses enabled." : "Manual strength. The rolling growth allowance still applies."
 }
 
+function Trend({status}: {status: WorldVoidStatus}) {
+    const t = status.trend
+    if (!t) return null
+    const area = t.finalArea - t.initialArea
+    const duration = t.beats === 200 ? "5 min" : seconds(t.beats)
+    const pressure = t.paid ? (Number(t.paidStrikes) * 100 / Number(t.paid)).toFixed(1) + "%" : "–"
+    return <section className="void-trend" aria-label="Colony trend">
+        <div className="void-row">
+            <strong>Last {duration}</strong>
+            {t.declining && <strong className="void-decline">Sustained losses</strong>}
+        </div>
+        <dl className="void-metrics">
+            <div><dt>Births / deaths</dt><dd>{t.births} / {t.deaths}</dd></div>
+            <div><dt>Sites · 3+ hearts</dt><dd>{t.initialFronts} → {t.finalFronts}</dd></div>
+            <div><dt>Net tiles</dt><dd>{area > 0 && "+"}{area}</dd></div>
+            <div><dt>Direct attacks</dt><dd>{pressure}</dd></div>
+        </dl>
+        {t.recoveryPoints > 0 ? <strong>Quiet hearts +{t.recoveryPoints} power points · {seconds(t.recoveryBeats)} left</strong>
+            : t.recoveryBeats > 0 ? <span>Recovery on hold · {seconds(t.recoveryBeats)} left</span>
+                : t.cooldownBeats > 0 && <span className="hint">Recovery cooldown · {seconds(t.cooldownBeats)}</span>}
+    </section>
+}
+
 function Colonies({status}: {status: WorldVoidStatus}) {
     const {migration, destination, colonies, seedWindow, groupRestBeats} = status
     const group = seedWindow?.movingHearts
@@ -255,6 +278,7 @@ function Live({status: s, pending, send, samples}: Controls & {samples: Sample[]
             </div>
         </div>
         <div className="void-explanation" data-response={s.response}>{description(s)}</div>
+        <Trend status={s}/>
         <Colonies status={s}/>
         <dl className="void-metrics">
             <div><dt>Occupied</dt><dd>{s.area}</dd></div>
@@ -286,7 +310,7 @@ function Live({status: s, pending, send, samples}: Controls & {samples: Sample[]
                         "Set base power to " + strength + "%?", tune(c, {strength}), c.strength === strength)
                 })}
                 {action(c.automatic ? "Use manual" : "Use automatic", c.automatic ? "Disable temporary corrections?" :
-                    "Enable emergency defence and braking?", tune(c, {automatic: !c.automatic}))}
+                    "Enable emergency defence, braking and recovery for quiet hearts?", tune(c, {automatic: !c.automatic}))}
             </div>
         </div>}
         {c && <div>

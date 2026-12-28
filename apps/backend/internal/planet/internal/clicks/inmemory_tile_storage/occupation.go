@@ -19,7 +19,7 @@ type occupation struct {
 	header                     clicks.OccupationChange
 	routes                     []clicks.OccupationLink
 	impacts                    []uint32
-	paid                       uint64
+	paid, paidStrikes          uint64
 	paidTiles                  []uint32
 	strikes                    clicks.OccupationStrikes
 	sides                      map[string]side
@@ -123,6 +123,7 @@ func (s *Storage) StrikeOccupation(want clicks.OccupationTarget, by cpsession.Ac
 	}
 	s.playedOccupationLocked(by)
 	s.occupation.recordPaid(want.Tile)
+	s.occupation.paidStrikes++
 	s.applyHitsLocked([]uint32{want.Tile})
 	return true
 }

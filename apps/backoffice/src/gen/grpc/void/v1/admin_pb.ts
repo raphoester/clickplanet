@@ -499,6 +499,11 @@ export class WorldVoidStatus extends Message<WorldVoidStatus> {
    */
   groupRestBeats = 0;
 
+  /**
+   * @generated from field: void.v1.WorldVoidTrend trend = 38;
+   */
+  trend?: WorldVoidTrend;
+
   constructor(data?: PartialMessage<WorldVoidStatus>) {
     super();
     proto3.util.initPartial(data, this);
@@ -542,6 +547,7 @@ export class WorldVoidStatus extends Message<WorldVoidStatus> {
     { no: 34, name: "hearts_by_level", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
     { no: 35, name: "seed_window", kind: "message", T: SeedWindow },
     { no: 36, name: "group_rest_beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 38, name: "trend", kind: "message", T: WorldVoidTrend },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorldVoidStatus {
@@ -558,6 +564,121 @@ export class WorldVoidStatus extends Message<WorldVoidStatus> {
 
   static equals(a: WorldVoidStatus | PlainMessage<WorldVoidStatus> | undefined, b: WorldVoidStatus | PlainMessage<WorldVoidStatus> | undefined): boolean {
     return proto3.util.equals(WorldVoidStatus, a, b);
+  }
+}
+
+/**
+ * Latest completed 30-second sample over up to five minutes of combat.
+ *
+ * @generated from message void.v1.WorldVoidTrend
+ */
+export class WorldVoidTrend extends Message<WorldVoidTrend> {
+  /**
+   * @generated from field: uint32 beats = 1;
+   */
+  beats = 0;
+
+  /**
+   * @generated from field: uint32 births = 2;
+   */
+  births = 0;
+
+  /**
+   * @generated from field: uint32 deaths = 3;
+   */
+  deaths = 0;
+
+  /**
+   * @generated from field: uint32 initial_area = 4;
+   */
+  initialArea = 0;
+
+  /**
+   * @generated from field: uint32 final_area = 5;
+   */
+  finalArea = 0;
+
+  /**
+   * A viable colony has at least three living hearts.
+   *
+   * @generated from field: uint32 initial_fronts = 6;
+   */
+  initialFronts = 0;
+
+  /**
+   * @generated from field: uint32 final_fronts = 7;
+   */
+  finalFronts = 0;
+
+  /**
+   * @generated from field: uint64 paid = 8;
+   */
+  paid = protoInt64.zero;
+
+  /**
+   * @generated from field: uint64 paid_strikes = 9;
+   */
+  paidStrikes = protoInt64.zero;
+
+  /**
+   * Extra income only for uninjured hearts. The base power stays unchanged.
+   *
+   * @generated from field: uint32 recovery_points = 10;
+   */
+  recoveryPoints = 0;
+
+  /**
+   * @generated from field: uint32 recovery_beats = 11;
+   */
+  recoveryBeats = 0;
+
+  /**
+   * @generated from field: uint32 cooldown_beats = 12;
+   */
+  cooldownBeats = 0;
+
+  /**
+   * @generated from field: bool declining = 13;
+   */
+  declining = false;
+
+  constructor(data?: PartialMessage<WorldVoidTrend>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "void.v1.WorldVoidTrend";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "births", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "deaths", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 4, name: "initial_area", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 5, name: "final_area", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 6, name: "initial_fronts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "final_fronts", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 8, name: "paid", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 9, name: "paid_strikes", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 10, name: "recovery_points", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 11, name: "recovery_beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 12, name: "cooldown_beats", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 13, name: "declining", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WorldVoidTrend {
+    return new WorldVoidTrend().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WorldVoidTrend {
+    return new WorldVoidTrend().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WorldVoidTrend {
+    return new WorldVoidTrend().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: WorldVoidTrend | PlainMessage<WorldVoidTrend> | undefined, b: WorldVoidTrend | PlainMessage<WorldVoidTrend> | undefined): boolean {
+    return proto3.util.equals(WorldVoidTrend, a, b);
   }
 }
 
@@ -792,7 +913,7 @@ export class VoidControls extends Message<VoidControls> {
   strength = 0;
 
   /**
-   * Enables bounded responses to rapid gains or losses. The hard limits always apply.
+   * Enables bounded responses to rapid changes and sustained losses. The hard limits always apply.
    *
    * @generated from field: bool automatic = 2;
    */

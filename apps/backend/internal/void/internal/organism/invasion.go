@@ -290,6 +290,9 @@ func (v *Invasion) discardSpentHearts() {
 }
 
 func (v *Invasion) release(id uint32) {
+	if v.event != nil && v.Hearts[id] != nil {
+		v.event.trend.Deaths++
+	}
 	if v.motion != nil && v.Hearts[id] != nil {
 		v.fallen = append(v.fallen, id)
 		// Record the family before deleting the heart. The next supply flood
@@ -498,10 +501,11 @@ func (v *Invasion) feed(groups []*basin) {
 		return
 	}
 	share := v.Rules.Income(v.Power) / float64(len(groups))
-	factor := 1.0
+	factor, recovery := 1.0, 0.0
 	focus := false
 	if v.event != nil {
 		factor = incomeMultiplier(v.event.strength())
+		recovery = incomeMultiplier(v.event.recoveryPoints())
 		// Once the world has a network, it has a single donor system.
 		focus = v.motion == nil && v.event.outbreak() && v.event.settings.Automatic && factor > 1 && len(groups) > 1
 	}
@@ -527,8 +531,12 @@ func (v *Invasion) feed(groups []*basin) {
 				g.links++
 			}
 		}
-		capacity := min(float64(g.body), factor*limit*float64(g.links)/6)
-		g.income = min(capacity, factor*share)
+		rate := factor
+		if recovery > 0 && !g.freshHit && !g.guarding && len(g.injured) == 0 && v.Beat-h.Wounded > quietBeats {
+			rate += recovery
+		}
+		capacity := min(float64(g.body), rate*limit*float64(g.links)/6)
+		g.income = min(capacity, rate*share)
 		// During the repair delay, damage interrupts a quarter of this
 		// heart's collection. Multiple hits never stack or feed an ally.
 		if v.motion != nil && g.freshHit {

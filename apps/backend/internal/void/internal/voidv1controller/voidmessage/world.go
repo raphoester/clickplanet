@@ -78,7 +78,18 @@ func WorldStatus(s world.Status) *voidv1.WorldVoidStatus {
 			Hearts: uint32(c.Hearts), Phase: c.Phase,
 		})
 	}
+	var trend *voidv1.WorldVoidTrend
+	if t := s.Trend; t.Beats > 0 {
+		trend = &voidv1.WorldVoidTrend{
+			Beats: uint32(t.Beats), Births: uint32(t.Births), Deaths: uint32(t.Deaths),
+			InitialArea: uint32(t.InitialArea), FinalArea: uint32(t.FinalArea),
+			InitialFronts: uint32(t.InitialFronts), FinalFronts: uint32(t.FinalFronts),
+			Paid: uint64(t.Paid), PaidStrikes: uint64(t.PaidStrikes), Declining: t.Declining,
+			RecoveryPoints: uint32(t.RecoveryPoints), RecoveryBeats: uint32(t.RecoveryBeats), CooldownBeats: uint32(t.CooldownBeats),
+		}
+	}
 	return &voidv1.WorldVoidStatus{
+		Trend:     trend,
 		Migration: Migration(s.Migration), Destination: coordinates(s.Destination), Colonies: colonies,
 		SeedWindow: SeedWindow(s.SeedWindow), GroupRestBeats: uint32(s.GroupRest),
 		ExtraSites: extra, HeartsByLevel: s.HeartsByLevel,

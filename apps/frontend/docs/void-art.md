@@ -219,10 +219,11 @@ territory stay in place after landing. A direct hit on the parent or either of i
 interrupts the flight. The new heart and its protection appear together.
 
 A [group transfer](../../backend/docs/void.md#group-transfers) follows the same route.
-Two pulses on each of five strands travel to a ten-lobed marker. The departure heart
-can be an adult of any level. Its tip temporarily shows arrival time, the ten travellers
-and their 190 tiles. Energy stays in the heading because no birth needs funding.
-Other hearts keep their own objectives. The server confirms the move on landing. Until then all ten
+Five strands carry one pulse each for five hearts or two each for ten. Each traveller
+gets one lobe on the destination marker. The departure heart can be an adult of any level.
+Its tip shows arrival time and the group size, five hearts with 95 tiles or ten with 190.
+Energy stays in the heading because no birth needs funding. Other hearts keep their own
+objectives. The server confirms the move on landing. Until then all travelling
 hearts remain at the source, where players can still attack them.
 
 An [outpost reinforcement](../../backend/docs/void.md#reinforcing-a-colony) moves a single

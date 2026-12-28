@@ -8,16 +8,18 @@ Ops contains the Timeline, each module's rule sets, the rule schedule, the seaso
 temporarily lose occupied land from their flag totals. Try the [local world](../../frontend/docs/void-art.md#play-on-a-local-world)
 first. Check the board and the season calendar before launch. The controls are unavailable on an arena.
 
-1. Choose one to five **Starting fronts**. The default is two. For each, use **Pick on map**, enter decimal
+1. Choose one to five **Starting fronts**. The default is five. For each, use **Pick on map**, enter decimal
    **Coordinates**, select an exact **Tile ID**, or leave it on **Automatic** to prefer open ground.
    The second front needs a separate large landmass about 4,100–15,900 km from the origin.
    Fronts three to five can share a continent. Their opening territories must stay separate.
+   Automatic placement skips Antarctica and breaks ties on held land in favour of fewer shielded
+   tiles. Pins and exact tile IDs still work in Antarctica.
    Select **Preview eruption**. The server looks for a viable centre within 75 km of each pin. It refuses
    an unusable tile ID. Check the actual coordinates on the globe using the links, then compare **Already
    held** with **Projected area**. **Shielded tiles** counts the tiles whose existing shields the wave
    covers temporarily. The owner keeps these shields when the land is freed. Changing the count or a
    site cancels confirmation. A preview reserves nothing and never starts the event.
-2. Choose **Base power** and whether to **Block growth after the wave**. Confirm **Start live event**.
+2. Choose **Base power** (initially 175%) and whether to **Block growth after the wave**. Confirm **Start live event**.
    The origin appears first. All other spores arrive together at 6 seconds. A shield added after launch
    blocks only that spore. Each unobstructed front reaches 400 tiles and six hearts at 15 seconds,
    for up to 2,000 tiles and 30 hearts with five fronts. **Pause** and **Stop live event** work
@@ -65,9 +67,17 @@ with 108 energy and occupies 37 tiles, or 19 if the rolling allowance cannot fit
 An allowance below 19 prevents distant seeding. Local births can still occur. A temporary shortage
 of free growth holds the last beat until the whole footprint fits.
 
-A [group transfer](../../backend/docs/void.md#group-transfers) moves ten existing hearts and
-190 tiles in one update. A concentrated or long-established body with at least 20 hearts can
-send ten intact adults if the rest stays connected. An adult of any level can mark the origin.
+**Colony trend** updates every 30 active seconds. It shows births and deaths, sites with at
+least three hearts, net territory and the share of paid clicks spent attacking the Void directly.
+Group moves preserve the population. After five minutes, **Sustained losses** flags a net loss of
+at least three hearts and 20% of the starting population, together with fewer sites or a 15% area loss.
+In automatic mode, [quiet hearts](../../backend/docs/void.md#eruption-and-safeguards) can then gain
+up to 25 power points for two minutes. Attacks at 35% over the full window or the latest interval
+cancel that extra income. The panel shows the time left and the cooldown. Base power stays unchanged.
+
+A [group transfer](../../backend/docs/void.md#group-transfers) moves five existing hearts with
+95 tiles or ten with 190. A concentrated or long-established body needs at least ten hearts to
+send five and twenty to send ten. The rest must stay connected. An adult of any level can mark the origin.
 The group keeps its energy and saves more for defence for five active minutes.
 **Group transfers recovering** shows the remaining ten-minute cooldown. Births continue during
 recovery. When the clock clears the Void checks live territory and safety again. Losses elsewhere

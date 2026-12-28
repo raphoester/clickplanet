@@ -61,6 +61,7 @@ type Regulation struct {
 
 type event struct {
 	support                support
+	trend                  trendWindow
 	origin                 uint32
 	single                 bool // one world colony, distinct from the original Channel drill
 	wave                   *wave
@@ -98,6 +99,9 @@ func (v *Invasion) Tune(s Settings) error {
 	}
 	if !s.Automatic {
 		v.clearResponse()
+	}
+	if !s.Automatic || s.Contain || s.Strength != e.settings.Strength {
+		e.trend.Recovery = 0
 	}
 	e.settings = s
 	if e.wave == nil {

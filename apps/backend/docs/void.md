@@ -145,8 +145,12 @@ remain unknown.
 
 ## Eruption and safeguards
 
-The world event opens on **one tile**. The operator chooses one to five fronts. The default preview
-finds two separate land bodies with room for 400 connected tiles and six mature hearts apiece.
+The world event opens on **one tile**. The operator chooses one to five fronts. The live panel
+starts with five automatic fronts at 175% power. An API request that omits the count keeps the
+two-front default. Each front needs room for 400 connected tiles and six mature hearts.
+The first two use separate land bodies. Automatic placement skips Antarctica. Operators can still
+choose a valid site there by pin or tile ID. Among sampled sites with equally many occupied
+tiles, the automatic planner prefers the one with fewer shielded tiles.
 The preview resolves all explicit sites first. Additional sites may share a landmass if their planned
 territories do not overlap. The operator confirms the exact IDs. A failed recheck rejects the entire
 launch. Once the wave starts, each colony rechecks protection and adjacency as it spreads.
@@ -177,6 +181,26 @@ window fills. The denominator is the greater of that reference and the opening a
 twelfth following beat, up to 18 seconds later. Then 20 beats pass before another response can fire. Corrections
 never stack. Switching to manual clears an active response immediately, preserving the cooldown.
 No correction resurrects dead hearts, refunds attacks or launches a second wave. Players can still outpace it.
+
+**Sustained losses.** The live world takes a census at the end of the opening wave and every
+30 active seconds thereafter. Eleven samples cover five minutes. The server counts a site with
+three or more surviving hearts by founding location, including descendants. The count used to
+rebalance [territory](#group-transfers) has a higher threshold. Net population change plus deaths
+gives births. A transfer changes neither count. Only direct strikes paid for by a player count
+against all paid world clicks. A bonus can damage multiple cells without adding direct strikes.
+
+Automatic recovery needs a full window with at least three net hearts lost and at least 20% of
+the initial hearts lost. The number of sites must fall or occupied area must drop by at least 15%.
+At least two hearts must survive. The last interval needs paid activity. Both the five-minute and
+30-second attack shares must be below 35%, allowing players one click of rounding at the boundary.
+The server checks again every 30 seconds. A rally, an end to the decline or an idle interval cancels
+recovery. Switching to manual, containing growth or changing the base power cancels it immediately.
+
+For at most two active minutes, quiet hearts get up to 25 additional power points, capped at a
+quarter of base power and at 300% total before the usual supporter adjustment. Recently hit,
+damaged or defending groups receive their ordinary income. The short responses take priority.
+Recovery can start only once per five active minutes. The sample window and timers survive a restart.
+Older saves start collecting samples on the next active beat. Pausing freezes both clocks.
 
 **Contraction** happens after income and before supply on each active beat of an automatic defence.
 A mature heart can convert up to 13 shields into as many units of energy, limited by its remaining capacity.
@@ -365,7 +389,7 @@ such fronts the largest starts giving ground above 40% and stops at 30%.
 A convoy of bare cores cannot tighten the target. Losing a front relaxes it.
 
 Concentration takes priority. Measure age separately inside every body with at
-least 20 hearts so growth elsewhere cannot hide a long occupation. Among the
+least 10 hearts so growth elsewhere cannot hide a long occupation. Among the
 bodies above the age threshold, choose the one with the most old tiles. The two
 thresholds prevent a few captures from reversing the decision. Neither threshold
 limits total growth.
@@ -387,7 +411,8 @@ the last 30 seconds never forces a retreat. The usual migration controls apply.
 ### Group transfers
 
 At a launch opportunity the [collective](../internal/void/internal/organism/division.go)
-first considers moving **10 existing adult hearts and 190 tiles** overseas. An existing
+first considers moving **10 existing adult hearts and 190 tiles** overseas. A smaller source
+or one without ten safe travellers can send **5 hearts and 95 tiles** instead. An existing
 flight always finishes or aborts first. A level 5 parent still saving for a birth can yield
 the route. If a safe transfer cannot be planned, ordinary seeding remains available that
 beat. The next group search waits 12 active beats to bound repeated geography scans.
@@ -402,21 +427,21 @@ The travellers bring their own reserves and armour, so the marker never has to r
   qualifies when more than 70% of all hearts are within 800 km of one heart
   and physically connected to it. This preference lasts until the share drops below 60%.
   On very large maps the search samples at most 256 centres in stable tile order.
-  A body must have at least 20 hearts to send a group.
+  A body needs at least 10 hearts to send five and at least 20 to send ten.
 - Each adult takes its own two intact rings, level, progress and remaining energy.
   It needs at least 36 energy, a quiet core, no nursery, no embryo and no bridge anchor.
   Prioritize old cores when the age trigger is active, then fuller reserves. Removing
-  all ten cores together must leave the rest of the body connected.
+  all travelling cores together must leave the rest of the body connected.
 - Rank quiet overseas sites by distance to the nearest living heart, greatest first.
   Exclude centres within about 200 km of any living heart. If the last group died out,
   include its last landing in the ranking so another region gets the first chance.
   Check at most six full formations among the usual 32 candidates. Ordinary spore
   flights retain their 900 km spacing between founding sites.
-- The [landing](../internal/void/internal/organism/division_landing.go) joins ten
-  non-overlapping disks in a quiet area. The ten destinations are fixed at launch.
+- The [landing](../internal/void/internal/organism/division_landing.go) joins five or ten
+  non-overlapping disks in a quiet area. The count and destinations are fixed at launch.
   All hearts remain attackable. On the final beat, choose eligible travellers again
-  and recheck all 190 tiles. If either side fails, nobody moves. Otherwise release
-  and occupy exactly 190 tiles in one update. No birth or death is counted, no
+  and recheck every tile. If either side fails, nobody moves. Otherwise release
+  and occupy exactly 19 tiles per traveller in one update. No birth or death is counted, no
   additional energy is charged and the net growth allowance is unchanged.
 - For five active minutes the group holds back 72 energy per heart for defence
   before optional expansion. An intact sibling can buy its first collecting tile
@@ -432,7 +457,7 @@ The travellers bring their own reserves and armour, so the marker never has to r
   without interpreting the marker as a fully charged parent.
 
 During preparation, flight and the confirmation beat, `SeedWindow.moving_hearts`
-is 10 and `colony_tiles` is 190. The administrative status reports the remaining
+is 5 or 10 and `colony_tiles` is 95 or 190 respectively. The administrative status reports the remaining
 group recovery beats. Reaching zero permits a new search without promising a departure.
 
 ### Local reproduction
@@ -650,7 +675,8 @@ global income per beat = 1.5 × share × reference × (short average / reference
 ```
 
 In regulated events, multiply that income by `effective / 100`. Base power is a whole percentage from
-10 to 300, initially 100. At typical activity and 100%, a world outbreak earns 0.40 energy per accepted
+10 to 300. The engine baseline is 100%, and the live panel proposes 175% for a new event.
+At typical activity and 100%, a world outbreak earns 0.40 energy per accepted
 click. A saved event retains the operator's percentage and all stored energy. On restart the server
 recalculates the growth allowance using the saved rolling lows, so growth already spent still counts.
 The back office echoes `controls.max_strength` when sending settings. Pause, resume and stop do not

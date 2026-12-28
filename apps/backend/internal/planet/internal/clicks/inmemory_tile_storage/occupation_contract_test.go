@@ -36,7 +36,7 @@ func testSurface(t testing.TB, rows *storage.MemoryPersistence, epoch int64) (*s
 func proposal(v clicks.OccupationView, area int) clicks.OccupationBatch {
 	return clicks.OccupationBatch{
 		Epoch: v.Version.Epoch, Base: v.Batch, Batch: uuid.NewString(), Checkpoint: []byte("opaque"), Persist: true,
-		Impacts: len(v.Impacts), ConsumePaid: v.Paid, Patch: clicks.OccupationChange{Kind: "fixture", Area: area},
+		Impacts: len(v.Impacts), ConsumePaid: v.Paid, ConsumePaidStrikes: v.PaidStrikes, Patch: clicks.OccupationChange{Kind: "fixture", Area: area},
 	}
 }
 
@@ -87,6 +87,17 @@ func TestOccupationSamplesOnlyPendingClicksAcrossAConcurrentCommit(t *testing.T)
 	require.True(t, s.StrikeOccupation(aim, cpsession.NoAccount, func() bool { return true }))
 	require.Equal(t, []uint32{3, 7, 1}, read().PaidTiles)
 	require.EqualValues(t, 3, read().Paid)
+	require.EqualValues(t, 1, read().PaidStrikes)
+	// Committing a mismatched subset would either count the hit twice
+	// or leave more pending strikes than paid clicks.
+	for _, invalid := range []uint64{0, 2, 4} {
+		batch := proposal(read(), 1)
+		batch.ConsumePaidStrikes = invalid
+		result, err := s.ApplyOccupation(t.Context(), batch)
+		require.NoError(t, err)
+		require.False(t, result.Accepted)
+		require.EqualValues(t, 1, read().PaidStrikes)
+	}
 }
 
 func TestOccupationLastHitIsOneDebitOneReleaseAndOneCredit(t *testing.T) {
@@ -139,6 +150,7 @@ func TestOccupationLastHitIsOneDebitOneReleaseAndOneCredit(t *testing.T) {
 	require.Equal(t, []byte("opaque"), view.Checkpoint)
 	require.Equal(t, []uint32{1}, view.Impacts)
 	require.EqualValues(t, 1, view.Paid)
+	require.EqualValues(t, 1, view.PaidStrikes)
 	require.False(t, s.StrikeOccupation(aim, cpsession.NoAccount, func() bool { t.Fatal("charged a stale target"); return true }))
 }
 
@@ -167,6 +179,7 @@ func TestOccupationProtectsAnAnchorAndRejectsAnObsoleteRepair(t *testing.T) {
 	require.NotEqual(t, v.Revision, after.Revision)
 	require.Equal(t, []uint32{2, 1, 1}, after.Impacts)
 	require.EqualValues(t, 3, after.Paid)
+	require.EqualValues(t, 3, after.PaidStrikes)
 	require.Empty(t, after.Checkpoint)
 }
 
@@ -201,11 +214,13 @@ func TestOccupationKeepsConcurrentHitsWithoutRewindingUnrelatedWork(t *testing.T
 	require.Equal(t, []byte("next"), after.Checkpoint)
 	require.Equal(t, []uint32{2}, after.Impacts)
 	require.EqualValues(t, 1, after.Paid)
+	require.EqualValues(t, 1, after.PaidStrikes)
 	require.NoError(t, s.Flush(t.Context()))
 	s, _ = testSurface(t, rows, 200)
 	reboot := s.ReadOccupation(0, "", 0, true)
 	require.Equal(t, after.Impacts, reboot.Impacts)
 	require.Equal(t, after.Paid, reboot.Paid)
+	require.Equal(t, after.PaidStrikes, reboot.PaidStrikes)
 	require.Equal(t, after.Checkpoint, reboot.Checkpoint)
 	lostCursor := s.ReadOccupation(reboot.Version.Epoch, reboot.Batch, v.Cursor+20, true)
 	require.True(t, lostCursor.Full)

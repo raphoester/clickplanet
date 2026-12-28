@@ -39,6 +39,8 @@ func (s *Storage) commitOccupationLocked(p clicks.OccupationBatch) clicks.Occupa
 	}
 	manual := p.OrderRevision != ""
 	if p.Base != a.batch || p.Impacts < a.lastAnchor || p.Impacts > len(a.impacts) || p.ConsumePaid > a.paid ||
+		p.ConsumePaidStrikes > p.ConsumePaid || p.ConsumePaidStrikes > a.paidStrikes ||
+		p.ConsumePaid-p.ConsumePaidStrikes > a.paid-a.paidStrikes ||
 		p.Recovery != a.recovering || len(p.Checkpoint) == 0 || manual && p.OrderRevision != a.revision ||
 		s.occupationFrozen() && !p.Recovery && (!manual || !p.AllowFrozen) {
 		return result
@@ -73,10 +75,12 @@ func (s *Storage) commitOccupationLocked(p clicks.OccupationBatch) clicks.Occupa
 		a.revision = uuid.NewString()
 	}
 	a.paid -= p.ConsumePaid
+	a.paidStrikes -= p.ConsumePaidStrikes
 	// Clicks can arrive after the read and before the matching commit.
 	// Retain the suffix that still belongs to the next pulse.
 	if d.Area == 0 {
 		a.paidTiles = nil
+		a.paidStrikes = 0
 	} else if uint64(len(a.paidTiles)) > a.paid {
 		keep := int(a.paid)
 		copy(a.paidTiles, a.paidTiles[len(a.paidTiles)-keep:])

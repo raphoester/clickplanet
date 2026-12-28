@@ -631,6 +631,9 @@ message ReadOccupationResponse {
   // Bounded suffix of the pending paid clicks on an active board. Anonymous
   // locations only. The paid counter remains authoritative for consumption.
   repeated uint32 paid_tiles = 18;
+  // Subset of paid clicks spent directly striking the occupation. Bonus
+  // impacts and supporter placements never add to this counter.
+  uint64 paid_strikes = 19;
 }
 
 // An ordered journal entry is a tile id. The controller replays an advance
@@ -660,6 +663,8 @@ message ApplyOccupationRequest {
   bool protected = 14;
   // Generation for player-grown cells, also bounds repeat growth on a cleared tile.
   uint32 advance_generation = 15;
+  // Consume the same observed prefix as consume_paid, preserving later hits.
+  uint64 consume_paid_strikes = 16;
 }
 
 message CoverRule {

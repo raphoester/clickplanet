@@ -172,13 +172,17 @@ func (s *siteSearch) choose(f *Front, from uint32, sites []uint32, index int) ch
 	}
 	land := f.board.land().roots
 	geo := f.board.Ground.Geography()
+	borders := f.board.Ground.Borders()
 	var best choice
+	var bestShields int
 	// Give each extra site a fresh sample, even if the epoch is unchanged.
 	seed := f.board.Epoch + from*2246822519 + uint32(max(0, index-1))*3266489917
 	stop := s.plans + comparisonPlans/max(2, len(sites))
 	for i := uint32(0); i < 512 && s.plans < maxAutomaticPlans && (best.tile == 0 || s.plans < stop); i++ {
 		id := 1 + (i*2654435761+seed)%last
-		if land[id] == 0 || from != 0 && !f.across(from, id) {
+		// Match automatic migrations. Empty Antarctic ice would otherwise
+		// win the open-ground comparison against populated continents.
+		if land[id] == 0 || borders.CountryOf(id) == "aq" || from != 0 && !f.across(from, id) {
 			continue
 		}
 		// Prefer a spread of about 2,870 km between automatic choices.
@@ -202,11 +206,22 @@ func (s *siteSearch) choose(f *Front, from uint32, sites []uint32, index int) ch
 		}
 		s.plans++
 		plan, err := organism.PlanColony(openingBoard{f.board}, id)
-		if err != nil || best.tile != 0 && plan.Held >= best.Held || slices.ContainsFunc(plan.Tiles, s.occupied.Contains) {
+		if err != nil || best.tile != 0 && plan.Held > best.Held || slices.ContainsFunc(plan.Tiles, s.occupied.Contains) {
 			continue
 		}
-		best = choice{id, plan}
-		if plan.Held == 0 {
+		// On a settled planet many footprints tie on claims. Prefer the
+		// one that covers fewer defences.
+		shields := 0
+		for _, tile := range plan.Tiles {
+			if f.board.Read(tile).Shields > 0 {
+				shields++
+			}
+		}
+		if best.tile != 0 && plan.Held == best.Held && shields >= bestShields {
+			continue
+		}
+		best, bestShields = choice{id, plan}, shields
+		if plan.Held == 0 && shields == 0 {
 			break
 		}
 	}

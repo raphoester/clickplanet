@@ -13,6 +13,7 @@ import (
 // board, so only paid routes and their recent scars need to travel with it.
 type Checkpoint struct {
 	Support       support
+	Trend         trendWindow
 	Activity      Activity
 	Rules         Rules
 	Beat          int
@@ -59,8 +60,12 @@ type savedMigration struct {
 	EarlyVacancies map[uint32]int
 	// A reader without division support must not buy a child at the
 	// announced destination of a group on rollback.
-	Convoy           Flight // legacy group sponsored by a fully charged level-five heart
-	Transfer         savedTransfer
+	Convoy   Flight // legacy group sponsored by a fully charged level-five heart
+	Transfer savedTransfer
+	// Older readers expect all ten slots to be filled. Like an earlier
+	// rollback, they can safely forget a plan while the cores are at home.
+	SmallTransfer    savedTransfer
+	SmallPopulation  int
 	SettleUntil      int
 	Recent           activityTrail
 	Charge, Attempts uint32
@@ -94,9 +99,16 @@ func (v *Invasion) restoreMigration(s *savedMigration, last uint32) bool {
 		return false
 	}
 	m := newMigration(g)
-	collective := s.Transfer != (savedTransfer{})
+	small := s.SmallTransfer != (savedTransfer{})
+	collective := small || s.Transfer != (savedTransfer{})
 	if collective {
 		order := s.Transfer
+		if small {
+			if order != (savedTransfer{}) {
+				return false
+			}
+			order = s.SmallTransfer
+		}
 		if s.Charge != 0 || s.Convoy != (Flight{}) || s.Division.Target != (formation{}) ||
 			order.Flight.From == 0 || order.Target[0] == 0 {
 			return false
@@ -200,11 +212,17 @@ func (v *Invasion) restoreMigration(s *savedMigration, last uint32) bool {
 
 func (v *Invasion) restoreDivision(m *migration, s *savedMigration, last uint32) bool {
 	d := s.Division
+	if n := s.SmallPopulation; n != 0 {
+		if n < 2*smallDivisionHearts || n >= 2*divisionHearts || d.Population != 2*divisionHearts {
+			return false
+		}
+		d.Population = n
+	}
 	if d.Retry < 0 || d.Retry > retryRest || d.Retry != 0 && (d.Rest != 0 || d.travelling()) {
 		return false
 	}
 	if d.Rest < 0 || d.Rest > divisionRest || d.Site > last || (d.Population == 0) != (d.Site == 0) || d.Population > int(last) ||
-		d.Population != 0 && d.Population < 2*divisionHearts || d.Population == 0 && (d.Rest != 0 || len(d.Vacated) != 0) {
+		d.Population != 0 && d.Population < 2*smallDivisionHearts || d.Population == 0 && (d.Rest != 0 || len(d.Vacated) != 0) {
 		return false
 	}
 	if d.Population == 0 {
@@ -218,8 +236,13 @@ func (v *Invasion) restoreDivision(m *migration, s *savedMigration, last uint32)
 		}
 	}
 	if d.Target != (formation{}) {
+		count := divisionHearts
+		if s.SmallTransfer != (savedTransfer{}) {
+			count = smallDivisionHearts
+		}
 		if s.Convoy == (Flight{}) || s.Seed != (Flight{}) || d.Rest != 0 || d.Target[0] != s.Convoy.To ||
-			slices.ContainsFunc(d.Target[:], func(id uint32) bool { return id == 0 || id > last }) {
+			slices.ContainsFunc(d.Target[:count], func(id uint32) bool { return id == 0 || id > last }) ||
+			slices.ContainsFunc(d.Target[count:], func(id uint32) bool { return id != 0 }) {
 			return false
 		}
 		if _, ok := v.footprint(d.Target); !ok {
@@ -268,7 +291,7 @@ func (v *Invasion) Checkpoint() *Checkpoint {
 	}
 	e := v.event
 	s := &Checkpoint{
-		Support:  e.support,
+		Support: e.support, Trend: e.trend,
 		Activity: v.Activity, Rules: v.Rules, Beat: v.Beat, Cells: make([]savedCell, 0, len(v.Cells)),
 		Freed: maps.Clone(v.Freed), Origin: e.origin, Single: e.single, Settings: e.settings, MaxStrength: MaxStrength,
 		Fallen:  slices.Clone(v.fallen),
@@ -293,9 +316,20 @@ func (v *Invasion) Checkpoint() *Checkpoint {
 			s.Motion.Division.Vacated = nil
 		} else {
 			s.Motion.Division.Vacated = maps.Clone(m.division.Vacated)
+			// Pre-upgrade readers only accept a historic population of 20+
+			// after a landing. It is never a threshold for another departure.
+			if m.division.Population < 2*divisionHearts {
+				s.Motion.SmallPopulation = m.division.Population
+				s.Motion.Division.Population = 2 * divisionHearts
+			}
 		}
 		if m.division.travelling() {
-			s.Motion.Transfer = savedTransfer{Flight: m.Flight, Target: m.division.Target}
+			order := savedTransfer{Flight: m.Flight, Target: m.division.Target}
+			if order.Target.count() == smallDivisionHearts {
+				s.Motion.SmallTransfer = order
+			} else {
+				s.Motion.Transfer = order
+			}
 			s.Motion.Seed, s.Motion.Charge, s.Motion.Division.Target = Flight{}, 0, formation{}
 		}
 		s.Motion.SettleUntil = m.settleUntil
@@ -413,7 +447,7 @@ func (s *Checkpoint) restoreWaves(e *event, last uint32) bool {
 // A missing heart can be legitimate until the next partition pass.
 func Restore(g Ground, last uint32, s *Checkpoint) (*Invasion, error) {
 	if g == nil || s == nil || s.Origin == 0 || s.Origin > last || s.Beat < 0 || len(s.Cells) == 0 ||
-		s.Cursor < 0 || s.Cursor >= WindowBeats ||
+		s.Cursor < 0 || s.Cursor >= WindowBeats || !s.Trend.valid() ||
 		s.SupplyRemainder < 0 || s.SupplyRemainder >= supplyPrecision ||
 		s.Rules.Typical <= 0 || s.Rules.Share <= 0 || s.Rules.Share > 1 || s.Activity.Average <= 0 ||
 		s.SeaClock < 0 || s.SeaClock > s.Beat {
@@ -433,8 +467,8 @@ func Restore(g Ground, last uint32, s *Checkpoint) (*Invasion, error) {
 		return nil, ErrCheckpoint
 	}
 	e := &event{
-		support: s.Support,
-		origin:  s.Origin, single: s.Single, settings: settings, opening: s.Opening, initialHearts: s.InitialHearts,
+		support: s.Support, trend: s.Trend,
+		origin: s.Origin, single: s.Single, settings: settings, opening: s.Opening, initialHearts: s.InitialHearts,
 		supplyRemainder: s.SupplyRemainder, history: s.History, lows: s.Lows, reference: s.Reference, cursor: s.Cursor,
 		response: s.Response, hold: s.Hold, cooldown: s.Cooldown, defences: s.Defences, brakes: s.Brakes,
 	}

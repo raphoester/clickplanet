@@ -42,7 +42,7 @@ type migration struct {
 	Wait             int
 	colonies         map[uint32]*colony
 	landedParent     uint32 // confirmed arrival on this beat
-	landedGroup      bool
+	landedGroup      int
 	// Eligibility is local even while another heart is flying. Rebuilt
 	// from the live partition, never saved with the flight.
 	blocks map[uint32]SeedBlock
@@ -99,8 +99,8 @@ func (v *Invasion) SeedWindow() SeedWindow {
 		MinimumTiles: matureSize, Wait: v.motion.Wait, Charging: v.motion.Charge, LandedFrom: v.motion.landedParent,
 		Suspended: !v.canMigrate() || size == 0, ColonyTiles: size, JourneyBeats: gatherBeats + FlightBeats,
 	}
-	if v.motion.division.travelling() || v.motion.landedGroup {
-		w.ColonyTiles, w.MovingHearts = divisionArea, divisionHearts
+	if count := max(v.motion.division.Target.count(), v.motion.landedGroup); count > 0 {
+		w.ColonyTiles, w.MovingHearts = count*compactSize, count
 	}
 	return w
 }
@@ -158,7 +158,7 @@ func (v *Invasion) advanceMigration() {
 	}
 	m := v.motion
 	m.recent[v.Beat%activityBeats] = [3]uint32{}
-	m.landedParent, m.landedGroup = 0, false
+	m.landedParent, m.landedGroup = 0, 0
 	m.division.advance(v.Beat, v.canMigrate() && v.seedSize() > 0)
 	if m.Flight.From == 0 {
 		if m.Wait > 0 && v.canMigrate() {
@@ -542,7 +542,7 @@ func (v *Invasion) landingGround(id uint32) Site {
 func (v *Invasion) finishLanding(parent *Heart, size int) {
 	m := v.motion
 	m.landedParent = parent.Tile
-	m.landedGroup = m.division.travelling()
+	m.landedGroup = m.division.Target.count()
 	m.division.Target = formation{}
 	// This birth fulfils the last outstanding replacement request. Even
 	// at high income it cannot leave that same loss available for a bud.

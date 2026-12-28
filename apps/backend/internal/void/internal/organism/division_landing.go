@@ -7,16 +7,26 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
 )
 
-// A group needs ten disjoint two-ring cores in one continuous body.
-// Keep the chosen centres, not an instruction to re-roll on arrival.
+// Keep the ten-slot checkpoint layout. The unused tail of a five-heart
+// order stays empty. The promised size cannot change during the flight.
 type formation [divisionHearts]uint32
 
-func (v *Invasion) fitGroup(first uint32) (formation, bool) {
+func (f formation) count() int {
+	if f[0] == 0 {
+		return 0
+	}
+	if f[smallDivisionHearts] == 0 {
+		return smallDivisionHearts
+	}
+	return divisionHearts
+}
+
+func (v *Invasion) fitGroup(first uint32, count int) (formation, bool) {
 	// Bound both the footprint and the search. Start at the announced
 	// centre, then favour sharing long edges over growing narrow arms.
 	const radius = 12
 	sites, distance := routes(v.ground, []uint32{first}, radius)
-	if len(sites) < divisionArea {
+	if len(sites) < count*compactSize {
 		return formation{}, false
 	}
 	type option struct {
@@ -36,7 +46,7 @@ func (v *Invasion) fitGroup(first uint32) (formation, bool) {
 	}
 	var centres formation
 	edges := make(map[uint32]int, divisionArea*2)
-	for i := range centres {
+	for i := range count {
 		best, score := -1, 0
 		for j := range options {
 			o := &options[j]
@@ -90,7 +100,7 @@ func (v *Invasion) clearLanding(ids []uint32) bool {
 func (v *Invasion) footprint(centres formation) ([]uint32, bool) {
 	seen := cpcolls.NewSetWithCapacity[uint32](divisionArea)
 	tiles := make([]uint32, 0, divisionArea)
-	for i, centre := range centres {
+	for i, centre := range centres[:centres.count()] {
 		disk, ok := v.disk(centre)
 		if !ok {
 			return nil, false
@@ -117,7 +127,13 @@ func (v *Invasion) footprint(centres formation) ([]uint32, bool) {
 // attempts per search. If none fits the usual paid birth can still fly.
 func (v *Invasion) planDivision(source []*basin, leader *basin) bool {
 	m := v.motion
-	if v.passengers(source, leader) == nil {
+	// A large source can afford the deeper landing. If it lacks ten safe
+	// passengers, try the smaller withdrawal before giving up this window.
+	count := divisionHearts
+	if v.passengers(source, leader, count) == nil {
+		count = smallDivisionHearts
+	}
+	if count == smallDivisionHearts && v.passengers(source, leader, count) == nil {
 		return false
 	}
 	from := leader.heart.Tile
@@ -161,7 +177,7 @@ func (v *Invasion) planDivision(source []*basin, leader *basin) bool {
 	})
 	for _, site := range options[:min(6, len(options))] {
 		id := site.id
-		if target, ok := v.fitGroup(id); ok {
+		if target, ok := v.fitGroup(id, count); ok {
 			m.division.Target = target
 			m.Flight = Flight{From: from, To: id, Remaining: gatherBeats + FlightBeats}
 			return true
@@ -178,7 +194,7 @@ func (v *Invasion) divide(groups []*basin, leader *basin) bool {
 		m.abort()
 		return false
 	}
-	pool := v.passengers(v.divisionSource(groups), leader)
+	pool := v.passengers(v.divisionSource(groups), leader, d.Target.count())
 	if pool == nil {
 		m.abort()
 		return false
