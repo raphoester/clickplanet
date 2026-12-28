@@ -220,21 +220,17 @@ function windowParam(replay: ReplayBackend): Window | undefined {
     }
 }
 
-// The lines of a war report's voice, as voice.mjs timed them.
-function voiceParam(): Said[] | undefined {
+// The lines as voice.mjs timed them, paired with the phase each tells (from 1 in the page's address).
+function reportParam(): {lines: Said[], phases: number[]} | undefined {
     const json = params.get("voice")
-    if (json === null) return undefined
+    const listed = params.get("phases")
+    if (json === null && listed === null) return undefined
+    if (json === null || !listed) throw new Error("a war report needs both a voice and the phase of each line")
     const lines: unknown = JSON.parse(json)
     const read = Array.isArray(lines) && lines.length > 0
         && lines.every((line) => typeof line?.text === "string" && typeof line.from === "number" && typeof line.to === "number")
     if (!read) throw new Error(`a voice's lines are each a text, a from and a to: ${json.slice(0, 200)}`)
-    return lines
-}
-
-// The phase each line of the voice tells, from 1 in the page's address: a war report in phases.
-function phasesParam(): number[] | undefined {
-    const listed = params.get("phases")
-    return listed === null ? undefined : listed.split(",").map((phase) => Number(phase) - 1)
+    return {lines, phases: listed.split(",").map((phase) => Number(phase) - 1)}
 }
 
 function phaseLine(phase: Phase, i: number): string {
@@ -499,7 +495,7 @@ async function choose(): Promise<Chosen> {
     const toursFound = tours.map(tourFound)
 
     // The clip of the story --story names: the fighting of its sides where it is told, the story as the editor wrote it.
-    const reviewOf = (told: Exclude<Told, {carousel: unknown}>): Review => {
+    const reviewOf = (told: Exclude<Told, {carousel: unknown}>, wholeFront: boolean): Review => {
         if ("tour" in told) {
             const found = tours[told.tour - 1]
             const facts = toursFound[told.tour - 1]
@@ -527,7 +523,7 @@ async function choose(): Promise<Chosen> {
         const {story} = told
         const fighters = fightersOf(story, regionOf)
         // A war report in phases plays the whole front: its phases are the findings', which its voice tells.
-        const own = phasesParam() !== undefined ? found.front : frontOf(found.inside.filter(({tile, from, to}) =>
+        const own = wholeFront ? found.front : frontOf(found.inside.filter(({tile, from, to}) =>
             (fighters(to) || fighters(from)) && inPlace(story.place, groundAt(tile), regionOf)), pointAt)
         if (!own) throw new Error(`no side of the ${story.kind} of ${nameOf(story.attacker)} fought in ${placeName(story.place)} on front ${told.front}`)
         const backend = cutOf(own, found.candidate)
@@ -622,8 +618,10 @@ async function choose(): Promise<Chosen> {
     const record = async (): Promise<Recording> => {
         const pick = numberParam("pick") ?? 1
         const {told, written, fighters: chosen, experiment} = storyParam()
+        const report = reportParam()
+        if (report && !("front" in told)) throw new Error("a war report needs a front")
         if ("carousel" in told) return carouselOf(pick, told.carousel, experiment)
-        const picked = reviewOf(told)
+        const picked = reviewOf(told, report !== undefined)
         const {front, story, backend, world, solidity} = picked
         const {measured, changes, inArea, placeTiles, sideOf, opening, key, drops} = measuredOf(picked)
         const touched = front.changes.map(({tile}) => tile)
@@ -661,16 +659,14 @@ async function choose(): Promise<Chosen> {
         const stops = world ? stopsOf(visitsOf(front, story.attacker, pace.shareOf, (tile) => switched.has(borders.assignment[tile - 1])), aspect) : []
         if (world && stops.length === 0) throw new Error(`no painted flag switches to ${nameOf(story.attacker)}: a tour shows nothing`)
         // A war report is a clip given a voice: it lasts as long as the voice says.
-        const said = voiceParam()
+        const said = report?.lines
         // A front's phases, in time: a war report in phases plays each while its line is said, with no bomb or bonus
         // effect on screen, and an arrow from the flag that strikes to what it takes.
         const inTime = [...front.changes].sort((a, b) => a.at - b.at)
         const phases = world || saga || seasonal ? [] : phasesOf(inTime, backend.opening, pointAt, groundAt)
-        const phaseOfLine = phasesParam()
-        if (phaseOfLine !== undefined && said === undefined) throw new Error("a war report in phases says each phase: it needs a voice")
-        const spoken = phaseOfLine === undefined || said === undefined ? undefined : spokenOf(said, phaseOfLine, phases.length)
+        const spoken = report && spokenOf(report.lines, report.phases, phases.length)
         const paces = phases.map(({first, last, since: from, until: to}) => paceOf(inTime.slice(first, last + 1).map(({at}) => at), from, to))
-        const timeline = said !== undefined ? voicedTimelineOf(said, seasonal ? PODIUM_ENDING_SECONDS : undefined)
+        const timeline = said !== undefined ? voicedTimelineOf(said)
             : world ? timelineFor(tourSecondsOf(stops.length), numberParam("seconds"))
             : saga ? timelineFor(SAGA_PLAY_SECONDS, numberParam("seconds"))
             : timelineOf(screens, numberParam("seconds"), seasonal ? PODIUM_ENDING_SECONDS : undefined)

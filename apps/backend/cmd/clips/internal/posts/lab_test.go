@@ -39,18 +39,10 @@ func TestALabHoldsEachExperimentOnceWithItsBrief(t *testing.T) {
 }
 
 func TestAVoiceTellsAClipOfTheGlobeAndNeverACarousel(t *testing.T) {
-	_, err := posts.LabOf(posts.Experiment{Name: "war-report", Brief: "One thread.", Format: posts.GlobeReplay, Narrated: true})
+	_, err := posts.LabOf(posts.Experiment{Name: "war-report-phased", Brief: "Turns.", Format: posts.GlobeReplay, Narrated: true})
 	require.NoError(t, err)
 
-	_, err = posts.LabOf(posts.Experiment{Name: "war-report", Brief: "One thread.", Format: posts.Carousel, Narrated: true})
-	require.ErrorIs(t, err, posts.ErrInvalidExperiment)
-}
-
-func TestAReportInPhasesIsToldByAVoice(t *testing.T) {
-	_, err := posts.LabOf(posts.Experiment{Name: "war-report-phased", Brief: "Turns.", Format: posts.GlobeReplay, Narrated: true, Phased: true})
-	require.NoError(t, err)
-
-	_, err = posts.LabOf(posts.Experiment{Name: "war-report-phased", Brief: "Turns.", Format: posts.GlobeReplay, Phased: true})
+	_, err = posts.LabOf(posts.Experiment{Name: "war-report-phased", Brief: "Turns.", Format: posts.Carousel, Narrated: true})
 	require.ErrorIs(t, err, posts.ErrInvalidExperiment)
 }
 

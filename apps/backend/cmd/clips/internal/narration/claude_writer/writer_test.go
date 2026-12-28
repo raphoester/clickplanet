@@ -24,10 +24,11 @@ var (
 	deadpan = narration.Tone{Name: "deadpan", Brief: "# Deadpan\n\nSay it flat."}
 	request = narration.Request{
 		Story: posts.Story{
-			Saga: 2, Since: time.Date(2026, 11, 18, 9, 0, 0, 0, time.UTC), Attacker: "pw", Rival: "ru",
+			Front: 2, Since: time.Date(2026, 11, 18, 9, 0, 0, 0, time.UTC), Attacker: "pw", Rival: "ru",
 			Headline: "TINY PALAU RULES RUSSIA",
 		},
-		Facts: `{"saga":{"saga":2,"code":"ru"},"names":{"pw":"Palau","ru":"Russia"}}`, Tone: deadpan, Day: 9,
+		Facts: `{"front":{"front":2,"code":"ru"},"names":{"pw":"Palau","ru":"Russia"}}`, Tone: deadpan, Day: 9,
+		Phases: []posts.FrontPhase{{Leader: "pw", Took: 400}},
 	}
 )
 
@@ -68,7 +69,7 @@ func message(stop, text string) map[string]any {
 }
 
 const answered = `{"why":"Say the absurd flat.","title":"DAY 9: PALAU STILL OWNS RUSSIA",` +
-	`"lines":["Day nine.","Palau still owns  Russia.","Russia has not commented."]}`
+	`"lines":[{"phase":1,"text":"Day nine."},{"phase":1,"text":"Palau still owns  Russia."},{"phase":1,"text":"Russia has not commented."}]}`
 
 func TestTheScriptIsTheModelsLinesWithItsTitleAndWhy(t *testing.T) {
 	api := &fake{answer: message("end_turn", answered)}
@@ -79,6 +80,7 @@ func TestTheScriptIsTheModelsLinesWithItsTitleAndWhy(t *testing.T) {
 	assert.Equal(t, narration.Script{
 		Script: posts.Script{
 			Title: "DAY 9: PALAU STILL OWNS RUSSIA", Lines: []string{"Day nine.", "Palau still owns Russia.", "Russia has not commented."},
+			Phases: []int{1, 1, 1},
 		},
 		Why: "Say the absurd flat.",
 	}, script)
@@ -99,6 +101,7 @@ func TestTheRequestCachesTheInstructionsThenGivesTheToneTheEffortAndTheAnswersSh
 	assert.Equal(t, []any{
 		map[string]any{"type": "text", "text": claude_writer.Instructions, "cache_control": map[string]any{"type": "ephemeral"}},
 		map[string]any{"type": "text", "text": deadpan.Brief},
+		map[string]any{"type": "text", "text": claude_writer.Phases},
 	}, sent["system"])
 	config := sent["output_config"].(map[string]any)
 	assert.Equal(t, "high", config["effort"])
@@ -128,10 +131,11 @@ func TestThePromptIsTheStoryItsFactsTheDayAndTheEpisodesBefore(t *testing.T) {
 	require.NoError(t, err)
 
 	var written map[string]any
+	prompt, _, _ = strings.Cut(prompt, "\n\nThe phases, in time, as JSON:")
 	require.NoError(t, json.Unmarshal([]byte(strings.TrimPrefix(prompt, "The story to tell, as JSON:\n\n")), &written))
 	assert.Equal(t, map[string]any{
 		"story": map[string]any{"attacker": "pw", "rival": "ru", "since": "2026-11-18T09:00:00Z", "headline": "TINY PALAU RULES RUSSIA"},
-		"facts": map[string]any{"saga": map[string]any{"saga": float64(2), "code": "ru"}, "names": map[string]any{"pw": "Palau", "ru": "Russia"}},
+		"facts": map[string]any{"front": map[string]any{"front": float64(2), "code": "ru"}, "names": map[string]any{"pw": "Palau", "ru": "Russia"}},
 		"day":   float64(9), "episodes": []any{},
 	}, written)
 
@@ -152,11 +156,29 @@ func TestARefusalIsNoScriptButItsCostIsKept(t *testing.T) {
 }
 
 func TestAnAnswerWithNoLineIsNoScript(t *testing.T) {
-	api := &fake{answer: message("end_turn", `{"why":"","title":"T","lines":["  "]}`)}
+	api := &fake{answer: message("end_turn", `{"why":"","title":"T","lines":[{"phase":1,"text":"  "}]}`)}
 
 	_, _, err := api.client(t).Write(t.Context(), narration.Opus, request)
 
 	assert.ErrorIs(t, err, claude_writer.ErrNoAnswer)
+}
+
+func TestMissingPhasesNeverReachTheWriter(t *testing.T) {
+	api := &fake{}
+	without := request
+	without.Phases = nil
+
+	_, spend, err := api.client(t).Write(t.Context(), narration.Opus, without)
+
+	require.ErrorIs(t, err, narration.ErrNoPhases)
+	assert.Empty(t, api.requests)
+	assert.Empty(t, spend)
+}
+
+func TestPlainLinesWithoutPhaseNumbersAreRefused(t *testing.T) {
+	api := &fake{answer: message("end_turn", `{"why":"","title":"DAY 9","lines":["Day nine."]}`)}
+	_, _, err := api.client(t).Write(t.Context(), narration.Opus, request)
+	require.ErrorIs(t, err, claude_writer.ErrNoAnswer)
 }
 
 func TestAWarReportInPhasesIsAskedWithThePhasesRulesAndFactsAndAnswersThePhaseOfEachLine(t *testing.T) {

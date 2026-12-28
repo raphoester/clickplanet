@@ -103,10 +103,10 @@ func TestHowTheEditorsCallWentIsLoggedWithWhatItCost(t *testing.T) {
 func TestTheWarReportsWriterAndWhatItsVoiceSaysAreLogged(t *testing.T) {
 	spend := posts.Spend{Model: "claude-sonnet-5-5", InputTokens: 2500, OutputTokens: 900, USD: 0.014}
 	report := posts.Story{
-		Saga: 5, Attacker: "pw", Headline: "PALAU RULES RUSSIA", Experiment: "war-report", Language: "en",
-		Script: posts.Script{Title: "DAY 25: PALAU STILL RULES RUSSIA", Lines: []string{"Day twenty five.", "Palau still rules Russia."}},
+		Front: 5, Attacker: "pw", Headline: "PALAU RULES RUSSIA", Experiment: "war-report-phased", Language: "en",
+		Script: posts.Script{Title: "DAY 25: PALAU STILL RULES RUSSIA", Lines: []string{"Day twenty five.", "Palau still rules Russia."}, Phases: []int{1, 1}},
 	}
-	chosen := []posts.Chosen{{Pick: 1, Story: report, Key: posts.StoryKey{Flag: "pw", Continent: "Europe", Angle: posts.Reigning}}}
+	chosen := []posts.Chosen{{Pick: 1, Story: report, Key: posts.StoryKey{Flag: "pw", Continent: "Europe"}}}
 
 	voiced, err := run(t, stubExecutor{choice: posts.Choice{Chosen: chosen, Narration: posts.Editorial{Asked: true, Why: "the reign", Spend: spend}}})
 	require.NoError(t, err)

@@ -21,6 +21,7 @@ describe("when each phase is said", () => {
         expect(() => spokenOf(lines, [1, 0, 1], 2)).toThrow("in order")
         expect(() => spokenOf(lines, [0, 1, 2], 2)).toThrow("phase 3, of 2")
         expect(() => spokenOf(lines, [0, 1], 2)).toThrow("each of the voice's 3 lines")
+        expect(() => spokenOf(lines, [0, 2, 2], 3)).toThrow("every phase")
     })
 
     it("waits at a phase's start before its first word and holds its end until the next", () => {

@@ -74,7 +74,7 @@ func TestACarouselAtAPickTikTokNeverTakesIsTheControlsWithNoCalendarAsked(t *tes
 
 func TestAClipOfTheGlobeKeepsItsSlotWithNoCalendarAsked(t *testing.T) {
 	calendar := &posts.ScriptedPlanner{Held: true}
-	report := posts.LabSlot{At: 2, Experiment: posts.Experiment{Name: "war-report", Brief: "One thread.", Format: posts.GlobeReplay, Narrated: true}}
+	report := posts.LabSlot{At: 2, Experiment: posts.Experiment{Name: "war-report-phased", Brief: "Turns.", Format: posts.GlobeReplay, Narrated: true}}
 
 	slot, err := asap.LabSlot(t.Context(), report, calendar)
 

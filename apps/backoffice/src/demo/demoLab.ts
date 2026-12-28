@@ -8,7 +8,7 @@ const DAY = 24 * HOUR
 type MadeUp = {postId: string, platform: "tiktok" | "youtube", experiment: string, at: number, views: number}
 
 // Ten days of the lab, made up: on TikTok far invasion, the carousel and the control each day; on YouTube the control
-// half the time; the war report on both for the last two days, too young for TikTok's signs. A snapshot a day at
+// half the time; the phased report on both for the last two days, too young for TikTok's signs. A snapshot a day at
 // 08:17 UTC, each post's views climbing to where it settles. One day has no arrival from either platform.
 export function labOf(now: number, roll: () => number): {rows: StatsRow[], arrivals: ArrivalCount[]} {
     const today = Math.floor(now / DAY) * DAY
@@ -26,8 +26,8 @@ export function labOf(now: number, roll: () => number): {rows: StatsRow[], arriv
             posts.push({postId: `lab-${day}-${hour}`, platform: "youtube", experiment, at: start + hour * HOUR, views})
         }
         if (day <= 1) {
-            posts.push({postId: `lab-${day}-11`, platform: "tiktok", experiment: "war-report", at: start + 11 * HOUR, views: 200 + Math.floor(roll() * 300)})
-            posts.push({postId: `lab-${day}-19`, platform: "youtube", experiment: "war-report", at: start + 19 * HOUR, views: 250 + Math.floor(roll() * 400)})
+            posts.push({postId: `lab-${day}-11`, platform: "tiktok", experiment: "war-report-phased", at: start + 11 * HOUR, views: 200 + Math.floor(roll() * 300)})
+            posts.push({postId: `lab-${day}-19`, platform: "youtube", experiment: "war-report-phased", at: start + 19 * HOUR, views: 250 + Math.floor(roll() * 400)})
         }
     }
 

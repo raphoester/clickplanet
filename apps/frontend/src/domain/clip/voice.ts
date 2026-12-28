@@ -67,13 +67,13 @@ export function subtitleAt(subtitles: readonly Subtitle[], seconds: number): Sub
 
 // A clip with a voice lasts as long as the voice, from when it starts to its last words read, then its call: the call
 // never crosses the last words, and the voice is never cut, past the 22 s of a clip with none when it must.
-export function voicedTimelineOf(lines: readonly Said[], ending = ENDING_SECONDS): Timeline {
+export function voicedTimelineOf(lines: readonly Said[]): Timeline {
     const said = lines.at(-1)?.to
     if (said === undefined) throw new Error("a voice says something: it has no line")
-    const seconds = Math.round((VOICE_AT_SECONDS + said + LAST_HELD_SECONDS + ending) * 100) / 100
+    const seconds = Math.round((VOICE_AT_SECONDS + said + LAST_HELD_SECONDS + ENDING_SECONDS) * 100) / 100
     if (seconds > LONGEST_VOICED_SECONDS) {
         throw new Error(`a voice of ${said.toFixed(1)} s makes a clip of ${seconds.toFixed(1)} s, past the ${LONGEST_VOICED_SECONDS} s `
             + "the render job has time for")
     }
-    return {seconds, ending}
+    return {seconds, ending: ENDING_SECONDS}
 }

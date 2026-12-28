@@ -77,10 +77,6 @@ describe("the length of a clip with a voice", () => {
         expect(voicedTimelineOf([{text: "A long one.", from: 0, to: 19.2}]).seconds).toBe(22.5)
     })
 
-    it("keeps the call it is given, a day's podium", () => {
-        expect(voicedTimelineOf([{text: "France takes day five.", from: 0, to: 10}], 4)).toEqual({seconds: 14.8, ending: 4})
-    })
-
     it("refuses a voice past what the render job has time for, and no voice at all", () => {
         expect(() => voicedTimelineOf([{text: "Far too long.", from: 0, to: 28}])).toThrow("past the 30 s the render job has time for")
         expect(() => voicedTimelineOf([])).toThrow("it has no line")

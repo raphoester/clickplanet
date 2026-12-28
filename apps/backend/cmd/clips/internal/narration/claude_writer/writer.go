@@ -75,7 +75,7 @@ func (w *Writer) Write(ctx context.Context, model narration.Model, request narra
 	default:
 		return narration.Script{}, spend, fmt.Errorf("%w: it stopped on %s", ErrNoAnswer, message.StopReason)
 	}
-	script, err := scriptOf(message.Content, len(request.Phases) > 0)
+	script, err := scriptOf(message.Content)
 	return script, spend, err
 }
 
@@ -86,11 +86,7 @@ func ParamsOf(model narration.Model, request narration.Request, prompt string) a
 	system := []anthropic.BetaTextBlockParam{
 		{Text: Instructions, CacheControl: anthropic.NewBetaCacheControlEphemeralParam()},
 		{Text: request.Tone.Brief},
-	}
-	schema := answerSchema
-	if len(request.Phases) > 0 {
-		system = append(system, anthropic.BetaTextBlockParam{Text: Phases})
-		schema = phasedAnswerSchema
+		{Text: Phases},
 	}
 	params := anthropic.BetaMessageNewParams{
 		Model:     anthropic.Model(model),
@@ -99,7 +95,7 @@ func ParamsOf(model narration.Model, request narration.Request, prompt string) a
 		Messages:  []anthropic.BetaMessageParam{anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(prompt))},
 		OutputConfig: anthropic.BetaOutputConfigParam{
 			Effort: anthropic.BetaOutputConfigEffortHigh,
-			Format: anthropic.BetaJSONOutputFormatParam{Schema: schema},
+			Format: anthropic.BetaJSONOutputFormatParam{Schema: answerSchema},
 		},
 	}
 	if model != narration.Haiku {
@@ -133,6 +129,9 @@ func PromptOf(request narration.Request) (string, error) {
 	if !json.Valid([]byte(request.Facts)) {
 		return "", fmt.Errorf("%w: the story's facts are not JSON", ErrNoAnswer)
 	}
+	if len(request.Phases) == 0 {
+		return "", narration.ErrNoPhases
+	}
 	told := request.Story
 	written := prompt{
 		Story: story{
@@ -150,9 +149,6 @@ func PromptOf(request narration.Request) (string, error) {
 	text, err := json.Marshal(written)
 	if err != nil {
 		return "", fmt.Errorf("failed to write the prompt: %w", err)
-	}
-	if len(request.Phases) == 0 {
-		return "The story to tell, as JSON:\n\n" + string(text), nil
 	}
 	phases, err := json.Marshal(phasesOf(request.Phases))
 	if err != nil {
@@ -185,12 +181,6 @@ func phasesOf(phases []posts.FrontPhase) []phase {
 }
 
 type answer struct {
-	Why   string   `json:"why"`
-	Title string   `json:"title"`
-	Lines []string `json:"lines"`
-}
-
-type phasedAnswer struct {
 	Why   string `json:"why"`
 	Title string `json:"title"`
 	Lines []struct {
@@ -200,17 +190,6 @@ type phasedAnswer struct {
 }
 
 var answerSchema = map[string]any{
-	"type":                 "object",
-	"additionalProperties": false,
-	"required":             []string{"why", "title", "lines"},
-	"properties": map[string]any{
-		"why":   map[string]any{"type": "string"},
-		"title": map[string]any{"type": "string"},
-		"lines": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
-	},
-}
-
-var phasedAnswerSchema = map[string]any{
 	"type":                 "object",
 	"additionalProperties": false,
 	"required":             []string{"why", "title", "lines"},
@@ -231,13 +210,13 @@ var phasedAnswerSchema = map[string]any{
 
 // The answer is the one text block; thinking blocks come before it and are left. A report in phases' lines each name
 // their phase, kept beside the line.
-func scriptOf(content []anthropic.BetaContentBlockUnion, phased bool) (narration.Script, error) {
+func scriptOf(content []anthropic.BetaContentBlockUnion) (narration.Script, error) {
 	for i := range content {
 		text, ok := content[i].AsAny().(anthropic.BetaTextBlock)
 		if !ok {
 			continue
 		}
-		script, err := answeredOf(text.Text, phased)
+		script, err := answeredOf(text.Text)
 		if err != nil {
 			return narration.Script{}, err
 		}
@@ -249,21 +228,8 @@ func scriptOf(content []anthropic.BetaContentBlockUnion, phased bool) (narration
 	return narration.Script{}, fmt.Errorf("%w: no text", ErrNoAnswer)
 }
 
-func answeredOf(text string, phased bool) (narration.Script, error) {
-	if !phased {
-		var answered answer
-		if err := json.Unmarshal([]byte(text), &answered); err != nil {
-			return narration.Script{}, fmt.Errorf("%w: %w", ErrNoAnswer, err)
-		}
-		script := narration.Script{Script: posts.Script{Title: strings.TrimSpace(answered.Title)}, Why: strings.TrimSpace(answered.Why)}
-		for _, line := range answered.Lines {
-			if said := strings.Join(strings.Fields(line), " "); said != "" {
-				script.Lines = append(script.Lines, said)
-			}
-		}
-		return script, nil
-	}
-	var answered phasedAnswer
+func answeredOf(text string) (narration.Script, error) {
+	var answered answer
 	if err := json.Unmarshal([]byte(text), &answered); err != nil {
 		return narration.Script{}, fmt.Errorf("%w: %w", ErrNoAnswer, err)
 	}

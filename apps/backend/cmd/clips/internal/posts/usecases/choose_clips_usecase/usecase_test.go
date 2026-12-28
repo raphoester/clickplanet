@@ -101,7 +101,7 @@ type narrator struct {
 	told    [][]posts.Telling
 }
 
-func (n *narrator) Narrate(_ context.Context, _ posts.Findings, story posts.Story, told []posts.Telling, _ posts.Experiment) (narration.Script, posts.Spend, error) {
+func (n *narrator) Narrate(_ context.Context, _ posts.Findings, story posts.Story, told []posts.Telling) (narration.Script, posts.Spend, error) {
 	n.stories = append(n.stories, story)
 	n.told = append(n.told, told)
 	return n.script, n.spend, n.err
@@ -255,7 +255,7 @@ func TestEachRunRollsTheLabsSlotBeforeTheEditorReadsAnythingAndGivesItItsBrief(t
 }
 
 var (
-	warReport = posts.Experiment{Name: "war-report", Brief: "One clear thread.", Format: posts.GlobeReplay, Narrated: true}
+	warReport = posts.Experiment{Name: "war-report-phased", Brief: "Turns.", Format: posts.GlobeReplay, Narrated: true}
 	turkey    = posts.Story{Front: 1, Kind: posts.Battle, Attacker: "tr", Rival: "fr", TakenFrom: []string{"fr"}, Countries: []string{"tr"}, Headline: "TURKEY VS FRANCE", Teasers: []string{"TURKEY FIGHTS BACK"}, Call: "PICK A SIDE", Look: posts.Dive}
 )
 
@@ -278,14 +278,14 @@ func reporting(t *testing.T, writer *narrator, told []posts.Telling) (posts.Choi
 }
 
 func TestTheWarReportsStoryIsToldWithWhatItsVoiceSays(t *testing.T) {
-	script := posts.Script{Title: "DAY 25: FRANCE STORMS TURKEY", Lines: []string{"Day twenty five.", "France is in Turkey."}}
+	script := posts.Script{Title: "DAY 25: FRANCE STORMS TURKEY", Lines: []string{"Day twenty five.", "France is in Turkey."}, Phases: []int{1, 1}}
 	writer := &narrator{script: narration.Script{Script: script, Why: "the war"}, spend: posts.Spend{Model: "claude-sonnet-5-5", USD: 0.01}}
 	episode := posts.Telling{Key: posts.StoryKey{Flag: "pw", Continent: "Europe"}, Title: "DAY 24", At: now.Add(-20 * time.Hour), Said: []string{"Day twenty four."}}
 
 	choice, story := reporting(t, writer, []posts.Telling{episode})
 
 	require.Len(t, writer.stories, 1)
-	assert.Equal(t, posts.ExperimentName("war-report"), writer.stories[0].Experiment)
+	assert.Equal(t, posts.ExperimentName("war-report-phased"), writer.stories[0].Experiment)
 	assert.Equal(t, [][]posts.Telling{{episode}}, writer.told, "the season's posts, its war reports among them")
 	require.Len(t, choice.Chosen, 2)
 	assert.Equal(t, script, choice.Chosen[1].Story.Script)
@@ -307,7 +307,7 @@ func TestAWarReportTheWriterGivesNoVoiceLeavesItsPickToTheControlsNextStory(t *t
 	assert.False(t, choice.LabTold)
 	assert.Equal(t, posts.Editorial{Asked: true, Spend: posts.Spend{Model: "claude-haiku-5-5"}}, choice.Editorial, "the editor's call is kept")
 	assert.Equal(t, posts.Editorial{Asked: true, Failed: refused.Error(), Spend: writer.spend}, choice.Narration)
-	assert.Contains(t, choice.Skipped, posts.Skipped{Story: story, Why: "the lab's war-report has no voice: " + refused.Error()})
+	assert.Contains(t, choice.Skipped, posts.Skipped{Story: story, Why: "the lab's war-report-phased has no voice: " + refused.Error()})
 }
 
 func with(story posts.Story, headline, hook string) posts.Story {

@@ -11,33 +11,33 @@ import (
 )
 
 func TestAScriptsTitleIsInCapitalsAndEachLineOnOneLine(t *testing.T) {
-	script, err := posts.ScriptOf(" Day 25: Palau still rules Russia ", []string{"Day twenty five.", "", "Palau  still\nrules Russia."})
+	script, err := posts.PhasedScriptOf(" Day 25: Palau still rules Russia ", []posts.PhasedLine{{Phase: 1, Text: "Day twenty five."}, {Phase: 1, Text: ""}, {Phase: 1, Text: "Palau  still\nrules Russia."}}, 1)
 
 	require.NoError(t, err)
-	assert.Equal(t, posts.Script{Title: "DAY 25: PALAU STILL RULES RUSSIA", Lines: []string{"Day twenty five.", "Palau still rules Russia."}}, script)
+	assert.Equal(t, posts.Script{Title: "DAY 25: PALAU STILL RULES RUSSIA", Lines: []string{"Day twenty five.", "Palau still rules Russia."}, Phases: []int{1, 1}}, script)
 	assert.True(t, script.Voiced())
 }
 
 func TestAScriptWithNoTitleOrOneTooLongForYouTubeCannotBeVoiced(t *testing.T) {
 	for _, title := range []string{"", "  ", strings.Repeat("A", 87)} {
-		_, err := posts.ScriptOf(title, []string{"Day twenty five."})
+		_, err := posts.PhasedScriptOf(title, []posts.PhasedLine{{Phase: 1, Text: "Day twenty five."}}, 1)
 
 		require.ErrorIs(t, err, posts.ErrInvalidScript, title)
 	}
 }
 
 func TestAScriptThatSaysNothingCannotBeVoiced(t *testing.T) {
-	_, err := posts.ScriptOf("DAY 25", []string{" ", ""})
+	_, err := posts.PhasedScriptOf("DAY 25", []posts.PhasedLine{{Phase: 1, Text: " "}}, 1)
 
 	require.ErrorIs(t, err, posts.ErrInvalidScript)
 	assert.False(t, posts.Script{}.Voiced())
 }
 
 func TestAScriptLongerThanAClipOf30SecondsSaysCannotBeVoiced(t *testing.T) {
-	_, err := posts.ScriptOf("DAY 25", []string{strings.Repeat("word ", 80)})
+	_, err := posts.PhasedScriptOf("DAY 25", []posts.PhasedLine{{Phase: 1, Text: strings.Repeat("word ", 80)}}, 1)
 	require.NoError(t, err, "80 words fit")
 
-	_, err = posts.ScriptOf("DAY 25", []string{strings.Repeat("word ", 40), strings.Repeat("word ", 41)})
+	_, err = posts.PhasedScriptOf("DAY 25", []posts.PhasedLine{{Phase: 1, Text: strings.Repeat("word ", 40)}, {Phase: 2, Text: strings.Repeat("word ", 41)}}, 2)
 	require.ErrorIs(t, err, posts.ErrInvalidScript)
 }
 

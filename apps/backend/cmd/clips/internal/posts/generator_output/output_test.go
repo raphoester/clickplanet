@@ -229,17 +229,6 @@ func TestALabStoryIsWrittenWithItsExperimentItsHookAndALanguageOtherThanEnglish(
 	assert.JSONEq(t, `{"front":3,"kind":"invasion","attacker":"hu","countries":["id"],"headline":"HUNGARY INVADES INDONESIA","teasers":["INDONESIA FALLS TO HUNGARY"],"call":"DEFEND INDONESIA","look":"dive","experiment":"far-invasion","hook":"WHY IS HUNGARY IN INDONESIA?"}`, string(english), "English is left out")
 }
 
-func TestAWarReportIsWrittenWithWhatItsVoiceSays(t *testing.T) {
-	report, err := generator_output.StoryJSON(posts.Story{
-		Saga: 5, Since: time.Date(2026, 11, 18, 0, 0, 0, 0, time.UTC), Attacker: "pw", Headline: "PALAU RULES RUSSIA", Teasers: []string{"RUSSIA IS PALAU'S"},
-		Call: "TAKE RUSSIA BACK", Experiment: "war-report", Language: posts.English,
-		Script: posts.Script{Title: "DAY 25: PALAU STILL RULES RUSSIA", Lines: []string{"Day twenty five.", "Palau still rules Russia."}},
-	})
-	require.NoError(t, err)
-
-	assert.JSONEq(t, `{"saga":5,"since":"2026-11-18T00:00:00Z","attacker":"pw","headline":"PALAU RULES RUSSIA","teasers":["RUSSIA IS PALAU'S"],"call":"TAKE RUSSIA BACK","experiment":"war-report","script":{"title":"DAY 25: PALAU STILL RULES RUSSIA","lines":["Day twenty five.","Palau still rules Russia."]}}`, string(report))
-}
-
 func TestAWarReportInPhasesIsWrittenWithThePhaseEachLineTells(t *testing.T) {
 	report, err := generator_output.StoryJSON(posts.Story{
 		Front: 1, Kind: posts.Battle, Attacker: "it", Rival: "tr", Countries: []string{"gr"}, Headline: "ITALY TAKES GREECE",

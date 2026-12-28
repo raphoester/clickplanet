@@ -53,6 +53,7 @@ export function spokenOf(lines: readonly Said[], phaseOfLine: readonly number[],
         if (last?.phase === phase) last.to = VOICE_AT_SECONDS + to
         else spoken.push({phase, from: VOICE_AT_SECONDS + from, to: VOICE_AT_SECONDS + to})
     })
+    if (spoken.length !== phases) throw new Error("a war report must tell every phase")
     return spoken
 }
 

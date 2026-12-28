@@ -42,7 +42,7 @@ if (!replay || has("help")) {
   --voice <wav>       a war report: the voice from 0.4s in, the anthem low under it, and what it says as subtitles in
                       place of the headline, which stays the post's title; its lines and their times from the
                       voices.json voice.mjs wrote beside it. The clip lasts as long as the voice, then its call
-  --phases <list>     a war report in phases: the phase each line of the voice tells, from 1, as --plan numbers a
+  --phases <list>     required with --voice: the phase each line of the voice tells, from 1, as --plan numbers a
                       front's phases ("1,2,2,3"). Each phase plays while its lines are said, framed on its fighting,
                       with an arrow from the flag that strikes to what it takes, and no bomb or bonus effect on screen
   --preview <s>       only the first s seconds of the clip
@@ -98,6 +98,10 @@ const castPath = optionalPath("cast")
 const historyPath = optionalPath("history")
 const flagListPath = optionalPath("flag-list")
 const voicePath = optionalPath("voice")
+if (has("voice") !== has("phases")) {
+    console.error("a war report requires --voice and --phases together")
+    process.exit(1)
+}
 
 // The voice's lines, who said them and how fast, from the voices.json voice.mjs writes beside each voice it says.
 function voicedOf(voice) {

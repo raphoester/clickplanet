@@ -49,18 +49,22 @@ func TestTheCarouselIsDrawnAsPhotosAndTheOthersAsClips(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, posts.Carousel, carousel.Format)
 
-	for _, name := range []string{"far-invasion", "call-to-arms", "war-report", "war-report-phased"} {
+	for _, name := range []string{"far-invasion", "call-to-arms", "war-report-phased"} {
 		experiment, err := experiments.Named(name)
 		require.NoError(t, err)
 		assert.Equal(t, posts.GlobeReplay, experiment.Format, name)
 	}
 }
 
-func TestTheWarReportsAloneAreToldByAVoice(t *testing.T) {
+func TestTheOriginalWarReportCannotBePickedEvenByHand(t *testing.T) {
+	_, err := experiments.Named("war-report")
+	require.ErrorIs(t, err, posts.ErrInvalidExperiment)
+}
+
+func TestOnlyThePhasedWarReportHasAVoice(t *testing.T) {
 	for _, name := range slices.Concat(experiments.On, experiments.Off) {
 		experiment, err := experiments.Named(name)
 		require.NoError(t, err)
-		assert.Equal(t, strings.HasPrefix(name, "war-report"), experiment.Narrated, name)
-		assert.Equal(t, name == "war-report-phased", experiment.Phased, name)
+		assert.Equal(t, name == "war-report-phased", experiment.Narrated, name)
 	}
 }

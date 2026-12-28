@@ -165,12 +165,12 @@ describe("the carousel's lists", () => {
 
 describe("a war report's pick", () => {
     it("carries its writer's title among the words, which its voice says", () => {
-        const {written, experiment} = toldOf(`{"saga":5,"since":"2026-11-18T00:00:00Z","attacker":"pw","headline":"PALAU RULES RUSSIA",`
-            + `"teasers":["RUSSIA IS PALAU'S"],"call":"TAKE RUSSIA BACK","experiment":"war-report",`
-            + `"script":{"title":"DAY 25: PALAU STILL RULES RUSSIA","lines":["Day twenty five.","Palau still rules Russia."]}}`)
+        const {written, experiment} = toldOf(`{"front":5,"kind":"battle","look":"dive","attacker":"pw","rival":"ru","countries":["ru"],"headline":"PALAU RULES RUSSIA",`
+            + `"teasers":["RUSSIA IS PALAU'S"],"call":"TAKE RUSSIA BACK","experiment":"war-report-phased",`
+            + `"script":{"title":"DAY 25: PALAU STILL RULES RUSSIA","lines":["Day twenty five.","Palau still rules Russia."],"phases":[1,1]}}`)
 
         expect(written?.title).toBe("DAY 25: PALAU STILL RULES RUSSIA")
-        expect(experiment).toBe("war-report")
+        expect(experiment).toBe("war-report-phased")
     })
 
     it("has no title with no script", () => {

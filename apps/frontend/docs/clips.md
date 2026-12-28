@@ -121,8 +121,9 @@ needs a browser**, and hands the rest over as data (`clips.v1` in the shared `pr
   the two never cross. The control has no hook.
 - **The experiment goes back in the `Clip` as it came**, for the post's record.
 
-## A war report
+## A war report in phases
 
+- **The recorder takes `--voice` and `--phases` together.** Each spoken line names a phase of a single front.
 - **The voice is Kokoro** (`scripts/clip/voice/`, Apache 2.0, its phonemizer too), on the CPU, for nothing. One line at
   a time, since Kokoro truncates a long input. Each line's silent edges are cut and the lines joined by a short breath.
 - **The voice is a package of its own**, with an `.npmrc` that skips onnxruntime's CUDA download, so none of it is in
@@ -133,8 +134,6 @@ needs a browser**, and hands the rest over as data (`clips.v1` in the shared `pr
 - **Every word said is on screen, in place of the headline**, in pieces of 6 words at most, cut at the punctuation
   first. The anthem plays at 16% under the voice.
 - **The writer's title is the post's title**: the clip's one teaser, named `writer`.
-
-## A war report in phases
 
 - **A clip in phases plays its whole front**, since its phases are cut from the whole front (`phasesOf`), not from the
   story's sides.

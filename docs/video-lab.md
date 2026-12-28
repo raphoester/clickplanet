@@ -51,8 +51,8 @@ backend's [The clips job](../apps/backend/docs/clips-job.md), "The lab", and the
   its photos were watched longer and saved more. A carousel drawn at a pick TikTok will not post goes to the control.
 - **Call to arms is off until it posts at its country's evening.** TikTok's hours (14:00 to 20:00 UTC) are Europe's
   evening, not Brazil's or Indonesia's, so it needs hours per country.
-- **Keep the war report in phases.** It broke out on TikTok. The original war report is off. Its brief and
-  experiment name stay available for the bench and for reading old posts.
+- **Keep the war report in phases.** It broke out on TikTok. The original report has been removed from the draw
+  and the bench. Its posts keep their old label in the Lab and their lines in the episode history.
 - **The carousel's lists**: a list of the countries that do not hold their own land was dropped (on this map most are
   held by another flag, so it is no news). Fight-the-most ranks by tiles taken alone: a tile lost is no fight.
 
@@ -63,8 +63,6 @@ backend's [The clips job](../apps/backend/docs/clips-job.md), "The lab", and the
   if every one of Kokoro's sounded made by a machine to the owner. The owner picked Adam (`am_adam`) by ear, at 1.15
   times Kokoro's pace with short pauses.
 - **Every word said is on screen**, in place of the headline.
-- **Its brief keeps out a front fought back and forth**: the bench found one confusing in every tone, and a place one
-  flag holds the best by far.
 - **Several episodes a day, not one**: the owner kept it so over a cap of one a day, so more posts read in its 10 days.
   The writer is told the episodes and the day, so two in a day go on from each other.
 - **What the writer may say is its instructions'** (`claude_writer/instructions.md`, `tones/`, `phases.md`): this doc
@@ -88,7 +86,7 @@ on the bench, on real stories, and compared by the owner, before it posts. Nothi
 
 - **A round runs in a Claude Code session, not through the API** (the owner: no API credits on work a session can do):
   1. Take a clips run's `findings` artifact (kept 30 days).
-  2. Choose the stories as the editor would.
+  2. Choose fronts as the editor would. Use the phases measured for each front in the findings.
   3. Build each prompt with the writer's own code (`claude_editor.FactsOf`, `claude_writer.PromptOf`), in a throwaway
      test.
   4. Have a subagent of each model compared write each script from its one prompt alone.

@@ -31,19 +31,18 @@ func (w *writer) Write(_ context.Context, model narration.Model, request narrati
 
 var (
 	storyteller = narration.Tone{Name: "storyteller", Brief: "Tell it to a friend."}
-	palau       = posts.Story{Saga: 5, Attacker: "pw", Headline: "PALAU RULES RUSSIA", Experiment: "war-report"}
+	palau       = posts.Story{Front: 1, Attacker: "pw", Headline: "PALAU RULES RUSSIA", Experiment: "war-report-phased"}
 	at          = time.Date(2026, 11, 25, 10, 0, 0, 0, time.UTC)
-	warReport   = posts.Experiment{Name: "war-report", Narrated: true}
-	phased      = posts.Experiment{Name: "war-report-phased", Narrated: true, Phased: true}
+	palauFront  = posts.Findings{Day: 25, Fronts: []posts.Front{{Phases: []posts.FrontPhase{{Leader: "pw", Took: 251}}}}}
 )
 
 func factsOf(_ posts.Findings, story posts.Story) (string, error) {
-	return fmt.Sprintf(`{"saga":%d}`, story.Saga), nil
+	return fmt.Sprintf(`{"front":%d}`, story.Front), nil
 }
 
 func TestTheWarReportIsWrittenInItsToneByItsModelOnTheFindingsDayAfterTheEpisodesBefore(t *testing.T) {
 	written := &writer{
-		script: narration.Script{Script: posts.Script{Title: "Day 25: Palau still rules Russia", Lines: []string{"Day twenty five.", "Palau still rules Russia."}}, Why: "the reign"},
+		script: narration.Script{Script: posts.Script{Title: "Day 25: Palau still rules Russia", Lines: []string{"Day twenty five.", "Palau still rules Russia."}, Phases: []int{1, 1}}, Why: "the reign"},
 		spend:  posts.Spend{Model: "claude-sonnet-5-5", USD: 0.01},
 	}
 	told := []posts.Telling{
@@ -53,28 +52,28 @@ func TestTheWarReportIsWrittenInItsToneByItsModelOnTheFindingsDayAfterTheEpisode
 	}
 
 	script, spend, err := narration.NewNarrator(written, factsOf, storyteller, narration.Sonnet).
-		Narrate(t.Context(), posts.Findings{Day: 25}, palau, told, warReport)
+		Narrate(t.Context(), palauFront, palau, told)
 
 	require.NoError(t, err)
 	assert.Equal(t, narration.Script{
-		Script: posts.Script{Title: "DAY 25: PALAU STILL RULES RUSSIA", Lines: []string{"Day twenty five.", "Palau still rules Russia."}},
+		Script: posts.Script{Title: "DAY 25: PALAU STILL RULES RUSSIA", Lines: []string{"Day twenty five.", "Palau still rules Russia."}, Phases: []int{1, 1}},
 		Why:    "the reign",
 	}, script)
 	assert.Equal(t, written.spend, spend)
 	assert.Equal(t, []narration.Model{narration.Sonnet}, written.models)
 	assert.Equal(t, []narration.Request{{
-		Story: palau, Facts: `{"saga":5}`, Tone: storyteller, Day: 25,
+		Story: palau, Facts: `{"front":1}`, Tone: storyteller, Day: 25, Phases: palauFront.Fronts[0].Phases,
 		Episodes: []string{"Day twenty four. Palau takes Russia.", "Day twenty five. Egypt hits back."},
 	}}, written.requests)
 }
 
 func TestAScriptThatCannotBeVoicedIsAnErrorWithItsCostKept(t *testing.T) {
 	written := &writer{
-		script: narration.Script{Script: posts.Script{Title: "DAY 25", Lines: []string{strings.Repeat("word ", 90)}}},
+		script: narration.Script{Script: posts.Script{Title: "DAY 25", Lines: []string{strings.Repeat("word ", 90)}, Phases: []int{1}}},
 		spend:  posts.Spend{Model: "claude-sonnet-5-5", USD: 0.02},
 	}
 
-	_, spend, err := narration.NewNarrator(written, factsOf, storyteller, narration.Sonnet).Narrate(t.Context(), posts.Findings{}, palau, nil, warReport)
+	_, spend, err := narration.NewNarrator(written, factsOf, storyteller, narration.Sonnet).Narrate(t.Context(), palauFront, palau, nil)
 
 	require.ErrorIs(t, err, posts.ErrInvalidScript)
 	assert.Equal(t, written.spend, spend)
@@ -84,7 +83,7 @@ func TestAWriterThatFailsIsAnErrorWithItsCostKept(t *testing.T) {
 	refused := errors.New("the model refused (general_harms)")
 	written := &writer{err: refused, spend: posts.Spend{Model: "claude-sonnet-5-5", USD: 0.002}}
 
-	_, spend, err := narration.NewNarrator(written, factsOf, storyteller, narration.Sonnet).Narrate(t.Context(), posts.Findings{}, palau, nil, warReport)
+	_, spend, err := narration.NewNarrator(written, factsOf, storyteller, narration.Sonnet).Narrate(t.Context(), palauFront, palau, nil)
 
 	require.ErrorIs(t, err, refused)
 	assert.Equal(t, written.spend, spend)
@@ -94,7 +93,7 @@ func TestFactsThatCannotBeReadAskNoWriter(t *testing.T) {
 	written := &writer{}
 	unread := func(posts.Findings, posts.Story) (string, error) { return "", errors.New("a seasonal story has none") }
 
-	_, _, err := narration.NewNarrator(written, unread, storyteller, narration.Sonnet).Narrate(t.Context(), posts.Findings{}, palau, nil, warReport)
+	_, _, err := narration.NewNarrator(written, unread, storyteller, narration.Sonnet).Narrate(t.Context(), palauFront, palau, nil)
 
 	require.ErrorContains(t, err, "a seasonal story has none")
 	assert.Empty(t, written.requests)
@@ -130,7 +129,7 @@ func TestAWarReportInPhasesIsWrittenOnItsFrontsPhasesAndKeepsThePhaseOfEachLine(
 		Phases: []int{1, 2, 2},
 	}}}
 
-	script, _, err := narration.NewNarrator(written, factsOf, storyteller, narration.Sonnet).Narrate(t.Context(), inPhases, greece, nil, phased)
+	script, _, err := narration.NewNarrator(written, factsOf, storyteller, narration.Sonnet).Narrate(t.Context(), inPhases, greece, nil)
 
 	require.NoError(t, err)
 	assert.Equal(t, []int{1, 2, 2}, script.Phases)
@@ -140,7 +139,7 @@ func TestAWarReportInPhasesIsWrittenOnItsFrontsPhasesAndKeepsThePhaseOfEachLine(
 func TestAWarReportInPhasesThatSkipsAPhaseCannotBeVoiced(t *testing.T) {
 	written := &writer{script: narration.Script{Script: posts.Script{Title: "Day 3", Lines: []string{"Italy holds Greece."}, Phases: []int{2}}}}
 
-	_, _, err := narration.NewNarrator(written, factsOf, storyteller, narration.Sonnet).Narrate(t.Context(), inPhases, greece, nil, phased)
+	_, _, err := narration.NewNarrator(written, factsOf, storyteller, narration.Sonnet).Narrate(t.Context(), inPhases, greece, nil)
 
 	require.ErrorIs(t, err, posts.ErrInvalidScript)
 }
@@ -148,7 +147,7 @@ func TestAWarReportInPhasesThatSkipsAPhaseCannotBeVoiced(t *testing.T) {
 func TestAWarReportInPhasesOfNoFrontAsksNoWriter(t *testing.T) {
 	written := &writer{}
 
-	_, _, err := narration.NewNarrator(written, factsOf, storyteller, narration.Sonnet).Narrate(t.Context(), inPhases, palau, nil, phased)
+	_, _, err := narration.NewNarrator(written, factsOf, storyteller, narration.Sonnet).Narrate(t.Context(), inPhases, posts.Story{Saga: 5}, nil)
 
 	require.ErrorIs(t, err, narration.ErrNoPhases)
 	assert.Empty(t, written.requests)

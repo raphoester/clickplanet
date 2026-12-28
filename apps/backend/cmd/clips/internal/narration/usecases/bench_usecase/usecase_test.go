@@ -19,6 +19,7 @@ var (
 	found = posts.Findings{
 		Until: until,
 		Fronts: []posts.Front{{
+			Phases:    []posts.FrontPhase{{Leader: "fr", Took: 5000}},
 			Countries: []posts.FrontCountry{{Code: "tr", Continent: "Middle East", HoldersStart: map[string]int{"tr": 2000}, Takers: map[string]int{"fr": 5000}}},
 			Flags: []posts.FrontFlag{
 				{Code: "fr", Continent: "Europe", Took: 5000, Lost: 3000, TookFrom: map[string]int{"tr": 5000}},
@@ -87,9 +88,24 @@ func TestEachStoryTheEditorChoseIsWrittenInEachToneByEachModel(t *testing.T) {
 	assert.Equal(t, "FRANCE INVADES TURKEY", bench.Stories[0].Headline)
 	require.Len(t, bench.Entries, 4)
 	assert.Equal(t, []narration.Model{narration.Opus, narration.Haiku, narration.Opus, narration.Haiku}, scripts.models)
-	assert.Equal(t, narration.Request{Story: bench.Stories[0], Facts: `{"front":{"front":1}}`, Tone: correspondent, Day: 9}, scripts.requests[0])
+	assert.Equal(t, narration.Request{Story: bench.Stories[0], Facts: `{"front":{"front":1}}`, Tone: correspondent, Day: 9, Phases: found.Fronts[0].Phases}, scripts.requests[0])
 	assert.Equal(t, narration.Entry{Story: 1, Tone: "correspondent", Model: narration.Opus, Script: narration.Script{Script: posts.Script{Title: "DAY 9", Lines: []string{"correspondent"}}}, Spend: posts.Spend{Model: "claude-opus-5-5", USD: 0.05}}, bench.Entries[0])
 	assert.Equal(t, "the model refused", bench.Entries[2].Failed, "one refusal leaves the others to compare")
 	assert.InDelta(t, 0.002+0.05+0.05+0.01+0.01, bench.USD(), 1e-9)
 	assert.Equal(t, "the war", bench.Editorial.Why)
+}
+
+func TestABenchWithNoPhasesAsksNoWriter(t *testing.T) {
+	older := found
+	front := older.Fronts[0]
+	front.Phases = nil
+	older.Fronts = []posts.Front{front}
+	model := &editor{stories: []posts.Story{invasion}}
+	scripts := &writer{}
+	round := bench_usecase.Round{Stories: 1, Tones: []narration.Tone{deadpan}, Models: []narration.Model{narration.Opus}}
+
+	_, err := bench_usecase.New(written(older), model, facts, scripts, round).Execute(t.Context())
+
+	require.ErrorIs(t, err, narration.ErrNoPhases)
+	assert.Empty(t, scripts.requests)
 }

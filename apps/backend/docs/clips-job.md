@@ -166,12 +166,12 @@ lab](../../../docs/video-lab.md)).
 - **The episodes are what the voice said in the last 10 war reports posted**, read back from each post's record. Not a
   store of the job's: what Zernio holds is what was told, so a report never posted is no episode, and the series costs
   no read more.
-- **A script is checked before the render** (`posts.ScriptOf`): 80 words at most, the most a 30 s clip says at Adam's
-  pace. A phased script must tell every phase, in order (`posts.PhasedScriptOf`).
+- **Every script must tell all phases of its front in order** (`posts.PhasedScriptOf`). The limit is 80 words,
+  the most a 30 s clip says at Adam's pace.
 - **A writer that fails, refuses or writes what cannot be voiced gives no voice**: the run is edited again without the
   lab's story, and the control takes the pick. The run never fails for it.
-- **A voice over a carousel, and phases with no voice, are refused** (`LabOf`).
-- **`clips bench` is the war report's bench: it posts nothing and asks no backend.** It writes each chosen story in each
+- **Only a globe replay can carry narration** (`LabOf`).
+- **`clips bench` is the war report's bench: it posts nothing and asks no backend.** It writes each chosen front in each
   tone with each model, and refuses no script: whether it sounds like a person is the owner's ear to say.
   `narration-bench.yml` runs it, then Kokoro's voice in a job that holds no key. How a round runs: the root's [The video
   lab](../../../docs/video-lab.md), "The bench".

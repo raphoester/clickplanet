@@ -71,7 +71,7 @@ func TestTheSummarySaysWhatTheLabsExperimentGot(t *testing.T) {
 
 func TestTheSummarySaysWhatTheWarReportsWriterWroteOrWhyItGaveNoVoice(t *testing.T) {
 	sonnet := clips.Spend{Model: "claude-sonnet-5-5", InputTokens: 2500, OutputTokens: 900, USD: 0.014}
-	slot := clips.LabSlot{At: 2, Experiment: clips.Experiment{Name: "war-report", Narrated: true}}
+	slot := clips.LabSlot{At: 2, Experiment: clips.Experiment{Name: "war-report-phased", Narrated: true}}
 
 	voiced := summaryOfChoice(t, clips.Choice{Lab: slot, LabTold: true, Narration: clips.Editorial{Asked: true, Why: "Palau's reign, day by day.", Spend: sonnet}})
 	unvoiced := summaryOfChoice(t, clips.Choice{Lab: slot, Narration: clips.Editorial{Asked: true, Failed: "the model refused (general_harms)", Spend: sonnet}})

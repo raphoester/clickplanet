@@ -12,7 +12,7 @@ they're gone. Write the way a person talks.
 - `story`: the story the editor chose: its kind, the flag it's about (`attacker`), the flag against it (`rival`), where
   (`countries` or `continent`), and the editor's own headline and line.
 - `facts`: what was measured of that story, as the editor read it: who held the place when, who took what from whom,
-  how long, and for a saga each reign and contender over the season. A front's flag, a tour and a place's holder have
+  and for how long. Each flag on the front has
   `players`, at least how many players took tiles for that flag there (a guest is not counted, so never "fewer"), and
   `fighters`, the ones who took the most, with what each `took`: "ten Turks against one Bulgarian" is said from them.
 - `facts.names`: how to say each country code ("gb": "the UK").

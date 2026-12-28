@@ -147,7 +147,7 @@ func TestTheStoriesToldAreThoseOfThePostsWithAKeyAndATime(t *testing.T) {
 	assert.Equal(t, since, asked.GetSince().AsTime())
 }
 
-func TestAWarReportIsToldWithWhatItsVoiceSaid(t *testing.T) {
+func TestTheRetiredWarReportsAreStillReadFromHistory(t *testing.T) {
 	fake := ssh(t, []string{`{"posts":[` +
 		`{"postId":"p-1","title":"DAY 25: PALAU STILL RULES RUSSIA","status":"published","scheduledFor":"2026-11-25T15:00:00Z",` +
 		`"metadata":{"storyFlag":"pw","storyContinent":"Europe","record":{"schema":"clips.v1.PostRecord",` +
