@@ -51,7 +51,8 @@ backend's [The clips job](../apps/backend/docs/clips-job.md), "The lab", and the
   its photos were watched longer and saved more. A carousel drawn at a pick TikTok will not post goes to the control.
 - **Call to arms is off until it posts at its country's evening.** TikTok's hours (14:00 to 20:00 UTC) are Europe's
   evening, not Brazil's or Indonesia's, so it needs hours per country.
-- **The war report and the war report in phases are on.**
+- **Keep the war report in phases.** It broke out on TikTok. The original war report is off. Its brief and
+  experiment name stay available for the bench and for reading old posts.
 - **The carousel's lists**: a list of the countries that do not hold their own land was dropped (on this map most are
   held by another flag, so it is no news). Fight-the-most ranks by tiles taken alone: a tile lost is no fight.
 
