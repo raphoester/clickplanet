@@ -23,6 +23,30 @@ export function clicksOf(clicks: ClickRules | undefined): string {
     return `${clicks.burst} in hand, ${clicks.perSecond} a second`
 }
 
+const STORAGE = [
+    {label: "Shields", kind: "shield", base: "held"},
+    {label: "Spread clicks", kind: "spread", base: "clicks"},
+].map(({label, kind, base}) => ({
+    label, kind,
+    base: `charges.${kind}.${base}`,
+    fields: ["levelOneBps", "levelTwoBps", "levelThreeBps"].map((key, index): Field => ({
+        path: `charges.${kind}.storage.${key}`, label: `${label}, level ${index + 1} (%)`, kind: "bps",
+    })),
+}))
+
+// Show the effects of whole-slot rounding while editing a battle, including the values it inherits.
+export function storagePreview(draft: Draft, defaults?: Draft): string[] {
+    const valueOf = (path: string) => Number(draft.values[path]?.trim() || defaults?.values[path] || NaN)
+    return STORAGE.map(({label, kind, base, fields}) => {
+        const off = kind === "shield" ? draft.shieldsOff ?? defaults?.shieldsOff : draft.spreadOff ?? defaults?.spreadOff
+        if (off) return `${label} · Disabled`
+        if (kind === "spread" && (draft.spreadUnlimited ?? defaults?.spreadUnlimited)) return `${label} · Unlimited`
+        const held = Math.round(valueOf(base))
+        const limits = fields.map(field => held + Math.floor(held * Math.round(valueOf(field.path) * 100) / 10000))
+        return `${label} · ${[held, ...limits].map(n => Number.isFinite(n) ? n : "—").join(" → ")}`
+    })
+}
+
 // The values of the set's JSON, by their path. The boxes are the boxes' (boxRules.ts), what they hold the bonuses'
 // (bonusRules.ts) and the quizzes the quizzes' (quizRules.ts): planet keeps only what a hand holds and what a charge does
 // when it is spent.
@@ -60,6 +84,7 @@ export const GROUPS: {title: string, fields: Field[]}[] = [
         {path: "charges.trap.held", label: "Traps held", kind: "whole"},
         {path: "charges.trap.clicks", label: "Clicks a trap takes, at least 1", kind: "whole"},
     ]},
+    {title: "Storage upgrades", fields: STORAGE.flatMap(kind => kind.fields)},
     {title: "Arena", fields: [
         {path: "arena.freeze", label: "No play after the fresh map and before the end (s)", kind: "seconds"},
         {path: "seed.capitals.shields", label: "Capital seed: shields on each capital", kind: "whole"},
@@ -104,7 +129,7 @@ export function draftOf(set: RuleSet): Draft {
 
     return {
         name: set.name,
-        values: Object.fromEntries(FIELDS.map(field => [field.path, typedOf(valueAt(json, field.path))])),
+        values: Object.fromEntries(FIELDS.map(field => [field.path, typedOf(valueAt(json, field.path), field)])),
         enclosuresUnlimited: rules.charges?.enclose?.unlimited,
         spreadUnlimited: rules.charges?.spread?.unlimited,
         tsunami: rules.charges?.bomb?.tsunami,

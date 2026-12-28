@@ -99,7 +99,7 @@ import {NoSession, SESSION_HEADER, type SessionProvider, SessionUnavailableError
 import {SessionClient} from "./turnstileSession.ts"
 import type {ClickBudget} from "./clickBudget.ts"
 import type {BonusReward, BonusRules, Charges} from "../domain/bonus.ts"
-import {ALL_OFF} from "../domain/bonus.ts"
+import {ALL_OFF, NO_CHARGES} from "../domain/bonus.ts"
 import type {Rally} from "../domain/rallies.ts"
 import type {Allegiance} from "../domain/allegiance.ts"
 import {tileRanges} from "../domain/mapTiles.ts"
@@ -2066,6 +2066,7 @@ describe("the rules", () => {
     it("reads the toll, the sizes of the charges, the sign-in refill, unlimited enclosures and spreads, the reach and the capitals' rules", async () => {
         const getChargeRules = vi.fn().mockResolvedValue(new GetChargeRulesResponse({
             blastRadius: 0.03, enclosureMaxTiles: 25, spreadClicks: 8, enclosures: 3, shields: 12, tileShields: 10,
+            shieldStorageLimits: [13, 14, 15], spreadStorageLimits: [9, 10, 11],
             tollSteps: [{share: 0.1, slowdown: 1.5}, {share: 0.3, slowdown: 4}], enclosuresUnlimited: true,
             reach: true, knockOut: true, capitalShieldsFixed: false, bombsOff: true, spreadUnlimited: true,
             refillsOff: true, shieldsOff: true, virusesOff: true, minesOff: true, trapsOff: true,
@@ -2080,6 +2081,7 @@ describe("the rules", () => {
 
         await vi.waitFor(() => expect(seen.at(-1)).toEqual({
             blastRadius: 0.03, enclosureMaxTiles: 25, spreadClicks: 8, enclosures: 3, shields: 12, tileShields: 10,
+            shieldStorageLimits: [13, 14, 15], spreadStorageLimits: [9, 10, 11],
             toll: [{share: 0.1, slowdown: 1.5}, {share: 0.3, slowdown: 4}], signInRefill: true, enclosuresUnlimited: true,
             reach: true, knockOut: true, capitalShieldsFixed: false, bombsOff: true, spreadUnlimited: true,
             refillsOff: true, shieldsOff: true, virusesOff: true, minesOff: true, trapsOff: true,
@@ -2207,6 +2209,28 @@ describe("the rules", () => {
         expect(seen.at(-1)?.signInRefill).toBe(true)
         backend.close()
     })
+
+    it("keeps the active battle limits when a read from before the battle lands later", async () => {
+        let earlier = () => {}
+        const getChargeRules = vi.fn()
+            .mockImplementationOnce(() => new Promise(resolve => {
+                earlier = () => resolve(new GetChargeRulesResponse({spreadClicks: 8, spreadStorageLimits: [9, 10, 11]}))
+            }))
+            .mockResolvedValueOnce(new GetChargeRulesResponse({spreadClicks: 32, spreadStorageLimits: [32, 32, 32]}))
+        const listenForEvents = vi.fn(async function* () {
+            yield new PlanetEvent({event: {case: "heartbeat", value: new Heartbeat()}})
+            yield new PlanetEvent({event: {case: "rulesChanged", value: new RulesChanged()}})
+            await new Promise(() => {})
+        })
+        const backend = new PlanetBackend(clientWith({getChargeRules, listenForEvents}), 1_000)
+        const seen = follow(backend)
+        await vi.waitFor(() => expect(seen.at(-1)?.spreadClicks).toBe(32))
+        earlier()
+        await new Promise(resolve => setTimeout(resolve, 0))
+        expect(seen.at(-1)?.spreadStorageLimits).toEqual([32, 32, 32])
+        backend.close()
+    })
+
     it("reads them again when the rules change, so a bigger blast is drawn with no reload", async () => {
         const getChargeRules = vi.fn()
             .mockResolvedValueOnce(new GetChargeRulesResponse({blastRadius: 0.03, enclosureMaxTiles: 25}))
@@ -2263,22 +2287,49 @@ describe("the charges held", () => {
     })
 
     it("holds what a grant on the stream says, with no read", async () => {
-        const getCharges = vi.fn().mockResolvedValue({charges: new ChargesHeld({shields: 5})})
+        const getCharges = vi.fn().mockResolvedValue({charges: new ChargesHeld({shields: 5, shieldStorageLevel: 1})})
         let grant = () => {}
         const listenForEvents = vi.fn(async function* () {
             yield new PlanetEvent({event: {case: "heartbeat", value: new Heartbeat()}})
             await new Promise<void>(resolve => grant = resolve)
-            yield new PlanetEvent({event: {case: "chargesGranted", value: new ChargesGranted({charges: new ChargesHeld({bombs: 1, shields: 25})})}})
+            yield new PlanetEvent({event: {case: "chargesGranted", value: new ChargesGranted({
+                charges: new ChargesHeld({bombs: 1, shields: 25, shieldStorageLevel: 2, spreadStorageLevel: 1}),
+            })}})
             await new Promise(() => {})
         })
         const backend = new PlanetBackend(clientWith({getCharges, listenForEvents}), 1_000)
         const seen = follow(backend)
-        await vi.waitFor(() => expect(seen.at(-1)?.shields).toBe(5))
+        await vi.waitFor(() => expect(seen.at(-1)).toMatchObject({shields: 5, shieldStorageLevel: 1}))
 
         grant()
 
-        await vi.waitFor(() => expect(seen.at(-1)).toEqual({refills: 0, bombs: 1, enclosures: 0, spreadClicksLeft: 0, shields: 25, viruses: 0, mines: 0, rallies: 0, traps: 0}))
+        await vi.waitFor(() => expect(seen.at(-1)).toEqual({...NO_CHARGES, bombs: 1, shields: 25, shieldStorageLevel: 2, spreadStorageLevel: 1}))
         expect(getCharges).toHaveBeenCalledTimes(1)
+        backend.close()
+    })
+
+    it("keeps a level granted on the stream while an inventory refresh was in flight", async () => {
+        let earlier = () => {}
+        const getCharges = vi.fn(() => new Promise(resolve => {
+            earlier = () => resolve({charges: new ChargesHeld({shieldStorageLevel: 1})})
+        }))
+        let grant = () => {}
+        const listenForEvents = vi.fn(async function* () {
+            yield new PlanetEvent({event: {case: "heartbeat", value: new Heartbeat()}})
+            await new Promise<void>(resolve => grant = resolve)
+            yield new PlanetEvent({event: {case: "chargesGranted", value: new ChargesGranted({
+                charges: new ChargesHeld({shieldStorageLevel: 2}),
+            })}})
+            await new Promise(() => {})
+        })
+        const backend = new PlanetBackend(clientWith({getCharges, listenForEvents}), 1_000)
+        const seen = follow(backend)
+        await vi.waitFor(() => expect(getCharges).toHaveBeenCalledOnce())
+        grant()
+        await vi.waitFor(() => expect(seen.at(-1)?.shieldStorageLevel).toBe(2))
+        earlier()
+        await new Promise(resolve => setTimeout(resolve, 0))
+        expect(seen.at(-1)?.shieldStorageLevel).toBe(2)
         backend.close()
     })
 

@@ -2568,7 +2568,10 @@ type InternalGrantChargesRequest struct {
 	Amount    uint32                 `protobuf:"varint,4,opt,name=amount,proto3" json:"amount,omitempty"`
 	// Planet keeps the grant_id for good, with the grant. Unset, it knows it ten minutes, in memory: for a grant whose
 	// call is never made again after that.
-	Lasting       bool `protobuf:"varint,5,opt,name=lasting,proto3" json:"lasting,omitempty"`
+	Lasting bool `protobuf:"varint,5,opt,name=lasting,proto3" json:"lasting,omitempty"`
+	// With lasting, buy the next permanent storage level. Amount is the target level
+	// for shields or spread clicks. No charges are granted.
+	Capacity      bool `protobuf:"varint,6,opt,name=capacity,proto3" json:"capacity,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2638,10 +2641,17 @@ func (x *InternalGrantChargesRequest) GetLasting() bool {
 	return false
 }
 
+func (x *InternalGrantChargesRequest) GetCapacity() bool {
+	if x != nil {
+		return x.Capacity
+	}
+	return false
+}
+
 type InternalGrantChargesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// How many of the kind the stack kept: fewer than the amount when it is full; for a grant_id granted before, what the
-	// first call kept.
+	// first call kept. For storage, the target level if granted, otherwise zero.
 	Kept          uint32       `protobuf:"varint,1,opt,name=kept,proto3" json:"kept,omitempty"`
 	Charges       *ChargesHeld `protobuf:"bytes,2,opt,name=charges,proto3" json:"charges,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -4724,14 +4734,15 @@ const file_planet_v1_internal_proto_rawDesc = "" +
 	"\x13MoveArenaEndRequest\x12\x19\n" +
 	"\barena_id\x18\x01 \x01(\tR\aarenaId\x123\n" +
 	"\aends_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x06endsAt\"\x16\n" +
-	"\x14MoveArenaEndResponse\"\xb3\x01\n" +
+	"\x14MoveArenaEndResponse\"\xcf\x01\n" +
 	"\x1bInternalGrantChargesRequest\x12\x19\n" +
 	"\bgrant_id\x18\x01 \x01(\tR\agrantId\x12\x1d\n" +
 	"\n" +
 	"account_id\x18\x02 \x01(\tR\taccountId\x12(\n" +
 	"\x04kind\x18\x03 \x01(\x0e2\x14.planet.v1.BonusKindR\x04kind\x12\x16\n" +
 	"\x06amount\x18\x04 \x01(\rR\x06amount\x12\x18\n" +
-	"\alasting\x18\x05 \x01(\bR\alasting\"d\n" +
+	"\alasting\x18\x05 \x01(\bR\alasting\x12\x1a\n" +
+	"\bcapacity\x18\x06 \x01(\bR\bcapacity\"d\n" +
 	"\x1cInternalGrantChargesResponse\x12\x12\n" +
 	"\x04kept\x18\x01 \x01(\rR\x04kept\x120\n" +
 	"\acharges\x18\x02 \x01(\v2\x16.planet.v1.ChargesHeldR\acharges\"z\n" +

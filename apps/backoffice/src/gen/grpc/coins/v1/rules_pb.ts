@@ -180,6 +180,12 @@ export class Offer extends Message<Offer> {
      */
     value: StreakFreezes;
     case: "streakFreezes";
+  } | {
+    /**
+     * @generated from field: coins.v1.Capacity capacity = 4;
+     */
+    value: Capacity;
+    case: "capacity";
   } | { case: undefined; value?: undefined } = { case: undefined };
 
   /**
@@ -199,6 +205,7 @@ export class Offer extends Message<Offer> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "charges", kind: "message", T: Charges, oneof: "item" },
     { no: 2, name: "streak_freezes", kind: "message", T: StreakFreezes, oneof: "item" },
+    { no: 4, name: "capacity", kind: "message", T: Capacity, oneof: "item" },
     { no: 3, name: "price", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
   ]);
 
@@ -216,6 +223,54 @@ export class Offer extends Message<Offer> {
 
   static equals(a: Offer | PlainMessage<Offer> | undefined, b: Offer | PlainMessage<Offer> | undefined): boolean {
     return proto3.util.equals(Offer, a, b);
+  }
+}
+
+/**
+ * One permanent storage level for shields or spread clicks. Grants no charges.
+ * Planet's active rule set determines the corresponding stack size.
+ *
+ * @generated from message coins.v1.Capacity
+ */
+export class Capacity extends Message<Capacity> {
+  /**
+   * @generated from field: planet.v1.BonusKind kind = 1;
+   */
+  kind = BonusKind.UNSPECIFIED;
+
+  /**
+   * Target level, 1 to 3. Only the next one can be bought.
+   *
+   * @generated from field: uint32 level = 2;
+   */
+  level = 0;
+
+  constructor(data?: PartialMessage<Capacity>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "coins.v1.Capacity";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "kind", kind: "enum", T: proto3.getEnumType(BonusKind) },
+    { no: 2, name: "level", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): Capacity {
+    return new Capacity().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): Capacity {
+    return new Capacity().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): Capacity {
+    return new Capacity().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: Capacity | PlainMessage<Capacity> | undefined, b: Capacity | PlainMessage<Capacity> | undefined): boolean {
+    return proto3.util.equals(Capacity, a, b);
   }
 }
 

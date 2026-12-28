@@ -12,7 +12,7 @@ import {
     ShopItem,
 } from "./coins.ts"
 import {MissionsBackend} from "./missions.ts"
-import {ChargeKind} from "../domain/bonus.ts"
+import {ChargeKind, StorageKind} from "../domain/bonus.ts"
 import {coinsOf} from "../domain/coins.ts"
 import {Plan} from "../domain/shop.ts"
 
@@ -31,6 +31,8 @@ export const FAKE_COIN_RATES: CoinRates = {
 
 const charges = (charge: ChargeKind, quantity: number, coins: number): Offer =>
     ({item: {kind: "charges", charge, quantity}, price: {coins}})
+const storage = (charge: StorageKind, level: number, coins: number): Offer =>
+    ({item: {kind: "capacity", charge, level}, price: {coins}})
 
 // The default rule set's offers, as GetOffers answers them.
 export const FAKE_OFFERS: readonly Offer[] = [
@@ -44,6 +46,11 @@ export const FAKE_OFFERS: readonly Offer[] = [
     charges("trap", 2, 100),
     charges("rally", 1, 100),
     {item: {kind: "streakFreezes", quantity: 1}, price: {coins: 100}},
+    storage("shields", 1, 150),
+    storage("shields", 2, 300),
+    storage("shields", 3, 600),
+    storage("spreadClicks", 1, 300),
+    storage("spreadClicks", 2, 600),
 ]
 
 // The default flag time on sale, as GetOffers answers it.
@@ -60,6 +67,7 @@ export type FakeFlagTime = {
 // The fake planet's hand: how many of the charges granted it kept.
 export type FakeHand = {
     grantCharges(kind: ChargeKind, quantity: number): number
+    expandCapacity(kind: StorageKind, level: number): boolean
 }
 
 // The fake progression: how many of the streak freezes granted it kept.
@@ -108,10 +116,10 @@ export class FakeCoinsBackend implements CoinsReader, CoinsShop {
         const onSale = FAKE_OFFERS.some((other) => sameItem(other.item, offer.item) && other.price.coins === price)
         if (!onSale || this.balance < price) throw new PurchaseRefusedError(new Error("refused by the fake"))
 
+        const kept = this.grant(offer.item)
         this.balance -= price
         this.bought.set(requestId, price)
-        const kept = this.grant(offer.item)
-        const back = price - Math.floor(price * kept / offer.item.quantity)
+        const back = offer.item.kind === "capacity" ? 0 : price - Math.floor(price * kept / offer.item.quantity)
         if (back > 0) setTimeout(() => this.balance += back, FAKE_REFUND_MS)
         return this.balance
     }
@@ -139,6 +147,9 @@ export class FakeCoinsBackend implements CoinsReader, CoinsShop {
 
     private grant(item: ShopItem): number {
         switch (item.kind) {
+            case "capacity":
+                if (!this.hand.expandCapacity(item.charge, item.level)) throw new PurchaseRefusedError(new Error("unavailable"))
+                return item.level
             case "charges":
                 return this.hand.grantCharges(item.charge, item.quantity)
             case "streakFreezes":

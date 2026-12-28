@@ -18,6 +18,7 @@ type Grants interface {
 
 type Charger interface {
 	Grant(ctx context.Context, holder charges.Holder, kind charges.Kind, amount int) (charges.Gain, error)
+	Expand(ctx context.Context, holder charges.Holder, kind charges.Kind, level int) (charges.Gain, error)
 	Held(ctx context.Context, holder charges.Holder) (charges.Held, error)
 }
 
@@ -27,13 +28,14 @@ type Streams interface {
 }
 
 type In struct {
-	Grant  charges.GrantID
-	Holder charges.Holder
-	Kind   charges.Kind
-	Amount int
+	Grant    charges.GrantID
+	Holder   charges.Holder
+	Kind     charges.Kind
+	Amount   int
+	Capacity bool
 }
 
-// Out is how many of the kind the hand kept, fewer than granted when its stack is full, and the hand after.
+// Out includes the number of charges kept or the purchased level, and the hand after the grant.
 type Out struct {
 	Kept int
 	Held charges.Held
@@ -70,11 +72,21 @@ func (u *UseCase) Execute(ctx context.Context, in In) (Out, error) {
 			out = Out{Kept: kept, Held: held}
 			return err
 		}
-		gain, err := u.charger.Grant(ctx, in.Holder, in.Kind, in.Amount)
+		var gain charges.Gain
+		if in.Capacity {
+			gain, err = u.charger.Expand(ctx, in.Holder, in.Kind, in.Amount)
+			kept = 0
+			if gain.After.StorageLevel(in.Kind) > gain.Before.StorageLevel(in.Kind) {
+				kept = in.Amount
+			}
+		} else {
+			gain, err = u.charger.Grant(ctx, in.Holder, in.Kind, in.Amount)
+			kept = gain.Count(in.Kind)
+		}
 		if err != nil {
 			return err //nolint:wrapcheck // the charger named it.
 		}
-		out, granted = Out{Kept: gain.Count(in.Kind), Held: gain.After}, &gain
+		out, granted = Out{Kept: kept, Held: gain.After}, &gain
 		return u.grants.Settle(ctx, in.Grant, out.Kept) //nolint:wrapcheck // the store named it.
 	}); err != nil {
 		return Out{}, err

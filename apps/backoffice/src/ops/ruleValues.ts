@@ -2,8 +2,8 @@ import {Duration, JsonObject, JsonValue} from "@bufbuild/protobuf"
 import {secondsWord} from "../components/time.ts"
 
 // A value of a set's protojson, by its path, as the game rules and the box and quiz rules type it: a duration in
-// seconds, a count whole.
-export type Field = {path: string, label: string, kind: "number" | "whole" | "seconds"}
+// seconds, a count whole, basis points as a percent.
+export type Field = {path: string, label: string, kind: "number" | "whole" | "seconds" | "bps"}
 
 // A switch of a set, by its path: a box in default, a choice of default's, yes or no elsewhere. `short` names it in
 // what a save changes.
@@ -18,9 +18,9 @@ export function valueAt(json: JsonObject, path: string): JsonValue | undefined {
 }
 
 // A value as the form types it: a duration's seconds, a number's digits, "" for a value the set leaves unset.
-export function typedOf(value: JsonValue | undefined): string {
+export function typedOf(value: JsonValue | undefined, field: Field): string {
     if (typeof value === "string") return value.replace(/s$/, "")
-    if (typeof value === "number") return String(value)
+    if (typeof value === "number") return String(field.kind === "bps" ? value / 100 : value)
     return ""
 }
 
@@ -30,6 +30,8 @@ export function jsonOf(value: number, field: Field): JsonValue {
             return `${value}s`
         case "whole":
             return Math.max(0, Math.round(value))
+        case "bps":
+            return Math.round(value * 100)
         case "number":
             return value
     }
@@ -59,9 +61,13 @@ export function changedAt(before: {values: Record<string, string>}, after: {valu
 
 // Every value typed is a number; in default (`all`), none is left empty.
 export function numbersTyped(fields: Field[], values: Record<string, string>, all: boolean): boolean {
-    return fields
-        .map(field => (values[field.path] ?? "").trim())
-        .every(value => (value === "" && !all) || (value !== "" && Number.isFinite(Number(value))))
+    return fields.every(field => {
+        const typed = (values[field.path] ?? "").trim()
+        if (typed === "") return !all
+        const value = Number(typed)
+        if (field.kind === "bps") return value >= 0 && value <= 100 && Math.round(value * 100) / 100 === value
+        return Number.isFinite(value)
+    })
 }
 
 // A value as the operator reads it: a duration in the unit it reads best in.

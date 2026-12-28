@@ -19,11 +19,28 @@ var (
 	ErrLocked        = errors.New("the buyer has not unlocked this kind")
 )
 
-// Item is what an offer sells: a kind of charge in planet's words (planet.v1.BonusKind without its prefix, in lower
-// case), or a streak freeze.
+// Item names a pack, a permanent upgrade or a freeze in the purchase ledger.
 type Item string
 
-const StreakFreeze Item = "streak_freeze"
+const (
+	StreakFreeze   Item = "streak_freeze"
+	ShieldCapacity Item = "shield_capacity"
+	SpreadCapacity Item = "spread_capacity"
+)
+
+func (i Item) Capacity() bool { return i == ShieldCapacity || i == SpreadCapacity }
+
+// An upgrade needs the same unlock as the corresponding pack.
+func (i Item) chargeKind() Item {
+	switch i {
+	case ShieldCapacity:
+		return "shields"
+	case SpreadCapacity:
+		return "spread_clicks"
+	default:
+		return i
+	}
+}
 
 func ChargeOf(theirs planetv1.BonusKind) (Item, bool) {
 	name, known := planetv1.BonusKind_name[int32(theirs)]
@@ -33,16 +50,17 @@ func ChargeOf(theirs planetv1.BonusKind) (Item, bool) {
 	return Item(strings.ToLower(strings.TrimPrefix(name, "BONUS_KIND_"))), true
 }
 
-// Charge is true for a kind of charge, which planet's wallet keeps and a level unlocks.
-func (i Item) Charge() bool { return i != StreakFreeze }
+func (i Item) Charge() bool {
+	return !i.Capacity() && i.Theirs() != planetv1.BonusKind_BONUS_KIND_UNSPECIFIED
+}
 
 func (i Item) Theirs() planetv1.BonusKind {
-	return planetv1.BonusKind(planetv1.BonusKind_value["BONUS_KIND_"+strings.ToUpper(string(i))])
+	return planetv1.BonusKind(planetv1.BonusKind_value["BONUS_KIND_"+strings.ToUpper(string(i.chargeKind()))])
 }
 
 type Offer struct {
 	Item     Item
-	Quantity uint32
+	Quantity uint32 // For storage this is the target level. Planet determines how much space it grants.
 	Price    uint64
 }
 
@@ -61,6 +79,20 @@ func OfferOf(listed *coinsv1.Offer, at string) (Offer, error) {
 			refused = append(refused, fmt.Errorf("%s.kind is %s", path, item.Charges.GetKind()))
 		}
 		offer.Item, offer.Quantity = charge, item.Charges.GetQuantity()
+	case *coinsv1.Offer_Capacity:
+		path = at + ".capacity"
+		offer.Quantity = item.Capacity.GetLevel()
+		switch kind := item.Capacity.GetKind(); kind {
+		case planetv1.BonusKind_BONUS_KIND_SHIELDS:
+			offer.Item = ShieldCapacity
+		case planetv1.BonusKind_BONUS_KIND_SPREAD_CLICKS:
+			offer.Item = SpreadCapacity
+		default:
+			refused = append(refused, fmt.Errorf("%s.kind is %s", path, kind))
+		}
+		if offer.Quantity < 1 || offer.Quantity > 3 {
+			refused = append(refused, fmt.Errorf("%s.level must be from 1 to 3", path))
+		}
 	case *coinsv1.Offer_StreakFreezes:
 		path = at + ".streak_freezes"
 		offer.Item, offer.Quantity = StreakFreeze, item.StreakFreezes.GetQuantity()
@@ -69,7 +101,7 @@ func OfferOf(listed *coinsv1.Offer, at string) (Offer, error) {
 	default:
 		return Offer{}, fmt.Errorf("%w: %s is %T", ErrNoItem, at, item)
 	}
-	if offer.Quantity == 0 {
+	if listed.GetCapacity() == nil && offer.Quantity == 0 {
 		refused = append(refused, fmt.Errorf("%s.quantity is 0", path))
 	}
 	if offer.Price == 0 {
@@ -79,6 +111,11 @@ func OfferOf(listed *coinsv1.Offer, at string) (Offer, error) {
 }
 
 func (o Offer) Snapshot() *coinsv1.Offer {
+	if o.Item.Capacity() {
+		return &coinsv1.Offer{
+			Item: &coinsv1.Offer_Capacity{Capacity: &coinsv1.Capacity{Kind: o.Item.Theirs(), Level: o.Quantity}}, Price: o.Price,
+		}
+	}
 	if o.Item == StreakFreeze {
 		return &coinsv1.Offer{
 			Item: &coinsv1.Offer_StreakFreezes{StreakFreezes: &coinsv1.StreakFreezes{Quantity: o.Quantity}}, Price: o.Price,
@@ -129,7 +166,7 @@ func (o Offers) Snapshot() []*coinsv1.Offer {
 // Sold is the offer the buyer asked, when it is on sale at the price the buyer saw and, for a charge, of a kind it
 // unlocked. A freeze needs no level.
 func (o Offers) Sold(wanted Offer, unlocked []Item) (Offer, error) {
-	if wanted.Item.Charge() && !slices.Contains(unlocked, wanted.Item) {
+	if wanted.Item != StreakFreeze && !slices.Contains(unlocked, wanted.Item.chargeKind()) {
 		return Offer{}, fmt.Errorf("%w: %s", ErrLocked, wanted.Item)
 	}
 	if !slices.Contains(o, wanted) {

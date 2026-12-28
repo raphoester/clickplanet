@@ -109,6 +109,18 @@ describe("ConnectCoinsBackend", () => {
         expect(session.token).not.toHaveBeenCalled()
     })
 
+    it("round trips a storage upgrade separately from charges and ignores unsupported kinds", async () => {
+        const upgrade = new OfferPb({item: {case: "capacity", value: {kind: BonusKind.SPREAD_CLICKS, level: 2}}, price: 600n})
+        const unknown = new OfferPb({item: {case: "capacity", value: {kind: BonusKind.BOMB, level: 2}}, price: 300n})
+        const getOffers = async () => new GetOffersResponse({offers: [upgrade, unknown]})
+        const buy = vi.fn(async () => new BuyResponse({balance: 0n}))
+        const backend = backendWith({getOffers, buy}, holding("token-1"))
+        const listed = await backend.readOffers()
+        expect(listed).toEqual([{item: {kind: "capacity", charge: "spreadClicks", level: 2}, price: {coins: 600}}])
+        await backend.buy({requestId: "storage", offer: listed[0]})
+        expect((buy.mock.calls[0] as unknown[])[0]).toEqual({requestId: "storage", offer: upgrade})
+    })
+
     it("buys streak freezes", async () => {
         const buy = vi.fn(async () => new BuyResponse({balance: 0n}))
 

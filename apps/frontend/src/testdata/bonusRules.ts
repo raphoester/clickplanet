@@ -2,6 +2,7 @@ import {BonusRules} from "../domain/bonus.ts"
 
 export const RULES: BonusRules = {
     blastRadius: 0.03, enclosureMaxTiles: 25, spreadClicks: 8, enclosures: 3, shields: 12, tileShields: 10, toll: [],
+    shieldStorageLimits: [13, 14, 15], spreadStorageLimits: [9, 10, 11],
     signInRefill: false, enclosuresUnlimited: false, spreadUnlimited: false,
     refillsOff: false, shieldsOff: false, virusesOff: false, minesOff: false, trapsOff: false,
     reach: false, knockOut: false, capitalShieldsFixed: false, bombsOff: false, enclosuresOff: false, spreadOff: false, ralliesOff: false, virusInfections: 128,

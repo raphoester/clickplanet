@@ -45,22 +45,31 @@ func TestAZeroASetHoldsIsPlayed(t *testing.T) {
 func TestADefaultThatCannotPlayIsRefusedWithTheValueNamed(t *testing.T) {
 	d := durationpb.New
 	broken := map[string]func(*planetv1.Rules){
-		"clicks.tempo":                     func(r *planetv1.Rules) { r.Clicks.Tempo = proto.Float64(0) },
-		"clicks.perSecond":                 func(r *planetv1.Rules) { r.Clicks.PerSecond = proto.Float64(math.Inf(1)) },
-		"clicks.burst":                     func(r *planetv1.Rules) { r.Clicks.Burst = proto.Uint32(0) },
-		"clicks.scopeMultiplier":           func(r *planetv1.Rules) { r.Clicks.ScopeMultiplier = proto.Float64(0.5) },
-		"clicks.v6ScopeMultiplier":         func(r *planetv1.Rules) { r.Clicks.V6ScopeMultiplier = proto.Float64(0) },
-		"clicks.guestScopeMultiplier":      func(r *planetv1.Rules) { r.Clicks.GuestScopeMultiplier = proto.Float64(math.NaN()) },
-		"clicks.linkedMultiplier":          func(r *planetv1.Rules) { r.Clicks.LinkedMultiplier = proto.Float64(0.5) },
-		"clicks.newAccountClicks is -1":    func(r *planetv1.Rules) { r.Clicks.NewAccountClicks = proto.Float64(-1) },
-		"clicks.newAccountClicks is 61":    func(r *planetv1.Rules) { r.Clicks.NewAccountClicks = proto.Float64(61) },
-		"clicks.fastStart":                 func(r *planetv1.Rules) { r.Clicks.FastStart = d(-time.Minute) },
-		"toll.steps[0].slowdown":           func(r *planetv1.Rules) { r.Toll.Steps[0].Slowdown = 1 },
-		"toll.steps[1].slowdown":           func(r *planetv1.Rules) { r.Toll.Steps[1].Slowdown = 1.2 },
-		"toll.steps[1].share":              func(r *planetv1.Rules) { r.Toll.Steps[1].Share = 0.05 },
-		"toll.steps[2].share":              func(r *planetv1.Rules) { r.Toll.Steps[2].Share = 1.5 },
-		"toll.steps[0].share":              func(r *planetv1.Rules) { r.Toll.Steps[0].Share = 0 },
-		"charges.spread.clicks":            func(r *planetv1.Rules) { r.Charges.Spread.Clicks = proto.Uint32(0) },
+		"clicks.tempo":                  func(r *planetv1.Rules) { r.Clicks.Tempo = proto.Float64(0) },
+		"clicks.perSecond":              func(r *planetv1.Rules) { r.Clicks.PerSecond = proto.Float64(math.Inf(1)) },
+		"clicks.burst":                  func(r *planetv1.Rules) { r.Clicks.Burst = proto.Uint32(0) },
+		"clicks.scopeMultiplier":        func(r *planetv1.Rules) { r.Clicks.ScopeMultiplier = proto.Float64(0.5) },
+		"clicks.v6ScopeMultiplier":      func(r *planetv1.Rules) { r.Clicks.V6ScopeMultiplier = proto.Float64(0) },
+		"clicks.guestScopeMultiplier":   func(r *planetv1.Rules) { r.Clicks.GuestScopeMultiplier = proto.Float64(math.NaN()) },
+		"clicks.linkedMultiplier":       func(r *planetv1.Rules) { r.Clicks.LinkedMultiplier = proto.Float64(0.5) },
+		"clicks.newAccountClicks is -1": func(r *planetv1.Rules) { r.Clicks.NewAccountClicks = proto.Float64(-1) },
+		"clicks.newAccountClicks is 61": func(r *planetv1.Rules) { r.Clicks.NewAccountClicks = proto.Float64(61) },
+		"clicks.fastStart":              func(r *planetv1.Rules) { r.Clicks.FastStart = d(-time.Minute) },
+		"toll.steps[0].slowdown":        func(r *planetv1.Rules) { r.Toll.Steps[0].Slowdown = 1 },
+		"toll.steps[1].slowdown":        func(r *planetv1.Rules) { r.Toll.Steps[1].Slowdown = 1.2 },
+		"toll.steps[1].share":           func(r *planetv1.Rules) { r.Toll.Steps[1].Share = 0.05 },
+		"toll.steps[2].share":           func(r *planetv1.Rules) { r.Toll.Steps[2].Share = 1.5 },
+		"toll.steps[0].share":           func(r *planetv1.Rules) { r.Toll.Steps[0].Share = 0 },
+		"charges.spread.clicks":         func(r *planetv1.Rules) { r.Charges.Spread.Clicks = proto.Uint32(0) },
+		"charges.spread.storage.levelTwoBps": func(r *planetv1.Rules) {
+			r.Charges.Spread.Storage.LevelTwoBps = proto.Uint32(1200)
+		},
+		"charges.shield.storage.levelThreeBps": func(r *planetv1.Rules) {
+			r.Charges.Shield.Storage.LevelThreeBps = proto.Uint32(10001)
+		},
+		"charges.shield.storage": func(r *planetv1.Rules) {
+			r.Charges.Shield.Held = proto.Uint32(math.MaxInt32)
+		},
 		"charges.spread.rings is 0":        func(r *planetv1.Rules) { r.Charges.Spread.Rings = proto.Uint32(0) },
 		"charges.spread.rings is 4":        func(r *planetv1.Rules) { r.Charges.Spread.Rings = proto.Uint32(4) },
 		"charges.bomb.rings":               func(r *planetv1.Rules) { r.Charges.Bomb = nil },

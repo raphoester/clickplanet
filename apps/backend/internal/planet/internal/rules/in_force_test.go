@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"google.golang.org/protobuf/proto"
 
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges"
@@ -27,4 +28,17 @@ func TestAReaderReadsItsPartOfTheSetEnforcedLast(t *testing.T) {
 	assert.InDelta(t, 3.0, throttle().Tempo, 1e-9)
 	assert.Len(t, toll(), 3)
 	assert.Equal(t, 30, wallet().Spread.Clicks)
+	assert.Equal(t, []uint32{33, 37, 41}, wallet().StorageLimits(charges.KindSpreadClicks))
+}
+
+func TestABattleOverridesOnlyTheStoragePercentagesItSets(t *testing.T) {
+	battle := rush()
+	battle.Rules.Charges.Spread.Storage = &planetv1.StorageRules{LevelOneBps: proto.Uint32(0), LevelTwoBps: proto.Uint32(1000)}
+	current := charges.Part.Of(restored(t, battle))
+	assert.Equal(t, []uint32{30, 33, 41}, current.StorageLimits(charges.KindSpreadClicks))
+	battle.Rules.Charges.Spread.Storage = &planetv1.StorageRules{
+		LevelOneBps: proto.Uint32(0), LevelTwoBps: proto.Uint32(0), LevelThreeBps: proto.Uint32(0),
+	}
+	current = charges.Part.Of(restored(t, battle))
+	assert.Equal(t, []uint32{30, 30, 30}, current.StorageLimits(charges.KindSpreadClicks))
 }

@@ -13,7 +13,7 @@ var (
 )
 
 type Store interface {
-	// Change runs under a lock on the holder, and keeps what it answers when that differs: an empty hand as no row.
+	// Change runs under a lock on the holder. A row stays while it holds charges or permanent storage.
 	Change(ctx context.Context, holder Holder, change func(Held) (Held, error)) error
 	Held(ctx context.Context, holder Holder) (Held, error)
 }
@@ -62,10 +62,9 @@ func (c Charges) Grant(ctx context.Context, holder Holder, kind Kind, amount int
 		return Gain{}, nil
 	}
 
-	rules := c.rules()
 	var gain Gain
 	if err := c.store.Change(ctx, holder, func(held Held) (Held, error) {
-		gain = held.Gain(kind, amount, rules)
+		gain = held.Gain(kind, amount, c.rules())
 		return gain.After, nil
 	}); err != nil {
 		return Gain{}, fmt.Errorf("failed to grant %s %d %s: %w", holder, amount, kind, err)
@@ -78,10 +77,9 @@ func (c Charges) Fill(ctx context.Context, holder Holder, kinds []Kind) (Gain, e
 		return Gain{}, nil
 	}
 
-	rules := c.rules()
 	var gain Gain
 	if err := c.store.Change(ctx, holder, func(held Held) (Held, error) {
-		gain = held.Filling(kinds, rules)
+		gain = held.Filling(kinds, c.rules())
 		return gain.After, nil
 	}); err != nil {
 		return Gain{}, fmt.Errorf("failed to fill %s's %v: %w", holder, kinds, err)

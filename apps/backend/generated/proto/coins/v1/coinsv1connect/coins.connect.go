@@ -53,7 +53,7 @@ type CoinServiceClient interface {
 	// later; what it does not keep (a full stack of charges, the most freezes held) is paid back in coins.
 	// Unauthenticated without a token, PermissionDenied for a guest, InvalidArgument for a bad request_id or an offer of
 	// no item, FailedPrecondition for an offer not on sale at that price, a kind of charge the caller has not unlocked, or
-	// too few coins.
+	// too few coins, a storage level out of sequence or a storage purchase pending.
 	Buy(context.Context, *connect.Request[v1.BuyRequest]) (*connect.Response[v1.BuyResponse], error)
 	// Buys flag time with the caller's coins, once per request_id: the flags module holds it for the caller, who uses it
 	// on a flag (shop.v1.ShopService/UseCredit) a moment later. A purchase the flags module refuses is paid back in full.
@@ -142,7 +142,7 @@ type CoinServiceHandler interface {
 	// later; what it does not keep (a full stack of charges, the most freezes held) is paid back in coins.
 	// Unauthenticated without a token, PermissionDenied for a guest, InvalidArgument for a bad request_id or an offer of
 	// no item, FailedPrecondition for an offer not on sale at that price, a kind of charge the caller has not unlocked, or
-	// too few coins.
+	// too few coins, a storage level out of sequence or a storage purchase pending.
 	Buy(context.Context, *connect.Request[v1.BuyRequest]) (*connect.Response[v1.BuyResponse], error)
 	// Buys flag time with the caller's coins, once per request_id: the flags module holds it for the caller, who uses it
 	// on a flag (shop.v1.ShopService/UseCredit) a moment later. A purchase the flags module refuses is paid back in full.

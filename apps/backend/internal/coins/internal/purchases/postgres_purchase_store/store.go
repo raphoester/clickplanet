@@ -44,6 +44,17 @@ func (s *Store) Purchase(ctx context.Context, id purchases.ID) (purchases.Purcha
 	return kept.Restore(), nil
 }
 
+func (s *Store) Storage(ctx context.Context, account wallets.AccountID, item offers.Item) (purchases.Storage, error) {
+	var storage purchases.Storage
+	if err := s.db.On(ctx).QueryRowContext(ctx, `
+		SELECT coalesce(max(kept), 0), coalesce(bool_or(NOT delivered), false)
+		FROM purchases WHERE account_id = $1 AND item = $2 AND refunded < price
+	`, uuid.UUID(account), string(item)).Scan(&storage.Level, &storage.Pending); err != nil {
+		return purchases.Storage{}, fmt.Errorf("failed to check purchases of %s: %w", item, err)
+	}
+	return storage, nil
+}
+
 func (s *Store) Save(ctx context.Context, purchase purchases.Purchase) error {
 	kept := purchase.TakeSnapshot()
 	if _, err := s.db.On(ctx).ExecContext(ctx, `

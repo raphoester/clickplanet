@@ -36,9 +36,18 @@ message Offer {
   oneof item {
     Charges charges = 1;
     StreakFreezes streak_freezes = 2;
+    Capacity capacity = 4;
   }
   // At least 1.
   uint64 price = 3;
+}
+
+// One permanent storage level for shields or spread clicks. Grants no charges.
+// Planet's active rule set determines the corresponding stack size.
+message Capacity {
+  planet.v1.BonusKind kind = 1;
+  // Target level, 1 to 3. Only the next one can be bought.
+  uint32 level = 2;
 }
 
 // Charges of a kind, which planet's wallet keeps.

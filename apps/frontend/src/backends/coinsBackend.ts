@@ -103,6 +103,11 @@ function offerOf(offer: OfferPb): Offer[] {
             const charge = chargeKindOf(offer.item.value.kind)
             return charge ? [{item: {kind: "charges", charge, quantity: offer.item.value.quantity}, price}] : []
         }
+        case "capacity": {
+            const charge = chargeKindOf(offer.item.value.kind)
+            if (charge !== "shields" && charge !== "spreadClicks") return []
+            return [{item: {kind: "capacity", charge, level: offer.item.value.level}, price}]
+        }
         case "streakFreezes":
             return [{item: {kind: "streakFreezes", quantity: offer.item.value.quantity}, price}]
         case undefined:
@@ -114,7 +119,12 @@ function wireOffer({item, price}: Offer): OfferPb {
     switch (item.kind) {
         case "charges":
             return new OfferPb({
-                item: {case: "charges", value: {kind: bonusKindOf(item.charge), quantity: item.quantity}},
+                item: {case: item.kind, value: {kind: bonusKindOf(item.charge), quantity: item.quantity}},
+                price: BigInt(price.coins),
+            })
+        case "capacity":
+            return new OfferPb({
+                item: {case: item.kind, value: {kind: bonusKindOf(item.charge), level: item.level}},
                 price: BigInt(price.coins),
             })
         case "streakFreezes":

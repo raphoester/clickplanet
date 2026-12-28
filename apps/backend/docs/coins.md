@@ -1,6 +1,6 @@
 # Coins (`internal/coins/`)
 
-**A soft currency earned from missions, never bought, and spent on bonuses, streak freezes and flag time.** "Coins" is
+**A soft currency earned from missions and spent on bonuses, storage, streak freezes and flag time.** "Coins" is
 a placeholder name: a rename touches the module, the proto package (`coins.v1`) and the page's `coin.*` lines.
 
 - **Only missions done, a refund of a coin purchase and the operator credit coins.** Coins are never reset at a
@@ -11,7 +11,7 @@ a placeholder name: a rename touches the module, the proto package (`coins.v1`) 
 ## Where it sits
 
 - **Downstream of missions, player, planet, the bonuses, progression and the flags; nobody hears or asks the coins.**
-  They sell what another module keeps, and ask that module in its words to hold it: charges to planet's wallet
+  They sell what another module keeps, and ask that module in its words to hold it: charges and storage to planet's wallet
   (`GrantCharges`), freezes to progression (`GrantFreezes`), flag time to the flags module's credits (`GrantCredit`).
   The coins hold no item.
 - **The rates, the offers and the flag time sale are one document the operator edits (`coins.v1.Rules`), not rule sets
@@ -71,6 +71,22 @@ click.
   XP and titles reward for weeks.
 - **The operator tunes the prices; a change applies to the purchases after it.**
 
+### Permanent storage
+
+The shop sells [storage levels](charges.md#permanent-storage) for each unlocked kind that supports them. The
+initial shield offers cost 150, 300 and 600 coins for levels one through three. Spread offers cost 300 and 600
+coins for levels one and two. The operator may change a price or withdraw an offer. The account keeps its
+purchased levels. Planet's active rules determine the extra space each level provides, including during battles.
+Buying a level grants no charges and leaves the reward for gaining a player level unchanged.
+
+The wallet lock covers checking the highest delivered level for this account and kind and taking the price.
+Only the next level can be bought. A pending purchase blocks another upgrade of that kind across tabs until
+delivery or refund. Each kind progresses independently.
+
+For storage, the purchase's `quantity` and the grant's `amount` name the target level. Planet records that level
+as `kept` on success or zero on refusal and repeats that answer for the same purchase ID. This makes the price
+independent of how many extra slots a rule set grants. A refusal refunds the full price and allows a new attempt.
+
 ### A purchase
 
 **`Buy{request_id, offer}` is a saga: debit, then grant, then pay back what was not kept.**
@@ -89,8 +105,8 @@ click.
 - **The purchase id is the server's**, a hash of the buyer and the page's `request_id`: a page cannot name another
   account's purchase, nor a grant id another module uses. A request sent again buys nothing more; the same request id
   for another offer is refused. The debit and the refund are named by the purchase, and the ledger refuses an id twice.
-- **A refused buy takes nothing**: `FailedPrecondition` for a price changed since the page read it, a locked kind, or
-  too few coins.
+- **A refused buy takes nothing**: `FailedPrecondition` for a price changed since the page read it, a locked kind,
+  a storage level out of sequence or pending, or too few coins.
 - **Not built yet: a delivery the bus buries.** A fact the subscriber fails for about four minutes goes to
   `events:dead`, and the purchase stays paid, not delivered. The operator sees `PURCHASE_STATE_PAID` in `GetCoins` and
   pays it back with `GrantCoins`.

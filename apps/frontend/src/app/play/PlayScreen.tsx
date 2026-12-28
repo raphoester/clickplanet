@@ -395,7 +395,7 @@ export default function PlayScreen(props: PlayScreenProps) {
     const front = useFrontGuide(props.front, backends.takes, ownAccountId)
     useGuidedTakes(front?.guided ?? false, accepted.listenForClicks)
     useLevelFeed(backends.levels, backends.sessions, {accountId: ownAccountId, linked, listenForClicks: accepted.listenForClicks})
-    useCoinsFeed(backends.coins, {accountId: ownAccountId, linked})
+    useCoinsFeed(backends.coins, {accountId: ownAccountId, linked}, backends.chargesRefresher)
     useGatesFeed(backends.grantRules)
     const mood = moodOf(turn, frozen)
     useMood(mood)

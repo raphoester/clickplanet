@@ -7,15 +7,17 @@ import (
 
 func Encode(held charges.Held) *planetv1.ChargesHeld {
 	return &planetv1.ChargesHeld{
-		Refills:          uint32(held.Refills),
-		Bombs:            uint32(held.Bombs),
-		Enclosures:       uint32(held.Enclosures),
-		SpreadClicksLeft: uint32(held.SpreadClicks),
-		Shields:          uint32(held.Shields),
-		Viruses:          uint32(held.Viruses),
-		Mines:            uint32(held.Mines),
-		Traps:            uint32(held.Traps),
-		Rallies:          uint32(held.Rallies),
+		Refills:            uint32(held.Refills),
+		Bombs:              uint32(held.Bombs),
+		Enclosures:         uint32(held.Enclosures),
+		SpreadClicksLeft:   uint32(held.SpreadClicks),
+		Shields:            uint32(held.Shields),
+		Viruses:            uint32(held.Viruses),
+		Mines:              uint32(held.Mines),
+		Traps:              uint32(held.Traps),
+		Rallies:            uint32(held.Rallies),
+		ShieldStorageLevel: uint32(held.ShieldStorageLevel),
+		SpreadStorageLevel: uint32(held.SpreadStorageLevel),
 	}
 }
 

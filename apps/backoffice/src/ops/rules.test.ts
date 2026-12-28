@@ -53,6 +53,8 @@ describe("the rules", () => {
             "charges.mine.held", "charges.mine.rings",
             "charges.rally.held", "charges.rally.rings", "charges.rally.lasts", "charges.rally.cost",
             "charges.trap.held", "charges.trap.clicks",
+            "charges.shield.storage.levelOneBps", "charges.shield.storage.levelTwoBps", "charges.shield.storage.levelThreeBps",
+            "charges.spread.storage.levelOneBps", "charges.spread.storage.levelTwoBps", "charges.spread.storage.levelThreeBps",
         ])
         expect(paths.filter(path => /box|quiz|kinds|welcome|offer/i.test(path))).toEqual([])
     })
@@ -92,13 +94,33 @@ describe("the rules", () => {
         expect(draft.values["clicks.tempo"]).toBe("3")
         expect(draft.values["charges.bomb.rings"]).toBe("6")
         expect(draft.values["clicks.perSecond"]).toBe("0.2")
-        expect(draft.values["charges.shield.held"]).toBe("30")
+        expect(draft.values["charges.shield.held"]).toBe("60")
         expect(draft.values["charges.refill.held"]).toBe("1")
         expect(draft.values["charges.bomb.held"]).toBe("1")
         expect(draft.values["charges.virus.held"]).toBe("1")
         expect(draft.bombsOff).toBe(false)
         expect(draft.toll).toEqual([{share: "10", slowdown: "1.5"}, {share: "20", slowdown: "2.5"}, {share: "30", slowdown: "4"}])
         expect(ruleSetOf(draft).equals(rush())).toBe(true)
+    })
+
+    it("round trips percentages, with explicit zeros and inherited levels kept separate", () => {
+        const set = new RuleSet({name: "urf", rules: Rules.fromJson({charges: {
+            shield: {storage: {levelTwoBps: 1029}},
+            spread: {storage: {levelOneBps: 0, levelTwoBps: 0, levelThreeBps: 0}},
+        }})})
+        const draft = draftOf(set)
+        expect(draft.values["charges.shield.storage.levelOneBps"]).toBe("")
+        expect(draft.values["charges.shield.storage.levelTwoBps"]).toBe("10.29")
+        expect(draft.values["charges.spread.storage.levelOneBps"]).toBe("0")
+        expect(complete(draft)).toBe(true)
+        expect(ruleSetOf(draft).equals(set)).toBe(true)
+        const charges = playedOf(ruleSetOf(draft), played()).rules?.charges
+        expect(charges?.shield?.storage?.toJson()).toEqual({levelOneBps: 500, levelTwoBps: 1029, levelThreeBps: 1500})
+        expect(charges?.spread?.storage?.levelTwoBps).toBe(0)
+        for (const invalid of ["-1", "25.555", "101"]) {
+            draft.values["charges.shield.storage.levelTwoBps"] = invalid
+            expect(complete(draft)).toBe(false)
+        }
     })
 
     it("sends a toll step added, bombs switched off and a whole count", () => {

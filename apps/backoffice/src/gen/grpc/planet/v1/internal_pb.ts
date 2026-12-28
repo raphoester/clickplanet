@@ -2128,6 +2128,14 @@ export class InternalGrantChargesRequest extends Message<InternalGrantChargesReq
    */
   lasting = false;
 
+  /**
+   * With lasting, buy the next permanent storage level. Amount is the target level
+   * for shields or spread clicks. No charges are granted.
+   *
+   * @generated from field: bool capacity = 6;
+   */
+  capacity = false;
+
   constructor(data?: PartialMessage<InternalGrantChargesRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -2141,6 +2149,7 @@ export class InternalGrantChargesRequest extends Message<InternalGrantChargesReq
     { no: 3, name: "kind", kind: "enum", T: proto3.getEnumType(BonusKind) },
     { no: 4, name: "amount", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 5, name: "lasting", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "capacity", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): InternalGrantChargesRequest {
@@ -2166,7 +2175,7 @@ export class InternalGrantChargesRequest extends Message<InternalGrantChargesReq
 export class InternalGrantChargesResponse extends Message<InternalGrantChargesResponse> {
   /**
    * How many of the kind the stack kept: fewer than the amount when it is full; for a grant_id granted before, what the
-   * first call kept.
+   * first call kept. For storage, the target level if granted, otherwise zero.
    *
    * @generated from field: uint32 kept = 1;
    */

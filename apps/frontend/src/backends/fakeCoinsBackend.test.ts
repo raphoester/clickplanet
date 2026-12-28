@@ -19,7 +19,7 @@ function following() {
 }
 
 const keepingAll = (): FakeHand & {grantCharges: ReturnType<typeof vi.fn>} =>
-    ({grantCharges: vi.fn((_kind: string, quantity: number) => quantity)})
+    ({grantCharges: vi.fn((_kind: string, quantity: number) => quantity), expandCapacity: () => true})
 
 const keepingFreezes = (): FakeFreezes & {grantFreezes: ReturnType<typeof vi.fn>} =>
     ({grantFreezes: vi.fn((quantity: number) => quantity)})
@@ -52,7 +52,25 @@ describe("FakeCoinsBackend", () => {
 
         expect(offers).toEqual(FAKE_OFFERS)
         expect(offers[0]).toEqual(offer("refill", 1, 25))
-        expect(offers.at(-1)).toEqual(FREEZE)
+        expect(offers).toContainEqual(FREEZE)
+    })
+
+    it("buys each level once without adding charges or spending again on a duplicate", async () => {
+        const hand = {...keepingAll(), expandCapacity: vi.fn().mockReturnValueOnce(true).mockReturnValue(false)}
+        const coins = new FakeCoinsBackend(none, hand, keepingFreezes())
+        coins.giveCoins(500)
+        const upgrade: Offer = {item: {kind: "capacity", charge: "shields", level: 1}, price: {coins: 150}}
+        expect(await coins.buy({requestId: "first", offer: upgrade})).toBe(350)
+        expect(await coins.buy({requestId: "first", offer: upgrade})).toBe(350)
+        expect(hand.expandCapacity).toHaveBeenCalledOnce()
+        expect(hand.expandCapacity).toHaveBeenCalledWith("shields", 1)
+        expect(hand.grantCharges).not.toHaveBeenCalled()
+        await expect(coins.buy({requestId: "second", offer: upgrade})).rejects.toBeInstanceOf(PurchaseRefusedError)
+        expect((await coins.readBalance()).balance).toBe(350)
+        const next: Offer = {item: {kind: "capacity", charge: "shields", level: 2}, price: {coins: 300}}
+        hand.expandCapacity.mockReturnValueOnce(true)
+        expect(await coins.buy({requestId: "third", offer: next})).toBe(50)
+        expect(hand.expandCapacity).toHaveBeenLastCalledWith("shields", 2)
     })
 
     it("spends the price and grants the charges to the hand, once per request", async () => {
@@ -78,7 +96,7 @@ describe("FakeCoinsBackend", () => {
 
     it("pays back a moment later what the hand did not keep", async () => {
         vi.useFakeTimers()
-        const coins = new FakeCoinsBackend(none, {grantCharges: () => 1}, keepingFreezes())
+        const coins = new FakeCoinsBackend(none, {...keepingAll(), grantCharges: () => 1}, keepingFreezes())
         coins.giveCoins(100)
 
         expect(await coins.buy({requestId: "r-1", offer: offer("mine", 2, 100)})).toBe(0)

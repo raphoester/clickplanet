@@ -120,8 +120,8 @@ or an API with the practice handlers.
   overlay: a change of the backend's rule is a change here too (see the backend's
   [Rules](../../backend/docs/rules.md#a-rule-set)).
 - **A save of the set that plays now takes over at once**, and the save's question says so.
-- **The page checks only that each value is a number. The server holds every other rule**: its refusal is quoted with
-  the value's path, and the form stays. A warning in red (a battle off the daily cutoff, a season that will be refused)
+- **The page checks numbers and the precision of storage percentages.** The server checks the rules together. Its
+  refusal is quoted with the value's path, and the form stays. A warning in red (a battle off the daily cutoff, a season that will be refused)
   never turns Save off.
 - **No value can be left out of a form.** Planet's, the boxes', the bonuses' and the quizzes' forms name each value by
   its path in the module's `Rules`, and a test per module (`edits every value of a set`) fails when the proto gains a
@@ -138,6 +138,22 @@ or an API with the practice handlers.
 - **The flag missions' numbers and the coins are one document each, with no sets.** The gamemaster plays no coin set: no
   battle sells at other prices. The coin rates and the offers are saved whole and together, so a save never drops the
   offers.
+
+### Storage upgrades
+
+**Coin rules → Offers** sets one price per bonus and level. Players buy levels in order. Withdrawing a level keeps
+existing purchases and still lets its owners buy the next one. The player's Coins tab shows the level bought, its
+price and whether it was delivered or refunded.
+
+**Game rules → Storage upgrades** sets what each purchased level means in this set. Enter each level’s total
+increase as a percentage of the set’s base limit. Use 0 to 100, with up to two decimals. Percentages must stay
+the same or rise from one level to the next. The preview shows the base and the three limits, rounded down to
+whole slots. For example, 10% at level 2 gives 66 shields on a base of 60 and 88 on a base of 80. Check the
+preview before offering a level. When rounding leaves two limits equal, players cannot buy the upgrade between them.
+
+For a battle, leave a field blank to follow the default percentage, or enter 0 for all three levels to suspend that
+bonus’s upgrades. The initial URF settings do this for both bonuses. The account keeps its levels and any stock
+above a lower limit. Restoring the usual rules restores the usual caps.
 
 ## The rule schedule
 

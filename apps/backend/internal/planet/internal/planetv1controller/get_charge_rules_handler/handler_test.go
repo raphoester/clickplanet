@@ -85,6 +85,21 @@ func TestTheRulesAreThoseInForce(t *testing.T) {
 	assert.Empty(t, got.GetTollSteps())
 }
 
+func TestStorageLimitsChangeWithTheRulesInForce(t *testing.T) {
+	rules := charges.TestRules()
+	rules.Shield.Held = 60
+	inForce := func() charges.Rules { return rules }
+	handler := get_charge_rules_handler.New(inForce, charges.NewBombing(inForce, clicks.Spacing(0.004), fish.Even(1)), ringOf(inForce), toll{}, noReach, noCapitalRule)
+	got := answered(t, handler)
+	assert.Equal(t, []uint32{63, 66, 69}, got.GetShieldStorageLimits())
+	assert.Equal(t, []uint32{9, 10, 11}, got.GetSpreadStorageLimits())
+	rules.Shield.Held, rules.Spread.Clicks = 80, 16
+	rules.Spread.Storage = charges.StorageRules{}
+	got = answered(t, handler)
+	assert.Equal(t, []uint32{84, 88, 92}, got.GetShieldStorageLimits())
+	assert.Equal(t, []uint32{16, 16, 16}, got.GetSpreadStorageLimits())
+}
+
 func TestThePageIsToldEnclosuresAreOff(t *testing.T) {
 	rules := charges.TestRules()
 	inForce := func() charges.Rules { return rules }

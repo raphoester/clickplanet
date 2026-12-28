@@ -65,8 +65,9 @@ func keep(ctx context.Context, tx cppg.Querier, holder charges.Holder, held char
 	}
 
 	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO charges (account, refills, bombs, enclosures, spread_clicks, shields, viruses, mines, rallies, traps)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		INSERT INTO charges (account, refills, bombs, enclosures, spread_clicks, shields, viruses, mines, rallies, traps,
+			shield_storage_level, spread_storage_level)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 		ON CONFLICT (account) DO UPDATE SET
 			refills = EXCLUDED.refills,
 			bombs = EXCLUDED.bombs,
@@ -76,9 +77,11 @@ func keep(ctx context.Context, tx cppg.Querier, holder charges.Holder, held char
 			viruses = EXCLUDED.viruses,
 			mines = EXCLUDED.mines,
 			rallies = EXCLUDED.rallies,
-			traps = EXCLUDED.traps
+			traps = EXCLUDED.traps,
+			shield_storage_level = EXCLUDED.shield_storage_level,
+			spread_storage_level = EXCLUDED.spread_storage_level
 	`, string(holder), held.Refills, held.Bombs, held.Enclosures, held.SpreadClicks, held.Shields, held.Viruses,
-		held.Mines, held.Rallies, held.Traps); err != nil {
+		held.Mines, held.Rallies, held.Traps, held.ShieldStorageLevel, held.SpreadStorageLevel); err != nil {
 		return fmt.Errorf("failed to write the hand: %w", err)
 	}
 	return nil
@@ -87,11 +90,12 @@ func keep(ctx context.Context, tx cppg.Querier, holder charges.Holder, held char
 func heldBy(ctx context.Context, db cppg.Querier, holder charges.Holder) (charges.Held, error) {
 	var held charges.Held
 	err := db.QueryRowContext(ctx,
-		`SELECT refills, bombs, enclosures, spread_clicks, shields, viruses, mines, rallies, traps FROM charges
-		WHERE account = $1`,
+		`SELECT refills, bombs, enclosures, spread_clicks, shields, viruses, mines, rallies, traps,
+			shield_storage_level, spread_storage_level
+		FROM charges WHERE account = $1`,
 		string(holder)).
 		Scan(&held.Refills, &held.Bombs, &held.Enclosures, &held.SpreadClicks, &held.Shields, &held.Viruses, &held.Mines,
-			&held.Rallies, &held.Traps)
+			&held.Rallies, &held.Traps, &held.ShieldStorageLevel, &held.SpreadStorageLevel)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		return charges.Held{}, nil

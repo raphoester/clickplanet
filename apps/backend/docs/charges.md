@@ -13,9 +13,9 @@ spends it. This doc holds the wallet's decisions, then those of each kind. What 
   pace. A refill is the same good, clicks, at a moment the player chooses.
 - **Only an account holds a charge.** The holder is the account the click token names, so a charge survives a closed
   tab, a new address and another device. A caller with no token holds nothing.
-- **Every kind is a count, stacked to its size in the rule set (`charges.<kind>.held`).** The sizes are the wallet's
-  rules: the bonuses module never reads one. A bomb and a virus stack to 1 in `default`, which stops a stockpile dropped
-  all at once.
+- **Every kind has a base size in the rule set** (`charges.<kind>.held`, or `charges.spread.clicks`).
+  Only the wallet reads these sizes. A bomb and a virus stack to 1 in `default`, which stops a stockpile dropped all
+  at once.
 - **A grant never takes from a stack.** A stack above a smaller size is kept, and a grant adds none until it is under
   the size.
 - **Nobody asks the wallet what a hand has room for.** A grant keeps what fits and says, for each kind it paid, how many
@@ -41,10 +41,31 @@ spends it. This doc holds the wallet's decisions, then those of each kind. What 
   one, and the other `ErrNotHeld`. A failing database fails the call; a spread click then fails with its tile taken.
 - **A return undoes a spend, reads no rule and has no cap**, since it grants nothing. A charge refused after the spend
   (a shield, a virus, a mine or a trap the map refused, a rally a second tab called first) comes back this way.
-- **How big a charge is, is a rule, not state.** `GetChargeRules` answers every size and switch of the set in force, so
-  the page can show the whole table. It is a GET no cache keeps: the page reads it at load and on each `rules_changed`.
+- **The common sizes and effects come from rules.** `GetChargeRules` answers every base size and switch of the set
+  in force, so the page can show the whole table. The page reads this uncached GET at load and on each `rules_changed`.
 - **Spread and enclose on one click are refused** (`clicks.ErrBonusesTogether`) before anything is written or spent:
   a spread's tiles and an enclosure's pocket would each take what the other decides.
+
+## Permanent storage
+
+- **Each account holds a storage level per upgradeable kind.** Shields and spread clicks each start at level zero.
+  The player can buy the next level with [coins](coins.md) when it is on sale. New slots start empty.
+  Ordinary grants can fill the new space. Gaining a player level
+  still fills only to the common base limit. Storage has no effect on a charge's strength or on the click bank.
+- **The active rules determine the capacity.** Each field of `charges.shield.storage` and `charges.spread.storage`
+  holds that level's total increase in basis points. The stack holds `base + floor(base × bps / 10000)`.
+  The calculation always starts from the active base, so level 2 at 10% gives 66 shields on 60 and 88 on 80.
+  The three percentages must stay equal or increase. `GetChargeRules` sends the three resulting limits for each
+  kind so the page can apply the level in `ChargesHeld` as soon as the rules or the account change.
+- **Each battle inherits or overrides each percentage.** URF's initial overrides are zero to keep a larger
+  spread pool from amplifying the gap between players. Every account gets the same storage ceiling there.
+  Any stock over a lower ceiling remains spendable. No new charges fit until the player goes below that ceiling.
+  A rule or board switch leaves purchased levels intact. They survive spending the last charge too. The final
+  `PlayerForgotten` event erases the entire hand.
+- **The holder lock and the grant ID protect separate cases.** A retry of the same lasting grant receives its
+  original result. A new request for an out-of-order level, a disabled or unlimited kind, or a level that adds no
+  whole slot under the rules at delivery keeps zero and is fully refunded. A successful grant reports the target
+  level and pushes the updated hand without a charge reward.
 
 ## A rule set that turns a kind off or makes it free
 

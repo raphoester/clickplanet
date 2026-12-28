@@ -64,7 +64,8 @@ server answers (see the frontend's [The level](../../frontend/docs/level.md)).
 
 ## The level-up bonus
 
-- **Each raise that writes fills every stack**, by the owner's choice. The raise records `LevelRaised` in its
+- **Each raise that writes fills unlocked stacks to their base limits.** [Extra storage](charges.md#permanent-storage)
+  remains available for later rewards and any surplus stays in hand. The raise records `LevelRaised` in its
   transaction. Progression's subscriber to it (`progression-level-ups-to-bonuses`) calls the bonuses' `PayLevelUp`
   and acks the fact once the bonuses answer, so a crash before the answer loses no level-up.
 - **One per raise; reaching level 1 is no level up; a reconciliation pays none.**

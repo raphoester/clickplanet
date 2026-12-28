@@ -13,6 +13,10 @@ var Part = cprules.PartOf[*planetv1.Rules, Rules]{Key: "charges", Read: func(m *
 	return RulesOf(m.GetCharges())
 }}
 
+func storageOf(m *planetv1.StorageRules) StorageRules {
+	return StorageRules{int(m.GetLevelOneBps()), int(m.GetLevelTwoBps()), int(m.GetLevelThreeBps())}
+}
+
 func RulesOf(m *planetv1.ChargeRules) Rules {
 	return Rules{
 		Refill: RefillRules{
@@ -20,6 +24,7 @@ func RulesOf(m *planetv1.ChargeRules) Rules {
 			Held: int(m.GetRefill().GetHeld()),
 		},
 		Spread: SpreadRules{
+			Storage:   storageOf(m.GetSpread().GetStorage()),
 			Clicks:    int(m.GetSpread().GetClicks()),
 			Rings:     int(m.GetSpread().GetRings()),
 			Unlimited: m.GetSpread().GetUnlimited(),
@@ -43,6 +48,7 @@ func RulesOf(m *planetv1.ChargeRules) Rules {
 			Off:       m.GetEnclose().GetOff(),
 		},
 		Shield: ShieldRules{
+			Storage: storageOf(m.GetShield().GetStorage()),
 			Off:     m.GetShield().GetOff(),
 			Held:    int(m.GetShield().GetHeld()),
 			PerTile: int(m.GetShield().GetPerTile()),

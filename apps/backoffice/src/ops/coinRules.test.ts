@@ -61,7 +61,7 @@ describe("the coin rules", () => {
         expect(asked.rules?.missions?.answerQuizzes?.coins).toBe(20)
         expect(asked.rules?.missions?.takeFor?.per).toBe(10)
         expect(admin.coinRules.missions?.answerQuizzes?.coins).toBe(20)
-        expect(asked.rules?.offers).toHaveLength(10)
+        expect(asked.rules?.offers).toEqual(played().offers)
         expect(asked.rules?.flagTime?.equals(played().flagTime), "the flag time on sale is kept as read").toBe(true)
     })
 
@@ -69,7 +69,9 @@ describe("the coin rules", () => {
         const kinds = Object.values(BonusKind).filter(kind => typeof kind === "number" && kind !== BonusKind.UNSPECIFIED)
 
         expect(CHARGES.map(charge => charge.kind).sort()).toEqual([...kinds].sort())
-        expect(ITEMS.map(choice => choice.label)).toEqual([...CHARGES.map(charge => charge.label), "Streak freeze"])
+        expect(ITEMS.map(choice => choice.label)).toEqual([
+            ...CHARGES.map(charge => charge.label), "Streak freeze", "Shield capacity", "Spread click capacity",
+        ])
     })
 
     it("edits the offers as they are, in their order", () => {
@@ -77,9 +79,23 @@ describe("the coin rules", () => {
 
         expect(offers[4]).toEqual({item: {case: "charges", kind: BonusKind.BOMB}, quantity: "1", price: "50"})
         expect(offers[9]).toEqual({item: {case: "streakFreezes"}, quantity: "1", price: "100"})
+        expect(offers[10]).toEqual({item: {case: "capacity", kind: BonusKind.SHIELDS}, quantity: "1", price: "150"})
+        expect(offers[12]).toEqual({item: {case: "capacity", kind: BonusKind.SHIELDS}, quantity: "3", price: "600"})
+        expect(offers[14]).toEqual({item: {case: "capacity", kind: BonusKind.SPREAD_CLICKS}, quantity: "2", price: "600"})
         expect(offerFlawOf(offers)).toBeUndefined()
         expect(offerFlawOf([{...BOMB, quantity: "0"}])).toBe("Offer 1 · Quantity: a whole number above 0.")
         expect(offerFlawOf([{...BOMB, price: ""}])).toBe("Offer 1 · Price: a whole number above 0.")
+    })
+
+    it("allows one offer per kind and level, including when a lower level goes off sale", () => {
+        const [shield, , shield3, spread] = offersOf(played()).slice(10)
+
+        expect(offerFlawOf([shield, shield3, {...spread, price: "900"}])).toBeUndefined()
+        expect(offerFlawOf([shield, {...shield, price: "200"}])).toBe("Offer 2 repeats a permanent upgrade.")
+        for (const quantity of ["0", "1.5", "4"]) {
+            expect(offerFlawOf([{...shield, quantity}])).toBe("Offer 1 has an unsupported capacity upgrade.")
+        }
+        expect(offerFlawOf([{...spread, item: {case: "capacity", kind: BonusKind.BOMB}}])).toBe("Offer 1 has an unsupported capacity upgrade.")
     })
 
     it("leaves out an offer of no item", () => {

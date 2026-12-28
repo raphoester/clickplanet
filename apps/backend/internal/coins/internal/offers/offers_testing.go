@@ -15,6 +15,9 @@ func Seeded() []*coinsv1.Offer {
 	offer := func(kind planetv1.BonusKind, quantity uint32, price uint64) *coinsv1.Offer {
 		return &coinsv1.Offer{Item: &coinsv1.Offer_Charges{Charges: &coinsv1.Charges{Kind: kind, Quantity: quantity}}, Price: price}
 	}
+	storage := func(kind planetv1.BonusKind, level uint32, price uint64) *coinsv1.Offer {
+		return &coinsv1.Offer{Item: &coinsv1.Offer_Capacity{Capacity: &coinsv1.Capacity{Kind: kind, Level: level}}, Price: price}
+	}
 	return []*coinsv1.Offer{
 		offer(planetv1.BonusKind_BONUS_KIND_REFILL, 1, 25),
 		offer(planetv1.BonusKind_BONUS_KIND_SPREAD_CLICKS, 4, 25),
@@ -26,6 +29,11 @@ func Seeded() []*coinsv1.Offer {
 		offer(planetv1.BonusKind_BONUS_KIND_TRAP, 2, 100),
 		offer(planetv1.BonusKind_BONUS_KIND_RALLY, 1, 100),
 		{Item: &coinsv1.Offer_StreakFreezes{StreakFreezes: &coinsv1.StreakFreezes{Quantity: 1}}, Price: 100},
+		storage(planetv1.BonusKind_BONUS_KIND_SHIELDS, 1, 150),
+		storage(planetv1.BonusKind_BONUS_KIND_SHIELDS, 2, 300),
+		storage(planetv1.BonusKind_BONUS_KIND_SHIELDS, 3, 600),
+		storage(planetv1.BonusKind_BONUS_KIND_SPREAD_CLICKS, 1, 300),
+		storage(planetv1.BonusKind_BONUS_KIND_SPREAD_CLICKS, 2, 600),
 	}
 }
 

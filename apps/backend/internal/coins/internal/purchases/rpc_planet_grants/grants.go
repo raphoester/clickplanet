@@ -34,6 +34,7 @@ func (g Grants) Grant(ctx context.Context, grant purchases.Grant) (uint32, error
 		Kind:      grant.Item.Theirs(),
 		Amount:    grant.Quantity,
 		Lasting:   true,
+		Capacity:  grant.Item.Capacity(),
 	}))
 	if code := connect.CodeOf(err); code == connect.CodeInvalidArgument || code == connect.CodeFailedPrecondition {
 		return 0, fmt.Errorf("%w: %w", purchases.ErrRefused, err)

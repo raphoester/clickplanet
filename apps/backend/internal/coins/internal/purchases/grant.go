@@ -28,7 +28,7 @@ func NewKeepers(charges, freezes Keeper) Keepers {
 	return Keepers{charges: charges, freezes: freezes}
 }
 
-// Keepers hand each item to the module that keeps it: a charge to planet's wallet, a streak freeze to progression.
+// Keepers send charges and upgrades to planet's wallet and streak freezes to progression.
 type Keepers struct {
 	charges Keeper
 	freezes Keeper
@@ -38,7 +38,7 @@ func (k Keepers) Grant(ctx context.Context, grant Grant) (uint32, error) {
 	if grant.Item == offers.StreakFreeze {
 		return k.freezes.Grant(ctx, grant) //nolint:wrapcheck // the keeper named it.
 	}
-	if grant.Item.Charge() {
+	if grant.Item.Charge() || grant.Item.Capacity() {
 		return k.charges.Grant(ctx, grant) //nolint:wrapcheck // the keeper named it.
 	}
 	return 0, fmt.Errorf("%w: no keeper for %q", ErrRefused, grant.Item)

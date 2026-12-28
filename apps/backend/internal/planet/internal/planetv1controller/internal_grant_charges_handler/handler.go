@@ -48,12 +48,17 @@ func (h GrantChargesHandler) GrantCharges(
 	if req.Msg.GetAmount() == 0 {
 		return nil, connect.NewError(connect.CodeInvalidArgument, ErrNoAmount)
 	}
+	if req.Msg.GetCapacity() && (!req.Msg.GetLasting() || !kind.ValidStorageLevel(int(req.Msg.GetAmount()))) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, charges.ErrInvalidCapacity)
+	}
 
 	pay := h.brief
 	if req.Msg.GetLasting() {
 		pay = h.lasting
 	}
-	out, err := pay.Execute(ctx, pay_usecase.In{Grant: grant, Holder: holder, Kind: kind, Amount: int(req.Msg.GetAmount())})
+	out, err := pay.Execute(ctx, pay_usecase.In{
+		Grant: grant, Holder: holder, Kind: kind, Amount: int(req.Msg.GetAmount()), Capacity: req.Msg.GetCapacity(),
+	})
 	if err != nil {
 		return nil, err //nolint:wrapcheck // the use case named it; the error net keeps it off the wire.
 	}

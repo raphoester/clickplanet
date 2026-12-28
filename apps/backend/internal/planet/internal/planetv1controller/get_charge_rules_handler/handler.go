@@ -47,13 +47,15 @@ func (h GetChargeRulesHandler) GetChargeRules(
 	rules, capitals := h.rules(), h.capitals()
 
 	return connect.NewResponse(&planetv1.GetChargeRulesResponse{
-		BlastRadius:       h.blast.Radius(),
-		EnclosureMaxTiles: uint32(rules.Enclose.MaxTiles),
-		SpreadClicks:      uint32(rules.Spread.Clicks),
-		Enclosures:        uint32(rules.Enclose.Held),
-		TollSteps:         tollStepsOf(h.toll.Steps()),
-		Shields:           uint32(rules.Shield.Held),
-		TileShields:       uint32(rules.Shield.PerTile),
+		BlastRadius:         h.blast.Radius(),
+		EnclosureMaxTiles:   uint32(rules.Enclose.MaxTiles),
+		SpreadClicks:        uint32(rules.Spread.Clicks),
+		Enclosures:          uint32(rules.Enclose.Held),
+		TollSteps:           tollStepsOf(h.toll.Steps()),
+		Shields:             uint32(rules.Shield.Held),
+		TileShields:         uint32(rules.Shield.PerTile),
+		ShieldStorageLimits: rules.StorageLimits(charges.KindShields),
+		SpreadStorageLimits: rules.StorageLimits(charges.KindSpreadClicks),
 
 		EnclosuresUnlimited: rules.Enclose.Unlimited,
 

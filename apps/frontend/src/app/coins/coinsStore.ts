@@ -1,9 +1,12 @@
 import {useEffect, useState} from "react"
 import {v4 as UUIDv4} from "uuid"
 import {create} from "zustand"
+import type {ChargesRefresher} from "../../backends/backend.ts"
 import {CoinRates, CoinsRead, CoinsReader, CoinsShop, FlagTimePurchase, Offer, PurchaseRefusedError, sameItem} from "../../backends/coins.ts"
+import {canUpgradeStorage, storageLevel} from "../../domain/bonus.ts"
 import {coinsPaid} from "../../domain/coins.ts"
 import {newlyPaid} from "../../domain/missions.ts"
+import {useBonus} from "../bonus/bonusStore.ts"
 import {useMissions} from "../missions/missionsStore.ts"
 import {usePageVisible} from "@clickplanet/ui/usePageVisible.ts"
 
@@ -19,6 +22,9 @@ type CoinsStore = {
     offers?: readonly Offer[]
     // One spend across both shelves, even if the shop closes or switches tabs before its answer.
     buying?: Offer | FlagTimePurchase
+    // The debit comes before the inventory update. Keep each level pending through reconciliation.
+    pendingCapacity: readonly Offer[]
+    inventory?: ChargesRefresher
     refused?: {offer: Offer, why: Refusal}
     // `since` is the count of changes when the read was sent.
     read: (read: CoinsRead, since: number) => void
@@ -47,6 +53,7 @@ export function changesSoFar(): number {
 
 export const useCoins = create<CoinsStore>()((set) => ({
     rates: NO_RATES,
+    pendingCapacity: [],
     read: (read, since) => set(since === changes
         ? {balance: read.balance, rates: read.missionRates, daysPlayed: read.daysPlayed}
         : {rates: read.missionRates, daysPlayed: read.daysPlayed}),
@@ -59,6 +66,7 @@ export const useCoins = create<CoinsStore>()((set) => ({
         changes++
         set((state) => ({
             buying: offer,
+            pendingCapacity: offer.item.kind === "capacity" ? [...state.pendingCapacity, offer] : state.pendingCapacity,
             refused: undefined,
             balance: state.balance === undefined ? undefined : state.balance - offer.price.coins,
         }))
@@ -71,8 +79,16 @@ export const useCoins = create<CoinsStore>()((set) => ({
         changes++
         set((state) => ({balance: state.balance === undefined ? undefined : state.balance + offer.price.coins}))
     },
-    refuse: (offer, why) => set({buying: undefined, refused: {offer, why}}),
-    forget: () => set({balance: undefined, daysPlayed: undefined, rates: NO_RATES, buying: undefined, refused: undefined}),
+    refuse: (offer, why) => set(state => ({
+        buying: undefined, refused: {offer, why}, pendingCapacity: state.pendingCapacity.filter(other => other !== offer),
+    })),
+    forget: () => {
+        changes++
+        set({
+            balance: undefined, daysPlayed: undefined, rates: NO_RATES, buying: undefined, refused: undefined,
+            pendingCapacity: [], inventory: undefined,
+        })
+    },
 }))
 
 export type CoinsBackend = CoinsReader & CoinsShop
@@ -92,23 +108,41 @@ export async function readOffers(shop: CoinsShop): Promise<void> {
 // why. The balance is read again a moment later: what the item's keeper did not keep is paid back then.
 export async function buy(backend: CoinsBackend, offer: Offer): Promise<boolean> {
     const store = useCoins.getState()
-    if (store.buying) return false
-    store.spend(offer)
+    if (store.buying || store.pendingCapacity.some(other => sameItem(other.item, offer.item))) return false
+    if (offer.item.kind === "capacity") {
+        const {charges, rules} = useBonus.getState()
+        if (!canUpgradeStorage(charges, rules, offer.item.charge, offer.item.level)) return false
+    }
+    // The same listing can be used again by a different account while this request is in flight.
+    const attempt = {...offer}
+    store.spend(attempt)
     try {
         const balance = await backend.buy({offer, requestId: UUIDv4()})
+        if (useCoins.getState().buying !== attempt) return false
         useCoins.getState().settle(balance)
-        readAgainLater(backend)
+        setTimeout(() => void reconcile(backend, attempt), COINS_READ_AGAIN_MS)
         return true
     } catch (e) {
+        if (useCoins.getState().buying !== attempt) return false
         useCoins.getState().putBack(offer)
         if (!(e instanceof PurchaseRefusedError)) console.error("Could not buy", e)
-        useCoins.getState().refuse(offer, e instanceof PurchaseRefusedError ? await whyRefused(backend, offer) : "failed")
+        const why = e instanceof PurchaseRefusedError ? await whyRefused(backend, offer) : "failed"
+        if (useCoins.getState().buying === attempt) useCoins.getState().refuse(attempt, why)
         return false
     }
 }
 
-function readAgainLater(reader: CoinsReader) {
-    setTimeout(() => void readBalance(reader), COINS_READ_AGAIN_MS)
+// A stream gap can hide the grant, and another tab may already have bought the upgrade.
+async function checkCapacity({item}: Offer) {
+    if (item.kind !== "capacity" || storageLevel(useBonus.getState().charges, item.charge) >= item.level) return
+    await useCoins.getState().inventory?.refreshCharges().catch(e => console.error("Could not read the inventory", e))
+}
+
+async function reconcile(reader: CoinsReader, attempt: Offer) {
+    if (attempt.item.kind !== "capacity") return readBalance(reader)
+    if (!useCoins.getState().pendingCapacity.includes(attempt)) return
+    await Promise.all([readBalance(reader), checkCapacity(attempt)])
+    useCoins.setState(state => ({pendingCapacity: state.pendingCapacity.filter(other => other !== attempt)}))
 }
 
 async function readBalance(reader: CoinsReader): Promise<number | undefined> {
@@ -124,7 +158,7 @@ async function readBalance(reader: CoinsReader): Promise<number | undefined> {
 }
 
 async function whyRefused(backend: CoinsBackend, offer: Offer): Promise<Refusal> {
-    const [offers, balance] = await Promise.all([backend.readOffers().catch(() => undefined), readBalance(backend)])
+    const [offers, balance] = await Promise.all([backend.readOffers().catch(() => undefined), readBalance(backend), checkCapacity(offer)])
     if (offers) useCoins.setState({offers})
     if (offers && !offers.some((other) => sameItem(other.item, offer.item) && other.price.coins === offer.price.coins)) {
         return "priceChanged"
@@ -140,7 +174,7 @@ export type CoinsCaller = {
 
 // Signed in alone: a GetBalance read at load, on a change of account and when the page comes back. The missions paid
 // add their coins at once, and the balance is read again a moment later, for the server's number.
-export function useCoinsFeed(reader: CoinsReader, {accountId, linked}: CoinsCaller): void {
+export function useCoinsFeed(reader: CoinsReader, {accountId, linked}: CoinsCaller, inventory?: ChargesRefresher): void {
     const [again, setAgain] = useState(0)
     const visible = usePageVisible()
 
@@ -177,5 +211,8 @@ export function useCoinsFeed(reader: CoinsReader, {accountId, linked}: CoinsCall
         }
     }, [accountId, linked])
 
+    useEffect(() => {
+        if (linked) useCoins.setState({inventory})
+    }, [accountId, linked, inventory])
     useEffect(() => () => useCoins.getState().forget(), [accountId, linked])
 }

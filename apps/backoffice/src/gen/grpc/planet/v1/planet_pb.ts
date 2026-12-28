@@ -4416,6 +4416,18 @@ export class ChargesHeld extends Message<ChargesHeld> {
    */
   traps = 0;
 
+  /**
+   * Permanent levels, zero for base storage. GetChargeRules gives the live limits.
+   *
+   * @generated from field: uint32 shield_storage_level = 13;
+   */
+  shieldStorageLevel = 0;
+
+  /**
+   * @generated from field: uint32 spread_storage_level = 14;
+   */
+  spreadStorageLevel = 0;
+
   constructor(data?: PartialMessage<ChargesHeld>) {
     super();
     proto3.util.initPartial(data, this);
@@ -4433,6 +4445,8 @@ export class ChargesHeld extends Message<ChargesHeld> {
     { no: 7, name: "mines", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 8, name: "rallies", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 12, name: "traps", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 13, name: "shield_storage_level", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 14, name: "spread_storage_level", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ChargesHeld {
@@ -4795,6 +4809,19 @@ export class GetChargeRulesResponse extends Message<GetChargeRulesResponse> {
    */
   trapsOff = false;
 
+  /**
+   * Total capacities at storage levels 1, 2 and 3 under the active rules.
+   * An unchanged limit means the next level has no effect in this mode.
+   *
+   * @generated from field: repeated uint32 shield_storage_limits = 41;
+   */
+  shieldStorageLimits: number[] = [];
+
+  /**
+   * @generated from field: repeated uint32 spread_storage_limits = 42;
+   */
+  spreadStorageLimits: number[] = [];
+
   constructor(data?: PartialMessage<GetChargeRulesResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -4840,6 +4867,8 @@ export class GetChargeRulesResponse extends Message<GetChargeRulesResponse> {
     { no: 38, name: "viruses_off", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 39, name: "mines_off", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 40, name: "traps_off", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 41, name: "shield_storage_limits", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
+    { no: 42, name: "spread_storage_limits", kind: "scalar", T: 13 /* ScalarType.UINT32 */, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetChargeRulesResponse {

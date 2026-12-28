@@ -518,7 +518,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, VoidAdmin, PlayerAdmin
         board: "earth-1",
         territories: [new Territory({countryId: "fr", tiles: 1200}), new Territory({countryId: "dz", tiles: 800})],
     })
-    // The set the migration keeps: the game's own rules.
+    // Sample game rules, including the operator's current base storage limits.
     rules = new GetRulesResponse({sets: [new RuleSet({name: "default", rules: PlanetRules.fromJson({
         clicks: {
             tempo: 1, perSecond: 0.2, burst: 60, scopeMultiplier: 10, v6ScopeMultiplier: 4, guestScopeMultiplier: 1,
@@ -527,10 +527,11 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, VoidAdmin, PlayerAdmin
         toll: {steps: [{share: 0.1, slowdown: 1.5}, {share: 0.2, slowdown: 2.5}, {share: 0.3, slowdown: 4}]},
         charges: {
             refill: {held: 1, off: false},
-            spread: {clicks: 8, rings: 1, unlimited: false, off: false},
+            spread: {clicks: 8, rings: 1, unlimited: false, off: false,
+                storage: {levelOneBps: 1250, levelTwoBps: 2500, levelThreeBps: 3750}},
             bomb: {rings: 4, off: false, held: 1},
             enclose: {maxTiles: 25, held: 3, unlimited: false, off: false},
-            shield: {held: 30, perTile: 10, off: false},
+            shield: {held: 60, perTile: 10, off: false, storage: {levelOneBps: 500, levelTwoBps: 1000, levelThreeBps: 1500}},
             virus: {infections: 32, every: "20s", held: 1, off: false},
             mine: {held: 3, rings: 2, off: false},
             rally: {held: 3, rings: 18, lasts: "180s", cost: 0.5, off: false},
@@ -581,7 +582,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, VoidAdmin, PlayerAdmin
     ], playing: "default"})
 
     // The coins' rules the migrations keep: what each kind of mission pays, coins for every per units of its goal, and
-    // the offers on sale: the charges, then a streak freeze; and the flag time on sale.
+    // the charges, streak freeze, permanent capacity upgrades and flag time on sale.
     coinRules = CoinsRules.fromJson({missions: {
         takeFor: {coins: 1, per: 10}, takeFrom: {coins: 1, per: 5}, takeIn: {coins: 0, per: 1}, takeFromIn: {coins: 3, per: 5},
         catchBoxes: {coins: 10, per: 1}, answerQuizzes: {coins: 15, per: 1}, bombIn: {coins: 25, per: 1},
@@ -593,6 +594,11 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, VoidAdmin, PlayerAdmin
             ["BONUS_KIND_MINE", 2, "100"], ["BONUS_KIND_TRAP", 2, "100"], ["BONUS_KIND_RALLY", 1, "100"],
         ] as const).map(([kind, quantity, price]) => ({charges: {kind, quantity}, price})),
         {streakFreezes: {quantity: 1}, price: "100"},
+        {capacity: {kind: "BONUS_KIND_SHIELDS", level: 1}, price: "150"},
+        {capacity: {kind: "BONUS_KIND_SHIELDS", level: 2}, price: "300"},
+        {capacity: {kind: "BONUS_KIND_SHIELDS", level: 3}, price: "600"},
+        {capacity: {kind: "BONUS_KIND_SPREAD_CLICKS", level: 1}, price: "300"},
+        {capacity: {kind: "BONUS_KIND_SPREAD_CLICKS", level: 2}, price: "600"},
     ], flagTime: {daysPlayed: 7, offers: [
         {period: "TIME_PERIOD_WEEK", price: "1344"}, {period: "TIME_PERIOD_MONTH", price: "3360"},
         {period: "TIME_PERIOD_YEAR", price: "20160"},

@@ -855,6 +855,10 @@ message ChargesHeld {
   uint32 rallies = 8;
 
   uint32 traps = 12;
+
+  // Permanent levels, zero for base storage. GetChargeRules gives the live limits.
+  uint32 shield_storage_level = 13;
+  uint32 spread_storage_level = 14;
 }
 
 message GetChargesRequest {}
@@ -972,6 +976,10 @@ message GetChargeRulesResponse {
   bool viruses_off = 38;
   bool mines_off = 39;
   bool traps_off = 40;
+  // Total capacities at storage levels 1, 2 and 3 under the active rules.
+  // An unchanged limit means the next level has no effect in this mode.
+  repeated uint32 shield_storage_limits = 41;
+  repeated uint32 spread_storage_limits = 42;
 }
 
 message TollStep {

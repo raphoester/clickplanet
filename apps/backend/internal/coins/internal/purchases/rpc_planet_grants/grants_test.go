@@ -11,6 +11,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
+	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/offers"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/purchases/rpc_planet_grants"
 	"github.com/raphoester/clickplanet.lol-backend/internal/coins/internal/wallets"
@@ -52,6 +53,21 @@ func TestARefusalForGoodIsTold(t *testing.T) {
 	_, err := rpc_planet_grants.New(&planet{err: connect.NewError(connect.CodeInvalidArgument, errors.New("no"))}).Grant(t.Context(), grant)
 
 	require.ErrorIs(t, err, purchases.ErrRefused)
+}
+
+func TestStorageGoesToPlanetAsALastingCapacityGrant(t *testing.T) {
+	asked := &planet{kept: 2}
+	upgrade := grant
+	upgrade.Item = offers.SpreadCapacity
+	kept, err := rpc_planet_grants.New(asked).Grant(t.Context(), upgrade)
+	require.NoError(t, err)
+	assert.Equal(t, uint32(2), kept)
+	require.Len(t, asked.asked, 1)
+	req := asked.asked[0]
+	assert.True(t, req.GetLasting())
+	assert.True(t, req.GetCapacity())
+	assert.Equal(t, planetv1.BonusKind_BONUS_KIND_SPREAD_CLICKS, req.GetKind())
+	assert.Equal(t, uint32(2), req.GetAmount())
 }
 
 func TestAnyOtherErrorIsNoAnswer(t *testing.T) {

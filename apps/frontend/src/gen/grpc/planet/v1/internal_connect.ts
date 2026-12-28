@@ -340,7 +340,7 @@ export const InternalService = {
       idempotency: MethodIdempotency.Idempotent,
     },
     /**
-     * Fills each stack named up to its size, at once, in one grant. Planet keeps the grant_id for good and grants it
+     * Fills each stack named up to its base size, at once, in one grant. Planet keeps the grant_id for good and grants it
      * once. A kind the rules turn off is kept none of. InvalidArgument for a bad id, an unknown kind or no kind.
      *
      * @generated from rpc planet.v1.InternalService.FillCharges

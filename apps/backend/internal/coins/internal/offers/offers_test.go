@@ -37,6 +37,47 @@ func TestEveryKindOfChargeIsAnItem(t *testing.T) {
 	assert.False(t, offers.StreakFreeze.Charge())
 }
 
+func TestEachStorageLevelNeedsTheUnderlyingUnlockAndItsOwnPrice(t *testing.T) {
+	listed, err := offers.OffersOf(offers.Seeded())
+	require.NoError(t, err)
+	for _, offer := range []offers.Offer{
+		{Item: offers.ShieldCapacity, Quantity: 1, Price: 150},
+		{Item: offers.ShieldCapacity, Quantity: 2, Price: 300},
+		{Item: offers.ShieldCapacity, Quantity: 3, Price: 600},
+		{Item: offers.SpreadCapacity, Quantity: 1, Price: 300},
+		{Item: offers.SpreadCapacity, Quantity: 2, Price: 600},
+	} {
+		kind, known := offers.ChargeOf(offer.Item.Theirs())
+		require.True(t, known)
+		assert.NotEqual(t, kind, offer.Item)
+		_, err = listed.Sold(offer, nil)
+		require.ErrorIs(t, err, offers.ErrLocked)
+		_, err = listed.Sold(offer, []offers.Item{kind})
+		require.NoError(t, err)
+		offer.Price--
+		_, err = listed.Sold(offer, []offers.Item{kind})
+		require.ErrorIs(t, err, offers.ErrNotOnSale)
+	}
+}
+
+func TestStorageOffersNameASupportedKindAndLevelOnce(t *testing.T) {
+	storage := func(kind planetv1.BonusKind, level uint32) *coinsv1.Offer {
+		return &coinsv1.Offer{Item: &coinsv1.Offer_Capacity{Capacity: &coinsv1.Capacity{Kind: kind, Level: level}}, Price: 150}
+	}
+	_, err := offers.OffersOf([]*coinsv1.Offer{
+		storage(planetv1.BonusKind_BONUS_KIND_BOMB, 1),
+		storage(planetv1.BonusKind_BONUS_KIND_SHIELDS, 0),
+		storage(planetv1.BonusKind_BONUS_KIND_SPREAD_CLICKS, 4),
+		storage(planetv1.BonusKind_BONUS_KIND_SHIELDS, 2),
+		storage(planetv1.BonusKind_BONUS_KIND_SHIELDS, 2),
+	})
+	require.ErrorIs(t, err, offers.ErrInvalidOffers)
+	assert.Contains(t, err.Error(), "offers[0].capacity.kind")
+	assert.Contains(t, err.Error(), "offers[1].capacity.level")
+	assert.Contains(t, err.Error(), "offers[2].capacity.level")
+	assert.Contains(t, err.Error(), "offers[4] sells 2 shield_capacity again")
+}
+
 func TestAnOfferOfNoItemNoQuantityNoPriceOrSoldTwiceCannotBeSold(t *testing.T) {
 	charges := func(kind planetv1.BonusKind, quantity uint32) *coinsv1.Offer_Charges {
 		return &coinsv1.Offer_Charges{Charges: &coinsv1.Charges{Kind: kind, Quantity: quantity}}

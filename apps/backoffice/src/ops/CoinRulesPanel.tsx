@@ -8,8 +8,8 @@ import {wordsOf} from "../refusal.ts"
 import {changesWord} from "../support/labels.ts"
 import {useCall} from "../useCall.ts"
 import {
-    changesOf, COINS, Draft, draftOf, flawOf, itemOf, ITEMS, itemValue, KINDS, OfferDraft, offerChangesOf, offerFlawOf,
-    offersOf, perLabel, rulesOf, saveRules,
+    changesOf, COINS, Draft, draftOf, flawOf, ITEMS, itemValue, KINDS, OfferDraft, offerChangesOf, offerFlawOf,
+    offersOf, perLabel, rulesOf, saveRules, selectItem, STORAGE_LEVELS,
 } from "./coinRules.ts"
 
 // What each kind of mission pays in coins, and the items on sale for coins: one document, saved whole.
@@ -92,7 +92,7 @@ function CoinsForm({coins, read, readOffers, flagTime}: {
     )
 }
 
-// The offers on sale, in the order the page shows them. The prices come from the formula in the coins' docs.
+// The offers on sale, in the order the page shows them.
 function OffersEditor({offers, onChange}: {offers: OfferDraft[], onChange: (offers: OfferDraft[]) => void}) {
     const changed = (at: number, change: Partial<OfferDraft>) =>
         onChange(offers.map((offer, i) => i === at ? {...offer, ...change} : offer))
@@ -100,19 +100,27 @@ function OffersEditor({offers, onChange}: {offers: OfferDraft[], onChange: (offe
     return (
         <fieldset className="rule-group">
             <legend>Offers</legend>
+            <p className="hint">Players buy storage levels in order. Each level has its own price. Set the extra space for each level in Game rules.</p>
             {offers.length === 0 && <p className="muted">Nothing on sale.</p>}
             {offers.map((offer, i) => (
                 <div key={i} role="group" aria-label={`Offer ${i + 1}`} className="fields">
                     <label className="field">
                         <span className="muted">Item</span>
-                        <select value={itemValue(offer.item)} onChange={e => changed(i, {item: itemOf(e.target.value)})}>
+                        <select value={itemValue(offer.item)} onChange={e => changed(i, selectItem(e.target.value))}>
                             {ITEMS.map(choice => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
                         </select>
                     </label>
                     <label className="field">
-                        <span className="muted">Quantity</span>
-                        <input type="number" inputMode="numeric" min={1} value={offer.quantity}
-                               onChange={e => changed(i, {quantity: e.target.value})}/>
+                        {offer.item.case === "capacity" ? <>
+                            <span className="muted">Level</span>
+                            <select value={offer.quantity} onChange={e => changed(i, {quantity: e.target.value})}>
+                                {STORAGE_LEVELS.map(level => <option key={level} value={level}>{level}</option>)}
+                            </select>
+                        </> : <>
+                            <span className="muted">Quantity</span>
+                            <input type="number" inputMode="numeric" min={1} value={offer.quantity}
+                                   onChange={e => changed(i, {quantity: e.target.value})}/>
+                        </>}
                     </label>
                     <label className="field">
                         <span className="muted">Price, coins</span>

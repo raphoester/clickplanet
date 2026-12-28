@@ -22,7 +22,7 @@ type Rules struct {
 	Trap    TrapRules
 }
 
-// Size is how many of the kind a hand holds at most.
+// Size is the common stack limit before any extra space owned by a holder.
 func (r Rules) Size(kind Kind) int {
 	switch kind {
 	case KindRefill:
@@ -107,6 +107,7 @@ func (r Rules) Validate() error {
 		rules.Positive("bomb.held", r.Bomb.Held),
 		rules.Positive("virus.held", r.Virus.Held),
 		rules.Positive("spread.clicks", r.Spread.Clicks),
+		r.Spread.Storage.validate("spread.storage", r.Spread.Clicks),
 		rules.Positive("spread.rings", r.Spread.Rings),
 		rules.AtMost("spread.rings", r.Spread.Rings, "the widest spread", MostSpreadRings),
 		rules.Positive("bomb.rings", r.Bomb.Rings), rules.Finite("bomb.rings", r.Bomb.Rings),
@@ -114,6 +115,7 @@ func (r Rules) Validate() error {
 		rules.Positive("enclose.maxTiles", r.Enclose.MaxTiles),
 		rules.Positive("enclose.held", r.Enclose.Held),
 		rules.Positive("shield.held", r.Shield.Held),
+		r.Shield.Storage.validate("shield.storage", r.Shield.Held),
 		rules.Positive("shield.perTile", r.Shield.PerTile),
 		rules.AtMost("shield.perTile", r.Shield.PerTile, "what a tile keeps", mostShieldsOnATile),
 		r.Enclose.validate(),
@@ -144,6 +146,7 @@ type RefillRules struct {
 }
 
 type SpreadRules struct {
+	Storage   StorageRules
 	Clicks    int
 	Rings     int
 	Unlimited bool
@@ -240,6 +243,7 @@ type RallyRules struct {
 }
 
 type ShieldRules struct {
+	Storage StorageRules
 	Off     bool
 	Held    int
 	PerTile int

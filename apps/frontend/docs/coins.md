@@ -27,13 +27,23 @@ freeze. Players cannot buy Coins or turn a paid purchase into bonus charges.
 - **A kind shows locked by the ladder alone, not by the bonus gates**: the server's shop refuses what the account has
   not unlocked, gates on or off.
 - **The shelf hides disabled kinds** as soon as the current charge rules change, even while the shop is open.
+- **Permanent storage sits above the consumable packs.** Each kind has a single row comparing the current
+  storage level and limit to the next listed level and its limit. The shop uses the totals from planet's
+  [active rules](charges.md), including in battles. A full inventory can still gain space. Each level starts empty.
+  The regular player level requirement applies. An upgrade is unavailable if the kind is disabled or unlimited,
+  or if the next level gives no extra room. When a battle suspends the extra slots for a playable bonus, the
+  row shows the purchased level, the shared limit and a paused status. The last active level displays as owned.
+- **Only the account's inventory confirms ownership.** After a debit the level stays pending through tab changes
+  until the grant arrives. If the inventory still lacks it when the balance refreshes, the page reads the
+  inventory again to recover a missed grant or allow another try after a refund. The server prevents a second
+  debit even if the player opened another tab.
 - **The server decides freeze capacity.** Progression returns the current limit with the number held.
   The page can use this to avoid an unnecessary purchase. A concurrent grant can still fill the last
   place, so a refused purchase returns the same currency the player spent.
 - **One purchase at a time, a new request id per press of Buy**; the adapter's retries send the same id, so the server
   spends the coins once.
-- **A refusal is one code for three causes.** The page puts the price back and reads the offers and the balance again to
-  say which: the price changed, too few coins, else not unlocked.
+- **A refusal uses one code for several causes.** The page puts the price back and reads the offers and balance
+  to check for a price change or a shortfall. For an upgrade it also checks ownership before showing a lock.
 
 ## The fake
 

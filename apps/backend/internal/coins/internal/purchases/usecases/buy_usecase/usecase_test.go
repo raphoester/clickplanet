@@ -28,6 +28,8 @@ var (
 	bomb    = offers.Offer{Item: "bomb", Quantity: 1, Price: 50}
 	mines   = offers.Offer{Item: "mine", Quantity: 2, Price: 100}
 	freeze  = offers.Offer{Item: offers.StreakFreeze, Quantity: 1, Price: 100}
+	upgrade = offers.Offer{Item: offers.ShieldCapacity, Quantity: 1, Price: 150}
+	second  = offers.Offer{Item: offers.ShieldCapacity, Quantity: 2, Price: 300}
 )
 
 type fixture struct {
@@ -44,7 +46,7 @@ func setUp(t *testing.T, balance uint64, unlocked ...offers.Item) fixture {
 	if balance > 0 {
 		require.NoError(t, f.wallets.Save(t.Context(), wallets.Snapshot{Account: ada, Balance: balance}.Restore()))
 	}
-	shelf := offers.NewShelf(offers.NewMemoryStore(offers.Offers{bomb, mines, freeze}), offers.FixedUnlocks(unlocked))
+	shelf := offers.NewShelf(offers.NewMemoryStore(offers.Offers{bomb, mines, freeze, upgrade, second}), offers.FixedUnlocks(unlocked))
 	f.useCase = buy_usecase.New(cpatomic.FakeTransactioner{}, f.wallets, f.purchases, shelf, f.outbox,
 		cptime.NewFixedClock(at))
 	return f
@@ -105,6 +107,38 @@ func TestAFreezeNeedsNoLevel(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, uint64(20), f.balance(t))
+}
+
+func TestOnlyTheNextLevelCanBeBoughtAndOnlyAfterDelivery(t *testing.T) {
+	f := setUp(t, 600, "shields")
+	next := buy_usecase.In{Account: ada, Request: purchases.RequestID{15: 1}, Wanted: second}
+	_, err := f.useCase.Execute(t.Context(), next)
+	require.ErrorIs(t, err, purchases.ErrNotNextLevel, "no skipping to level two")
+	for range 2 {
+		result, err := buy(f, t, upgrade)
+		require.NoError(t, err)
+		assert.Equal(t, uint64(450), result.Balance)
+	}
+	duplicate := buy_usecase.In{Account: ada, Request: purchases.RequestID{15: 2}, Wanted: upgrade}
+	_, err = f.useCase.Execute(t.Context(), duplicate)
+	require.ErrorIs(t, err, purchases.ErrNotNextLevel, "already pending")
+	_, err = f.useCase.Execute(t.Context(), next)
+	require.ErrorIs(t, err, purchases.ErrNotNextLevel, "wait for level one")
+	assert.Equal(t, uint64(450), f.balance(t))
+	assert.Len(t, f.outbox.Recorded(), 1)
+
+	first := f.purchases.Kept()[0]
+	first.Delivered, first.Kept = true, upgrade.Quantity
+	require.NoError(t, f.purchases.Save(t.Context(), first.Restore()))
+	_, err = f.useCase.Execute(t.Context(), duplicate)
+	require.ErrorIs(t, err, purchases.ErrNotNextLevel, "already delivered")
+	_, err = f.useCase.Execute(t.Context(), next)
+	require.NoError(t, err)
+	assert.Equal(t, uint64(150), f.balance(t))
+	require.Len(t, f.outbox.Recorded(), 2)
+	bought, ok := f.outbox.Recorded()[1].(*coinsv1.OfferBought)
+	require.True(t, ok)
+	assert.Equal(t, uint32(2), bought.GetOffer().GetCapacity().GetLevel())
 }
 
 func TestTwoBuysNeverSpendACoinTwice(t *testing.T) {

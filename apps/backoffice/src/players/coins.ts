@@ -33,6 +33,9 @@ export function purchaseWords(purchase: Purchase): string {
 // Whether the item's keeper kept it: waiting for planet or progression, kept whole, or kept some and paid back the rest.
 export function outcomeOf(purchase: Purchase): string {
     if (purchase.state !== PurchaseState.DELIVERED) return "Paid, not granted yet"
+    if (purchase.offer?.item.case === "capacity") {
+        return purchase.refunded === 0n ? "Upgraded" : `No upgrade, ${purchase.refunded} coins back`
+    }
     if (purchase.refunded === 0n) return `Kept ${purchase.kept}`
     return `Kept ${purchase.kept}, ${purchase.refunded} coins back`
 }

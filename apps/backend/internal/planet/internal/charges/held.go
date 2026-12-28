@@ -33,7 +33,7 @@ func ParseHolder(account string) (Holder, error) {
 	return Holder(id.String()), nil
 }
 
-// Held is how many of each kind a hand holds: every kind a count, capped by the rules in force when it is granted.
+// Held keeps both the charges and the storage level that stays when the last one is spent.
 type Held struct {
 	Refills int
 	Bombs   int
@@ -51,6 +51,9 @@ type Held struct {
 	Rallies int
 
 	Traps int
+
+	ShieldStorageLevel int
+	SpreadStorageLevel int
 }
 
 func (h Held) Count(kind Kind) int {
@@ -83,6 +86,9 @@ func (h Held) Empty() bool {
 }
 
 func (h Held) GrantError() error {
+	if h.ShieldStorageLevel != 0 || h.SpreadStorageLevel != 0 {
+		return ErrInvalidCapacity
+	}
 	for _, kind := range Kinds {
 		if h.Count(kind) < 0 {
 			return fmt.Errorf("%w: %+v", ErrNegativeGrant, h)
@@ -102,7 +108,7 @@ func (h Held) Granted(kind Kind, amount int, rules Rules) Held {
 	if count == nil || rules.Off(kind) {
 		return h
 	}
-	*count = max(*count, min(*count+amount, rules.Size(kind)))
+	*count = max(*count, min(*count+amount, rules.limit(kind, h.StorageLevel(kind))))
 
 	return h
 }
@@ -117,12 +123,13 @@ func (h Held) Gain(kind Kind, amount int, rules Rules) Gain {
 	return Gain{Paid: []Kind{kind}, Before: h, After: after}
 }
 
-// Filling tops each kind up to its size: a full stack is paid too, and keeps none.
+// A level pays up to the common limit. Any surplus stays, and only ordinary grants fill the extra space.
 func (h Held) Filling(kinds []Kind, rules Rules) Gain {
 	filling := Gain{Before: h, After: h}
 	for _, kind := range Kinds {
 		if slices.Contains(kinds, kind) {
-			gain := filling.After.Gain(kind, rules.Size(kind), rules)
+			missing := max(0, rules.Size(kind)-filling.After.Count(kind))
+			gain := filling.After.Gain(kind, missing, rules)
 			filling.Paid, filling.After = append(filling.Paid, gain.Paid...), gain.After
 		}
 	}

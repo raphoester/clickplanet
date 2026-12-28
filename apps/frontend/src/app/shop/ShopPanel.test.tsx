@@ -4,15 +4,15 @@ import {afterEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, fireEvent, render, screen, within} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import {CoinsRead, Offer, Purchase, PurchaseRefusedError} from "../../backends/coins.ts"
-import {ChargeKind} from "../../domain/bonus.ts"
+import {ChargeKind, NO_CHARGES} from "../../domain/bonus.ts"
 import {useBonus} from "../bonus/bonusStore.ts"
-import {BASIC_BONUSES} from "../../testdata/bonusRules.ts"
+import {BASIC_BONUSES, RULES} from "../../testdata/bonusRules.ts"
 import {useFlagSubmissions} from "../flags/submissionsStore.ts"
 import {useLevel} from "../level/levelStore.ts"
 import {useMoveOffer} from "../moveOffer/moveOfferStore.ts"
 import {useWallet} from "../wallet/walletStore.ts"
 import CoinBalance from "../coins/CoinBalance.tsx"
-import {CoinsBackend, useCoins} from "../coins/coinsStore.ts"
+import {COINS_READ_AGAIN_MS, CoinsBackend, useCoins} from "../coins/coinsStore.ts"
 import ShopPanel from "./ShopPanel.tsx"
 import ShopPlace from "./ShopPlace.tsx"
 import {openShopDoor, useShopPanel} from "./shopPanelStore.ts"
@@ -22,6 +22,9 @@ import {useFlagForm} from "../flags/flagFormStore.ts"
 const charges = (charge: ChargeKind, quantity: number, coins: number): Offer =>
     ({item: {kind: "charges", charge, quantity}, price: {coins}})
 const FREEZE: Offer = {item: {kind: "streakFreezes", quantity: 1}, price: {coins: 100}}
+const MORE_SHIELDS: Offer = {item: {kind: "capacity", charge: "shields", level: 1}, price: {coins: 150}}
+const MORE_SPREAD: Offer = {item: {kind: "capacity", charge: "spreadClicks", level: 1}, price: {coins: 300}}
+const SECOND_SPREAD: Offer = {item: {kind: "capacity", charge: "spreadClicks", level: 2}, price: {coins: 600}}
 
 const OFFERS: Offer[] = [
     charges("refill", 1, 25),
@@ -150,6 +153,90 @@ describe("ShopPanel", () => {
 
         expect(buyIn(/Refill/).disabled).toBe(false)
         expect(buyIn(/Bomb/).disabled).toBe(true)
+    })
+
+    it("separates permanent storage from packs, using the active limits, level and balance", () => {
+        signedIn(225, 2)
+        useCoins.setState({offers: [...OFFERS, MORE_SHIELDS, MORE_SPREAD]})
+        render(<ShopPanel backend={shop()} onClose={() => {}}/>)
+        const shelf = () => screen.queryByRole("region", {name: "Permanent storage"})
+        expect(shelf()).toBeNull()
+
+        act(() => useBonus.getState().setRules(RULES))
+        const storage = within(shelf()!)
+        expect(storage.getByRole("img", {name: "Unlocks at level 3"})).toBeTruthy()
+        expect(storage.getByRole("button", {name: "Raise the Spread limit from 8 to 9 for 300 coins"})).toHaveProperty("disabled", true)
+        expect(storage.getByRole("img", {name: "75 coins"})).toBeTruthy()
+        expect(within(screen.getByRole("region", {name: "Bonuses"})).getAllByRole("listitem")).toHaveLength(4)
+
+        act(() => useBonus.getState().setRules({...RULES, spreadUnlimited: true}))
+        expect(storage.queryByText("Spread")).toBeNull()
+        act(() => useBonus.getState().setRules({...RULES, spreadOff: true, shieldsOff: true}))
+        expect(shelf()).toBeNull()
+    })
+
+    it("sells space on a full stack, stays pending across tabs and shows ownership only from the inventory", async () => {
+        vi.useFakeTimers()
+        signedIn(600)
+        useCoins.setState({offers: [MORE_SHIELDS, MORE_SPREAD, charges("shields", 20, 25)]})
+        useBonus.setState({rules: {...RULES, shields: 60, shieldStorageLimits: [63, 66, 69]}, charges: {...NO_CHARGES, shields: 60}})
+        const backend = shop(async () => 450)
+        render(<ShopPanel backend={backend} onClose={() => {}} collection={{label: "Collection", content: "My items"}}/>)
+        const upgrade = () => screen.queryByRole("button", {name: "Raise the Shield limit from 60 to 63 for 150 coins"})
+        await act(async () => fireEvent.click(upgrade()!))
+
+        expect(backend.buy).toHaveBeenCalledWith(expect.objectContaining({offer: MORE_SHIELDS}))
+        expect(balanceShown()).toBe("450 coins")
+        fireEvent.click(screen.getByRole("tab", {name: "Collection"}))
+        fireEvent.click(screen.getByRole("tab", {name: "Bonuses"}))
+        expect(screen.getByText("Pending")).toBeTruthy()
+        expect(upgrade()).toBeNull()
+        expect(screen.getByRole("button", {name: /Raise the Spread limit/})).toHaveProperty("disabled", false)
+        expect(screen.getByRole("button", {name: "Buy Shield ×20 for 25 coins"})).toHaveProperty("disabled", false)
+
+        act(() => useBonus.getState().setCharges({...NO_CHARGES, shields: 60, shieldStorageLevel: 1}))
+        expect(screen.getByText("Owned")).toBeTruthy()
+        expect(screen.queryByText("Pending")).toBeNull()
+        await act(async () => vi.advanceTimersByTimeAsync(COINS_READ_AGAIN_MS))
+        expect(upgrade()).toBeNull()
+        expect(screen.getByText("63")).toBeTruthy()
+        expect(backend.buy).toHaveBeenCalledTimes(1)
+    })
+
+    it("offers only the next level, updates both limits on a rules change and shows the final level as owned", async () => {
+        vi.useFakeTimers()
+        signedIn(1000)
+        useCoins.setState({offers: [SECOND_SPREAD, MORE_SPREAD]})
+        useBonus.setState({rules: RULES})
+        const backend = shop(async () => 400)
+        render(<ShopPanel backend={backend} onClose={() => {}}/>)
+        const shelf = () => screen.queryByRole("region", {name: "Permanent storage"})
+        expect(within(shelf()!).getAllByRole("listitem")).toHaveLength(1)
+        expect(screen.getByText("Lv 0")).toBeTruthy()
+        expect(screen.getByRole("button", {name: "Raise the Spread limit from 8 to 9 for 300 coins"})).toBeTruthy()
+
+        act(() => useBonus.getState().setCharges({...NO_CHARGES, spreadStorageLevel: 1}))
+        expect(screen.getByText("Lv 1")).toBeTruthy()
+        expect(screen.getByRole("button", {name: "Raise the Spread limit from 9 to 10 for 600 coins"})).toBeTruthy()
+        act(() => useBonus.getState().setRules({...RULES, spreadClicks: 32, spreadStorageLimits: [32, 32, 32]}))
+        expect(within(shelf()!).getByText("Paused")).toBeTruthy()
+        expect(within(shelf()!).getByText("Lv 1")).toBeTruthy()
+        expect(within(shelf()!).getByText("32")).toBeTruthy()
+        expect(within(shelf()!).queryByRole("button")).toBeNull()
+        act(() => useBonus.getState().setRules({...RULES, spreadStorageLimits: []}))
+        expect(shelf()).toBeNull()
+        act(() => useBonus.getState().setRules({...RULES, spreadClicks: 16, spreadStorageLimits: [18, 20, 22]}))
+        expect(within(shelf()!).queryByText("Paused")).toBeNull()
+        const second = screen.getByRole("button", {name: "Raise the Spread limit from 18 to 20 for 600 coins"})
+        await act(async () => fireEvent.click(second))
+        expect(backend.buy).toHaveBeenCalledWith(expect.objectContaining({offer: SECOND_SPREAD}))
+        expect(screen.getByText("Pending")).toBeTruthy()
+        act(() => useBonus.getState().setCharges({...NO_CHARGES, spreadStorageLevel: 2}))
+        expect(within(shelf()!).queryByRole("button")).toBeNull()
+        expect(screen.getByText("Lv 2")).toBeTruthy()
+        expect(screen.getByText("Owned")).toBeTruthy()
+        act(() => useBonus.getState().setRules(RULES))
+        expect(screen.getByText("10")).toBeTruthy()
     })
 
     it("shows a kind the level has not unlocked locked, with its level and no Buy", async () => {

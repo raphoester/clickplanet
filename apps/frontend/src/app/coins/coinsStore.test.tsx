@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
-import {afterEach, describe, expect, it, vi} from "vitest"
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 import {act, cleanup, render} from "@testing-library/react"
+import type {ChargesRefresher} from "../../backends/backend.ts"
 import {CoinsRead, Offer, CoinsReader, Purchase, PurchaseRefusedError} from "../../backends/coins.ts"
 import {Mission, MissionSlate} from "../../backends/missions.ts"
+import {NO_CHARGES} from "../../domain/bonus.ts"
+import {RULES} from "../../testdata/bonusRules.ts"
+import {useBonus} from "../bonus/bonusStore.ts"
 import {NO_MISSIONS, useMissions} from "../missions/missionsStore.ts"
 import {buy, COINS_READ_AGAIN_MS, CoinsBackend, readOffers, useCoins, useCoinsFeed} from "./coinsStore.ts"
 
@@ -19,10 +23,10 @@ const bank = (paid: boolean): Mission =>
 
 const day = (...missions: Mission[]): MissionSlate => ({missions, paused: false})
 
-type HarnessProps = {reader: CoinsReader, accountId?: string, linked: boolean}
+type HarnessProps = {reader: CoinsReader, accountId?: string, linked: boolean, inventory?: ChargesRefresher}
 
-function Harness({reader, accountId = "account-1", linked}: HarnessProps) {
-    useCoinsFeed(reader, {accountId, linked})
+function Harness({reader, accountId = "account-1", linked, inventory}: HarnessProps) {
+    useCoinsFeed(reader, {accountId, linked}, inventory)
     return null
 }
 
@@ -39,6 +43,7 @@ afterEach(() => {
     cleanup()
     useCoins.getState().forget()
     useCoins.setState({offers: undefined})
+    useBonus.setState(useBonus.getInitialState(), true)
     useMissions.setState(NO_MISSIONS)
     vi.useRealTimers()
 })
@@ -127,6 +132,8 @@ describe("useCoinsFeed", () => {
 })
 
 const BOMB: Offer = {item: {kind: "charges", charge: "bomb", quantity: 1}, price: {coins: 50}}
+const STORAGE: Offer = {item: {kind: "capacity", charge: "shields", level: 1}, price: {coins: 150}}
+const SECOND: Offer = {item: {kind: "capacity", charge: "shields", level: 2}, price: {coins: 300}}
 const OFFERS: Offer[] = [{item: {kind: "charges", charge: "refill", quantity: 1}, price: {coins: 25}}, BOMB]
 
 type Shop = CoinsBackend & {
@@ -154,6 +161,8 @@ const refused = async (): Promise<number> => {
 }
 
 describe("buy", () => {
+    beforeEach(() => useBonus.getState().setRules(RULES))
+
     it("takes the price off at once, then shows the server's balance", async () => {
         let answer: (balance: number) => void = () => {}
         const backend = shop({buys: () => new Promise((resolve) => answer = resolve)})
@@ -202,6 +211,80 @@ describe("buy", () => {
         expect(await buy(backend, OFFERS[0])).toBe(false)
 
         expect(backend.buy).toHaveBeenCalledTimes(1)
+    })
+
+    it("blocks a second purchase of the same capacity until reconciliation, then allows a refunded purchase again", async () => {
+        vi.useFakeTimers()
+        const backend = shop({balance: 450, buys: async () => 300})
+        useCoins.setState({balance: 450})
+
+        expect(await buy(backend, STORAGE)).toBe(true)
+        expect(await buy(backend, {...STORAGE})).toBe(false)
+        expect(backend.buy).toHaveBeenCalledTimes(1)
+        await vi.advanceTimersByTimeAsync(COINS_READ_AGAIN_MS)
+        expect(useCoins.getState()).toMatchObject({balance: 450, pendingCapacity: []})
+        expect(await buy(backend, STORAGE)).toBe(true)
+        useCoins.getState().forget()
+        expect(useCoins.getState().pendingCapacity).toEqual([])
+    })
+
+    it("declines skipped and inactive levels and rechecks the game's rules before spending", async () => {
+        const backend = shop({balance: 450, buys: async () => 150})
+        useCoins.setState({balance: 450})
+        expect(await buy(backend, SECOND)).toBe(false)
+        useBonus.getState().setCharges({...NO_CHARGES, shieldStorageLevel: 1})
+        useBonus.getState().setRules({...RULES, shieldStorageLimits: [12, 12, 12]})
+        expect(await buy(backend, SECOND)).toBe(false)
+        expect(backend.buy).not.toHaveBeenCalled()
+        expect(useCoins.getState().balance).toBe(450)
+        useBonus.getState().setRules(RULES)
+        expect(await buy(backend, SECOND)).toBe(true)
+    })
+
+    it("recovers a missed capacity grant from the inventory and never spends again on an owned upgrade", async () => {
+        vi.useFakeTimers()
+        const backend = shop({balance: 450, buys: async () => 300})
+        const refreshCharges = vi.fn(async () => useBonus.getState().setCharges({...NO_CHARGES, shieldStorageLevel: 1}))
+        render(<Harness reader={backend} linked inventory={{refreshCharges}}/>)
+        await settle()
+
+        expect(await buy(backend, STORAGE)).toBe(true)
+        expect(refreshCharges).not.toHaveBeenCalled()
+        await vi.advanceTimersByTimeAsync(COINS_READ_AGAIN_MS)
+        expect(refreshCharges).toHaveBeenCalledOnce()
+        expect(await buy(backend, STORAGE)).toBe(false)
+        expect(backend.buy).toHaveBeenCalledTimes(1)
+        expect(await buy(backend, SECOND)).toBe(true)
+        await vi.advanceTimersByTimeAsync(COINS_READ_AGAIN_MS)
+        expect(refreshCharges).toHaveBeenCalledTimes(2)
+    })
+
+    it("does not settle a pending upgrade on the next account buying the same listing", async () => {
+        vi.useFakeTimers()
+        const backend = shop({balance: 450, buys: async () => 300})
+        let answer: (balance: number) => void = () => {}
+        let next: (balance: number) => void = () => {}
+        backend.buy.mockImplementationOnce(() => new Promise(resolve => answer = resolve))
+        backend.buy.mockImplementationOnce(() => new Promise(resolve => next = resolve))
+        useCoins.setState({balance: 500})
+        const first = buy(backend, STORAGE)
+        useCoins.getState().forget()
+        useCoins.setState({balance: 450})
+        const second = buy(backend, STORAGE)
+        answer(350)
+        expect(await first).toBe(false)
+        next(300)
+        expect(await second).toBe(true)
+        expect(useCoins.getState().balance).toBe(300)
+    })
+
+    it("releases the upgrade after a refusal and refreshes ownership in case another tab bought it", async () => {
+        const backend = shop({balance: 450, buys: refused, offers: [STORAGE]})
+        const refreshCharges = vi.fn(async () => {})
+        useCoins.setState({balance: 450, inventory: {refreshCharges}})
+        expect(await buy(backend, STORAGE)).toBe(false)
+        expect(refreshCharges).toHaveBeenCalledOnce()
+        expect(useCoins.getState()).toMatchObject({balance: 450, pendingCapacity: [], buying: undefined})
     })
 
     it("puts the price back on a refusal, and says the price changed when the offer is no longer on sale", async () => {

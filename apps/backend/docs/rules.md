@@ -51,6 +51,9 @@ A value read where it is used applies from the next use. A value that carries st
 - **A bucket's rate and size**: the limiter refills each bucket at the old policy up to the switch, then plays the new
   one. A smaller burst cuts every bank to it; a bigger one is earned, not handed over.
 - **Charges held above a smaller stack are kept**: a grant never takes from a stack.
+- **Purchased [storage levels](charges.md#permanent-storage) follow the active set.** Changing a base size or a
+  level's percentage changes the limit immediately, including for previous buyers. A battle can suspend the effect
+  for one kind by overriding all three percentages with zero.
 - **Shields on a tile above a smaller `perTile` stay**: a placement is refused, and a fortify adds none, until the tile
   is under it.
 - **A box due later than a new, shorter wait** (the boxes' sets) is brought in at the next sweep. A box or a quiz

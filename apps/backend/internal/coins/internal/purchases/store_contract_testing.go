@@ -30,6 +30,40 @@ func (s *StoreContractSuite) TestAPurchaseNeverSavedIsNone() {
 	s.Require().ErrorIs(err, ErrNoPurchase)
 }
 
+func (s *StoreContractSuite) TestStorageKeepsTheHighestDeliveredLevelAndReservesPendingUpgrades() {
+	store := s.NewStore()
+	ctx := s.T().Context()
+	p := Snapshot{
+		ID: ID{15: 1}, Account: contractAccount, BoughtAt: contractAt,
+		Offer: offers.Offer{Item: offers.ShieldCapacity, Quantity: 1, Price: 150},
+	}
+	check := func(account wallets.AccountID, item offers.Item, want Storage) {
+		got, err := store.Storage(ctx, account, item)
+		s.Require().NoError(err)
+		s.Equal(want, got)
+	}
+	s.Require().NoError(store.Save(ctx, p.Restore()))
+	check(contractAccount, offers.ShieldCapacity, Storage{Pending: true})
+	check(contractAccount, offers.SpreadCapacity, Storage{})
+	check(wallets.AccountID{15: 9}, offers.ShieldCapacity, Storage{})
+	p.Delivered, p.Kept = true, p.Offer.Quantity
+	s.Require().NoError(store.Save(ctx, p.Restore()))
+	check(contractAccount, offers.ShieldCapacity, Storage{Level: 1})
+
+	p = Snapshot{
+		ID: ID{15: 2}, Account: contractAccount, BoughtAt: contractAt,
+		Offer: offers.Offer{Item: offers.ShieldCapacity, Quantity: 2, Price: 300},
+	}
+	s.Require().NoError(store.Save(ctx, p.Restore()))
+	check(contractAccount, offers.ShieldCapacity, Storage{Level: 1, Pending: true})
+	p.Delivered, p.Refunded = true, p.Offer.Price
+	s.Require().NoError(store.Save(ctx, p.Restore()))
+	check(contractAccount, offers.ShieldCapacity, Storage{Level: 1})
+	p.ID, p.Kept, p.Refunded = ID{15: 3}, p.Offer.Quantity, 0
+	s.Require().NoError(store.Save(ctx, p.Restore()))
+	check(contractAccount, offers.ShieldCapacity, Storage{Level: 2})
+}
+
 func (s *StoreContractSuite) TestAPurchaseOfEachItemIsReadBackPaidThenDelivered() {
 	store := s.NewStore()
 	items := []offers.Item{offers.StreakFreeze}

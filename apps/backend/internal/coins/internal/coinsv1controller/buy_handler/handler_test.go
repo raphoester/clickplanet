@@ -74,7 +74,7 @@ func TestAGuestOrNoSessionBuysNothing(t *testing.T) {
 }
 
 func TestARefusedBuyIsAFailedPrecondition(t *testing.T) {
-	for _, refusal := range []error{offers.ErrNotOnSale, offers.ErrLocked, wallets.ErrTooFew, purchases.ErrAnother} {
+	for _, refusal := range []error{offers.ErrNotOnSale, offers.ErrLocked, wallets.ErrTooFew, purchases.ErrAnother, purchases.ErrNotNextLevel} {
 		_, err := buy(signedIn(t), &useCase{err: refusal}, planetv1.BonusKind_BONUS_KIND_MINE)
 
 		assert.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err), "%v", refusal)

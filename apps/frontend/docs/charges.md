@@ -16,8 +16,14 @@ aimed and drawn.
   unless that kind is unlimited or off. A ring around only Void still has a wall and an empty fill.
   Play its outline and sound, count the charge once and let the Void update show the damage. No flag changes
   hands underneath the tissue. Clearing the last piece of Void over a friendly wall tile can complete the ring.
-- **The sizes and switches are rules** (`GetChargeRules`), read at load, on each `rulesChanged`, and when the stream
+- **Base sizes and switches are rules** (`GetChargeRules`), read at load, on each `rulesChanged`, and when the stream
   comes back after a gap that may have hidden one.
+- **Storage levels belong to the account.** `ChargesHeld` carries a level for shields and another for spread.
+  At level zero the inventory shows the active base. Each higher level selects its total from
+  `GetChargeRules` for the current game. This keeps the shop and inventory in sync when a battle changes
+  those totals, including a return to a smaller limit with surplus charges still held. A [storage purchase](coins.md)
+  updates the hand on the same stream as other grants. Its empty reward list avoids a spurious reward notice.
+  New reads supersede earlier reads, and a grant supersedes an inventory read sent before it arrived.
 - **The gates come from two modules**: whether they are on and the open kinds from bonuses' `GetGrantRules`, the ladder
   from progression's `GetLevel`. Bonuses has no stream, so `GetGrantRules` is read at load and each time the
   gamemaster's turn moves to another entry. **With no session held the page reads no level**, so a page that has not

@@ -117,6 +117,15 @@ message RefillRules {
   optional bool off = 2;
 }
 
+// Total extra storage at each purchased level in basis points of the current
+// base size (100 = 1%). Round down to whole slots. Values must be nondecreasing
+// from 0 to 10000. Set all three to zero to suspend the benefit in a battle.
+message StorageRules {
+  optional uint32 level_one_bps = 1;
+  optional uint32 level_two_bps = 2;
+  optional uint32 level_three_bps = 3;
+}
+
 message SpreadRules {
   // The pool a hand holds at most.
   optional uint32 clicks = 1;
@@ -129,6 +138,7 @@ message SpreadRules {
   // No spread: a click with spread on takes its tile alone and spends nothing, and a grant keeps none, a box's, a
   // quiz's or an operator's. The spread clicks held are kept. Never with unlimited.
   optional bool off = 5;
+  StorageRules storage = 6;
 }
 
 message BombRules {
@@ -179,6 +189,7 @@ message ShieldRules {
   optional uint32 per_tile = 4;
   // Refuse grants and manual placement. Shields on the map stay in place.
   optional bool off = 5;
+  StorageRules storage = 6;
 }
 
 message VirusRules {

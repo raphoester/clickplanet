@@ -19,6 +19,8 @@ var (
 	ErrDelivered      = errors.New("this purchase was delivered already")
 	ErrKeptTooMany    = errors.New("no keeper keeps more than was bought")
 	ErrAnother        = errors.New("this request bought something else")
+	ErrNotNextLevel   = errors.New("only the next storage level can be bought once the previous one is delivered")
+	ErrPartialLevel   = errors.New("a storage level must be delivered in full or refunded")
 )
 
 type RequestID uuid.UUID
@@ -110,12 +112,15 @@ func (p Purchase) Delivered(kept uint32, wallet wallets.Wallet, at time.Time) (P
 	if kept > p.offer.Quantity {
 		return Purchase{}, wallets.Wallet{}, nil, fmt.Errorf("%w: %d of %d", ErrKeptTooMany, kept, p.offer.Quantity)
 	}
+	if p.offer.Item.Capacity() && kept != 0 && kept != p.offer.Quantity {
+		return Purchase{}, wallets.Wallet{}, nil, fmt.Errorf("%w: %d of %d", ErrPartialLevel, kept, p.offer.Quantity)
+	}
 	delivered := p
 	delivered.delivered, delivered.kept = true, kept
-	delivered.refunded = p.offer.Price - p.offer.Price*uint64(kept)/uint64(p.offer.Quantity)
-	if delivered.refunded == 0 {
+	if kept == p.offer.Quantity {
 		return delivered, wallet, nil, nil
 	}
+	delivered.refunded = p.offer.Price - p.offer.Price*uint64(kept)/uint64(p.offer.Quantity)
 	refunded, entry, err := wallet.Refunded(wallets.EntryID(uuid.NewSHA1(refunds, p.id[:])), delivered.refunded, at)
 	if err != nil {
 		return Purchase{}, wallets.Wallet{}, nil, err //nolint:wrapcheck // the wallet's sentinels are the caller's.

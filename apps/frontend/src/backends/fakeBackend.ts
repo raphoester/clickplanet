@@ -53,7 +53,9 @@ import {
     ArenaFinishSource,
     MoveStatus,
 } from "./backend.ts";
-import {ALL_OFF, BonusReward, BonusRules, Charges, NO_CHARGES, Switches} from "../domain/bonus.ts";
+import {
+    ALL_OFF, BonusReward, BonusRules, canUpgradeStorage, chargeOff, Charges, NO_CHARGES, StorageKind, storageLevel, storageLimit, Switches,
+} from "../domain/bonus.ts";
 import type {Board} from "@clickplanet/globe/domain/board.ts";
 import {BoardScale, scaledLength, scaleOf} from "@clickplanet/globe/domain/boardScale.ts";
 import type {BoardChanges} from "./boards.ts";
@@ -102,10 +104,10 @@ const RALLIES = 3
 const RALLY_RADIUS = 18 * 0.004
 const RALLY_LASTS_MS = 180_000
 const RALLY_COST = 0.5
-const SHIELDS = 30
+const SHIELDS = 60
 
 // Where a hand holds each kind, and how many it holds at most.
-const HANDS: Record<BonusReward["kind"], [keyof Charges, number]> = {
+const HANDS = {
     refill: ["refills", REFILLS],
     bomb: ["bombs", BOMBS],
     spreadClicks: ["spreadClicksLeft", SPREAD_CLICKS],
@@ -115,7 +117,7 @@ const HANDS: Record<BonusReward["kind"], [keyof Charges, number]> = {
     mine: ["mines", MINES],
     rally: ["rallies", RALLIES],
     trap: ["traps", TRAPS],
-}
+} as const satisfies Record<BonusReward["kind"], readonly [keyof Charges, number]>
 const SHIELDS_MIN_PER_BOX = 5
 const SHIELDS_PER_BOX = 20
 const TILE_SHIELDS = 10
@@ -181,6 +183,8 @@ const rulesOf = ({bombRadius, rallyRadius, waveReach}: Lengths): BonusRules => (
     blastRadius: bombRadius,
     enclosureMaxTiles: ENCLOSE_MAX_TILES,
     spreadClicks: SPREAD_CLICKS,
+    spreadStorageLimits: [1250, 2500, 3750].map(bps => SPREAD_CLICKS + Math.floor(SPREAD_CLICKS * bps / 10_000)),
+    shieldStorageLimits: [500, 1000, 1500].map(bps => SHIELDS + Math.floor(SHIELDS * bps / 10_000)),
     enclosures: ENCLOSURES,
     shields: SHIELDS,
     tileShields: TILE_SHIELDS,
@@ -526,16 +530,12 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
                 return {reward: rewardOfKind(this.lengths, kind, enclosures - held.enclosures), charges: this.charges}
             }
             case "spreadClicks": {
-                const spreadClicksLeft = this.rules.spreadOff
-                    ? held.spreadClicksLeft
-                    : Math.min(held.spreadClicksLeft + drawUpTo(SPREAD_PER_BOX), SPREAD_CLICKS)
-                this.hold({...held, spreadClicksLeft})
-                return {reward: rewardOfKind(this.lengths, kind, spreadClicksLeft - held.spreadClicksLeft), charges: this.charges}
+                const kept = this.grantCharges(kind, drawUpTo(SPREAD_PER_BOX))
+                return {reward: rewardOfKind(this.lengths, kind, kept), charges: this.charges}
             }
             case "shields": {
-                const shields = Math.min(held.shields + drawBetween(SHIELDS_MIN_PER_BOX, SHIELDS_PER_BOX), SHIELDS)
-                this.hold({...held, shields})
-                return {reward: rewardOfKind(this.lengths, kind, shields - held.shields), charges: this.charges}
+                const kept = this.grantCharges(kind, drawBetween(SHIELDS_MIN_PER_BOX, SHIELDS_PER_BOX))
+                return {reward: rewardOfKind(this.lengths, kind, kept), charges: this.charges}
             }
             case "virus": {
                 const viruses = Math.min(held.viruses + 1, VIRUSES)
@@ -583,9 +583,19 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         this.bonusCallbacks.forEach(handlers => handlers.onSpread({countryId, tile, spread}))
     }
 
+    public expandCapacity(kind: StorageKind, level: number): boolean {
+        if (!canUpgradeStorage(this.charges, this.rules, kind, level)) return false
+        const field = kind === "shields" ? "shieldStorageLevel" : "spreadStorageLevel"
+        this.hold({...this.charges, [field]: level})
+        return true
+    }
+
     // quantity charges of a kind, as a purchase's grant: capped at the hand's size. Answers how many were kept.
     public grantCharges(kind: BonusReward["kind"], quantity: number): number {
-        const [field, size] = HANDS[kind]
+        if (chargeOff(kind, this.rules)) return 0
+        const [field, base] = HANDS[kind]
+        const upgraded = kind === "shields" || (kind === "spreadClicks" && !this.rules.spreadUnlimited)
+        const size = upgraded ? storageLimit(this.rules, kind, storageLevel(this.charges, kind)) : base
         const held = this.charges[field]
         const kept = Math.max(0, Math.min(held + quantity, size) - held)
         this.hold({...this.charges, [field]: held + kept})

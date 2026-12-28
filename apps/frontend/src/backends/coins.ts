@@ -1,4 +1,4 @@
-import {ChargeKind} from "../domain/bonus.ts"
+import {ChargeKind, StorageKind} from "../domain/bonus.ts"
 import {Plan} from "../domain/shop.ts"
 import {MissionOrder} from "./missions.ts"
 
@@ -24,15 +24,23 @@ export interface CoinsReader {
     readBalance(): Promise<CoinsRead | undefined>
 }
 
-// What an offer sells: charges of a kind, which planet keeps, or streak freezes, which progression keeps.
+// Planet keeps charges and permanent storage levels. Progression keeps streak freezes.
 export type ShopItem =
     | {kind: "charges", charge: ChargeKind, quantity: number}
+    | {kind: "capacity", charge: StorageKind, level: number}
     | {kind: "streakFreezes", quantity: number}
+
+export function itemKey(item: ShopItem): string {
+    switch (item.kind) {
+        case "streakFreezes": return `${item.kind}:${item.quantity}`
+        case "charges": return `${item.kind}:${item.charge}:${item.quantity}`
+        case "capacity": return `${item.kind}:${item.charge}:${item.level}`
+    }
+}
 
 // Whether two offers sell the same item, whatever their price.
 export function sameItem(a: ShopItem, b: ShopItem): boolean {
-    if (a.kind === "charges" && b.kind === "charges") return a.charge === b.charge && a.quantity === b.quantity
-    return a.kind === b.kind && a.quantity === b.quantity
+    return itemKey(a) === itemKey(b)
 }
 
 // What an offer costs. Coins alone for now: a price in euros would be another case of this union.

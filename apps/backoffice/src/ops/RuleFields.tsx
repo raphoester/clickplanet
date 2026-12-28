@@ -79,6 +79,7 @@ export function ValueField({field, typed, inherited, was, onChange}: ValueProps)
             <label className="field">
                 <span className="muted">{field.label}</span>
                 <input type="number" inputMode="decimal" value={typed} placeholder={inherited}
+                       {...(field.kind === "bps" ? {min: 0, max: 100, step: 0.01} : {})}
                        onChange={e => onChange(e.target.value)}/>
             </label>
             {notes.length > 0 && <span className="hint">{notes.join(" · ")}</span>}

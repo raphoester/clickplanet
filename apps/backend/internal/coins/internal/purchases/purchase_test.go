@@ -69,6 +69,27 @@ func TestAPurchaseKeptWholeIsDeliveredWithNoRefund(t *testing.T) {
 	assert.Equal(t, uint32(3), delivered.TakeSnapshot().Kept)
 }
 
+func TestAStoragePurchaseKeepsItsEntireTargetLevelOrRefundsInFull(t *testing.T) {
+	upgrade := offers.Offer{Item: offers.ShieldCapacity, Quantity: 3, Price: 600}
+	bought, paid, _, err := purchases.Bought(purchases.IDOf(ada, request), upgrade, walletOf(600), at)
+	require.NoError(t, err)
+
+	_, _, _, err = bought.Delivered(1, paid, at)
+	require.ErrorIs(t, err, purchases.ErrPartialLevel)
+
+	delivered, wallet, refunds, err := bought.Delivered(3, paid, at)
+	require.NoError(t, err)
+	assert.Empty(t, refunds)
+	assert.Zero(t, wallet.TakeSnapshot().Balance)
+	assert.Equal(t, uint32(3), delivered.TakeSnapshot().Kept)
+
+	rejected, wallet, refunds, err := bought.Delivered(0, paid, at)
+	require.NoError(t, err)
+	require.Len(t, refunds, 1)
+	assert.Equal(t, upgrade.Price, wallet.TakeSnapshot().Balance)
+	assert.Equal(t, upgrade.Price, rejected.TakeSnapshot().Refunded)
+}
+
 func TestWhatTheHandDidNotKeepIsPaidBackRoundedUpForTheBuyer(t *testing.T) {
 	id := purchases.IDOf(ada, request)
 	bought, paid, _, err := purchases.Bought(id, mines, walletOf(100), at)

@@ -114,6 +114,26 @@ describe("the fake planet's move offer", () => {
 })
 
 describe("the fake planet's charges granted by a purchase", () => {
+    it("fills extra slots only with later rewards, independently for each bonus", () => {
+        const {backend} = fakePlanet()
+        expect(backend.grantCharges("shields", 99)).toBe(60)
+        expect(backend.expandCapacity("shields", 2)).toBe(false)
+        expect(backend.expandCapacity("shields", 1)).toBe(true)
+        expect(backend.expandCapacity("shields", 1)).toBe(false)
+        expect(backend.grantCharges("shields", 20)).toBe(3)
+        expect(backend.expandCapacity("shields", 2)).toBe(true)
+        expect(backend.expandCapacity("shields", 3)).toBe(true)
+        expect(backend.expandCapacity("shields", 4)).toBe(false)
+        expect(backend.grantCharges("shields", 20)).toBe(6)
+        expect(backend.grantCharges("spreadClicks", 20)).toBe(8)
+        backend.unlimitSpreads(true, 1)
+        expect(backend.expandCapacity("spreadClicks", 1)).toBe(false)
+        backend.unlimitSpreads(false, 1)
+        expect(backend.expandCapacity("spreadClicks", 1)).toBe(true)
+        expect(backend.expandCapacity("spreadClicks", 2)).toBe(true)
+        expect(backend.grantCharges("spreadClicks", 4)).toBe(2)
+    })
+
     it("keeps what the hand holds room for, and says how many", () => {
         const {backend} = fakePlanet()
 

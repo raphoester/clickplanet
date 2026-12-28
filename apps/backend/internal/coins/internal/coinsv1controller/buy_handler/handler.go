@@ -53,7 +53,7 @@ func (h BuyHandler) Buy(
 	case err == nil:
 		return connect.NewResponse(&coinsv1.BuyResponse{Balance: out.Balance}), nil
 	case errors.Is(err, offers.ErrNotOnSale), errors.Is(err, offers.ErrLocked), errors.Is(err, wallets.ErrTooFew),
-		errors.Is(err, purchases.ErrAnother):
+		errors.Is(err, purchases.ErrAnother), errors.Is(err, purchases.ErrNotNextLevel):
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
 	default:
 		return nil, err //nolint:wrapcheck // the error net answers what is not the caller's fault.

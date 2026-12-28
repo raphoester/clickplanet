@@ -33,7 +33,7 @@ export function draftOf<S extends Kept>(book: Book<S>, set: Kept): Draft {
     const json = (set.rules?.toJson() ?? {}) as JsonObject
     return {
         name: set.name,
-        values: Object.fromEntries(fieldsOf(book).map(field => [field.path, typedOf(valueAt(json, field.path))])),
+        values: Object.fromEntries(fieldsOf(book).map(field => [field.path, typedOf(valueAt(json, field.path), field)])),
         switches: Object.fromEntries(switchesOf(book).map(({path}) => {
             const on = valueAt(json, path)
             return [path, typeof on === "boolean" ? on : undefined]

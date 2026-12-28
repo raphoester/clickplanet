@@ -319,7 +319,7 @@
     scrollbar-gutter: stable;
 }
 
-/* The items: shelves of fat cards. The streak freezes under their own title. */
+/* Permanent storage, bonus packs and streak freezes each get their own shelf. */
 .shop-panel-shelf + .shop-panel-shelf {
     margin-top: var(--space-5);
 }
@@ -475,6 +475,85 @@
     font-size: var(--text-s);
     font-weight: 700;
     color: var(--danger);
+}
+
+/* A change of limit reads across the row. Only a consumable pack wears a quantity tag. */
+.shop-capacity-detail {
+    margin: 0 0 var(--space-3);
+    color: var(--text-soft);
+    font-weight: var(--weight-body);
+}
+
+.shop-panel-grid.shop-capacity-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+}
+
+.shop-capacity-grid .shop-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(114px, 38%);
+    column-gap: var(--space-2);
+    text-align: start;
+}
+
+.shop-capacity-grid .shop-card-art {
+    grid-row: span 2;
+    width: 44px;
+    height: 44px;
+}
+
+.shop-capacity-grid .shop-card-name {
+    align-self: end;
+    margin: 0;
+}
+
+.shop-capacity-change > span,
+.shop-capacity-state {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--text-soft);
+    font-weight: var(--weight-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.shop-capacity-change {
+    grid-column: 2;
+    align-self: start;
+}
+
+.shop-capacity-change > span:first-child {
+    font-size: var(--text-s);
+}
+
+.shop-capacity-change bdi:last-child,
+.shop-capacity-owned {
+    color: var(--xp);
+}
+
+.shop-capacity-grid :is(.shop-card-buy, .shop-card-lock, .shop-capacity-state) {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    margin: 0;
+    justify-content: center;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.shop-capacity-grid .shop-card-buy {
+    padding-inline: var(--space-2);
+}
+
+.shop-capacity-grid .shop-panel-refusal,
+.shop-capacity-short {
+    grid-column: 1 / -1;
+    text-align: end;
+}
+
+.shop-capacity-short {
+    margin: var(--space-1) 0 0;
+    color: var(--text-muted);
+    font-size: var(--text-s);
+    font-weight: var(--weight-body);
 }
 
 /* Flag time: the time held as gold stubs, the gate while days are missing, then the tickets. */

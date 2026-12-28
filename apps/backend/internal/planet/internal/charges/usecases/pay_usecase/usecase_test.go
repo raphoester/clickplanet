@@ -139,6 +139,41 @@ func TestEachGrantIsPaidOnItsOwn(t *testing.T) {
 	assert.Equal(t, charges.Held{Shields: 10}, hands.Kept(alice))
 }
 
+func TestEachStorageLevelIsGrantedOnceAndEachPurchaseRepeatsItsOwnAnswer(t *testing.T) {
+	useCase, hands, streams := setUpTelling()
+	hands.Keep(alice, charges.Held{SpreadClicks: 7})
+	in := pay_usecase.In{Grant: charges.GrantID{15: 1}, Holder: alice, Kind: charges.KindSpreadClicks, Amount: 1, Capacity: true}
+	first, err := useCase.Execute(t.Context(), in)
+	require.NoError(t, err)
+	assert.Equal(t, 1, first.Kept)
+	assert.Equal(t, charges.Held{SpreadClicks: 7, SpreadStorageLevel: 1}, first.Held)
+	require.Len(t, streams.told, 1)
+	assert.Empty(t, streams.told[0].gain.Paid, "the push updates the hand without a reward")
+	assert.Equal(t, first.Held, streams.told[0].gain.After)
+
+	other := in
+	other.Grant = charges.GrantID{15: 2}
+	for range 2 {
+		duplicate, err := useCase.Execute(t.Context(), other)
+		require.NoError(t, err)
+		assert.Zero(t, duplicate.Kept, "a second purchase must be refunded")
+		again, err := useCase.Execute(t.Context(), in)
+		require.NoError(t, err)
+		assert.Equal(t, first, again)
+	}
+	assert.Equal(t, first.Held, hands.Kept(alice))
+	next := in
+	next.Grant, next.Amount = charges.GrantID{15: 3}, 2
+	second, err := useCase.Execute(t.Context(), next)
+	require.NoError(t, err)
+	assert.Equal(t, 2, second.Kept)
+	assert.Equal(t, charges.Held{SpreadClicks: 7, SpreadStorageLevel: 2}, second.Held)
+	again, err := useCase.Execute(t.Context(), in)
+	require.NoError(t, err)
+	assert.Equal(t, first.Kept, again.Kept)
+	assert.Equal(t, second.Held, again.Held)
+}
+
 func TestACallerWithNoAccountIsPaidNothing(t *testing.T) {
 	useCase, _ := setUp()
 

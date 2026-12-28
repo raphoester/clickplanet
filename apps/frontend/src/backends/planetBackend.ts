@@ -164,11 +164,15 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     private budgetCountry = ""
 
     private rules: BonusRules | undefined
+    // A delayed read from before a battle must not replace the new storage limits.
+    private rulesAsked = 0
 
     // The bonuses module's rules, read apart from planet's and told inside BonusRules.
     private grant: GrantRules = NO_GRANT
 
     private charges: Charges = NO_CHARGES
+    // A newer inventory read or a grant on the stream supersedes a read already in flight.
+    private chargesAsked = 0
 
     private allegiance: Allegiance | undefined
 
@@ -644,6 +648,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
 
                 const granted = grantedOf(event)
                 if (granted) {
+                    this.chargesAsked++
                     this.holdCharges(granted)
                     const rewards = gainedOf(event, this.rules)
                     if (rewards.length > 0) this.grantCallbacks.forEach(callback => callback(rewards))
@@ -839,14 +844,17 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     }
 
     private async readRules(): Promise<void> {
+        const asked = ++this.rulesAsked
         const {signal} = this.world
         try {
             const res = await retrying(() => this.client.getChargeRules({}, {signal}), "getChargeRules", signal)
-            if (signal.aborted) return
+            if (signal.aborted || asked !== this.rulesAsked) return
             const rules: BonusRules = {
                 blastRadius: res.blastRadius,
                 enclosureMaxTiles: res.enclosureMaxTiles,
                 spreadClicks: res.spreadClicks,
+                spreadStorageLimits: res.spreadStorageLimits,
+                shieldStorageLimits: res.shieldStorageLimits,
                 enclosures: res.enclosures,
                 shields: res.shields,
                 tileShields: res.tileShields,
@@ -920,13 +928,14 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
     }
 
     private async readCharges(token: string | undefined): Promise<void> {
+        const asked = ++this.chargesAsked
         const headers = new Headers()
         if (token) headers.set(SESSION_HEADER, token)
 
         const {signal} = this.world
         try {
             const res = await retrying(() => this.client.getCharges({}, {headers, signal}), "getCharges", signal)
-            if (signal.aborted) return
+            if (signal.aborted || asked !== this.chargesAsked) return
             if (token !== this.streamToken && token !== this.session.heldIdentity()) return
             this.holdCharges(chargesOfMessage(res.charges))
         } catch (e) {
@@ -1587,6 +1596,8 @@ export function chargesOfMessage(held: ChargesHeld | undefined): Charges {
         bombs: held.bombs,
         enclosures: held.enclosures,
         spreadClicksLeft: held.spreadClicksLeft,
+        ...(held.spreadStorageLevel && {spreadStorageLevel: held.spreadStorageLevel}),
+        ...(held.shieldStorageLevel && {shieldStorageLevel: held.shieldStorageLevel}),
         shields: held.shields,
         viruses: held.viruses,
         mines: held.mines,

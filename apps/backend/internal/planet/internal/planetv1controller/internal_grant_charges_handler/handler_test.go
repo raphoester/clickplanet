@@ -60,6 +60,37 @@ func TestALastingGrantIsKnownForGood(t *testing.T) {
 	assert.Empty(t, brief.paid)
 }
 
+func TestOnlyLastingPurchasesOfTheNextStorageLevelCanExpandAStack(t *testing.T) {
+	for _, test := range []struct {
+		kind           planetv1.BonusKind
+		amount         uint32
+		lasting, valid bool
+	}{
+		{planetv1.BonusKind_BONUS_KIND_SHIELDS, 3, true, true},
+		{planetv1.BonusKind_BONUS_KIND_SPREAD_CLICKS, 2, true, true},
+		{planetv1.BonusKind_BONUS_KIND_SHIELDS, 1, false, false},
+		{planetv1.BonusKind_BONUS_KIND_SHIELDS, 4, true, false},
+		{planetv1.BonusKind_BONUS_KIND_SPREAD_CLICKS, 1, true, true},
+		{planetv1.BonusKind_BONUS_KIND_REFILL, 1, true, false},
+		{planetv1.BonusKind_BONUS_KIND_BOMB, 0, true, false},
+	} {
+		brief, lasting := &payment{}, &payment{}
+		req := request(test.lasting)
+		req.Capacity, req.Amount, req.Kind = true, test.amount, test.kind
+		_, err := internal_grant_charges_handler.New(brief, lasting).GrantCharges(t.Context(), connect.NewRequest(req))
+		assert.Empty(t, brief.paid)
+		if !test.valid {
+			assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err), test)
+			assert.Empty(t, lasting.paid)
+			continue
+		}
+		require.NoError(t, err)
+		require.Len(t, lasting.paid, 1)
+		assert.True(t, lasting.paid[0].Capacity)
+		assert.Equal(t, int(test.amount), lasting.paid[0].Amount)
+	}
+}
+
 func TestABadGrantIsRefusedAndPaysNothing(t *testing.T) {
 	for name, breaks := range map[string]func(*planetv1.InternalGrantChargesRequest){
 		"no grant id":     func(r *planetv1.InternalGrantChargesRequest) { r.GrantId = "" },

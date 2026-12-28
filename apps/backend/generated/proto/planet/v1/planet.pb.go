@@ -5442,8 +5442,11 @@ type ChargesHeld struct {
 	Mines            uint32                 `protobuf:"varint,7,opt,name=mines,proto3" json:"mines,omitempty"`
 	Rallies          uint32                 `protobuf:"varint,8,opt,name=rallies,proto3" json:"rallies,omitempty"`
 	Traps            uint32                 `protobuf:"varint,12,opt,name=traps,proto3" json:"traps,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Permanent levels, zero for base storage. GetChargeRules gives the live limits.
+	ShieldStorageLevel uint32 `protobuf:"varint,13,opt,name=shield_storage_level,json=shieldStorageLevel,proto3" json:"shield_storage_level,omitempty"`
+	SpreadStorageLevel uint32 `protobuf:"varint,14,opt,name=spread_storage_level,json=spreadStorageLevel,proto3" json:"spread_storage_level,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *ChargesHeld) Reset() {
@@ -5535,6 +5538,20 @@ func (x *ChargesHeld) GetRallies() uint32 {
 func (x *ChargesHeld) GetTraps() uint32 {
 	if x != nil {
 		return x.Traps
+	}
+	return 0
+}
+
+func (x *ChargesHeld) GetShieldStorageLevel() uint32 {
+	if x != nil {
+		return x.ShieldStorageLevel
+	}
+	return 0
+}
+
+func (x *ChargesHeld) GetSpreadStorageLevel() uint32 {
+	if x != nil {
+		return x.SpreadStorageLevel
 	}
 	return 0
 }
@@ -5717,13 +5734,17 @@ type GetChargeRulesResponse struct {
 	// The tiles a wave's water goes inland in the first quarter of its reach; one less each quarter after.
 	WaveDepth uint32 `protobuf:"varint,35,opt,name=wave_depth,json=waveDepth,proto3" json:"wave_depth,omitempty"`
 	// Hide these slots while grants and spending are disabled. Held charges are preserved.
-	RefillsOff    bool `protobuf:"varint,36,opt,name=refills_off,json=refillsOff,proto3" json:"refills_off,omitempty"`
-	ShieldsOff    bool `protobuf:"varint,37,opt,name=shields_off,json=shieldsOff,proto3" json:"shields_off,omitempty"`
-	VirusesOff    bool `protobuf:"varint,38,opt,name=viruses_off,json=virusesOff,proto3" json:"viruses_off,omitempty"`
-	MinesOff      bool `protobuf:"varint,39,opt,name=mines_off,json=minesOff,proto3" json:"mines_off,omitempty"`
-	TrapsOff      bool `protobuf:"varint,40,opt,name=traps_off,json=trapsOff,proto3" json:"traps_off,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	RefillsOff bool `protobuf:"varint,36,opt,name=refills_off,json=refillsOff,proto3" json:"refills_off,omitempty"`
+	ShieldsOff bool `protobuf:"varint,37,opt,name=shields_off,json=shieldsOff,proto3" json:"shields_off,omitempty"`
+	VirusesOff bool `protobuf:"varint,38,opt,name=viruses_off,json=virusesOff,proto3" json:"viruses_off,omitempty"`
+	MinesOff   bool `protobuf:"varint,39,opt,name=mines_off,json=minesOff,proto3" json:"mines_off,omitempty"`
+	TrapsOff   bool `protobuf:"varint,40,opt,name=traps_off,json=trapsOff,proto3" json:"traps_off,omitempty"`
+	// Total capacities at storage levels 1, 2 and 3 under the active rules.
+	// An unchanged limit means the next level has no effect in this mode.
+	ShieldStorageLimits []uint32 `protobuf:"varint,41,rep,packed,name=shield_storage_limits,json=shieldStorageLimits,proto3" json:"shield_storage_limits,omitempty"`
+	SpreadStorageLimits []uint32 `protobuf:"varint,42,rep,packed,name=spread_storage_limits,json=spreadStorageLimits,proto3" json:"spread_storage_limits,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *GetChargeRulesResponse) Reset() {
@@ -6013,6 +6034,20 @@ func (x *GetChargeRulesResponse) GetTrapsOff() bool {
 		return x.TrapsOff
 	}
 	return false
+}
+
+func (x *GetChargeRulesResponse) GetShieldStorageLimits() []uint32 {
+	if x != nil {
+		return x.ShieldStorageLimits
+	}
+	return nil
+}
+
+func (x *GetChargeRulesResponse) GetSpreadStorageLimits() []uint32 {
+	if x != nil {
+		return x.SpreadStorageLimits
+	}
+	return nil
 }
 
 type TollStep struct {
@@ -8036,7 +8071,7 @@ const file_planet_v1_planet_proto_rawDesc = "" +
 	"\n" +
 	"country_id\x18\x02 \x01(\tR\tcountryId\x12\x17\n" +
 	"\atile_id\x18\x03 \x01(\rR\x06tileId\x12/\n" +
-	"\aversion\x18\x04 \x01(\v2\x15.planet.v1.MapVersionR\aversion\"\xb5\x02\n" +
+	"\aversion\x18\x04 \x01(\v2\x15.planet.v1.MapVersionR\aversion\"\x99\x03\n" +
 	"\vChargesHeld\x12\x18\n" +
 	"\arefills\x18\t \x01(\rR\arefills\x12\x14\n" +
 	"\x05bombs\x18\n" +
@@ -8049,12 +8084,13 @@ const file_planet_v1_planet_proto_rawDesc = "" +
 	"\aviruses\x18\v \x01(\rR\aviruses\x12\x14\n" +
 	"\x05mines\x18\a \x01(\rR\x05mines\x12\x18\n" +
 	"\arallies\x18\b \x01(\rR\arallies\x12\x14\n" +
-	"\x05traps\x18\f \x01(\rR\x05trapsJ\x04\b\x01\x10\x02J\x04\b\x04\x10\x05J\x04\b\x06\x10\aR\x06refillR\x04bombR\x05virusR\aenclose\"\x13\n" +
+	"\x05traps\x18\f \x01(\rR\x05traps\x120\n" +
+	"\x14shield_storage_level\x18\r \x01(\rR\x12shieldStorageLevel\x120\n" +
+	"\x14spread_storage_level\x18\x0e \x01(\rR\x12spreadStorageLevelJ\x04\b\x01\x10\x02J\x04\b\x04\x10\x05J\x04\b\x06\x10\aR\x06refillR\x04bombR\x05virusR\aenclose\"\x13\n" +
 	"\x11GetChargesRequest\"F\n" +
 	"\x12GetChargesResponse\x120\n" +
 	"\acharges\x18\x01 \x01(\v2\x16.planet.v1.ChargesHeldR\acharges\"\x17\n" +
-	"\x15GetChargeRulesRequest\"\xa6\n" +
-	"\n" +
+	"\x15GetChargeRulesRequest\"\x8e\v\n" +
 	"\x16GetChargeRulesResponse\x12!\n" +
 	"\fblast_radius\x18\x01 \x01(\x01R\vblastRadius\x12.\n" +
 	"\x13enclosure_max_tiles\x18\x02 \x01(\rR\x11enclosureMaxTiles\x12#\n" +
@@ -8106,7 +8142,9 @@ const file_planet_v1_planet_proto_rawDesc = "" +
 	"\vviruses_off\x18& \x01(\bR\n" +
 	"virusesOff\x12\x1b\n" +
 	"\tmines_off\x18' \x01(\bR\bminesOff\x12\x1b\n" +
-	"\ttraps_off\x18( \x01(\bR\btrapsOffJ\x04\b\x05\x10\x06J\x04\b\t\x10\n" +
+	"\ttraps_off\x18( \x01(\bR\btrapsOff\x122\n" +
+	"\x15shield_storage_limits\x18) \x03(\rR\x13shieldStorageLimits\x122\n" +
+	"\x15spread_storage_limits\x18* \x03(\rR\x13spreadStorageLimitsJ\x04\b\x05\x10\x06J\x04\b\t\x10\n" +
 	"J\x04\b\x0f\x10\x10R\thome_soilR\x0esign_in_refillR\fspread_rings\"<\n" +
 	"\bTollStep\x12\x14\n" +
 	"\x05share\x18\x01 \x01(\x01R\x05share\x12\x1a\n" +

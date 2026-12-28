@@ -38,8 +38,10 @@ export type BonusReward =
     traps: number
 }
 
-// Every kind is a count, up to what a hand holds of it (BonusRules).
+// Storage levels belong to the account. The active rules give each level its limit.
 export type Charges = {
+    shieldStorageLevel?: number
+    spreadStorageLevel?: number
     refills: number
     bombs: number
     enclosures: number
@@ -56,6 +58,27 @@ export const NO_CHARGES: Charges = {
 }
 
 export type ChargeKind = BonusReward["kind"]
+
+export type StorageKind = "shields" | "spreadClicks"
+
+export function storageLevel(charges: Charges, kind: StorageKind): number {
+    return (kind === "shields" ? charges.shieldStorageLevel : charges.spreadStorageLevel) ?? 0
+}
+
+export function storageLimits(rules: BonusRules, kind: StorageKind): readonly number[] {
+    return kind === "shields" ? rules.shieldStorageLimits : rules.spreadStorageLimits
+}
+
+// Planet sends the total for each purchased level in order. Level zero always uses the base.
+export function storageLimit(rules: BonusRules, kind: StorageKind, level: number): number {
+    return storageLimits(rules, kind)[level - 1] ?? rules[kind]
+}
+
+export function canUpgradeStorage(charges: Charges, rules: BonusRules | undefined, kind: StorageKind, level: number): boolean {
+    if (!rules || chargeOff(kind, rules) || (kind === "spreadClicks" && rules.spreadUnlimited)) return false
+    const current = storageLevel(charges, kind)
+    return level === current + 1 && storageLimit(rules, kind, level) > storageLimit(rules, kind, current)
+}
 
 export const CHARGE_KINDS: readonly ChargeKind[] = [
     "refill", "bomb", "spreadClicks", "encloseClicks", "shields", "virus", "mine", "rally", "trap",
@@ -204,6 +227,8 @@ export function slotOf(notice: BonusNotice): ChargeKind {
 export type BonusRules = {
     blastRadius: number
     enclosureMaxTiles: number
+    shieldStorageLimits: readonly number[]
+    spreadStorageLimits: readonly number[]
     spreadClicks: number
     enclosures: number
     shields: number

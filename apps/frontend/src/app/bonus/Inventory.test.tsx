@@ -249,6 +249,19 @@ describe("Inventory", () => {
         expect(slot(/^Shield, 7\/12/)).toBeTruthy()
     })
 
+    it("uses the current rules for owned levels, preserving surplus when a battle ends", () => {
+        const charges = {...NO_CHARGES, spreadClicksLeft: 14, spreadStorageLevel: 2, shields: 7, shieldStorageLevel: 1}
+        render(inventory({charges, rules: {...RULES, spreadClicks: 16, spreadStorageLimits: [16, 16, 16]}}))
+        expect(slot(/^Spread, 14\/16/)).toBeTruthy()
+        expect(slot(/^Shield, 7\/13/)).toBeTruthy()
+        act(() => useBonus.getState().setRules({...RULES, shields: 60, shieldStorageLimits: [63, 66, 69], spreadUnlimited: true}))
+        expect(slot(/^Spread, ∞/)).toBeTruthy()
+        expect(slot(/^Shield, 7\/63/)).toBeTruthy()
+        act(() => useBonus.getState().setRules(RULES))
+        expect(slot(/^Spread, 14\/10/)).toBeTruthy()
+        expect(useBonus.getState().charges).toEqual(charges)
+    })
+
     it("offers enclose with none held while enclosures are unlimited, and lets it be switched off", () => {
         const toggle = vi.fn()
         const unlimited = {...RULES, enclosuresUnlimited: true}

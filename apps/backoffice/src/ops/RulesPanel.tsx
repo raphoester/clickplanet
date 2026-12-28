@@ -11,7 +11,7 @@ import {useCall} from "../useCall.ts"
 import {BoardField, SwitchField, ValueField} from "./RuleFields.tsx"
 import {
     BOARD_LABEL, changesOf, CHARGE_SWITCHES, clicksOf, complete, copyOf, DEFAULT_SET, Draft, draftOf, GROUPS, playedOf, playOf, saveRuleSet,
-    tempoOf, tollOf, TollStep,
+    storagePreview, tempoOf, tollOf, TollStep,
 } from "./rules.ts"
 import {changedAt} from "./ruleValues.ts"
 
@@ -173,6 +173,15 @@ function SetForm({planet, editing, onCancel, onSaved}: {
                                         inherits={defaults !== undefined} boards={[...BOARDS.keys()]}
                                         onChange={board => change({board})}/>
                         )}
+                        {group.title === "Storage upgrades" && <>
+                            <p className="hint">
+                                Enter each level’s total increase over the base limit, from 0 to 100% with up to two decimals.
+                                Extra slots round down. Players can only buy a level if it adds space.
+                                Set all three to 0 to pause upgrades for a bonus. Set prices in Coin rules.
+                            </p>
+                            <p className="hint">Base → Level 1 → Level 2 → Level 3</p>
+                            {storagePreview(draft, defaults).map(line => <p key={line}>{line}</p>)}
+                        </>}
                         <div className="fields">
                             {group.fields.map(field => (
                                 <ValueField

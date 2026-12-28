@@ -68,6 +68,15 @@ func (u *UseCase) Execute(ctx context.Context, in In) (Out, error) {
 		if refused != nil {
 			return fmt.Errorf("cannot buy %d %s: %w", in.Wanted.Quantity, in.Wanted.Item, refused)
 		}
+		if offer.Item.Capacity() {
+			storage, err := u.purchases.Storage(ctx, in.Account, offer.Item)
+			if err != nil {
+				return fmt.Errorf("failed to check for an earlier upgrade: %w", err)
+			}
+			if storage.Pending || offer.Quantity != storage.Level+1 {
+				return fmt.Errorf("%w: %s level %d", purchases.ErrNotNextLevel, offer.Item, offer.Quantity)
+			}
+		}
 
 		bought, paid, debit, err := purchases.Bought(id, offer, wallet, u.clock.Now())
 		if err != nil {

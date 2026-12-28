@@ -43,8 +43,8 @@ bomb.
 
 ## A level reached
 
-- **A level-up fills every stack the gates let, in one call to `FillCharges`**, so planet tells the page one grant. The
-  bonuses module names the kinds and never an amount: the size is planet's.
+- **A level-up fills every eligible stack to its base limit in one call to `FillCharges`**, so planet tells the page
+  one grant. Planet decides the size and leaves [extra storage](charges.md#permanent-storage) untouched.
 - **The kinds the level unlocks come with the call.** The fill does not read the unlocks kept, which come in another
   call, in no order with this one.
 - **The grant id is progression's, one per account and level**, kept for good by planet, so a call made again on any

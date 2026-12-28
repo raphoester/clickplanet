@@ -43,7 +43,7 @@ export const CoinService = {
      * later; what it does not keep (a full stack of charges, the most freezes held) is paid back in coins.
      * Unauthenticated without a token, PermissionDenied for a guest, InvalidArgument for a bad request_id or an offer of
      * no item, FailedPrecondition for an offer not on sale at that price, a kind of charge the caller has not unlocked, or
-     * too few coins.
+     * too few coins, a storage level out of sequence or a storage purchase pending.
      *
      * @generated from rpc coins.v1.CoinService.Buy
      */

@@ -89,6 +89,31 @@ describe("the game rules page", () => {
         expect(sent(admin)?.rules?.clicks?.newAccountClicks).toBe(60)
     })
 
+    it("previews storage limits against the battle base and saves only overridden percentages", async () => {
+        const admin = withSlow()
+        render(<RulesPanel planet={admin}/>)
+        fireEvent.click(await screen.findByRole("button", {name: "Edit slow"}))
+        expect(screen.getByText("Shields · 60 → 63 → 66 → 69")).toBeTruthy()
+        expect(screen.getByText("Spread clicks · 8 → 9 → 10 → 11")).toBeTruthy()
+        pick("Shields off", "yes")
+        pick("Spread unlimited: spread spends no charge", "yes")
+        expect(screen.getByText("Shields · Disabled")).toBeTruthy()
+        expect(screen.getByText("Spread clicks · Unlimited")).toBeTruthy()
+        pick("Shields off", "default")
+        pick("Spread unlimited: spread spends no charge", "default")
+        expect(screen.getByLabelText("Spread clicks, level 1 (%)")).toHaveProperty("placeholder", "12.5")
+        type("Spread clicks held", "24")
+        expect(screen.getByText("Spread clicks · 24 → 27 → 30 → 33")).toBeTruthy()
+        type("Spread clicks, level 1 (%)", "0")
+        type("Spread clicks, level 2 (%)", "12.49")
+        expect(screen.getByText("Spread clicks · 24 → 24 → 26 → 33")).toBeTruthy()
+        save()
+        await waitFor(() => expect(sent(admin)?.name).toBe("slow"))
+        expect(sent(admin)?.rules?.charges?.toJson()).toEqual({
+            spread: {clicks: 24, storage: {levelOneBps: 0, levelTwoBps: 1249}},
+        })
+    })
+
     it("edits a set once confirmed, and reads the rules again", async () => {
         const admin = withCalm()
         render(<RulesPanel planet={admin}/>)
@@ -370,7 +395,7 @@ describe("the game rules page", () => {
 
         fireEvent.click(await screen.findByRole("button", {name: "Edit slow"}))
         expect((screen.getByLabelText("Clicks in hand") as HTMLInputElement).value).toBe("")
-        expect(screen.getByText("default: 60")).toBeTruthy()
+        expect(within(screen.getByRole("group", {name: "Clicks"})).getByText("default: 60")).toBeTruthy()
         expect((screen.getByLabelText(BOMBS_OFF) as HTMLSelectElement).value).toBe("default")
         expect(screen.getByText("Default's: 10% ×1.5, 20% ×2.5, 30% ×4")).toBeTruthy()
         type("Clicks in hand", "40")

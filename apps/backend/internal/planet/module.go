@@ -52,6 +52,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges/usecases/drop_bomb_usecase/prom_drop_bomb"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges/usecases/drop_bomb_usecase/refusal_drop_bomb"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges/usecases/fill_usecase"
+	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges/usecases/forget_charges_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges/usecases/get_charges_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges/usecases/grant_charges_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/planet/internal/charges/usecases/grant_charges_usecase/audit_grant_charges"
@@ -372,7 +373,8 @@ func NewModule(config Config) cpbootstrap.Module {
 			played := clicks.NewPlayed()
 			inForce := cprules.NewInForce[*planetv1.Rules](clock)
 			chargeRules := cprules.Reader(inForce, charges.Part)
-			hands := charges.NewCharges(postgres_charge_store.New(db), chargeRules)
+			chargeStore := postgres_charge_store.New(db)
+			hands := charges.NewCharges(chargeStore, chargeRules)
 			placementStore := postgres_placement_store.New(db)
 			escrow := placements.NewEscrow(db, hands, placementStore, uuid_id_provider.Provider{}, clock)
 			// Before any request, and a failure only waits for the next boot: a row this boot made is a shield not flushed yet.
@@ -495,6 +497,13 @@ func NewModule(config Config) cpbootstrap.Module {
 				return fmt.Errorf("failed to subscribe the reverts to player.v1.PlayerForgotten: %w", err)
 			}
 
+			chargesForgotten, err := cpredis.Subscribe(ctx, streams, "planet-charges-forgotten",
+				log_subscriber.New(player_forgotten_subscriber.New(forget_charges_usecase.New(chargeStore)), props.Logger))
+			if err != nil {
+				closeStores()
+				return fmt.Errorf("failed to subscribe the charges to player.v1.PlayerForgotten: %w", err)
+			}
+
 			recent := recent_history_query.NewPostgresQuery(db, tilesStorage, eraStore, clock)
 			_ = log_build.New(recent.Restore, props.Logger)(ctx)
 			recentRunner := recent_history_query.Runner{Next: log_build.New(recent.Next, props.Logger)}
@@ -502,7 +511,8 @@ func NewModule(config Config) cpbootstrap.Module {
 			// Not closers: closers run before the runners' last flush, and the relays' last send. A revert the stop
 			// interrupts keeps its end in postgres, so the next boot runs it again.
 			props.Runners.Add(cppg.CloseAfter(db, props.Logger, tilesStorage, takings, reverting, blanking, moving, recentRunner,
-				cpredis.CloseAfter(streams, props.Logger, deletions, revertsForgotten, relay, relayForgotten, flagsOpened, flagsClosed, flagsHeld,
+				cpredis.CloseAfter(streams, props.Logger, deletions, revertsForgotten, chargesForgotten, relay, relayForgotten,
+					flagsOpened, flagsClosed, flagsHeld,
 					facts.NewRelay(told, streams, factsRelayInterval), cpoutbox.NewRelay("planet-outbox", db, streams, props.Logger))))
 			props.Runners.Add(ledger.NewRetention(config.Ledger, takings, clock))
 			archiveStore := postgres_archive_store.New(db)

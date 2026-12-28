@@ -50,6 +50,23 @@ func (s *StoreContractSuite) TestAHandSpentToNothingHoldsNothing() {
 	s.Equal(Held{}, s.held(s.Holder(1)))
 }
 
+func (s *StoreContractSuite) TestTheLastChargeSpentLeavesTheSpaceForBothKinds() {
+	wallet := NewCharges(s.store, TestRules)
+	ctx, holder := s.T().Context(), s.Holder(1)
+	_, err := wallet.Expand(ctx, holder, KindShields, 1)
+	s.Require().NoError(err)
+	s.Equal(Held{ShieldStorageLevel: 1}, s.held(holder))
+	_, err = wallet.Grant(ctx, holder, KindShields, 1)
+	s.Require().NoError(err)
+	for level := 1; level <= 2; level++ {
+		_, err = wallet.Expand(ctx, holder, KindSpreadClicks, level)
+		s.Require().NoError(err)
+	}
+	s.Require().NoError(wallet.Spend(ctx, holder, KindShields))
+	s.Equal(Held{ShieldStorageLevel: 1, SpreadStorageLevel: 2}, s.held(holder))
+	s.Equal(Held{}, s.held(s.Holder(2)))
+}
+
 func (s *StoreContractSuite) TestARefusedChangeKeepsNothingAndSaysWhy() {
 	s.keep(s.Holder(1), Held{Bombs: 1})
 	refused := errors.New("refused")

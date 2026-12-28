@@ -78,29 +78,42 @@ export function chargeLabel(kind: BonusKind): string {
     return CHARGES.find(charge => charge.kind === kind)?.label ?? `Kind ${kind}`
 }
 
-// What an offer sells: charges of a kind, or streak freezes.
-export type Item = {case: "charges", kind: BonusKind} | {case: "streakFreezes"}
+export type Item = {case: "charges" | "capacity", kind: BonusKind} | {case: "streakFreezes"}
 
-// Every item an offer can sell, as the form's list names it: the charges in the ladder's order, then the freeze.
+export const STORAGE_LEVELS = [1, 2, 3]
+
+// Only a newly selected upgrade gets the starting price. Game rules set the gain at each level.
+const CAPACITIES = [
+    {kind: BonusKind.SHIELDS, label: "Shield capacity", price: "150"},
+    {kind: BonusKind.SPREAD_CLICKS, label: "Spread click capacity", price: "300"},
+]
+
+function capacityOf(kind: BonusKind) {
+    return CAPACITIES.find(entry => entry.kind === kind)
+}
+
 export const ITEMS: {item: Item, value: string, label: string}[] = [
     ...CHARGES.map(({kind, label}) => ({item: {case: "charges" as const, kind}, value: `charges:${kind}`, label})),
     {item: {case: "streakFreezes"}, value: "streakFreezes", label: "Streak freeze"},
+    ...CAPACITIES.map(({kind, label}) => ({item: {case: "capacity" as const, kind}, value: `capacity:${kind}`, label})),
 ]
 
 export function itemValue(item: Item): string {
-    return item.case === "charges" ? `charges:${item.kind}` : item.case
+    return item.case === "streakFreezes" ? item.case : `${item.case}:${item.kind}`
 }
 
-export function itemOf(value: string): Item {
-    return ITEMS.find(choice => choice.value === value)?.item ?? ITEMS[0].item
+export function selectItem(value: string): Partial<OfferDraft> {
+    const item = ITEMS.find(choice => choice.value === value)?.item ?? ITEMS[0].item
+    const capacity = item.case === "capacity" && capacityOf(item.kind)
+    return capacity ? {item, quantity: "1", price: capacity.price} : {item}
 }
 
 export function itemLabel(item: Item): string {
+    if (item.case === "capacity") return capacityOf(item.kind)?.label ?? `${chargeLabel(item.kind)} capacity`
     return item.case === "charges" ? chargeLabel(item.kind) : "Streak freeze"
 }
 
-// The offers on sale, in the page's order, as typed. An offer of no item, or one the form does not know, is left out:
-// the server refuses to keep one.
+// The ledger's quantity is the target level for a storage purchase.
 export type OfferDraft = {item: Item, quantity: string, price: string}
 
 export function offersOf(rules: Rules | undefined): OfferDraft[] {
@@ -112,7 +125,9 @@ export function draftsOf(offer: Offer): OfferDraft[] {
     const price = String(offer.price)
     switch (offer.item.case) {
         case "charges":
-            return [{item: {case: "charges", kind: offer.item.value.kind}, quantity: String(offer.item.value.quantity), price}]
+            return [{item: {case: offer.item.case, kind: offer.item.value.kind}, quantity: String(offer.item.value.quantity), price}]
+        case "capacity":
+            return [{item: {case: offer.item.case, kind: offer.item.value.kind}, quantity: String(offer.item.value.level), price}]
         case "streakFreezes":
             return [{item: {case: "streakFreezes"}, quantity: String(offer.item.value.quantity), price}]
         case undefined:
@@ -121,13 +136,23 @@ export function draftsOf(offer: Offer): OfferDraft[] {
 }
 
 export function offerWords(offer: OfferDraft): string {
-    return `${offer.quantity.trim()} × ${itemLabel(offer.item)} for ${offer.price.trim()} coins`
+    const label = itemLabel(offer.item)
+    const quantity = offer.quantity.trim()
+    const what = offer.item.case === "capacity" ? `${label} level ${quantity} (permanent)` : `${quantity} × ${label}`
+    return `${what} for ${offer.price.trim()} coins`
 }
 
-// The first offer whose quantity or price is not a whole number above 0. The server checks the rest, and says each.
 export function offerFlawOf(offers: OfferDraft[]): string | undefined {
+    const upgrades = new Set<string>()
     for (const [i, offer] of offers.entries()) {
-        if (!above0(offer.quantity)) return `Offer ${i + 1} · Quantity: a whole number above 0.`
+        const {item} = offer
+        if (item.case === "capacity") {
+            const level = Number(offer.quantity)
+            if (!capacityOf(item.kind) || !STORAGE_LEVELS.includes(level)) return `Offer ${i + 1} has an unsupported capacity upgrade.`
+            const key = `${item.kind}:${level}`
+            if (upgrades.has(key)) return `Offer ${i + 1} repeats a permanent upgrade.`
+            upgrades.add(key)
+        } else if (!above0(offer.quantity)) return `Offer ${i + 1} · Quantity: a whole number above 0.`
         if (!above0(offer.price)) return `Offer ${i + 1} · Price: a whole number above 0.`
     }
     return undefined
@@ -158,7 +183,9 @@ function offerOf({item, quantity, price}: OfferDraft): Offer {
     const typed = {quantity: Number(quantity), price: BigInt(price.trim())}
     switch (item.case) {
         case "charges":
-            return new Offer({item: {case: "charges", value: {kind: item.kind, quantity: typed.quantity}}, price: typed.price})
+            return new Offer({item: {case: item.case, value: {kind: item.kind, quantity: typed.quantity}}, price: typed.price})
+        case "capacity":
+            return new Offer({item: {case: item.case, value: {kind: item.kind, level: typed.quantity}}, price: typed.price})
         case "streakFreezes":
             return new Offer({item: {case: "streakFreezes", value: {quantity: typed.quantity}}, price: typed.price})
     }

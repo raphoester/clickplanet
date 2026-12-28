@@ -211,7 +211,7 @@ type InternalServiceClient interface {
 	// What does not fit is not granted.
 	// InvalidArgument for a bad id, an unknown kind or no amount.
 	GrantCharges(context.Context, *connect.Request[v1.InternalGrantChargesRequest]) (*connect.Response[v1.InternalGrantChargesResponse], error)
-	// Fills each stack named up to its size, at once, in one grant. Planet keeps the grant_id for good and grants it
+	// Fills each stack named up to its base size, at once, in one grant. Planet keeps the grant_id for good and grants it
 	// once. A kind the rules turn off is kept none of. InvalidArgument for a bad id, an unknown kind or no kind.
 	FillCharges(context.Context, *connect.Request[v1.FillChargesRequest]) (*connect.Response[v1.FillChargesResponse], error)
 	// Whether the map takes no play now: the rules in force freeze it, or an arena's freeze holds it.
@@ -765,7 +765,7 @@ type InternalServiceHandler interface {
 	// What does not fit is not granted.
 	// InvalidArgument for a bad id, an unknown kind or no amount.
 	GrantCharges(context.Context, *connect.Request[v1.InternalGrantChargesRequest]) (*connect.Response[v1.InternalGrantChargesResponse], error)
-	// Fills each stack named up to its size, at once, in one grant. Planet keeps the grant_id for good and grants it
+	// Fills each stack named up to its base size, at once, in one grant. Planet keeps the grant_id for good and grants it
 	// once. A kind the rules turn off is kept none of. InvalidArgument for a bad id, an unknown kind or no kind.
 	FillCharges(context.Context, *connect.Request[v1.FillChargesRequest]) (*connect.Response[v1.FillChargesResponse], error)
 	// Whether the map takes no play now: the rules in force freeze it, or an arena's freeze holds it.

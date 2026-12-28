@@ -13,6 +13,8 @@ import {
     NEVER,
     NO_LEVEL,
     slotOf,
+    storageLevel,
+    storageLimit,
     Switches,
 } from '../../domain/bonus.ts'
 import {BonusGuide, isLearning, isNew} from '../../domain/bonusGuide.ts'
@@ -174,7 +176,7 @@ export default function Inventory(
                     kind,
                     name: t("bonus.spread"),
                     held: spreadUnlimited || charges.spreadClicksLeft > 0,
-                    count: spreadUnlimited ? "∞" : countOf(charges.spreadClicksLeft, rules?.spreadClicks),
+                    count: spreadUnlimited ? "∞" : countOf(charges.spreadClicksLeft, rules && storageLimit(rules, kind, storageLevel(charges, kind))),
                     endless: spreadUnlimited,
                     on: switches.spread,
                     state: switches.spread ? t("inventory.state.on") : undefined,
@@ -206,7 +208,7 @@ export default function Inventory(
                     kind,
                     name: t("bonus.shield"),
                     held: charges.shields > 0,
-                    count: countOf(charges.shields, rules?.shields),
+                    count: countOf(charges.shields, rules && storageLimit(rules, kind, storageLevel(charges, kind))),
                     on: switches.shield,
                     state: switches.shield ? t("inventory.state.on") : undefined,
                     hint: switches.shield ? t("inventory.shield.off") : t("inventory.shield.hint"),
