@@ -63,8 +63,9 @@ model. Look for an Actions warning and the summary if the editor or writer faile
 The original Claude adapters and their instructions remain in `posts/claude_editor` and `narration/claude_writer`.
 The injection point is `clips.AI` in `clips/providers.go`. Empty or `openai` selects Luna. A future return to Claude
 requires wiring `Provider` to `anthropic` and injecting its configuration there. This selects Haiku for editing and
-Sonnet for narration. Comparisons can inject additional writers there as well. A repository variable or a leftover
-Anthropic key alone has no effect. Run the three replay cases and listen to a narration before a provider change.
+Sonnet for narration. Claude's original prompts include screened player names. A comparison involving an OpenAI
+writer shares only player numbers with the writers. A repository variable or a leftover Anthropic key alone has
+no effect. Run the three replay cases and listen to a narration before a provider change.
 
 ## Replaying a comparison
 
