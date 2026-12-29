@@ -49,7 +49,7 @@ func VerdictOf(kept string) (Verdict, error) {
 var (
 	ErrNotJudged      = errors.New("no judgement is kept")
 	ErrUnknownVerdict = errors.New("not a verdict")
-	// The judge is off: no ANTHROPIC_API_KEY.
+	// The judge is off: no model API key.
 	ErrNoJudge = errors.New("no judge")
 	// The judge would not judge this report, and would not the next time: the model refused it, or the API the request.
 	ErrUnjudgeable = errors.New("the judge cannot judge it")

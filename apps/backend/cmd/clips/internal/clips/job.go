@@ -2,18 +2,17 @@ package clips
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
 
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/narration"
-	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/narration/claude_writer"
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/narration/tones"
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/narration/usecases/bench_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/posts"
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/posts/claude_editor"
+	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/posts/editor_prompt"
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/posts/experiments"
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/posts/generator_output"
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/posts/log_history"
@@ -41,7 +40,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/replays/usecases/fetch_round_usecase/log_fetch_round"
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/replays/usecases/fetch_turn_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/replays/usecases/fetch_turn_usecase/log_fetch_turn"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -72,9 +70,8 @@ type (
 
 // The writers of the war report's bench.
 const (
-	Haiku  = narration.Haiku
-	Sonnet = narration.Sonnet
-	Opus   = narration.Opus
+	Luna  = narration.Luna
+	Terra = narration.Terra
 )
 
 type Config struct {
@@ -83,8 +80,8 @@ type Config struct {
 	PerRun int
 	// Each clip is one post on all of them that have room left in their day.
 	Platforms []Platform
-	// The editor's. No key is no editor: every run is its seasonal stories alone, and says why.
-	Anthropic cpanthropic.Config
+	// The editor and narrator share one API client.
+	AI
 	// The control alone, whatever experiment is on (the repository's CLIPS_LAB=off; docs/video-lab.md).
 	LabOff bool
 	// edit: the experiment tried at the run's first pick, on or off; empty is none.
@@ -119,11 +116,6 @@ var (
 )
 
 const TikTok = posts.TikTok
-
-// What a call of input tokens in and output out costs the editor's model.
-func SpendOf(input, output int64) posts.Spend {
-	return claude_editor.SpendOf(claude_editor.DefaultModel, input, 0, 0, output)
-}
 
 // A story as the generator's --story takes it, in JSON.
 func StoryJSON(story Story) ([]byte, error) {
@@ -216,7 +208,11 @@ func Choose(ctx context.Context, findings string, config Config, logger *slog.Lo
 	if err != nil {
 		return Choice{}, fmt.Errorf("failed to reach the backend's publishing module: %w", err)
 	}
-	editor, narrator, err := writersOf(config.Anthropic)
+	model, err := config.defaultModel()
+	if err != nil {
+		return Choice{}, err
+	}
+	editor, narrator, err := config.writersOf(model)
 	if err != nil {
 		return Choice{}, err
 	}
@@ -246,36 +242,10 @@ func labOf(config Config) (posts.Lab, error) {
 	return lab, nil
 }
 
-// What makes a run's stories, and counts its prompt for `clips edit`.
-type editor interface {
-	choose_clips_usecase.Editor
-	Count(ctx context.Context, offer posts.Offer) (int64, error)
-}
-
-// The editor and the war report's writer on one client of Anthropic's API built here; with no key, ones that send
-// nothing. The writer writes in the tone and with the model the owner signed off on.
-func writersOf(config cpanthropic.Config) (editor, narration.Narrator, error) {
-	tone, err := tones.Named(string(narration.ReportTone))
-	if err != nil {
-		return nil, narration.Narrator{}, fmt.Errorf("failed to read the war report's tone: %w", err)
-	}
-	client, err := cpanthropic.NewClient(config)
-	if errors.Is(err, cpanthropic.ErrNoKey) {
-		return claude_editor.Unkeyed{}, narration.NewNarrator(claude_writer.Unkeyed{}, claude_editor.FactsOf, tone[0], narration.ReportModel), nil
-	}
-	if err != nil {
-		return nil, narration.Narrator{}, fmt.Errorf("failed to build the client of Anthropic's API: %w", err)
-	}
-	return claude_editor.New(client, claude_editor.DefaultModel),
-		narration.NewNarrator(claude_writer.New(client), claude_editor.FactsOf, tone[0], narration.ReportModel), nil
-}
-
-// What the editor would make of saved findings: the prompt it is sent, its size as the model counts it (0 with no
-// key), and, unless only the prompt is asked for, the run it chose.
+// What the editor would make of saved findings, including the exact prompt.
 type Trial struct {
 	Instructions string
 	Prompt       string
-	Tokens       int64
 	Offer        posts.Offer
 	Choice       Choice
 }
@@ -287,6 +257,10 @@ func Edit(ctx context.Context, findings string, promptOnly bool, config Config, 
 	config = config.withDefaults()
 	now := cptime.SystemClock{}.Now()
 
+	model, err := config.defaultModel()
+	if err != nil {
+		return Trial{}, err
+	}
 	found, err := generator_output.FindingsFile(findings).Findings(ctx)
 	if err != nil {
 		return Trial{}, err //nolint:wrapcheck // the file already said what is wrong with it.
@@ -304,10 +278,6 @@ func Edit(ctx context.Context, findings string, promptOnly bool, config Config, 
 		logger.Warn("no CLICKPLANET_SSH: nothing counts as told")
 	}
 
-	editor, narrator, err := writersOf(config.Anthropic)
-	if err != nil {
-		return Trial{}, err
-	}
 	var lab posts.LabSlot
 	if config.Experiment != "" {
 		experiment, err := experiments.Named(config.Experiment)
@@ -316,14 +286,18 @@ func Edit(ctx context.Context, findings string, promptOnly bool, config Config, 
 		}
 		lab = posts.LabSlot{At: 1, Experiment: experiment}
 	}
-	trial := Trial{Instructions: claude_editor.Instructions, Offer: found.Offer(config.PerRun, told, now, lab)}
-	if trial.Prompt, err = claude_editor.PromptOf(trial.Offer); err != nil {
+	trial := Trial{Instructions: editor_prompt.Instructions, Offer: found.Offer(config.PerRun, told, now, lab)}
+	if config.Provider == "anthropic" {
+		trial.Instructions = claude_editor.Instructions
+	}
+	if trial.Prompt, err = playersFor(model).PromptOf(trial.Offer); err != nil {
 		return Trial{}, err //nolint:wrapcheck // the editor already said what it could not write.
 	}
-	if trial.Tokens, err = editor.Count(ctx, trial.Offer); err != nil {
-		logger.Warn("the prompt is not counted", slog.String("why", err.Error()))
-	}
 	if !promptOnly {
+		editor, narrator, err := config.writersOf(model)
+		if err != nil {
+			return Trial{}, err
+		}
 		trial.Choice = choose_clips_usecase.EditNarrated(ctx, editor, narrator, found, config.PerRun, told, now, lab)
 	}
 	return trial, nil
@@ -359,36 +333,41 @@ func Schedule(ctx context.Context, folder string, config Config, logger *slog.Lo
 	return report, nil
 }
 
-// A round of the war report's bench (docs/video-lab.md): no ssh and nothing posted, the findings of a run and the key
-// of Anthropic's API alone. Tones empty is every tone; models empty is Opus.
+// Each writer gets the same fronts from one editor. No ssh and nothing posted.
 type BenchConfig struct {
-	Anthropic cpanthropic.Config
-	Stories   int
-	Tones     []string
-	Models    []string
-	Day       int
+	AI
+	Stories int
+	Tones   []string
+	Models  []WriterModel
+	Day     int
 }
 
 const defaultBenchStories = 3
 
 func Bench(ctx context.Context, findings string, config BenchConfig) (narration.Bench, error) {
+	model, err := config.defaultModel()
+	if err != nil {
+		return narration.Bench{}, err
+	}
+	if len(config.Models) == 0 {
+		config.Models = []WriterModel{model}
+	}
 	round, err := roundOf(config)
 	if err != nil {
 		return narration.Bench{}, err
 	}
-	client, err := cpanthropic.NewClient(config.Anthropic)
+	editor, writers, err := config.benchWriters(model, round.Models)
 	if err != nil {
-		return narration.Bench{}, fmt.Errorf("the bench needs the key of Anthropic's API: %w", err)
+		return narration.Bench{}, fmt.Errorf("cannot start the bench: %w", err)
 	}
 	bench := bench_usecase.New(
-		generator_output.FindingsFile(findings), claude_editor.New(client, claude_editor.DefaultModel), claude_editor.FactsOf,
-		claude_writer.New(client), round,
+		generator_output.FindingsFile(findings), editor, playersFor(model, round.Models...).FactsOf, writers, round,
 	)
 	return bench.Execute(ctx) //nolint:wrapcheck // the use case already named what failed.
 }
 
 func roundOf(config BenchConfig) (bench_usecase.Round, error) {
-	round := bench_usecase.Round{Stories: config.Stories, Day: config.Day}
+	round := bench_usecase.Round{Stories: config.Stories, Day: config.Day, Models: config.Models}
 	if round.Stories <= 0 {
 		round.Stories = defaultBenchStories
 	}
@@ -400,16 +379,6 @@ func roundOf(config BenchConfig) (bench_usecase.Round, error) {
 	}
 	if err != nil {
 		return bench_usecase.Round{}, err //nolint:wrapcheck // the tones already say which is missing.
-	}
-	if len(config.Models) == 0 {
-		round.Models = []narration.Model{narration.Opus}
-	}
-	for _, name := range config.Models {
-		model, err := narration.ModelOf(name)
-		if err != nil {
-			return bench_usecase.Round{}, err //nolint:wrapcheck // the domain already says what is wrong.
-		}
-		round.Models = append(round.Models, model)
 	}
 	return round, nil
 }

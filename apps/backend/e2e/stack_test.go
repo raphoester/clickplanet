@@ -45,8 +45,8 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/promo"
 	"github.com/raphoester/clickplanet.lol-backend/internal/quizzes"
 	"github.com/raphoester/clickplanet.lol-backend/internal/scoring"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpopenai"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg/cppgtest"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
@@ -65,7 +65,7 @@ const (
 	mailroomSecret = "the-mailroom-secret-at-least-32-characters"
 	mediaOrigin    = "https://media.example"
 	// The fake Messages API's: it checks none.
-	judgeKey = "sk-ant-e2e-key"
+	judgeKey = "fake-e2e-key"
 )
 
 type gameStack struct {
@@ -142,9 +142,9 @@ func startGame(t *testing.T) gameStack {
 
 	arbitrationConfig := arbitration.Config{
 		Database: postgres.ConfigFor("arbitration"), Redis: redis,
-		Anthropic: cpanthropic.Config{APIKey: judgeKey, BaseURL: startJudge(t)},
+		OpenAI: cpopenai.Config{APIKey: judgeKey, BaseURL: startJudge(t)},
 		Defaults: arbitration.TaskConfig{
-			Model: "claude-haiku-5-5", Effort: "medium", MaxTokens: 4000, Timeout: 5 * time.Second, CallsPerHour: 60,
+			Model: "gpt-6-luna", Effort: "medium", MaxTokens: 4000, Timeout: 5 * time.Second, CallsPerHour: 60,
 		},
 	}
 	chatConfig := chat.Config{Database: postgres.ConfigFor("chat"), Redis: redis}

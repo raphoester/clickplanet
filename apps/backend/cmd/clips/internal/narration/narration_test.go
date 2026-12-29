@@ -35,7 +35,7 @@ func TestAWriterIsNamedByItsFamilyOrItsID(t *testing.T) {
 		name  string
 		model narration.Model
 	}{
-		{"opus", narration.Opus}, {" Sonnet ", narration.Sonnet}, {"haiku", narration.Haiku}, {"claude-opus-5-5", narration.Opus},
+		{"luna", narration.Luna}, {" Terra ", narration.Terra}, {"gpt-6-luna", narration.Luna}, {"gpt-6.1-terra", narration.Terra},
 	} {
 		known, err := narration.ModelOf(named.name)
 		require.NoError(t, err, named.name)

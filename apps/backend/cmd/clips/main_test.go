@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -53,4 +54,16 @@ func TestScheduleWithNoClipInTheFolderFailsBeforeItAsksTheBackendAnything(t *tes
 
 	require.ErrorContains(t, err, "no clip was rendered")
 	assert.Empty(t, out.String())
+}
+
+func TestEvalReportsOnlyTheMissingOpenAIKey(t *testing.T) {
+	t.Setenv("ANTHROPIC_API_KEY", "unused")
+	t.Setenv(flags.OpenAIKeyVariable, "")
+	t.Setenv(flags.HostVariable, "not-a-host")
+	var out bytes.Buffer
+	err := run(t.Context(), []string{"eval", "-findings", "internal/clips/testdata/findings.json"}, &out)
+	require.ErrorIs(t, err, errEvaluation)
+	assert.True(t, json.Valid(out.Bytes()))
+	assert.NotContains(t, out.String(), "ANTHROPIC_API_KEY")
+	assert.Contains(t, out.String(), "no OPENAI_API_KEY")
 }

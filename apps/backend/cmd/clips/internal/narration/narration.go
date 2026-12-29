@@ -28,29 +28,25 @@ const (
 	Haiku  Model = "claude-haiku-5-5"
 	Sonnet Model = "claude-sonnet-5-5"
 	Opus   Model = "claude-opus-5-5"
+	Luna   Model = "gpt-6-luna"
+	Terra  Model = "gpt-6.1-terra"
 )
 
-// The war report the owner signed off on 2026-11-25, after round 2 of the bench.
-const (
-	ReportTone  ToneName = "storyteller"
-	ReportModel          = Sonnet
-)
+// The tone chosen after round 2 of the bench.
+const ReportTone ToneName = "storyteller"
 
 var ErrUnknownModel = errors.New("no such writer")
 
-// "haiku", "sonnet" or "opus", or a model's own id.
+// Only models with known costs can be selected on the command line.
 func ModelOf(name string) (Model, error) {
-	known := map[string]Model{"haiku": Haiku, "sonnet": Sonnet, "opus": Opus}
-	name = strings.ToLower(strings.TrimSpace(name))
-	if model, ok := known[name]; ok {
-		return model, nil
+	switch strings.ToLower(strings.TrimSpace(name)) {
+	case "luna", string(Luna):
+		return Luna, nil
+	case "terra", string(Terra):
+		return Terra, nil
+	default:
+		return "", fmt.Errorf("%w: %q is not luna or terra", ErrUnknownModel, name)
 	}
-	for _, model := range known {
-		if string(model) == name {
-			return model, nil
-		}
-	}
-	return "", fmt.Errorf("%w: %q is not haiku, sonnet or opus", ErrUnknownModel, name)
 }
 
 // What a writer is asked: one story the editor chose, what it was told of it, the tone, the season's day (0 when

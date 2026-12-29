@@ -1,4 +1,5 @@
-package claude_editor
+// Package editor_prompt defines the same editorial task for every model.
+package editor_prompt
 
 import (
 	"encoding/json"
@@ -7,8 +8,6 @@ import (
 	"math"
 	"slices"
 	"time"
-
-	"github.com/anthropics/anthropic-sdk-go"
 
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/posts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpcolls"
@@ -118,10 +117,18 @@ type flag struct {
 	Fighters           []fighter      `json:"fighters,omitempty"`
 }
 
+// Players determines which player details the editor and narrator receive.
+type Players bool
+
+const (
+	NumbersOnly     Players = false
+	NumbersAndNames Players = true
+)
+
 type fighter struct {
-	Number int    `json:"number"`
-	Name   string `json:"name"`
-	Took   int    `json:"took"`
+	Number int     `json:"number"`
+	Name   *string `json:"name,omitempty"`
+	Took   int     `json:"took"`
 }
 
 type tour struct {
@@ -236,7 +243,7 @@ type key struct {
 }
 
 // JSON with its keys in a fixed order, so the same offer is the same prompt.
-func PromptOf(offer posts.Offer) (string, error) {
+func (p Players) PromptOf(offer posts.Offer) (string, error) {
 	findings := offer.Findings
 	written := prompt{
 		Now: offer.Now.UTC().Truncate(time.Second), Slots: offer.Slots(), ShownLately: offer.Shown,
@@ -254,13 +261,13 @@ func PromptOf(offer posts.Offer) (string, error) {
 		written.ToldFirst = append(written.ToldFirst, findings.Seasonal[number-1].Title)
 	}
 	for i, found := range findings.Fronts {
-		written.Fronts = append(written.Fronts, frontOf(i+1, found))
+		written.Fronts = append(written.Fronts, p.frontOf(i+1, found))
 	}
 	for i, found := range findings.Tours {
-		written.Tours = append(written.Tours, tourOf(i+1, found))
+		written.Tours = append(written.Tours, p.tourOf(i+1, found))
 	}
 	for i, found := range findings.Places {
-		written.Places = append(written.Places, placeOf(i+1, found))
+		written.Places = append(written.Places, p.placeOf(i+1, found))
 	}
 	for i, found := range findings.Sagas {
 		written.Sagas = append(written.Sagas, sagaOf(i+1, found))
@@ -283,21 +290,21 @@ func PromptOf(offer posts.Offer) (string, error) {
 	return "The run's findings, as JSON:\n\n" + string(text), nil
 }
 
-func tourOf(number int, found posts.Tour) tour {
+func (p Players) tourOf(number int, found posts.Tour) tour {
 	return tour{
 		Tour: number, Flag: found.Flag, Since: found.Since.UTC(), Until: found.Until.UTC(), Hours: hoursOf(found.Since, found.Until),
 		Took: found.Took, ByContinent: found.ByContinent, TookFrom: found.TookFrom, NextTook: found.NextTook,
 		FlippedByContinent: found.FlippedByContinent, Solidity: found.Solidity, Bombs: found.Bombs,
-		Players: found.Players, Fighters: fightersOf(found.Fighters),
+		Players: found.Players, Fighters: p.fightersOf(found.Fighters),
 	}
 }
 
-func placeOf(number int, found posts.Place) place {
+func (p Players) placeOf(number int, found posts.Place) place {
 	return place{
 		Place: number, Kind: string(found.Kind), Code: found.Code, Continent: found.Continent, Tiles: found.Tiles,
 		Holder: found.Holder, Held: found.Held, Share: found.Share, Rivals: found.Rivals, Changed: found.Changed,
 		FlippedByContinent: found.FlippedByContinent,
-		Players:            found.Players, Fighters: fightersOf(found.Fighters),
+		Players:            found.Players, Fighters: p.fightersOf(found.Fighters),
 	}
 }
 
@@ -415,7 +422,7 @@ func setOf(at time.Time) *time.Time {
 	return &utc
 }
 
-func frontOf(number int, found posts.Front) front {
+func (p Players) frontOf(number int, found posts.Front) front {
 	written := front{
 		Front: number, Scope: found.Scope, Since: found.Since.UTC(), Until: found.Until.UTC(), Hours: hoursOf(found.Since, found.Until),
 		TilesChanged: found.TilesChanged, Captured: found.Captured, Countries: make([]country, 0, len(found.Countries)),
@@ -432,16 +439,20 @@ func frontOf(number int, found posts.Front) front {
 		written.Flags = append(written.Flags, flag{
 			Code: f.Code, Continent: f.Continent, Took: f.Took, Filled: f.Filled, Lost: f.Lost, TookFrom: f.TookFrom, Solidity: f.Solidity,
 			FlippedByContinent: f.FlippedByContinent,
-			Players:            f.Players, Fighters: fightersOf(f.Fighters),
+			Players:            f.Players, Fighters: p.fightersOf(f.Fighters),
 		})
 	}
 	return written
 }
 
-func fightersOf(found []posts.Fighter) []fighter {
+func (p Players) fightersOf(found []posts.Fighter) []fighter {
 	written := make([]fighter, 0, len(found))
 	for _, f := range found {
-		written = append(written, fighter{Number: int(f.Number), Name: f.Name, Took: f.Took})
+		player := fighter{Number: int(f.Number), Took: f.Took}
+		if p == NumbersAndNames {
+			player.Name = &f.Name
+		}
+		written = append(written, player)
 	}
 	return written
 }
@@ -452,31 +463,4 @@ func hoursOf(since, until time.Time) float64 {
 
 func keyOf(written posts.StoryKey) key {
 	return key{Flag: written.Flag, Continent: written.Continent, Angle: string(written.Angle), Round: written.Round}
-}
-
-// Dollars a million tokens. A prompt over longPrompt tokens, cache included, is billed longRate times both.
-const (
-	inputRate   = 0.10
-	outputRate  = 0.50
-	longPrompt  = 100_000
-	longRate    = 5
-	cacheWrites = 1.25
-	cacheReads  = 0.1
-)
-
-func spendOf(model string, usage anthropic.Usage) posts.Spend {
-	return SpendOf(model, usage.InputTokens, usage.CacheCreationInputTokens, usage.CacheReadInputTokens, usage.OutputTokens)
-}
-
-// The cost of a call to Claude Haiku 5.5, from its usage. Another model is priced as it, which only a test would ask.
-func SpendOf(model string, input, cacheWrite, cacheRead, output int64) posts.Spend {
-	in, out := inputRate, outputRate
-	if input+cacheWrite+cacheRead > longPrompt {
-		in, out = in*longRate, out*longRate
-	}
-	usd := (float64(input)*in + float64(cacheWrite)*in*cacheWrites + float64(cacheRead)*in*cacheReads +
-		float64(output)*out) / 1_000_000
-	return posts.Spend{
-		Model: model, InputTokens: input, CacheWriteTokens: cacheWrite, CacheReadTokens: cacheRead, OutputTokens: output, USD: usd,
-	}
 }

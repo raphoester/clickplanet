@@ -45,7 +45,11 @@ The platform's packages. Every module may import them, and none holds a module's
 - **`cpzernio` is generated: nothing in it is written by hand but its two config files.** `make zernio-spec` refreshes
   the OpenAPI document, and `make zernio` writes `client.gen.go`. The linters and `make deadcode` skip it by its
   generated header. It knows nothing of this game: the publishing module holds what is ours.
-- **`cpanthropic` knows no model, prompt or timeout.** Each caller sets them per request, so one client serves calls of
+- **`cpopenai` sends strict JSON schemas to Responses with `store: false`.** One client serves the editor, narrator,
+  name screening and arbitration. Each caller chooses its timeout and retry count. Permanent request errors and
+  refusals have no retry. A provider failure never hands a request to the other provider. Only arbitration retains
+  the raw reply. Public errors omit the request, response and key.
+- **`cpanthropic` is dormant until explicitly selected.** Each caller sets the model, prompt and timeout, so one client serves calls of
   any length. **Log a failed call through `Redacted`**: the SDK's error holds the request it failed on, key and all.
 - **`cps3` signs its links itself (AWS Signature Version 4), with no SDK, and knows keys, not files.** Each module keeps
   its objects under its own prefix and config block, which may name the same bucket.

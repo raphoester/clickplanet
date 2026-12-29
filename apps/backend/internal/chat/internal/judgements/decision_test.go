@@ -55,7 +55,7 @@ func TestNoOffenceIsDismissedWithItsReasonAndDoesNothing(t *testing.T) {
 	}, decision.Judgement.TakeSnapshot())
 	assert.Empty(t, decision.Remove)
 	assert.Zero(t, decision.Mute)
-	assert.Equal(t, "Claude judge: no offence: banter between rivals", decision.Judgement.Comment())
+	assert.Equal(t, "AI judge: no offence: banter between rivals", decision.Judgement.Comment())
 }
 
 func TestASevereOffenceMutesAnHourAndIsFlagged(t *testing.T) {

@@ -70,6 +70,8 @@ func (u *UseCase) Execute(ctx context.Context) (narration.Bench, error) {
 				entry := narration.Entry{Story: len(bench.Stories), Tone: tone.Name, Model: model, Script: script, Spend: spend}
 				if err != nil {
 					entry.Failed = err.Error()
+				} else if _, err := script.Checked(len(request.Phases)); err != nil {
+					entry.ValidationWarning = err.Error()
 				}
 				bench.Entries = append(bench.Entries, entry)
 			}

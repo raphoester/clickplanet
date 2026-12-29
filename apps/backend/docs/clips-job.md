@@ -36,22 +36,68 @@ measured), `Pick` (the story to render) and `Clip` (what it rendered).
   the run tells no round, names nobody or tells no saga. A turn with no debrief writes `{}` as the round, so the round
   of an earlier run is never told again.
 - **A run's files are public** (artifacts of a public repo). The cast holds numbers and names, never an account id. The
-  model's story reaches the render job through the environment, never inside the script. An error never carries the
-  Anthropic request (`cpanthropic.Redacted`: the SDK's error dumps its headers) or an upload URL (a credential for an
-  hour, which Go's `url.Error` prints).
-- **Each key lives in a job that runs no npm.** The VPS key is in `fetch`, `choose` and `schedule`; `ANTHROPIC_API_KEY`
-  is in `choose` alone. No job that installs the frontend's dependencies holds a key.
+  model's story reaches the render job through the environment, never inside the script. API errors omit request
+  headers, response bodies and upload URLs. An upload URL is a credential for an hour.
+- **Each key lives in a job that runs no npm.** The VPS key is in `fetch`, `choose` and `schedule`. Only `choose`
+  receives `OPENAI_API_KEY` in the scheduled workflow. No job that installs the frontend's dependencies holds a key.
 - **Repository variables switch parts off with no commit**: `CLIPS_PLATFORMS` (`tiktok` alone turns YouTube off; unset
   is every platform) and `CLIPS_LAB` (`off` is the control alone).
 - **The replay, the history and the cast hold nothing a revert forgot** ([A revert erases the takes it
   forgot](revert-erasure.md)): revert a drawing, and the next run cannot show it.
-- **Every AI call of the project fits in the owner's ceiling of $10 a month.** The run's log and summary say what each
-  call cost.
+- **The owner's $10 monthly budget covers the whole project.** The log and summary estimate each call's cost from
+  the model's rates and usage. The OpenAI production key has a $10 monthly spending limit shared with the backend
+  and manual evaluations. A 429 can indicate that limit even when the organization still has credits. Check both
+  the key's spend and the organization's balance before retrying.
+
+## Editor and writer
+
+The job uses **GPT-6 Luna** for both selection and narration. It sends a single Responses API request per task with
+medium reasoning effort, strict structured output and `store: false`. The renderer resolves fighters by number, so
+these prompts omit player names. The backend screens names separately for the [cast](clip-appearances.md).
+
+The CLI and all three workflows load only `OPENAI_API_KEY`. Missing credentials, refusals and API errors never route
+prompts to another account. Inspect the next `choose` log for a call to `gpt-6-luna`, then `schedule` for the platforms
+and slots. A successful workflow can still have produced no AI clips. A run with nothing to decide exercises no
+model. Look for an Actions warning and the summary if the editor or writer failed.
+
+The original Claude adapters and their instructions remain in `posts/claude_editor` and `narration/claude_writer`.
+The injection point is `clips.AI` in `clips/providers.go`. Empty or `openai` selects Luna. A future return to Claude
+requires wiring `Provider` to `anthropic` and injecting its configuration there. This selects Haiku for editing and
+Sonnet for narration. Comparisons can inject additional writers there as well. A repository variable or a leftover
+Anthropic key alone has no effect. Run the three replay cases and listen to a narration before a provider change.
+
+## Replaying a comparison
+
+The manual narration bench can also run the three replay cases and two backend checks by enabling
+`check_pipeline`. The latter use a synthetic picture and fictional names through the same adapters as production.
+The standalone clips eval offers these checks with `check_judges`. Neither workflow can schedule a post.
+
+The ordinary Go tests use fake APIs. Only a deliberate `clips eval` or `clips bench` run spends API credits on a
+comparison. Neither command contacts the production backend or publishes. From `apps/backend` run
+
+```sh
+cases=cmd/clips/internal/clips/testdata
+go run ./cmd/clips eval -findings "$cases/findings.json" -history "$cases/history.json" \
+  -models luna,terra -count 1 -experiment war-report-phased
+```
+
+Omit `-experiment` for the control or pass `carousel` for ranks. The default is Luna alone. `terra` selects GPT-6.1 Terra.
+The manual [clips eval workflow](../../../.github/workflows/clips-eval.yml) runs all three cases on the synthetic
+fixture and saves the JSON even on failure. For a real replay use a run's `findings.json` artifact. Time is fixed to
+`until`. Supply the history known at that moment as a JSON array of `posts.Telling` with RFC 3339 timestamps,
+including earlier scripts in `said`. An omitted history is empty. The history from Zernio is never fetched for eval.
+
+Each model gets the same available slots and experiment. The production checks apply, including the narrator's
+phase order and word limit. The report keeps accepted stories and scripts, skipped reasons, each model's errors,
+estimated USD and total latency. `validPicks` excludes seasonal picks. After reporting all models the command
+exits nonzero on a model failure, zero accepted AI picks with an open offer, or loss of the requested experiment.
+An experiment needs an available model slot. This is a diagnostic for the supplied case. A quiet run can legitimately
+tell no story. Review editorial choices by hand and use the [video lab](../../../docs/video-lab.md) for audience results.
 
 ## The editor
 
 - **The generator measures, the model judges, and the job checks that it is true.** The findings hold every front,
-  tour, place and saga with their numbers and no decision. Claude Haiku (`posts/claude_editor`) makes the run's stories
+  tour, place and saga with their numbers and no decision. The selected editor makes the run's stories
   from them and writes every word. The job checks each story against the findings (`Findings.Check`), skips one that
   does not hold with why, and goes on with the next.
 - **No rule chooses a story. A check asks only whether a story is true, never whether it is good.** Until 2026-10-26
@@ -63,29 +109,25 @@ measured), `Pick` (the story to render) and `Clip` (what it rendered).
   can tell a new chapter from a repeat. The owner refused a check that told a reign at most twice.
 - **The seasonal stories are the one key check left**: a day won or a call-up is keyed by its day, and the same key in
   a post of the last 3 days is not told first again.
-- **Taste lives in `claude_editor/instructions.md`, never in code.** Change that file to change the model's taste; the
-  record's `generator` names the commit, so the versions can be told apart. **Cut before you add**: Haiku follows a
-  short file better than a long one, so a lesson is one line with its example.
+- **Taste lives in `posts/editor_prompt/instructions.md`, never in code.** Change that file to change the model's taste. The
+  record's `generator` names the commit, so the versions can be told apart. Keep each lesson to one line with its example.
 - **One call a run, and only when there is something to decide** (`Offer.Open`). A quiet run asks nothing.
 - **No answer means the run tells its seasonal stories alone.** No key, an API error, a refusal, an answer cut short or
   not JSON never fails the run: the reason goes to the log and the summary. There is no other fallback; the next run
   sees the same stories.
-- **A refusal is the end of it**: Haiku has no fallback model on the server.
-- **`max_tokens` (16,000) holds the thinking too.** At 8,000, 17 of 27 runs stopped on it and posted nothing once the
-  lab's story made answers longer. 16,000 is about 80 s, inside the 2-minute timeout. A cap past about 22,000 needs a
-  longer timeout.
-- **Watch the prompt's size as a season grows.** The season's posts and paths grow it, to about 75,000 tokens with 4
-  weeks of posts. Past 100,000 tokens a call is billed 5 times over.
-- **The instructions are marked for caching, but no run reads the cache today**: runs are 2 hours apart and an entry
-  lives 5 minutes. It pays only when calls follow within minutes (`clips edit` tried twice).
-- **The Anthropic client is built in `job.go` and handed to the editor and the writer.** With no key,
-  `claude_editor.Unkeyed` and `claude_writer.Unkeyed` answer `cpanthropic.ErrNoKey`, so every run says why.
-- **Tests never call the API**: a fake `Editor`, and a fake Messages API on `httptest` that pins the request whole.
+- **`max_output_tokens` includes reasoning.** The editor has 16,000 tokens and the writer 8,000. Each request has
+  a two-minute timeout.
+- **Watch the prompt's size as a season grows.** The season's posts and paths can bring it to about 75,000 tokens in
+  four weeks. The estimate separates ordinary input, cache reads, cache writes and output. It includes the premium
+  above 272,000 input tokens for [Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) and
+  [Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra).
+- **The editor and writer share one client** built in `clips/providers.go`. With no key the editor reports which
+  key is missing on the first open offer. No story reaches the writer.
 - **Which names a clip may show is not the editor's call.** The cast holds only the names the judge let through ([The
   players a clip names](clip-appearances.md)). The editor names fighters by number, and a check holds them to the
   story's sides. A name is never in the words the model writes, and the log never prints one.
-- **`clips edit` tries the editor by hand on saved findings**: `-prompt` prints the prompt and asks nothing,
-  `-experiment <name>` tries a brief, on or off.
+- **`clips edit` tries the editor by hand on saved findings.** With `-prompt` it estimates the prompt size locally
+  without calling any model. `-experiment <name>` tries a brief.
 
 ## What was told
 
@@ -161,8 +203,8 @@ lab](../../../docs/video-lab.md)).
 
 ### The war report
 
-- **A narrated experiment's script is written in `choose`, after the editor** (`narration.Narrator`, `claude_writer`):
-  the storyteller tone on Sonnet, the bench's winner, from the story's facts, the season's day and the episodes.
+- **A narrated experiment's script is written in `choose`, after the editor** (`narration.Narrator`). The writer uses
+  the storyteller tone, the story's facts, the season's day and the episodes. Sonnet won the original bench.
 - **The episodes are what the voice said in the last 10 war reports posted**, read back from each post's record. Not a
   store of the job's: what Zernio holds is what was told, so a report never posted is no episode, and the series costs
   no read more.
@@ -171,8 +213,10 @@ lab](../../../docs/video-lab.md)).
 - **A writer that fails, refuses or writes what cannot be voiced gives no voice**: the run is edited again without the
   lab's story, and the control takes the pick. The run never fails for it.
 - **Only a globe replay can carry narration** (`LabOf`).
-- **`clips bench` is the war report's bench: it posts nothing and asks no backend.** It writes each chosen front in each
-  tone with each model, and refuses no script: whether it sounds like a person is the owner's ear to say.
+- **`clips bench` compares writers on the same fronts.** Luna selects the fronts. Every requested model writes each
+  in each tone, without episode history. Use `-models luna,terra` for a comparison or omit it for Luna alone.
+  A `validationWarning` records a script the production checks would reject.
+  The owner can still listen to it. An editor failure or a round without any scripts stops the voice job.
   `narration-bench.yml` runs it, then Kokoro's voice in a job that holds no key. How a round runs: the root's [The video
   lab](../../../docs/video-lab.md), "The bench".
 

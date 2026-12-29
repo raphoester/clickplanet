@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"regexp"
 	"time"
+
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpopenai"
 )
 
 type Task string
@@ -40,6 +42,10 @@ func (s Settings) Validate() error {
 		return err
 	}
 	switch s.Effort {
+	case "none":
+		if s.Model != cpopenai.DefaultModel {
+			return fmt.Errorf("%w: %q", ErrBadEffort, s.Effort)
+		}
 	case "low", "medium", "high", "xhigh", "max":
 	default:
 		return fmt.Errorf("%w: %q", ErrBadEffort, s.Effort)

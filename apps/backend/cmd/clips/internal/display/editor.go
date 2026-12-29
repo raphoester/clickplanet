@@ -28,11 +28,22 @@ func Editorial(summaryFile string, choice clips.Choice) error {
 	return nil
 }
 
+// An annotation makes a degraded run visible without blocking the seasonal clips or contaminating the picks on stdout.
+// The provider's message and all generated text stay out of workflow commands.
+func ModelWarnings(out io.Writer, choice clips.Choice) {
+	if choice.Editorial.Failed != "" {
+		_, _ = fmt.Fprintln(out, "::warning title=Clips editor unavailable::Only seasonal clips can run. Check the provider key, credit balance and job summary.")
+	}
+	if choice.Narration.Failed != "" {
+		_, _ = fmt.Fprintln(out, "::warning title=Clips narration unavailable::The war report lost its voice. Check the job summary.")
+	}
+}
+
 func editorialOf(editorial clips.Editorial) string {
 	var page strings.Builder
 	switch {
 	case editorial.Failed != "":
-		fmt.Fprintf(&page, "**Editor: no answer, the run is its day won alone.** %s.", oneLine(editorial.Failed))
+		fmt.Fprintf(&page, "**Editor unavailable. Only seasonal clips can run.** %s.", oneLine(editorial.Failed))
 	case editorial.Asked:
 		page.WriteString("**Editor: the model.**")
 		if editorial.Why != "" {
@@ -89,14 +100,9 @@ func labOf(choice clips.Choice) string {
 func Trial(out io.Writer, trial clips.Trial, promptOnly bool) error {
 	var page strings.Builder
 	page.WriteString("=== instructions (cached) ===\n" + trial.Instructions + "\n=== the run ===\n" + trial.Prompt + "\n\n")
-	if trial.Tokens > 0 {
-		fmt.Fprintf(&page, "The prompt is %d tokens, about $%.5f in at most.\n", trial.Tokens,
-			clips.SpendOf(trial.Tokens, 0).USD)
-	} else {
-		// About 4 characters a token, for English and JSON: a guess, which a key turns into a count.
-		chars := len(trial.Instructions) + len(trial.Prompt)
-		fmt.Fprintf(&page, "The prompt is %d characters, about %d tokens.\n", chars, chars/4)
-	}
+	// A rough estimate for English and JSON. A dry run never calls the model.
+	chars := len(trial.Instructions) + len(trial.Prompt)
+	fmt.Fprintf(&page, "The prompt is %d characters, about %d tokens.\n", chars, chars/4)
 	if !trial.Offer.Open() {
 		page.WriteString("Nothing for the model to decide: the run would ask nobody.\n")
 	}

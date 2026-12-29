@@ -161,7 +161,7 @@ func (u *UseCase) Execute(ctx context.Context, report judgements.Report) (Out, e
 	case errors.Is(err, judgements.ErrCapped):
 		return u.left(ctx, report, false, true, judgements.ErrCapped.Error(), now)
 	case errors.Is(err, judgements.ErrNoJudge):
-		return u.left(ctx, report, false, false, "no judge: no ANTHROPIC_API_KEY", now)
+		return u.left(ctx, report, false, false, "no judge: no model API key", now)
 	case errors.Is(err, judgements.ErrUnjudgeable):
 		decision := judgements.Decided(report, judgements.LeftOpen, true, true, "unsure: "+err.Error(), now)
 		decision.Judgement = decision.Judgement.WithDecision(answer.DecisionID)

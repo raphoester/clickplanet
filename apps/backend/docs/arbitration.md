@@ -20,6 +20,25 @@ Every response from the model gets a decision id, even a refusal or a truncated 
 exhausted allowance and a request the provider refuses produce no decision. A transient failure reaches the
 caller as unavailable. Only recorded decisions contribute to the discovered tasks and their totals.
 
+## Model requests
+
+The module selects one adapter at startup. An empty `arbitration.provider` or `openai` selects the OpenAI
+Responses API with `gpt-6-luna` and the key in `arbitration.openai`. To switch back, set the provider to
+`anthropic`, supply the key in `arbitration.anthropic` and set the default and every named task to a priced
+Claude model such as `claude-haiku-5-5`. Switching requires a restart. Incompatible models fail validation.
+A missing key, a failed request and a refusal never send evidence to the other provider.
+
+For OpenAI, the caller supplies a strict JSON schema. Blank lines separate the instructions before the evidence.
+Marking the final instruction as cached sets an [explicit cache breakpoint](https://developers.openai.com/api/docs/guides/prompt-caching)
+after the whole instruction prefix. This lets two chat reports reuse the moderation policy without putting the
+conversation in that prefix. Text, inline pictures as data URLs and linked pictures keep their original order.
+
+The request sets `store: false`. Arbitration keeps the raw response locally, including refusals and incomplete
+answers. A refusal has no category. Only a completed structured answer supplies a ruling to the caller.
+The [model rates](https://developers.openai.com/api/docs/models/gpt-6-luna) apply to separate counts for ordinary
+input, cache writes, cache reads and output. Above 272,000 total input tokens the higher rates cover the entire
+request. Past decisions retain the model and cost originally recorded for them.
+
 ## When an operator finds a mistake
 
 A mark is final. Its optional note may contain up to 500 characters. When operators race,

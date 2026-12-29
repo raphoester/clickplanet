@@ -1,4 +1,4 @@
-// Package claude_flag_judge asks a Claude model whether a regional flag sent for the game opens.
+// Package claude_flag_judge asks arbitration whether a regional flag sent for the game opens.
 package claude_flag_judge
 
 import (

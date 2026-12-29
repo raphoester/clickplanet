@@ -183,11 +183,11 @@ announcements:
 arbitration:
   database: {host: localhost, port: "5432", user: postgres, dbName: postgres, sslMode: disable, schema: arbitration}
   redis: {address: localhost:6379}
-  defaults: {model: claude-haiku-5-5, effort: medium, maxTokens: 4000, timeout: 1m, retries: 1, callsPerHour: 6}
+  defaults: {model: gpt-6-luna, effort: medium, maxTokens: 4000, timeout: 1m, retries: 1, callsPerHour: 6}
   tasks:
-    antibot.cheating_report: {model: claude-sonnet-5-5, effort: medium, maxTokens: 1500, timeout: 1m, retries: 0, callsPerHour: 2}
-    flags.submission: {model: claude-haiku-5-5, effort: medium, maxTokens: 4000, timeout: 45s, retries: 1}
-    chat.report: {model: claude-haiku-5-5, effort: medium, maxTokens: 4000, timeout: 1m, retries: 1, callsPerHour: 6}
+    antibot.cheating_report: {model: gpt-6-luna, effort: medium, maxTokens: 1500, timeout: 1m, retries: 0, callsPerHour: 2}
+    flags.submission: {model: gpt-6-luna, effort: medium, maxTokens: 4000, timeout: 45s, retries: 1}
+    chat.report: {model: gpt-6-luna, effort: medium, maxTokens: 4000, timeout: 1m, retries: 1, callsPerHour: 6}
 auth:
   enabled: true
   secret: "%s"
@@ -822,23 +822,23 @@ func TestTheProductionConfigConnectsClaudeOnTheAPIsDomain(t *testing.T) {
 	assert.NotEmpty(t, config.HTTPServer.AdminBindAddress, "the connector is served on the admin listener")
 }
 
-// The judges' tests prove that arbitration sends the API what the judges sent before it, with these settings: the
-// production config must be them, or the model reads something else.
-func TestProductionJudgesWithTheSettingsTheJudgesHadBeforeArbitration(t *testing.T) {
-	file := koanf.New(".")
-	require.NoError(t, file.Load(kfile.Provider("../../../../deploy/vps/backend.yaml"), yaml.Parser()))
-	var tasks arbitration.TasksConfig
-	require.NoError(t, file.UnmarshalWithConf("arbitration.tasks", &tasks, koanf.UnmarshalConf{
-		DecoderConfig: &mapstructure.DecoderConfig{
-			DecodeHook: mapstructure.StringToTimeDurationHookFunc(), ErrorUnused: true, Result: &tasks,
-		},
-	}))
+func TestProductionUsesOnlyOpenAIAndKeepsTheJudgesLimits(t *testing.T) {
+	config := productionConfig(t)
+	require.NoError(t, config.Arbitration.Validate())
+	require.NoError(t, config.Clips.Validate())
+	assert.Equal(t, "openai", config.Arbitration.Provider)
+	assert.Equal(t, "openai", config.Clips.Judge.Provider)
+	assert.Equal(t, "a-secret", config.Arbitration.OpenAI.APIKey)
+	assert.Equal(t, "a-secret", config.Clips.Judge.OpenAI.APIKey)
+	assert.Empty(t, config.Arbitration.Anthropic.APIKey)
+	assert.Empty(t, config.Clips.Judge.Anthropic.APIKey)
+	tasks := config.Arbitration.Tasks
 
 	assert.Equal(t, arbitration.TaskConfig{
-		Model: "claude-haiku-5-5", Effort: "medium", MaxTokens: 4000, Timeout: 45 * time.Second, Retries: 1,
+		Model: "gpt-6-luna", Effort: "medium", MaxTokens: 4000, Timeout: 45 * time.Second, Retries: 1,
 	}, tasks["flags.submission"])
 	assert.Equal(t, arbitration.TaskConfig{
-		Model: "claude-haiku-5-5", Effort: "medium", MaxTokens: 4000, Timeout: time.Minute, Retries: 1, CallsPerHour: 6,
+		Model: "gpt-6-luna", Effort: "medium", MaxTokens: 4000, Timeout: time.Minute, Retries: 1, CallsPerHour: 6,
 	}, tasks["chat.report"])
-	assert.Equal(t, arbitration.TaskConfig{Model: "claude-sonnet-5-5", Effort: "medium", MaxTokens: 1500, Timeout: time.Minute, CallsPerHour: 2}, tasks["antibot.cheating_report"])
+	assert.Equal(t, arbitration.TaskConfig{Model: "gpt-6-luna", Effort: "medium", MaxTokens: 1500, Timeout: time.Minute, CallsPerHour: 2}, tasks["antibot.cheating_report"])
 }

@@ -1,4 +1,4 @@
-package claude_editor
+package editor_prompt
 
 import (
 	"encoding/json"
@@ -15,7 +15,7 @@ var ErrNoSuchStory = errors.New("the findings hold no such story")
 // What the editor was told of one story of the findings, alone, as JSON: its front, tour, place or saga in the shape
 // the editor read it, the run's names, and for a saga the paths of its flags. A writer tells the story from it
 // (docs/video-lab.md, "The war report's bench"). A seasonal story has none.
-func FactsOf(findings posts.Findings, story posts.Story) (string, error) {
+func (p Players) FactsOf(findings posts.Findings, story posts.Story) (string, error) {
 	written := struct {
 		Now   time.Time         `json:"now"`
 		Names map[string]string `json:"names"`
@@ -28,13 +28,13 @@ func FactsOf(findings posts.Findings, story posts.Story) (string, error) {
 
 	switch {
 	case story.Front > 0 && story.Front <= len(findings.Fronts):
-		found := frontOf(story.Front, findings.Fronts[story.Front-1])
+		found := p.frontOf(story.Front, findings.Fronts[story.Front-1])
 		written.Front = &found
 	case story.Tour > 0 && story.Tour <= len(findings.Tours):
-		found := tourOf(story.Tour, findings.Tours[story.Tour-1])
+		found := p.tourOf(story.Tour, findings.Tours[story.Tour-1])
 		written.Tour = &found
 	case story.Place > 0 && story.Place <= len(findings.Places):
-		found := placeOf(story.Place, findings.Places[story.Place-1])
+		found := p.placeOf(story.Place, findings.Places[story.Place-1])
 		written.Place = &found
 	case story.Saga > 0 && story.Saga <= len(findings.Sagas):
 		found := sagaOf(story.Saga, findings.Sagas[story.Saga-1])

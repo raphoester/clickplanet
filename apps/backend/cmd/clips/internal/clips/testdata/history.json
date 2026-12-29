@@ -1,0 +1,9 @@
+[
+  {
+    "at": "2026-11-24T18:00:00Z",
+    "key": {"flag": "de", "continent": "Europe"},
+    "countries": ["fr", "de"],
+    "title": "GERMANY INVADES FRANCE",
+    "said": ["Germany has a foothold in France.", "Can France hold the line?"]
+  }
+]

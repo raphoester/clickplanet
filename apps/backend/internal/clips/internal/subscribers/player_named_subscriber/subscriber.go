@@ -9,7 +9,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 )
 
-// A call of the judge, its retry included: a name is a few seconds of Claude Haiku.
+// The deadline for a single rename includes the judge's retry.
 const Timeout = time.Minute
 
 type UseCase interface {

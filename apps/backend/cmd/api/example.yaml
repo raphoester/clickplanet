@@ -393,21 +393,22 @@ arbitration:
     schema: arbitration
     pool:
       maxOpenConns: 2
-  anthropic:
+  provider: openai
+  openai:
     apiKey: ""
   redis: {address: localhost:6379}
-  defaults: {model: claude-haiku-5-5, effort: medium, maxTokens: 4000, timeout: 1m, retries: 1, callsPerHour: 6}
+  defaults: {model: gpt-6-luna, effort: medium, maxTokens: 4000, timeout: 1m, retries: 1, callsPerHour: 6}
   tasks:
-    antibot.cheating_report: {model: claude-sonnet-5-5, effort: medium, maxTokens: 1500, timeout: 1m, retries: 0, callsPerHour: 2}
+    antibot.cheating_report: {model: gpt-6-luna, effort: medium, maxTokens: 1500, timeout: 1m, retries: 0, callsPerHour: 2}
     flags.submission:
-      model: claude-haiku-5-5
+      model: gpt-6-luna
       effort: medium
       maxTokens: 4000
       timeout: 45s
       retries: 1
       callsPerHour: 0
     chat.report:
-      model: claude-haiku-5-5
+      model: gpt-6-luna
       effort: medium
       maxTokens: 4000
       timeout: 1m
@@ -708,9 +709,10 @@ clips:
       secretAccessKey: ""
   # The judge of which names the game's posts may show. With no key it sends nothing, and no cast names anyone.
   judge:
-    anthropic:
+    provider: openai
+    openai:
       apiKey: ""
-    model: claude-haiku-5-5
+    model: gpt-6-luna
 
 # A battle's teaser: each rule set's cards, over backgrounds the operator uploads on the backoffice's Promo page. Off:
 # every background call is refused and the bucket below is not read, so no card is saved and no battle is teased. It

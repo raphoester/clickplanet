@@ -49,7 +49,7 @@ type editor struct {
 
 func (e *editor) Edit(_ context.Context, offer posts.Offer) (posts.Edition, posts.Spend, error) {
 	e.offers = append(e.offers, offer)
-	return posts.Edition{Stories: e.stories, Why: "the war"}, posts.Spend{Model: "claude-haiku-5-5", USD: 0.002}, nil
+	return posts.Edition{Stories: e.stories, Why: "the war"}, posts.Spend{Model: "gpt-6-luna", USD: 0.002}, nil
 }
 
 type writer struct {
@@ -66,7 +66,7 @@ func (w *writer) Write(_ context.Context, model narration.Model, request narrati
 	if request.Tone.Name == w.refuse {
 		return narration.Script{}, posts.Spend{Model: string(model), USD: 0.01}, errRefused
 	}
-	return narration.Script{Script: posts.Script{Title: "DAY 9", Lines: []string{string(request.Tone.Name)}}}, posts.Spend{Model: string(model), USD: 0.05}, nil
+	return narration.Script{Script: posts.Script{Title: "DAY 9", Lines: []string{string(request.Tone.Name)}, Phases: []int{1}}}, posts.Spend{Model: string(model), USD: 0.05}, nil
 }
 
 func facts(posts.Findings, posts.Story) (string, error) {
@@ -76,7 +76,7 @@ func facts(posts.Findings, posts.Story) (string, error) {
 func TestEachStoryTheEditorChoseIsWrittenInEachToneByEachModel(t *testing.T) {
 	model := &editor{stories: []posts.Story{invasion}}
 	scripts := &writer{refuse: "deadpan"}
-	round := bench_usecase.Round{Stories: 2, Tones: []narration.Tone{correspondent, deadpan}, Models: []narration.Model{narration.Opus, narration.Haiku}, Day: 9}
+	round := bench_usecase.Round{Stories: 2, Tones: []narration.Tone{correspondent, deadpan}, Models: []narration.Model{narration.Terra, narration.Luna}, Day: 9}
 
 	bench, err := bench_usecase.New(written(found), model, facts, scripts, round).Execute(t.Context())
 
@@ -87,12 +87,36 @@ func TestEachStoryTheEditorChoseIsWrittenInEachToneByEachModel(t *testing.T) {
 	require.Len(t, bench.Stories, 1)
 	assert.Equal(t, "FRANCE INVADES TURKEY", bench.Stories[0].Headline)
 	require.Len(t, bench.Entries, 4)
-	assert.Equal(t, []narration.Model{narration.Opus, narration.Haiku, narration.Opus, narration.Haiku}, scripts.models)
+	assert.Equal(t, []narration.Model{narration.Terra, narration.Luna, narration.Terra, narration.Luna}, scripts.models)
 	assert.Equal(t, narration.Request{Story: bench.Stories[0], Facts: `{"front":{"front":1}}`, Tone: correspondent, Day: 9, Phases: found.Fronts[0].Phases}, scripts.requests[0])
-	assert.Equal(t, narration.Entry{Story: 1, Tone: "correspondent", Model: narration.Opus, Script: narration.Script{Script: posts.Script{Title: "DAY 9", Lines: []string{"correspondent"}}}, Spend: posts.Spend{Model: "claude-opus-5-5", USD: 0.05}}, bench.Entries[0])
+	assert.Equal(t, narration.Entry{
+		Story: 1, Tone: "correspondent", Model: narration.Terra,
+		Script: narration.Script{Script: posts.Script{Title: "DAY 9", Lines: []string{"correspondent"}, Phases: []int{1}}},
+		Spend:  posts.Spend{Model: "gpt-6.1-terra", USD: 0.05},
+	}, bench.Entries[0])
 	assert.Equal(t, "the model refused", bench.Entries[2].Failed, "one refusal leaves the others to compare")
+	assert.Empty(t, bench.Entries[2].ValidationWarning)
 	assert.InDelta(t, 0.002+0.05+0.05+0.01+0.01, bench.USD(), 1e-9)
 	assert.Equal(t, "the war", bench.Editorial.Why)
+}
+
+func TestTheBenchKeepsAScriptThatMissesTheFrontsLastPhaseWithAWarning(t *testing.T) {
+	twoPhases := found
+	front := found.Fronts[0]
+	front.Phases = []posts.FrontPhase{{Leader: "fr", Took: 5000}, {Leader: "tr", Took: 3000}}
+	twoPhases.Fronts = []posts.Front{front}
+	model := &editor{stories: []posts.Story{invasion}}
+	round := bench_usecase.Round{Stories: 1, Tones: []narration.Tone{deadpan}, Models: []narration.Model{narration.Terra}}
+
+	bench, err := bench_usecase.New(written(twoPhases), model, facts, &writer{}, round).Execute(t.Context())
+
+	require.NoError(t, err)
+	require.Len(t, bench.Entries, 1)
+	entry := bench.Entries[0]
+	assert.Empty(t, entry.Failed)
+	assert.Contains(t, entry.ValidationWarning, "the 2 phases are not all told")
+	assert.Equal(t, posts.Script{Title: "DAY 9", Lines: []string{"deadpan"}, Phases: []int{1}}, entry.Script.Script)
+	assert.InDelta(t, 0.052, bench.USD(), 1e-9)
 }
 
 func TestABenchWithNoPhasesAsksNoWriter(t *testing.T) {
@@ -102,7 +126,7 @@ func TestABenchWithNoPhasesAsksNoWriter(t *testing.T) {
 	older.Fronts = []posts.Front{front}
 	model := &editor{stories: []posts.Story{invasion}}
 	scripts := &writer{}
-	round := bench_usecase.Round{Stories: 1, Tones: []narration.Tone{deadpan}, Models: []narration.Model{narration.Opus}}
+	round := bench_usecase.Round{Stories: 1, Tones: []narration.Tone{deadpan}, Models: []narration.Model{narration.Terra}}
 
 	_, err := bench_usecase.New(written(older), model, facts, scripts, round).Execute(t.Context())
 

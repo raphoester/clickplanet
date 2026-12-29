@@ -14,6 +14,7 @@ import (
 
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/narration"
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/narration/claude_writer"
+	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/narration/script_prompt"
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/posts"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
 )
@@ -110,7 +111,7 @@ func TestTheRequestCachesTheInstructionsThenGivesTheToneTheEffortAndTheAnswersSh
 	assert.Contains(t, api.headers[0].Get("Anthropic-Beta"), "server-side-fallback-2026-07-01")
 	assert.NotContains(t, sent, "thinking", "adaptive by default on every writer")
 
-	prompt, err := claude_writer.PromptOf(request)
+	prompt, err := script_prompt.PromptOf(request)
 	require.NoError(t, err)
 	assert.Equal(t, prompt, sent["messages"].([]any)[0].(map[string]any)["content"].([]any)[0].(map[string]any)["text"])
 }
@@ -127,7 +128,7 @@ func TestHaikuHasNoFallbackToAskFor(t *testing.T) {
 }
 
 func TestThePromptIsTheStoryItsFactsTheDayAndTheEpisodesBefore(t *testing.T) {
-	prompt, err := claude_writer.PromptOf(request)
+	prompt, err := script_prompt.PromptOf(request)
 	require.NoError(t, err)
 
 	var written map[string]any
@@ -139,7 +140,7 @@ func TestThePromptIsTheStoryItsFactsTheDayAndTheEpisodesBefore(t *testing.T) {
 		"day":   float64(9), "episodes": []any{},
 	}, written)
 
-	_, err = claude_writer.PromptOf(narration.Request{Facts: "not json"})
+	_, err = script_prompt.PromptOf(narration.Request{Facts: "not json"})
 	assert.ErrorIs(t, err, claude_writer.ErrNoAnswer)
 }
 

@@ -137,7 +137,7 @@ func Answered(id DecisionID, asked Question, settings Settings, reply Reply, ask
 		ID: id, Task: asked.Task, Subject: asked.Subject, Origin: Live,
 		Model: settings.Model, Effort: settings.Effort, MaxTokens: settings.MaxTokens,
 		Instructions: asked.Instructions, Content: asked.Content, Schema: asked.Schema,
-		Answer: reply.Raw, StopReason: reply.StopReason, Usage: reply.Usage, Dollars: price.Dollars(reply.Usage), AskedAt: askedAt, AnsweredAt: answeredAt,
+		Answer: reply.Raw, StopReason: reply.StopReason, Usage: reply.Usage, Dollars: price(reply.Usage), AskedAt: askedAt, AnsweredAt: answeredAt,
 	}.Restore()
 }
 

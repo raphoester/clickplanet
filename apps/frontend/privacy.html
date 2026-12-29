@@ -152,7 +152,7 @@
     <a class="back" href="/">← Back to the planet</a>
 
     <h1>Privacy policy</h1>
-    <p class="updated">Last updated: 23 December 2026</p>
+    <p class="updated">Last updated: 29 December 2026</p>
 
     <p>ClickPlanet is a game run by <span lang="bg">Рафаел Остер ЕООД</span> (Raphael Oester EOOD), a company
         registered in Bulgaria, EIK 206853249. Its registered address is
@@ -200,8 +200,8 @@
         </tr>
         <tr>
             <td>Only if you are banned: why. If our anti-bot banned you: what it read, how many clicks it judged, and
-                the accounts banned with you. If a moderator banned you: the reason they wrote, and who did it (the
-                moderator, or Claude on our behalf). We keep no IP address with it, except when the ban is on an IP
+                the accounts banned with you. If a moderator banned you, we record their reason, who they are
+                and any app they used. We keep no IP address with it, except when the ban is on an IP
                 address (the row above).
             </td>
             <td>Keeping cheaters out, and answering you if you ask why you were banned</td>
@@ -213,7 +213,7 @@
                 played from the same IP address (or /64) in the 72 hours before, each with when it was made and the
                 time, tile and flag of each move. We keep which accounts shared an address, never the address itself.
             </td>
-            <td>Deciding the report and checking how well we handle reports of cheating. Claude may give a
+            <td>Deciding the report and checking how well we handle reports of cheating. An AI model from OpenAI may give a
                 moderator a second opinion on possible switching between accounts. It receives a summary of
                 activity under labels such as A1 and A2. A person decides the report.</td>
             <td>With no end date. When an account is deleted, it is taken off these copies.</td>
@@ -274,8 +274,8 @@
             <td>30 days</td>
         </tr>
         <tr>
-            <td>Only if a moderator mutes or unmutes you, or removes a message of yours: what was done and when, how long
-                a mute lasts, the reason given, who did it (the moderator, or Claude on our behalf), and a copy of the
+            <td>If you are muted or unmuted, or a message of yours is removed, we record what happened and when, how long
+                a mute lasts, the reason given, who acted (a moderator and any app they used, or our AI moderator), and a copy of the
                 removed message's text or GIF, without your IP address
             </td>
             <td>Moderating the chat: counting repeated offences, and checking each decision afterwards</td>
@@ -307,23 +307,23 @@
             <td>Only if you report a player, or a player reports you: the account that reports, the account
                 reported, the reason, the text, the chat message the report is about, and what was decided and why
             </td>
-            <td>Moderating the game. Claude, an AI made by Anthropic, reads a report of the chat with the messages
+            <td>Moderating the game. An AI model from OpenAI reads a report of the chat with the messages
                 around it and the reported player's latest messages, and by our moderation rules may remove the
                 message and mute its author for up to 7 days for repeat offences. Automatic mutes longer than
                 24 hours affect only the reported account. We sample decisions for review. A report
                 of cheating, and anything about a child's safety or self-harm, is left to a person.
             </td>
-            <td>Until one of the two accounts is deleted. Claude's decision on a report of the chat stays after
+            <td>Until one of the two accounts is deleted. The AI's decision on a report of the chat stays after
                 that, with no account.</td>
         </tr>
         <tr>
-            <td>For a flag submission or a chat report reviewed by Claude, we keep the material we sent it
+            <td>For a flag submission or a chat report reviewed by AI, we keep the material we sent it
                 (the flag’s name, pin and picture, or the report and nearby chat), its answer, the result and
                 any review notes. For chat we also keep which messages could be removed and a summary of prior
                 offences and mutes. For account switching we keep the activity summary, suggestions and reviews.
             </td>
-            <td>Checking decisions and comparing versions of Claude and its instructions. We may send the same
-                material to Claude again for a second opinion or a test. These checks cannot penalize a player.</td>
+            <td>Checking decisions and comparing AI models and their instructions. We may send the same
+                material to OpenAI again for a second opinion or a test. These checks cannot penalize a player.</td>
             <td>With no end date. We delete it when the law asks us to.</td>
         </tr>
         <tr>
@@ -336,11 +336,17 @@
         <tr>
             <td>Only if a moderator undoes your tiles, or counts them before an undo: your account, or the IP address
                 (or /64) they were taken from, when it was asked and when it ended, how many tiles it counted and gave
-                back, and who asked for it (the moderator, or Claude on our behalf)
+                back, and who asked for it (the moderator and any app they used)
             </td>
             <td>Moderating the map: undoing a cheater's tiles, and checking each decision afterwards</td>
             <td>The IP address: 72 hours. Your account: until it is deleted. The rest then stays, with no account or IP
                 address.</td>
+        </tr>
+        <tr>
+            <td>Your username, whether we can show it in a clip, the reason if we hide it, and who decided and when</td>
+            <td>Checking that the name meets TikTok's and YouTube's rules. We may check it when you set or change it,
+                even if you have turned off "Show my name in clips", or before we use it in a clip.</td>
+            <td>Until a new decision replaces it or you delete your account</td>
         </tr>
         <tr>
             <td>Only if you have a username and did not turn off "Show my name in clips": your username and the tiles
@@ -376,11 +382,11 @@
         <tr>
             <td>Only if you send a regional flag: its name, its picture, its capital (a point on the globe), your
                 account id, when you sent it, and our decision: approved, or rejected with the reason and a note.
-                Claude's ruling and why are kept beside it.
+                We also keep the AI's decision and its reasons.
             </td>
-            <td>Review can start as soon as you send the flag, even before payment. Claude, an AI made by
-                Anthropic, checks it first and approves or rejects the clear cases. A person decides the others
-                once you pay. You can ask a person to review a rejection by Claude.
+            <td>Review can start as soon as you send the flag, even before payment. An AI model from OpenAI
+                checks it first and approves or rejects the clear cases. A person decides the others
+                once you pay. You can ask a person to review a rejection by the AI.
             </td>
             <td>With no end date, the picture of a rejected flag too, unless the law asks us to delete it. When your
                 account is deleted, the account id stays on it but names nobody.</td>
@@ -474,15 +480,17 @@
             <a href="https://klipy.com/support/privacy-policy" target="_blank" rel="noopener noreferrer">KLIPY's
                 privacy policy</a>.
         </li>
-        <li><strong>Anthropic</strong> runs Claude, which reads the chat for us when a player reports another: the
-            message reported, the messages around it, the reported player's latest messages and the text of the
-            report. Each player is named only as the reporter, the reported player or another player, never by
-            their name, account or IP address. Claude also reviews the name, picture and capital of a regional
-            flag. We may repeat these checks to test the quality of decisions. For reports of account switching,
-            Claude may receive activity counts, account ages, network counts, overlap and time gaps under labels
-            local to the report. That summary omits account identifiers, addresses and the reporter’s words. See
-            <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener noreferrer">Anthropic's
-                privacy policy</a>.
+        <li><strong>OpenAI</strong> provides the AI we use to review chat reports and regional flags. For a chat
+            report we send the report text, the reported message, nearby messages and the reported player's latest
+            messages, which may include GIFs. We label players by their role in the report and omit their usernames,
+            account ids and IP addresses from those labels. For a regional flag we send its name, picture and
+            capital. We may repeat these checks to test the quality of decisions. For reports of account switching,
+            OpenAI may receive activity counts, account ages, network counts, overlap and time gaps under labels
+            local to the report. That summary omits account identifiers, addresses and the reporter’s words.
+            Separately, we send OpenAI your username with a temporary number to check whether it can appear in
+            clips. We send game highlights to help select and write clips, using numbers for the players.
+            See <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank"
+                   rel="noopener noreferrer">how OpenAI handles API data</a>.
         </li>
         <li><strong>Stripe</strong> handles direct payments for <a href="#payments">regional flags</a> and
             <a href="#cosmetics">cosmetics</a> through Link. If you start a <a href="#shekels">Shekel top-up</a>,

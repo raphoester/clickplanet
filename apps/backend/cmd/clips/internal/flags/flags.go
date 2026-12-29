@@ -16,10 +16,11 @@ const usage = `usage:
   clips fetch -out <replay.json> [-race <race.json>] [-season <season.json>] [-history <history.json>] [-cast <cast.json>] [-flag-list <flag-list.json>] [-ssh <user@host>] [-hours 72] [-until <2026-10-12T12:00:00Z>]
   clips choose -findings <findings.json> [-count 2] [-platforms tiktok,youtube] [-lab on|off] [-ssh <user@host>] [-summary <file>]
   clips edit -findings <findings.json> [-count 2] [-experiment <name>] [-prompt]
+  clips eval -findings <findings.json> [-history <history.json>] [-models luna,terra] [-count 2] [-experiment <name>]
   clips schedule -clips <folder> [-platforms tiktok,youtube] [-ssh <user@host>] [-summary <file>]
-  clips bench -findings <findings.json> -out <bench.json> [-stories 3] [-tones correspondent,deadpan] [-models opus,sonnet,haiku] [-day 9]
+  clips bench -findings <findings.json> -out <bench.json> [-stories 3] [-tones correspondent,deadpan] [-models luna,terra] [-day 9]
 
-Every command asks the production backend over ssh, as its operator does: CLICKPLANET_SSH stands in for -ssh.
+For fetch, choose and schedule, CLICKPLANET_SSH stands in for -ssh.
 fetch asks it for a replay, and the ledger keeps 72 hours in memory, so a replay cannot reach further back. With
 -season it asks for the gamemaster's turn too (the timeline, and the last moment scoring scored), and with -race, which
 needs -season, for that moment's round as scoring scored it; with -history, which needs -season too, for the map every
@@ -27,19 +28,20 @@ hour since the season started, as the backend replays it from the ledger, which 
 numbered and named, never an account; with -flag-list, every flag the game lists, the ones sold since the build
 too, which the clips name and draw them from; it leaves each out with a warning when the backend does not answer it. choose
 prints the stories to render, as a JSON array, each with its number in the run: a day of the season won first, not
-told yet, then the stories Claude (ANTHROPIC_API_KEY) makes of the generator's findings and headlines, each checked
+told yet, then the stories the editor makes of the generator's findings and headlines, each checked
 against them and against the headlines of the last week. It takes no more than the platform with the most room left
 takes, as the backend's publishing module counts it, and TikTok a run's best clip alone. With the lab on (-lab, on by
 default), each run rolls whether one of its picks is an experiment's, written to its brief (docs/video-lab.md). schedule sends every clip of
 the folder to the publishing module, which posts it as one post on every platform that takes it, at the first slot of
 its calendar, then tells the backend who each post names, so the game tells them. The posts' numbers are the backend's:
-its publishing module takes a snapshot a day. A model that cannot answer leaves the run its day won alone; -summary
+its publishing module takes a snapshot a day. A model that cannot answer leaves only seasonal clips. -summary
 adds how the call went, and what it cost, to that file. edit tries the editor on saved findings, as many clips as
--count, the told stories read from the backend when CLICKPLANET_SSH is set: -prompt prints what it would be sent,
-counted when ANTHROPIC_API_KEY is set, and asks for no answer; -experiment tries that experiment's brief at the first
-pick. bench is the war report's (docs/video-lab.md), and asks no backend: the editor chooses -stories of the findings
-(ANTHROPIC_API_KEY), and a writer writes each in each tone (default every tone) with each model (default opus), for
--out; nothing is posted.`
+-count, the told stories read from the backend when CLICKPLANET_SSH is set. -prompt prints the prompt without calling
+the model. -experiment tries that experiment's brief at the first pick.
+All model calls use OpenAI (OPENAI_API_KEY). The production editor and writer use GPT-6 Luna.
+eval replays saved findings at their end time with each listed model and prints JSON. It exits nonzero on failure.
+bench compares writers on the fronts chosen by Luna, in each requested tone (default every tone) and model.
+Both eval and bench default to Luna alone and spend API credits without SSH or posting.`
 
 type Command string
 
@@ -48,11 +50,12 @@ const (
 	Choose   Command = "choose"
 	Schedule Command = "schedule"
 	Edit     Command = "edit"
+	Eval     Command = "eval"
 	Bench    Command = "bench"
 )
 
 const (
-	EditorKeyVariable = "ANTHROPIC_API_KEY"
+	OpenAIKeyVariable = "OPENAI_API_KEY"
 	HostVariable      = "CLICKPLANET_SSH"
 )
 
@@ -78,6 +81,8 @@ type Config struct {
 	SummaryFile string
 	// edit: print the prompt, ask for no answer.
 	PromptOnly bool
+	// eval: run the selected models on the same saved input.
+	Models []clips.WriterModel
 	// bench: where the round is written.
 	BenchFile string
 
@@ -99,6 +104,8 @@ func Parse(args []string) (Config, error) {
 		return parseSchedule(args[1:])
 	case Edit:
 		return parseEdit(args[1:])
+	case Eval:
+		return parseEval(args[1:])
 	case Bench:
 		return parseBench(args[1:])
 	default:
@@ -140,9 +147,9 @@ func parseFetch(args []string) (Config, error) {
 
 func parseChoose(args []string) (Config, error) {
 	parsed := Config{Command: Choose}
-	parsed.Job.Anthropic.APIKey = os.Getenv(EditorKeyVariable)
 
 	flags := flag.NewFlagSet(string(Choose), flag.ContinueOnError)
+	flags.Func("provider", "only openai is supported", openAIOnly)
 	flags.StringVar(&parsed.FindingsFile, "findings", "", "the file the generator's --findings wrote")
 	flags.IntVar(&parsed.Job.PerRun, "count", 0, "how many clips a run schedules at most")
 	flags.StringVar(&parsed.SummaryFile, "summary", "", "the file who chose the run is added to, default none")
@@ -162,15 +169,16 @@ func parseChoose(args []string) (Config, error) {
 	default:
 		return Config{}, misused(fmt.Errorf("%w: -lab is on or off, not %q", ErrArguments, *lab))
 	}
+	parsed.Job.OpenAI.APIKey = os.Getenv(OpenAIKeyVariable)
 	return withPlatforms(parsed, *platforms)
 }
 
 func parseEdit(args []string) (Config, error) {
 	parsed := Config{Command: Edit}
 	parsed.Job.Replay.SSH = os.Getenv(HostVariable)
-	parsed.Job.Anthropic.APIKey = os.Getenv(EditorKeyVariable)
 
 	flags := flag.NewFlagSet(string(Edit), flag.ContinueOnError)
+	flags.Func("provider", "only openai is supported", openAIOnly)
 	flags.StringVar(&parsed.FindingsFile, "findings", "", "the file the generator's --findings wrote")
 	flags.IntVar(&parsed.Job.PerRun, "count", 0, "how many clips the run makes, default 2")
 	flags.BoolVar(&parsed.PromptOnly, "prompt", false, "print what the model would be sent, and ask for no answer")
@@ -181,28 +189,67 @@ func parseEdit(args []string) (Config, error) {
 	if parsed.FindingsFile == "" {
 		return Config{}, misused(ErrArguments)
 	}
+	if !parsed.PromptOnly {
+		parsed.Job.OpenAI.APIKey = os.Getenv(OpenAIKeyVariable)
+	}
+	return parsed, nil
+}
+
+func openAIOnly(provider string) error {
+	if provider != "openai" {
+		return errors.New("only openai is supported")
+	}
+	return nil
+}
+
+func parseEval(args []string) (Config, error) {
+	parsed := Config{Command: Eval}
+	flags := flag.NewFlagSet(string(Eval), flag.ContinueOnError)
+	flags.StringVar(&parsed.FindingsFile, "findings", "", "saved findings with an end time")
+	flags.StringVar(&parsed.HistoryFile, "history", "", "saved post history as a JSON array, default empty")
+	flags.StringVar(&parsed.Job.Experiment, "experiment", "", "the experiment at the first available pick")
+	flags.IntVar(&parsed.Job.PerRun, "count", 2, "how many clips the run makes")
+	flags.Func("providers", "only openai is supported", openAIOnly)
+	models := flags.String("models", "", "models to compare on the same input, default luna")
+	if err := flags.Parse(args); err != nil {
+		return Config{}, misused(err)
+	}
+	if parsed.FindingsFile == "" || parsed.Job.PerRun < 1 || flags.NArg() != 0 {
+		return Config{}, misused(ErrArguments)
+	}
+	var err error
+	parsed.Models, err = clips.ModelsOf(strings.FieldsFunc(*models, isSeparator))
+	if err != nil {
+		return Config{}, misused(fmt.Errorf("%w: %w", ErrArguments, err))
+	}
+	parsed.Job.OpenAI.APIKey = os.Getenv(OpenAIKeyVariable)
 	return parsed, nil
 }
 
 func parseBench(args []string) (Config, error) {
 	parsed := Config{Command: Bench}
-	parsed.Round.Anthropic.APIKey = os.Getenv(EditorKeyVariable)
 
 	flags := flag.NewFlagSet(string(Bench), flag.ContinueOnError)
+	flags.Func("provider", "only openai is supported", openAIOnly)
 	flags.StringVar(&parsed.FindingsFile, "findings", "", "the file the generator's --findings wrote")
 	flags.StringVar(&parsed.BenchFile, "out", "", "the file the round is written to")
 	flags.IntVar(&parsed.Round.Stories, "stories", 0, "how many stories the editor chooses, default 3")
 	tones := flags.String("tones", "", "the tones each story is written in, default every tone")
-	models := flags.String("models", "", "the models that write, of haiku, sonnet and opus, default opus")
+	models := flags.String("models", "", "writers to compare, luna and terra, default luna")
 	flags.IntVar(&parsed.Round.Day, "day", 0, "the season's day the scripts say, default none")
 	if err := flags.Parse(args); err != nil {
 		return Config{}, misused(err)
 	}
-	if parsed.FindingsFile == "" || parsed.BenchFile == "" {
+	if parsed.FindingsFile == "" || parsed.BenchFile == "" || flags.NArg() != 0 {
 		return Config{}, misused(ErrArguments)
 	}
 	parsed.Round.Tones = strings.FieldsFunc(*tones, isSeparator)
-	parsed.Round.Models = strings.FieldsFunc(*models, isSeparator)
+	var err error
+	parsed.Round.Models, err = clips.ModelsOf(strings.FieldsFunc(*models, isSeparator))
+	if err != nil {
+		return Config{}, misused(fmt.Errorf("%w: %w", ErrArguments, err))
+	}
+	parsed.Round.OpenAI.APIKey = os.Getenv(OpenAIKeyVariable)
 	return parsed, nil
 }
 

@@ -57,7 +57,7 @@ func (n Narrator) Narrate(ctx context.Context, findings posts.Findings, story po
 	if err != nil {
 		return Script{}, spend, err //nolint:wrapcheck // the writer already says what failed.
 	}
-	checked, err := checkedOf(written, len(request.Phases))
+	checked, err := written.Checked(len(request.Phases))
 	if err != nil {
 		return Script{}, spend, err //nolint:wrapcheck // the domain already says what is wrong.
 	}
@@ -80,14 +80,14 @@ func EpisodesOf(told []posts.Telling) []string {
 	return episodes
 }
 
-// The writer's script as the domain checks it.
-func checkedOf(written Script, phases int) (posts.Script, error) {
-	if len(written.Phases) != len(written.Lines) {
-		return posts.Script{}, fmt.Errorf("%w: %d lines name %d phases", posts.ErrInvalidScript, len(written.Lines), len(written.Phases))
+// Checked returns the script the clips job would use for a front with this many phases.
+func (s Script) Checked(phases int) (posts.Script, error) {
+	if len(s.Phases) != len(s.Lines) {
+		return posts.Script{}, fmt.Errorf("%w: %d lines name %d phases", posts.ErrInvalidScript, len(s.Lines), len(s.Phases))
 	}
-	lines := make([]posts.PhasedLine, 0, len(written.Lines))
-	for i, line := range written.Lines {
-		lines = append(lines, posts.PhasedLine{Phase: written.Phases[i], Text: line})
+	lines := make([]posts.PhasedLine, 0, len(s.Lines))
+	for i, line := range s.Lines {
+		lines = append(lines, posts.PhasedLine{Phase: s.Phases[i], Text: line})
 	}
-	return posts.PhasedScriptOf(written.Title, lines, phases) //nolint:wrapcheck // the domain already says what is wrong.
+	return posts.PhasedScriptOf(s.Title, lines, phases) //nolint:wrapcheck // the domain already says what is wrong.
 }

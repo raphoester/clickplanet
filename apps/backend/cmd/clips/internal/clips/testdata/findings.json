@@ -1,0 +1,47 @@
+{
+  "since": "2026-11-25T06:00:00Z",
+  "until": "2026-11-25T18:00:00Z",
+  "day": 9,
+  "names": {"fr": "France", "de": "Germany", "pl": "Poland", "it": "Italy", "es": "Spain"},
+  "continents": [{"name": "Europe", "flag": "eu", "tiles": 40225}],
+  "anthems": ["fr", "de", "eu"],
+  "lists": {
+    "foughtSince": "2026-11-22T18:00:00Z",
+    "biggestEmpires": [
+      {"flag": "fr", "tiles": 130000, "share": 0.13, "country": "fr"},
+      {"flag": "de", "tiles": 110000, "share": 0.11, "country": "de"},
+      {"flag": "it", "tiles": 95000, "share": 0.095, "country": "it"},
+      {"flag": "pl", "tiles": 82000, "share": 0.082, "country": "pl"},
+      {"flag": "es", "tiles": 69500, "share": 0.0695, "country": "es"}
+    ]
+  },
+  "fronts": [{
+    "scope": "fr",
+    "since": "2026-11-25T14:00:00Z",
+    "until": "2026-11-25T18:00:00Z",
+    "tilesChanged": 4900,
+    "captured": 4900,
+    "bombs": 3,
+    "score": 3750,
+    "countries": [{
+      "code": "fr", "continent": "Europe", "tiles": 4000, "changed": 4900,
+      "holdersStart": {"fr": 3500, "de": 500},
+      "holdersEnd": {"fr": 3000, "de": 1000},
+      "takers": {"de": 2700, "fr": 2200}
+    }],
+    "flags": [
+      {"code": "de", "continent": "Europe", "took": 2700, "lost": 2200, "tookFrom": {"fr": 2700}, "solidity": 0.9, "players": 4},
+      {"code": "fr", "continent": "Europe", "took": 2200, "lost": 2700, "tookFrom": {"de": 2200}, "solidity": 0.95, "players": 6}
+    ],
+    "phases": [
+      {
+        "since": "2026-11-25T14:00:00Z", "until": "2026-11-25T16:30:00Z",
+        "leader": "de", "took": 2700, "tookFrom": {"fr": 2700}, "countries": {"fr": 2700}
+      },
+      {
+        "since": "2026-11-25T16:30:00Z", "until": "2026-11-25T18:00:00Z",
+        "leader": "fr", "took": 2200, "tookFrom": {"de": 2200}, "countries": {"fr": 2200}
+      }
+    ]
+  }]
+}

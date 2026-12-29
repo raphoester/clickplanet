@@ -142,7 +142,7 @@ func (s *testSuite) TestAnOffenceRemovesMutesAndClosesTheReportInOneGo() {
 	s.Require().Len(actions, 2)
 	for _, action := range actions {
 		s.Equal(moderation.Reason("offence 2 (chat): a slur"), action.Reason)
-		s.Equal("Claude judge", action.By.Client(), "the history tells the judge apart")
+		s.Equal("AI judge", action.By.Client(), "the history tells the judge apart")
 		s.Equal(messages.NoAccount, action.By.Account())
 	}
 
@@ -153,7 +153,7 @@ func (s *testSuite) TestAnOffenceRemovesMutesAndClosesTheReportInOneGo() {
 	}, s.outbox.Recorded()[0]), "announced once the transaction commits")
 	s.True(proto.Equal(&chatv1.ReportJudged{
 		ReportId: first.String(), Outcome: supportv1.ReportOutcome_REPORT_OUTCOME_ACTED,
-		Comment:  "Claude judge: offence 2 (chat): a slur; 1 message removed, muted 15 minutes",
+		Comment:  "AI judge: offence 2 (chat): a slur; 1 message removed, muted 15 minutes",
 		JudgedAt: timestamppb.New(now),
 	}, s.outbox.Recorded()[1]), "%v", s.outbox.Recorded()[1])
 }
@@ -168,7 +168,7 @@ func (s *testSuite) TestNoOffenceDismissesTheReportAndTouchesNothing() {
 	s.Empty(s.mutes.Kept())
 	s.Require().Len(s.decisions(), 1)
 	s.Equal(supportv1.ReportOutcome_REPORT_OUTCOME_DISMISSED, s.decisions()[0].GetOutcome())
-	s.Equal("Claude judge: no offence: banter among rivals", s.decisions()[0].GetComment())
+	s.Equal("AI judge: no offence: banter among rivals", s.decisions()[0].GetComment())
 }
 
 func (s *testSuite) TestAReportToldAgainIsJudgedOnce() {
@@ -193,7 +193,7 @@ func (s *testSuite) TestManyReportsOfOneMessageAreOneJudgement() {
 	s.Equal(judgements.Acted, out.Judgement.TakeSnapshot().Verdict)
 	s.Require().Len(s.decisions(), 2)
 	s.Equal(second.String(), s.decisions()[1].GetReportId())
-	s.Equal("Claude judge: as report "+first.String()+": offence 1 (chat): a slur; 1 message removed",
+	s.Equal("AI judge: as report "+first.String()+": offence 1 (chat): a slur; 1 message removed",
 		s.decisions()[1].GetComment())
 }
 
@@ -257,7 +257,7 @@ func (s *testSuite) TestAnotherReportOfAnEarlierEscalatedRemovalClosesWithoutAno
 	closed := s.decisions()[0]
 	s.Equal(second.String(), closed.GetReportId())
 	s.Equal(supportv1.ReportOutcome_REPORT_OUTCOME_ACTED, closed.GetOutcome())
-	s.Equal("Claude judge: "+judgements.ReasonRemovedAlready, closed.GetComment())
+	s.Equal("AI judge: "+judgements.ReasonRemovedAlready, closed.GetComment())
 }
 
 func (s *testSuite) TestWhatIsNeverActedOnIsLeftOpenAndFlagged() {

@@ -15,6 +15,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/decisions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/decisions/usecases/arbitrate_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpopenai"
 )
 
 type useCase struct {
@@ -75,7 +76,8 @@ func TestEachEndingIsItsOutcome(t *testing.T) {
 
 func TestWhyNoAnswerIsAnOutcomeOrACode(t *testing.T) {
 	for name, err := range map[string]error{
-		"no key":         cpanthropic.ErrNoKey,
+		"no Claude key":  cpanthropic.ErrNoKey,
+		"no OpenAI key":  cpopenai.ErrNoKey,
 		"capped":         decisions.ErrCapped,
 		"invalidRequest": fmt.Errorf("%w: HTTP 400", decisions.ErrInvalidRequest),
 	} {

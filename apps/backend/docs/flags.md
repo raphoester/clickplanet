@@ -1,7 +1,7 @@
 # The flags module
 
 The flags module owns the catalog: the flags the game ships with, and the flags sold since. It also owns the players'
-submissions, the paid time of each sold flag, its holder, the Claude judge and the appeals. It asks [arbitration](arbitration.md) for a decision and hears when an operator marks it wrong.
+submissions, the paid time of each sold flag, its holder, the automated judge and the appeals. It asks [arbitration](arbitration.md) for a decision and hears when an operator marks it wrong.
 
 ## The catalog
 
@@ -174,7 +174,7 @@ would.
 
 ## The judge
 
-A Claude model reviews each flag as it is sent, while its buyer is on Stripe's page. With no API key nothing is sent,
+GPT-6 Luna reviews each flag as it is sent, while its buyer is on Stripe's page. With no API key nothing is sent,
 and the operator reviews every flag.
 
 - **The model is called through [arbitration](arbitration.md)** (task `flags.submission`), which keeps the settings and a

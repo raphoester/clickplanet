@@ -9,7 +9,7 @@ import (
 
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/clips"
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/flags"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpopenai"
 )
 
 func TestFetchFlagsSayWhichReplayAndWhereItGoes(t *testing.T) {
@@ -66,7 +66,7 @@ func TestFetchTakesItsHostFromTheEnvironmentAndAFlagWinsOverIt(t *testing.T) {
 }
 
 func TestChooseFlagsSayWhichFindingsHowManyClipsAndTheBackendThatSaysWhatWasTold(t *testing.T) {
-	t.Setenv(flags.EditorKeyVariable, "")
+	t.Setenv(flags.OpenAIKeyVariable, "")
 	t.Setenv(flags.HostVariable, "deploy@vps.example")
 
 	parsed, err := flags.Parse([]string{"choose", "-findings", "findings.json", "-count", "3"})
@@ -83,12 +83,12 @@ func TestChooseFlagsSayWhichFindingsHowManyClipsAndTheBackendThatSaysWhatWasTold
 
 func TestChooseTakesTheEditorsKeyAndWhereItSaysWhoChose(t *testing.T) {
 	t.Setenv(flags.HostVariable, "deploy@vps.example")
-	t.Setenv(flags.EditorKeyVariable, "sk-ant-key")
+	t.Setenv(flags.OpenAIKeyVariable, "gpt-key")
 
 	parsed, err := flags.Parse([]string{"choose", "-findings", "findings.json", "-summary", "summary.md"})
 
 	require.NoError(t, err)
-	assert.Equal(t, "sk-ant-key", parsed.Job.Anthropic.APIKey)
+	assert.Equal(t, "gpt-key", parsed.Job.OpenAI.APIKey)
 	assert.Equal(t, "summary.md", parsed.SummaryFile)
 }
 
@@ -115,22 +115,23 @@ func TestEditTriesTheExperimentItIsNamed(t *testing.T) {
 }
 
 func TestBenchFlagsSayWhichFindingsWhereTheRoundGoesAndWhatItWrites(t *testing.T) {
-	t.Setenv(flags.EditorKeyVariable, "sk-ant-key")
+	t.Setenv("ANTHROPIC_API_KEY", "unused")
+	t.Setenv(flags.OpenAIKeyVariable, "gpt-key")
 	t.Setenv(flags.HostVariable, "")
 
 	parsed, err := flags.Parse([]string{
 		"bench", "-findings", "findings.json", "-out", "bench.json", "-stories", "4",
-		"-tones", "deadpan,correspondent", "-models", "opus, sonnet", "-day", "9",
+		"-tones", "deadpan,correspondent", "-models", "luna, terra", "-day", "9",
 	})
 
 	require.NoError(t, err)
 	assert.Equal(t, flags.Bench, parsed.Command)
 	assert.Equal(t, "bench.json", parsed.BenchFile)
-	assert.Equal(t, "sk-ant-key", parsed.Round.Anthropic.APIKey)
+	assert.Equal(t, "gpt-key", parsed.Round.OpenAI.APIKey)
 	round := parsed.Round
-	round.Anthropic = cpanthropic.Config{}
+	round.OpenAI = cpopenai.Config{}
 	assert.Equal(t, clips.BenchConfig{
-		Stories: 4, Tones: []string{"deadpan", "correspondent"}, Models: []string{"opus", "sonnet"}, Day: 9,
+		Stories: 4, Tones: []string{"deadpan", "correspondent"}, Models: []clips.WriterModel{clips.Luna, clips.Terra}, Day: 9,
 	}, round, "no ssh: the bench asks no backend")
 
 	_, err = flags.Parse([]string{"bench", "-findings", "findings.json"})
@@ -139,14 +140,14 @@ func TestBenchFlagsSayWhichFindingsWhereTheRoundGoesAndWhatItWrites(t *testing.T
 
 func TestEditFlagsSayWhichFindingsHowManyClipsAndWhetherOnlyThePrompt(t *testing.T) {
 	t.Setenv(flags.HostVariable, "deploy@vps.example")
-	t.Setenv(flags.EditorKeyVariable, "sk-ant-key")
+	t.Setenv(flags.OpenAIKeyVariable, "gpt-key")
 
 	parsed, err := flags.Parse([]string{"edit", "-findings", "findings.json", "-count", "3", "-prompt"})
 
 	require.NoError(t, err)
 	job := clips.Config{PerRun: 3}
 	job.Replay.SSH = "deploy@vps.example"
-	job.Anthropic.APIKey = "sk-ant-key"
+	assert.Empty(t, parsed.Job.OpenAI.APIKey)
 	assert.Equal(t, flags.Config{Command: flags.Edit, FindingsFile: "findings.json", PromptOnly: true, Job: job}, parsed)
 
 	_, err = flags.Parse([]string{"edit"})
@@ -242,4 +243,57 @@ func TestAMissingPartIsToldApartFromAFlagThatDoesNotParse(t *testing.T) {
 
 	require.ErrorIs(t, missing, flags.ErrArguments)
 	require.NotErrorIs(t, unparsed, flags.ErrArguments)
+}
+
+func TestOnlyOpenAIIsWiredEvenWhenAClaudeKeyIsPresent(t *testing.T) {
+	t.Setenv(flags.HostVariable, "deploy@vps.example")
+	t.Setenv("ANTHROPIC_API_KEY", "unused")
+	t.Setenv("CLIPS_AI_PROVIDER", "anthropic")
+	t.Setenv(flags.OpenAIKeyVariable, "gpt-key")
+	for _, command := range []string{"choose", "edit", "eval", "bench"} {
+		args := []string{command, "-findings", "findings.json"}
+		flag := "-provider"
+		if command == "eval" {
+			flag = "-providers"
+		}
+		if command == "bench" {
+			args = append(args, "-out", "bench.json")
+		}
+		for _, extra := range [][]string{nil, {flag, "openai"}} {
+			parsed, err := flags.Parse(append(args, extra...))
+			require.NoError(t, err)
+			ai := parsed.Job.AI
+			if command == "bench" {
+				ai = parsed.Round.AI
+			}
+			assert.Equal(t, "gpt-key", ai.OpenAI.APIKey)
+			assert.Empty(t, ai.Anthropic.APIKey)
+		}
+		for _, provider := range []string{"anthropic", "openai,anthropic", "oops"} {
+			_, err := flags.Parse(append(args, flag, provider))
+			require.ErrorContains(t, err, "only openai is supported")
+		}
+		if command == "bench" || command == "eval" {
+			for _, models := range []string{"sonnet", "claude-haiku-5-5", "luna,opus", "luna,gpt-6-luna", "unknown"} {
+				_, err := flags.Parse(append(args, "-models", models))
+				require.ErrorIs(t, err, flags.ErrArguments)
+			}
+		}
+	}
+}
+
+func TestEvaluationIsIndependentOfTheProductionHost(t *testing.T) {
+	t.Setenv(flags.HostVariable, "deploy@vps.example")
+	t.Setenv(flags.OpenAIKeyVariable, "gpt-key")
+	args := []string{"eval", "-findings", "facts.json", "-history", "history.json", "-experiment", "war-report-phased"}
+	parsed, err := flags.Parse(args)
+	require.NoError(t, err)
+	assert.Equal(t, []clips.WriterModel{clips.Luna}, parsed.Models)
+	assert.Equal(t, "history.json", parsed.HistoryFile)
+	assert.Equal(t, "war-report-phased", parsed.Job.Experiment)
+	assert.Empty(t, parsed.Job.Replay.SSH)
+	assert.Equal(t, "gpt-key", parsed.Job.OpenAI.APIKey)
+	two, err := flags.Parse(append(args, "-models", "luna,gpt-6.1-terra"))
+	require.NoError(t, err)
+	assert.Equal(t, []clips.WriterModel{clips.Luna, clips.Terra}, two.Models)
 }

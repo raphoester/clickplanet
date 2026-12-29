@@ -1,5 +1,5 @@
 // Package judgements is the chat's judge of what support tells it was reported: one judgement per report, and per
-// message, by Claude against docs/moderation.md, with the policy's steps applied here and never by the model.
+// message, by the model against docs/moderation.md, with the policy's steps applied here and never by the model.
 package judgements
 
 import (
@@ -80,6 +80,6 @@ type Closing struct {
 
 // Who the judge acts as, in the moderation history: no operator's account, and a client of its own, so the history
 // tells it apart from the operator and from Claude's runs through the connector.
-const Client = "Claude judge"
+const Client = "AI judge"
 
 var By = moderation.OperatorOf(messages.NoAccount, Client)

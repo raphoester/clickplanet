@@ -11,6 +11,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/decisions"
 	"github.com/raphoester/clickplanet.lol-backend/internal/arbitration/internal/decisions/usecases/arbitrate_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpopenai"
 )
 
 func New(useCase arbitrate_usecase.Executor) ArbitrateHandler {
@@ -35,7 +36,7 @@ func (h ArbitrateHandler) Arbitrate(
 		Content: req.Msg.GetContent(), Schema: req.Msg.GetAnswerSchema(),
 	})
 	switch {
-	case errors.Is(err, cpanthropic.ErrNoKey):
+	case errors.Is(err, cpanthropic.ErrNoKey), errors.Is(err, cpopenai.ErrNoKey):
 		return answer(&arbitrationv1.ArbitrateResponse{Outcome: &arbitrationv1.ArbitrateResponse_NoKey{NoKey: &arbitrationv1.NoKey{}}})
 	case errors.Is(err, decisions.ErrCapped):
 		return answer(&arbitrationv1.ArbitrateResponse{Outcome: &arbitrationv1.ArbitrateResponse_Capped{Capped: &arbitrationv1.Capped{}}})

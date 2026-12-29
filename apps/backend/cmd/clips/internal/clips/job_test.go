@@ -212,7 +212,7 @@ func findings(t *testing.T) string {
 	return path
 }
 
-// The stories told. With no ANTHROPIC_API_KEY the run is its seasonal stories alone.
+// The stories told. With no OPENAI_API_KEY the run is its seasonal stories alone.
 func toldBy(t *testing.T, choice clips.Choice) []clips.Story {
 	t.Helper()
 
@@ -234,7 +234,7 @@ func TestChoosingWithNoEditorKeyTellsTheSeasonalStoriesAloneAndSaysWhy(t *testin
 
 	require.NoError(t, err)
 	assert.Equal(t, []clips.Story{{Seasonal: 1}, {Seasonal: 2}}, toldBy(t, picks))
-	assert.Contains(t, logs.String(), `level=WARN msg="the editor gave no answer, and the run is its seasonal stories alone" why="no ANTHROPIC_API_KEY"`)
+	assert.Contains(t, logs.String(), `level=WARN msg="the editor gave no answer, and the run is its seasonal stories alone" why="no OPENAI_API_KEY"`)
 }
 
 func TestADayOneRunScheduledIsNotToldByTheNext(t *testing.T) {

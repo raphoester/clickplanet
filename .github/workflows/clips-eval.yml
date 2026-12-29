@@ -1,0 +1,88 @@
+name: clips eval
+
+# Explicitly paid, never on a push or schedule. Fixed inputs, no VPS credentials or publishing step.
+on:
+  workflow_call:
+    inputs:
+      models:
+        type: string
+        default: luna
+      check_judges:
+        type: boolean
+        default: false
+    secrets:
+      OPENAI_API_KEY:
+        required: true
+  workflow_dispatch:
+    inputs:
+      check_judges:
+        description: "Also verify image moderation and name screening with synthetic data (uses API credits)"
+        type: boolean
+        default: false
+      models:
+        description: "OpenAI models to evaluate on the same fixtures (uses API credits)"
+        type: choice
+        options: [luna, terra, "luna,terra"]
+        default: luna
+
+permissions:
+  contents: read
+
+jobs:
+  judges:
+    if: inputs.check_judges
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/backend/go.mod
+          cache-dependency-path: apps/backend/go.sum
+      - name: verify structured text and image decisions on synthetic inputs
+        working-directory: apps/backend
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          CLICKPLANET_LIVE_OPENAI: '1'
+        run: |
+          go test -tags testing -run '^TestLiveOpenAI$' -count=1 -v \
+            ./internal/arbitration/internal/decisions/openai_model \
+            ./internal/clips/internal/verdicts/openai_name_judge
+
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/backend/go.mod
+          cache-dependency-path: apps/backend/go.sum
+
+      - name: compare the control, carousel and narrated report
+        working-directory: apps/backend
+        env:
+          MODELS: ${{ inputs.models }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          cases=cmd/clips/internal/clips/testdata
+          mkdir results
+          echo '|Case|Model|Valid AI picks|Estimated USD|Time (ms)|Result|' >> "$GITHUB_STEP_SUMMARY"
+          echo '|---|---|---:|---:|---:|---|' >> "$GITHUB_STEP_SUMMARY"
+          status=0
+          for name in control carousel war-report-phased; do
+            experiment=$name
+            if [ "$name" = control ]; then experiment=""; fi
+            go run ./cmd/clips eval -models "$MODELS" -experiment "$experiment" -count 1 \
+              -findings "$cases/findings.json" -history "$cases/history.json" > "results/$name.json" || status=1
+            jq -r --arg name "$name" '.[] | "|\($name)|\(.model)|\(.validPicks)|\(.usd)|\(.latencyMs)|\(.failure // "pass")|"' \
+              "results/$name.json" >> "$GITHUB_STEP_SUMMARY"
+          done
+          exit "$status"
+
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: clips-eval
+          path: apps/backend/results/*.json
+          retention-days: 7

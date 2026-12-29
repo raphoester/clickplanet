@@ -155,10 +155,10 @@ on the next history read. A dismissal leaves any further action to a person.
 
 - **It is written in the action's transaction**: never an action without its record, nor a record without its action.
 - **A removal keeps a copy of what the message said** (its text or GIF address, never the sender's address), on purpose
-  (the owner, 2026-11-06): Claude removes on its own, and the history reads alone. The copy is personal data, so the
+  (the owner, 2026-11-06): the judge removes on its own, and the history reads alone. The copy is personal data, so the
   privacy page lists it.
 - **Who acted is what the admin gate admitted**: the operator's account and the connected app (`Claude`). **The judge
-  is no operator and a client of its own, `Claude judge`**, so the history tells it from the operator's calls. A call on
+  is no operator and a client of its own, `AI judge`**, so the history tells it from the operator's calls. A call on
   the console listener is kept with nobody.
 - **A forgotten account's actions are deleted**, and it is taken off the actions it took as an operator.
 - **Raid mode is not in it**: the history is per account, and raid mode is nobody's.
@@ -186,7 +186,7 @@ accounts, which a mute holds only until the next private tab.
 
 ## The judge
 
-**Claude Haiku reads every chat report support keeps, and the chat acts on it by the policy's steps**: the third layer,
+**GPT-6 Luna reads every chat report support keeps, and the chat acts on it by the policy's steps**: the third layer,
 and the only one that costs money, so only a report reaches the model.
 
 - **Support tells each report (`PlayerReported`); the chat closes it with a call, support's
@@ -226,8 +226,8 @@ and the only one that costs money, so only a report reaches the model.
   the report no longer kept; `InvalidArgument`): the chat keeps nothing of the answer. Any other error is no answer,
   tried again.
 - **What may pass is tried again by the bus** (no answer, 5xx, 429, an answer off the schema). **What would fail again
-  is left open and flagged**: a refusal (Haiku has no fallback model) or a 4xx, such as a GIF the API could not fetch.
-- **With no `ANTHROPIC_API_KEY` nothing is sent** and every report is left open. The subscription keeps up all the same,
+  is left open and flagged**: a refusal (there is no automatic fallback) or a 4xx, such as a GIF the API could not fetch.
+- **With no `OPENAI_API_KEY` nothing is sent** and every report is left open. The subscription keeps up all the same,
   so a key added later judges what comes after it, not a backlog.
 - **The hourly cap (`arbitration.tasks.chat.report.callsPerHour`, 6) bounds the bill**: a flood held at the cap all
   month is about 4,320 calls, about $5.60, under the owner's $10 a month for every AI call. A spent cap leaves reports

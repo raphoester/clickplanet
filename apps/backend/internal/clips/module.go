@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"connectrpc.com/connect"
@@ -50,6 +51,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/clips/internal/subscribers/player_forgotten_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clips/internal/subscribers/player_named_subscriber"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clips/internal/verdicts/claude_name_judge"
+	"github.com/raphoester/clickplanet.lol-backend/internal/clips/internal/verdicts/openai_name_judge"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clips/internal/verdicts/postgres_verdict_store"
 	forget_verdicts "github.com/raphoester/clickplanet.lol-backend/internal/clips/internal/verdicts/usecases/forget_account_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/clips/internal/verdicts/usecases/judge_name_usecase"
@@ -64,6 +66,7 @@ import (
 	video_ids "github.com/raphoester/clickplanet.lol-backend/internal/clips/internal/videos/uuid_id_provider"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpbootstrap"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpopenai"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cppg"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpredis"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cps3"
@@ -217,27 +220,66 @@ type ModuleConfig struct {
 }
 
 type NameJudgeConfig struct {
-	// ANTHROPIC_API_KEY. None sends nothing, and no cast names anyone.
+	// Empty selects OpenAI. A missing key never selects another provider.
+	Provider  string
+	Model     string
+	OpenAI    cpopenai.Config
 	Anthropic cpanthropic.Config
-	// Unset is claude_name_judge.DefaultModel, Claude Haiku 5.5.
-	Model string
 }
 
-// Unkeyed, no name is judged: the module does not hear the names set.
+const anthropicProvider = "anthropic"
+
+func (c NameJudgeConfig) model() (string, error) {
+	var prefix, defaultModel string
+	switch c.Provider {
+	case "", "openai":
+		prefix, defaultModel = "gpt-", openai_name_judge.DefaultModel
+	case anthropicProvider:
+		prefix, defaultModel = "claude-", claude_name_judge.DefaultModel
+	default:
+		return "", fmt.Errorf("unknown clips.judge.provider %q", c.Provider)
+	}
+	if c.Model == "" {
+		return defaultModel, nil
+	}
+	if !strings.HasPrefix(c.Model, prefix) || len(c.Model) == len(prefix) {
+		return "", fmt.Errorf("clips.judge.model %q must start with %q and name a model", c.Model, prefix)
+	}
+	return c.Model, nil
+}
+
+// Only the selected key enables the PlayerNamed subscription.
 func (c NameJudgeConfig) keyed() bool {
-	return c.Anthropic.APIKey != ""
+	if c.Provider == anthropicProvider {
+		return strings.TrimSpace(c.Anthropic.APIKey) != ""
+	}
+	return strings.TrimSpace(c.OpenAI.APIKey) != ""
 }
 
-// The judge of the names on a client of Anthropic's API built here; with no key, one that sends nothing.
+// A missing key keeps unjudged names out of the cast.
 func nameJudgeOf(config NameJudgeConfig) (screen_names_usecase.Judge, error) {
-	client, err := cpanthropic.NewClient(config.Anthropic)
-	if errors.Is(err, cpanthropic.ErrNoKey) {
-		return claude_name_judge.Unkeyed{}, nil
-	}
+	model, err := config.model()
 	if err != nil {
-		return nil, fmt.Errorf("failed to build the name judge's client of Anthropic's API: %w", err)
+		return nil, err
 	}
-	return claude_name_judge.New(client, config.Model), nil
+	if config.Provider == anthropicProvider {
+		if !config.keyed() {
+			return claude_name_judge.Unkeyed{}, nil
+		}
+		client, err := cpanthropic.NewClient(config.Anthropic)
+		if err != nil {
+			return nil, fmt.Errorf("failed to build the name judge's Anthropic client: %w", err)
+		}
+		return claude_name_judge.New(client, model), nil
+	}
+	if !config.keyed() {
+		return openai_name_judge.Unkeyed{}, nil
+	}
+	client, err := cpopenai.NewClient(config.OpenAI)
+	if err != nil {
+		return nil, fmt.Errorf("failed to build the name judge's OpenAI client: %w", err)
+	}
+	return openai_name_judge.New(client, model), nil
 }
 
 type VideosConfig struct {
@@ -283,9 +325,6 @@ func (c ModuleConfig) withDefaults() ModuleConfig {
 	if c.Videos.LinkTTL <= 0 {
 		c.Videos.LinkTTL = defaultLinkTTL
 	}
-	if c.Judge.Model == "" {
-		c.Judge.Model = claude_name_judge.DefaultModel
-	}
 	return c
 }
 
@@ -296,6 +335,9 @@ func (c ModuleConfig) Validate() error {
 	}
 	if err := c.Redis.Validate(); err != nil {
 		errs = append(errs, fmt.Errorf("clips.redis: %w", err))
+	}
+	if _, err := c.Judge.model(); err != nil {
+		errs = append(errs, err)
 	}
 	if !c.Videos.Enabled {
 		return errors.Join(errs...)

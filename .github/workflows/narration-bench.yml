@@ -6,6 +6,10 @@ name: narration bench
 on:
   workflow_dispatch:
     inputs:
+      check_pipeline:
+        description: "Also evaluate clips and backend judges on synthetic inputs (uses API credits)"
+        type: boolean
+        default: false
       run:
         description: "The clips run whose findings are told (its id in the run's address); empty is the latest that succeeded"
         required: false
@@ -19,9 +23,10 @@ on:
         required: false
         default: ""
       models:
-        description: "The writers, of opus, sonnet and haiku"
-        required: false
-        default: "opus"
+        description: "OpenAI writers to compare on the same fronts"
+        type: choice
+        options: [luna, terra, "luna,terra"]
+        default: luna
       voices:
         description: "Kokoro's voices"
         required: false
@@ -39,7 +44,16 @@ concurrency:
   group: narration-bench
 
 jobs:
-  # No npm here: the Anthropic key is in no job that installs dependencies.
+  verify:
+    if: inputs.check_pipeline
+    uses: ./.github/workflows/clips-eval.yml
+    with:
+      models: ${{ inputs.models }}
+      check_judges: true
+    secrets:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+
+  # No npm here. The voice job has no provider keys.
   write:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -70,9 +84,10 @@ jobs:
           github-token: ${{ github.token }}
 
       - name: write the scripts
+        shell: bash
         working-directory: apps/backend
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           STORIES: ${{ inputs.stories }}
           TONES: ${{ inputs.tones }}
           MODELS: ${{ inputs.models }}
@@ -82,6 +97,7 @@ jobs:
             -stories "$STORIES" -tones "$TONES" -models "$MODELS" -day "$DAY" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
         with:
           name: bench-scripts
           path: bench.json

@@ -77,7 +77,7 @@ func (h *history) Room(_ context.Context, platforms []posts.Platform) (map[posts
 
 var room = choose_clips_usecase.Room{PerRun: 2, Plan: posts.Plan{Platforms: []posts.Platform{posts.TikTok, posts.YouTube}}}
 
-var errUnkeyed = errors.New("no ANTHROPIC_API_KEY")
+var errUnkeyed = errors.New("no OPENAI_API_KEY")
 
 // A fake model: what it answers, and each offer it was asked about. No test calls the real one.
 type editor struct {
@@ -114,7 +114,7 @@ func editedBy(w written, h *history, model *editor) *choose_clips_usecase.UseCas
 func answering(stories ...posts.Story) *editor {
 	return &editor{
 		edition: posts.Edition{Why: "the war", Stories: stories},
-		spend:   posts.Spend{Model: "claude-haiku-5-5", InputTokens: 6000, OutputTokens: 900, USD: 0.001},
+		spend:   posts.Spend{Model: "gpt-6-luna", InputTokens: 6000, OutputTokens: 900, USD: 0.001},
 	}
 }
 
@@ -203,7 +203,7 @@ func TestARoomThatCannotBeReadFailsTheRunRatherThanPostOverTheCap(t *testing.T) 
 
 func TestAnEditorThatCannotAnswerLeavesTheRunItsDayWonAndSaysWhy(t *testing.T) {
 	refused := errors.New("the model refused (general_harms)")
-	model := &editor{err: refused, spend: posts.Spend{Model: "claude-haiku-5-5", InputTokens: 3000, USD: 0.0003}}
+	model := &editor{err: refused, spend: posts.Spend{Model: "gpt-6-luna", InputTokens: 3000, USD: 0.0003}}
 
 	choice, err := editedBy(written{findings: found}, &history{}, model).Execute(t.Context())
 
@@ -218,7 +218,7 @@ func TestWithNoKeyNothingWasAskedAndTheRunIsItsDayWon(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, []posts.Pick{1}, choice.Picks())
-	assert.Equal(t, posts.Editorial{Failed: "no ANTHROPIC_API_KEY"}, choice.Editorial)
+	assert.Equal(t, posts.Editorial{Failed: "no OPENAI_API_KEY"}, choice.Editorial)
 }
 
 func TestADayWonToldAlreadyIsNotToldAgain(t *testing.T) {
@@ -237,7 +237,7 @@ func TestEachRunRollsTheLabsSlotBeforeTheEditorReadsAnythingAndGivesItItsBrief(t
 	labbed := room
 	labbed.Lab = lab
 	story := with(battle, "FRANCE STORMS TURKEY", "WHY IS FRANCE IN TURKEY?")
-	model := &editor{edition: posts.Edition{Lab: []posts.Story{story}}, spend: posts.Spend{Model: "claude-haiku-5-5"}}
+	model := &editor{edition: posts.Edition{Lab: []posts.Story{story}}, spend: posts.Spend{Model: "gpt-6-luna"}}
 
 	// LoadedDice(2): the second pick, the first the day won takes.
 	writer := &narrator{}
@@ -268,7 +268,7 @@ func reporting(t *testing.T, writer *narrator, told []posts.Telling) (posts.Choi
 	labbed.Lab = lab
 	story := battle
 	story.Language = "en"
-	model := &editor{edition: posts.Edition{Stories: []posts.Story{turkey}, Lab: []posts.Story{story}}, spend: posts.Spend{Model: "claude-haiku-5-5"}}
+	model := &editor{edition: posts.Edition{Stories: []posts.Story{turkey}, Lab: []posts.Story{story}}, spend: posts.Spend{Model: "gpt-6-luna"}}
 
 	choice, err := choose_clips_usecase.New(written{findings: found}, &history{told: told}, &history{}, cptime.NewFixedClock(now), labbed, model, writer, posts.LoadedDice(2)).
 		Execute(t.Context())
@@ -279,7 +279,7 @@ func reporting(t *testing.T, writer *narrator, told []posts.Telling) (posts.Choi
 
 func TestTheWarReportsStoryIsToldWithWhatItsVoiceSays(t *testing.T) {
 	script := posts.Script{Title: "DAY 25: FRANCE STORMS TURKEY", Lines: []string{"Day twenty five.", "France is in Turkey."}, Phases: []int{1, 1}}
-	writer := &narrator{script: narration.Script{Script: script, Why: "the war"}, spend: posts.Spend{Model: "claude-sonnet-5-5", USD: 0.01}}
+	writer := &narrator{script: narration.Script{Script: script, Why: "the war"}, spend: posts.Spend{Model: "gpt-6-luna", USD: 0.01}}
 	episode := posts.Telling{Key: posts.StoryKey{Flag: "pw", Continent: "Europe"}, Title: "DAY 24", At: now.Add(-20 * time.Hour), Said: []string{"Day twenty four."}}
 
 	choice, story := reporting(t, writer, []posts.Telling{episode})
@@ -297,7 +297,7 @@ func TestTheWarReportsStoryIsToldWithWhatItsVoiceSays(t *testing.T) {
 
 func TestAWarReportTheWriterGivesNoVoiceLeavesItsPickToTheControlsNextStory(t *testing.T) {
 	refused := errors.New("the model refused (general_harms)")
-	writer := &narrator{err: refused, spend: posts.Spend{Model: "claude-sonnet-5-5", USD: 0.002}}
+	writer := &narrator{err: refused, spend: posts.Spend{Model: "gpt-6-luna", USD: 0.002}}
 
 	choice, story := reporting(t, writer, nil)
 
@@ -305,7 +305,7 @@ func TestAWarReportTheWriterGivesNoVoiceLeavesItsPickToTheControlsNextStory(t *t
 	assert.Equal(t, posts.Story{Seasonal: 1}, choice.Chosen[0].Story)
 	assert.Equal(t, turkey, choice.Chosen[1].Story)
 	assert.False(t, choice.LabTold)
-	assert.Equal(t, posts.Editorial{Asked: true, Spend: posts.Spend{Model: "claude-haiku-5-5"}}, choice.Editorial, "the editor's call is kept")
+	assert.Equal(t, posts.Editorial{Asked: true, Spend: posts.Spend{Model: "gpt-6-luna"}}, choice.Editorial, "the editor's call is kept")
 	assert.Equal(t, posts.Editorial{Asked: true, Failed: refused.Error(), Spend: writer.spend}, choice.Narration)
 	assert.Contains(t, choice.Skipped, posts.Skipped{Story: story, Why: "the lab's war-report-phased has no voice: " + refused.Error()})
 }

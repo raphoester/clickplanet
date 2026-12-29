@@ -18,6 +18,7 @@ import (
 var (
 	errUnsent         = errors.New("a clip was not scheduled")
 	errUnknownCommand = errors.New("no such command")
+	errEvaluation     = errors.New("one or more clip evaluations failed")
 )
 
 func main() {
@@ -51,6 +52,8 @@ func runCommand(ctx context.Context, parsed flags.Config, out io.Writer, logger 
 		return schedule(ctx, parsed, out, logger)
 	case flags.Edit:
 		return edit(ctx, parsed, out, logger)
+	case flags.Eval:
+		return evaluate(ctx, parsed, out)
 	case flags.Bench:
 		return bench(ctx, parsed, out)
 	default:
@@ -77,6 +80,9 @@ func choose(ctx context.Context, parsed flags.Config, out io.Writer, logger *slo
 	if err := display.Editorial(parsed.SummaryFile, choice); err != nil {
 		return err //nolint:wrapcheck // the display already named what it could not write.
 	}
+	if os.Getenv("GITHUB_ACTIONS") == "true" {
+		display.ModelWarnings(os.Stderr, choice)
+	}
 	return display.Picks(out, choice.Chosen) //nolint:wrapcheck // the display already named what it could not write.
 }
 
@@ -86,6 +92,22 @@ func edit(ctx context.Context, parsed flags.Config, out io.Writer, logger *slog.
 		return fmt.Errorf("failed to try the editor: %w", err)
 	}
 	return display.Trial(out, trial, parsed.PromptOnly) //nolint:wrapcheck // the display already named what it could not write.
+}
+
+func evaluate(ctx context.Context, parsed flags.Config, out io.Writer) error {
+	results, err := clips.Evaluate(ctx, parsed.FindingsFile, parsed.HistoryFile, parsed.Job, parsed.Models)
+	if err != nil {
+		return fmt.Errorf("failed to evaluate the clips: %w", err)
+	}
+	if err := display.Evaluations(out, results); err != nil {
+		return fmt.Errorf("failed to display the evaluations: %w", err)
+	}
+	for _, result := range results {
+		if result.Failed() {
+			return errEvaluation
+		}
+	}
+	return nil
 }
 
 func schedule(ctx context.Context, parsed flags.Config, out io.Writer, logger *slog.Logger) error {
@@ -109,5 +131,16 @@ func bench(ctx context.Context, parsed flags.Config, out io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("failed to make the bench's round: %w", err)
 	}
-	return display.Bench(parsed.BenchFile, out, round) //nolint:wrapcheck // the display already named what it could not write.
+	if err := display.Bench(parsed.BenchFile, out, round); err != nil {
+		return fmt.Errorf("failed to save the bench: %w", err)
+	}
+	if round.Editorial.Failed != "" {
+		return fmt.Errorf("the bench editor failed: %s", round.Editorial.Failed)
+	}
+	for _, entry := range round.Entries {
+		if entry.Failed == "" {
+			return nil
+		}
+	}
+	return errors.New("the bench has no scripts to voice")
 }

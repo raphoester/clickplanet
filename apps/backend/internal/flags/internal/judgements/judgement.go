@@ -1,4 +1,4 @@
-// Package judgements is the review of a submission by a Claude model, as it is sent: an approval or a rejection it
+// Package judgements is the review of a submission by arbitration, as it is sent: an approval or a rejection it
 // applies, or unsure, which leaves the submission to the operator.
 package judgements
 

@@ -420,7 +420,7 @@ flagMissions:
 
 # The calls to the model that judges for the flags and the chat, and the record of each call
 # (apps/backend/docs/arbitration.md). The flags sent and the reports support tells (docs/moderation.md) are judged by
-# it. Without an ANTHROPIC_API_KEY secret it sends nothing: every flag and every report waits for the operator.
+# it. Without an OPENAI_API_KEY secret it sends nothing: every flag and every report waits for the operator.
 arbitration:
   database:
     host: postgres
@@ -433,23 +433,24 @@ arbitration:
     # A row per decision, a few dozen a day.
     pool:
       maxOpenConns: 1
-  anthropic:
-    apiKey: env://ANTHROPIC_API_KEY
+  provider: openai
+  openai:
+    apiKey: env://OPENAI_API_KEY
   redis:
     address: redis:6379
     password: env://REDIS_PASSWORD
-  defaults: {model: claude-haiku-5-5, effort: medium, maxTokens: 4000, timeout: 1m, retries: 1, callsPerHour: 6}
+  defaults: {model: gpt-6-luna, effort: medium, maxTokens: 4000, timeout: 1m, retries: 1, callsPerHour: 6}
   tasks:
-    antibot.cheating_report: {model: claude-sonnet-5-5, effort: medium, maxTokens: 1500, timeout: 1m, retries: 0, callsPerHour: 2}
+    antibot.cheating_report: {model: gpt-6-luna, effort: medium, maxTokens: 1500, timeout: 1m, retries: 0, callsPerHour: 2}
     flags.submission:
-      model: claude-haiku-5-5
+      model: gpt-6-luna
       effort: medium
       maxTokens: 4000
       timeout: 45s
       retries: 1
       callsPerHour: 0
     chat.report:
-      model: claude-haiku-5-5
+      model: gpt-6-luna
       effort: medium
       maxTokens: 4000
       timeout: 1m
@@ -651,10 +652,11 @@ clips:
       accessKeyId: 918067992c114dc8f4fcea4aa7ac7921
       secretAccessKey: env://MEDIA_BUCKET_SECRET
   # The judge of which names the game's posts may show (docs/clip-appearances.md). Empty, as long as no
-  # ANTHROPIC_API_KEY secret is set: then it sends nothing, and no cast names anyone.
+  # OPENAI_API_KEY secret is set: then it sends nothing, and no cast names anyone.
   judge:
-    anthropic:
-      apiKey: env://ANTHROPIC_API_KEY
+    provider: openai
+    openai:
+      apiKey: env://OPENAI_API_KEY
 
 # The game's Discord server: a player's link, its flag's role, and the pings. A player joins it by signing in with
 # Discord (auth.discord.joinServer). See deploy/vps/README.md, "Discord pings".

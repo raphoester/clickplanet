@@ -24,7 +24,10 @@ func question() decisions.Question {
 	}
 }
 
-var haiku = decisions.Settings{Model: "claude-haiku-5-5", Effort: "medium", MaxTokens: 4000, Timeout: time.Minute}
+var (
+	luna  = decisions.Settings{Model: "gpt-6-luna", Effort: "medium", MaxTokens: 4000, Timeout: time.Minute}
+	haiku = decisions.Settings{Model: "claude-haiku-5-5", Effort: "medium", MaxTokens: 4000, Timeout: time.Minute}
+)
 
 func TestADecisionAnsweredIsRecordedAsSentWithWhatItCost(t *testing.T) {
 	reply := decisions.Reply{
@@ -42,6 +45,33 @@ func TestADecisionAnsweredIsRecordedAsSentWithWhatItCost(t *testing.T) {
 	assert.Equal(t, []decisions.Instruction{{Text: "Judge it."}}, kept.Instructions)
 	assert.JSONEq(t, `{"id":"msg_1"}`, kept.Answer)
 	assert.InDelta(t, 0.0003+0.000025+0.00015, kept.Dollars, 1e-9)
+}
+
+func TestLongInputPricingIncludesBothKindsOfCacheTokens(t *testing.T) {
+	reply := decisions.Reply{Usage: decisions.Usage{Input: 270_000, CacheWrite: 1000, CacheRead: 1000, Output: 4000}}
+	decision, err := decisions.Answered(decisions.DecisionID{15: 1}, question(), luna, reply, at, at)
+	require.NoError(t, err)
+	assert.InDelta(t, 0.029135, decision.TakeSnapshot().Dollars, 1e-10)
+
+	reply.Usage.CacheRead++
+	decision, err = decisions.Answered(decisions.DecisionID{15: 2}, question(), luna, reply, at, at)
+	require.NoError(t, err)
+	assert.InDelta(t, 0.05727002, decision.TakeSnapshot().Dollars, 1e-10)
+}
+
+func TestARetiredModelCanBeReadButNeverUsedForANewDecision(t *testing.T) {
+	kept := decisions.TestDecision(decisions.DecisionID{15: 1}, "example.report", "report-1", at)
+	kept.Model = "retired-model"
+	decision, err := kept.Restore()
+	require.NoError(t, err)
+	assert.Equal(t, kept.Model, decision.TakeSnapshot().Model)
+	assert.InDelta(t, kept.Dollars, decision.TakeSnapshot().Dollars, 1e-10)
+
+	settings := luna
+	settings.Model = kept.Model
+	require.ErrorIs(t, settings.Validate(), decisions.ErrNoPrice)
+	_, err = decisions.Answered(kept.ID, question(), settings, decisions.Reply{}, at, at)
+	require.ErrorIs(t, err, decisions.ErrNoPrice)
 }
 
 func TestAQuestionNeedsAValidTaskASubjectContentAndASchema(t *testing.T) {

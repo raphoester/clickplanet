@@ -150,6 +150,7 @@ quizzes:
     address: redis:6379
 
 arbitration:
+  provider: openai
   database:
     host: postgres
     port: "5432"
@@ -159,18 +160,18 @@ arbitration:
     sslMode: disable
     schema: arbitration
   redis: {address: redis:6379}
-  defaults: {model: claude-haiku-5-5, effort: medium, maxTokens: 4000, timeout: 1m, retries: 1, callsPerHour: 6}
+  defaults: {model: gpt-6-luna, effort: medium, maxTokens: 4000, timeout: 1m, retries: 1, callsPerHour: 6}
   tasks:
-    antibot.cheating_report: {model: claude-sonnet-5-5, effort: medium, maxTokens: 1500, timeout: 1m, retries: 0, callsPerHour: 2}
+    antibot.cheating_report: {model: gpt-6-luna, effort: medium, maxTokens: 1500, timeout: 1m, retries: 0, callsPerHour: 2}
     flags.submission:
-      model: claude-haiku-5-5
+      model: gpt-6-luna
       effort: medium
       maxTokens: 4000
       timeout: 45s
       retries: 1
       callsPerHour: 0
     chat.report:
-      model: claude-haiku-5-5
+      model: gpt-6-luna
       effort: medium
       maxTokens: 4000
       timeout: 1m

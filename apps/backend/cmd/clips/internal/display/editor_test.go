@@ -32,7 +32,7 @@ func summaryOfChoice(t *testing.T, choice clips.Choice) string {
 	return string(written)
 }
 
-var spend = clips.SpendOf(3000, 400)
+var spend = clips.Spend{Model: "gpt-6-luna", InputTokens: 3000, OutputTokens: 400, USD: 0.0005}
 
 func TestTheSummarySaysTheModelChoseTheRunAndWhatItCost(t *testing.T) {
 	spend := spend
@@ -40,14 +40,14 @@ func TestTheSummarySaysTheModelChoseTheRunAndWhatItCost(t *testing.T) {
 
 	summary := summaryOf(t, clips.Editorial{Asked: true, Why: "Brazil is fresher.", Spend: spend})
 
-	assert.Equal(t, "**Editor: the model.** Brazil is fresher. `claude-haiku-5-5`: 4800 tokens in (1800 written to the cache, "+
+	assert.Equal(t, "**Editor: the model.** Brazil is fresher. `gpt-6-luna`: 4800 tokens in (1800 written to the cache, "+
 		"0 read from it), 400 out, about $0.0005.\n\n", summary)
 }
 
 func TestTheSummarySaysWhyTheEditorGaveNoAnswer(t *testing.T) {
 	summary := summaryOf(t, clips.Editorial{Asked: true, Failed: "the model refused (general_harms)", Spend: spend})
 
-	assert.Contains(t, summary, "**Editor: no answer, the run is its day won alone.** the model refused (general_harms). `claude-haiku-5-5`")
+	assert.Contains(t, summary, "**Editor unavailable. Only seasonal clips can run.** the model refused (general_harms). `gpt-6-luna`")
 }
 
 func TestTheSummarySaysWhenNothingWasAsked(t *testing.T) {
@@ -70,24 +70,24 @@ func TestTheSummarySaysWhatTheLabsExperimentGot(t *testing.T) {
 }
 
 func TestTheSummarySaysWhatTheWarReportsWriterWroteOrWhyItGaveNoVoice(t *testing.T) {
-	sonnet := clips.Spend{Model: "claude-sonnet-5-5", InputTokens: 2500, OutputTokens: 900, USD: 0.014}
+	luna := clips.Spend{Model: "gpt-6-luna", InputTokens: 2500, OutputTokens: 900, USD: 0.014}
 	slot := clips.LabSlot{At: 2, Experiment: clips.Experiment{Name: "war-report-phased", Narrated: true}}
 
-	voiced := summaryOfChoice(t, clips.Choice{Lab: slot, LabTold: true, Narration: clips.Editorial{Asked: true, Why: "Palau's reign, day by day.", Spend: sonnet}})
-	unvoiced := summaryOfChoice(t, clips.Choice{Lab: slot, Narration: clips.Editorial{Asked: true, Failed: "the model refused (general_harms)", Spend: sonnet}})
+	voiced := summaryOfChoice(t, clips.Choice{Lab: slot, LabTold: true, Narration: clips.Editorial{Asked: true, Why: "Palau's reign, day by day.", Spend: luna}})
+	unvoiced := summaryOfChoice(t, clips.Choice{Lab: slot, Narration: clips.Editorial{Asked: true, Failed: "the model refused (general_harms)", Spend: luna}})
 
-	assert.Contains(t, voiced, "**Writer:** Palau's reign, day by day. `claude-sonnet-5-5`: 2500 tokens in (0 written to the cache, 0 read from it), 900 out, about $0.0140.\n\n")
-	assert.Contains(t, unvoiced, "**Writer: no voice, and the lab's pick is the control's.** the model refused (general_harms). `claude-sonnet-5-5`")
+	assert.Contains(t, voiced, "**Writer:** Palau's reign, day by day. `gpt-6-luna`: 2500 tokens in (0 written to the cache, 0 read from it), 900 out, about $0.0140.\n\n")
+	assert.Contains(t, unvoiced, "**Writer: no voice, and the lab's pick is the control's.** the model refused (general_harms). `gpt-6-luna`")
 	assert.NotContains(t, summaryOfChoice(t, clips.Choice{Lab: slot, LabTold: true}), "Writer", "far invasion has no writer")
 }
 
 func TestATrialOfThePromptAlonePrintsItAndNoChoice(t *testing.T) {
 	var out bytes.Buffer
 
-	require.NoError(t, display.Trial(&out, clips.Trial{Instructions: "be an editor", Prompt: "the run", Tokens: 2400}, true))
+	require.NoError(t, display.Trial(&out, clips.Trial{Instructions: "be an editor", Prompt: "the run"}, true))
 
 	assert.Contains(t, out.String(), "be an editor\n=== the run ===\nthe run\n")
-	assert.Contains(t, out.String(), "The prompt is 2400 tokens, about $0.00024 in at most.")
+	assert.Contains(t, out.String(), "The prompt is 19 characters, about 4 tokens.")
 	assert.NotContains(t, out.String(), "**Editor")
 }
 
@@ -112,4 +112,17 @@ func TestATrialPrintsEachStoryChosenAsTheGeneratorTakesItAndEachSkippedWithWhy(t
 	assert.Contains(t, out.String(), "skipped front 9: no front 9 of 3\n")
 	assert.Contains(t, out.String(), "#1 PALAU WINS DAY 18\n  --story '{\"seasonal\":1}'\n")
 	assert.Regexp(t, `#2 FRANCE VS TURKEY\n  --story '\{"front": ?3, ?"kind": ?"battle"`, out.String())
+}
+
+func TestOnlyFailuresEmitStaticActionsWarnings(t *testing.T) {
+	var out bytes.Buffer
+	display.ModelWarnings(&out, clips.Choice{})
+	assert.Empty(t, out.String())
+	display.ModelWarnings(&out, clips.Choice{
+		Editorial: clips.Editorial{Failed: "private details"},
+		Narration: clips.Editorial{Failed: "private details"},
+	})
+	assert.Contains(t, out.String(), "::warning title=Clips editor unavailable::")
+	assert.Contains(t, out.String(), "::warning title=Clips narration unavailable::")
+	assert.NotContains(t, out.String(), "private details")
 }

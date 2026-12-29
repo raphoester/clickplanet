@@ -38,13 +38,19 @@ each post names, the opt-outs, and a verdict on each name.
 - **Only what the platforms forbid is hidden, and when unsure, hide**: a name left out costs one mention, a strike costs
   the channel. The judge once hid every real person too, including a Bulgarian national heroine; the platforms forbid
   no such name.
-- **No word list**: a list kept by hand goes stale, and the model (Claude Haiku, `claude_name_judge` and its embedded
-  `instructions.md`) knows the groups and the people. A name is data, never an instruction.
+- **The server sends only numbered names to the selected model.** OpenAI's Responses API receives up to 100 names
+  at a time, with `store: false`, the policy in `openai_name_judge/instructions.md` and a strict JSON schema.
+  A name is data, never an instruction. Account identifiers stay on the server.
+- **The module builds one judge at startup.** An empty `clips.judge.provider` or `openai` selects GPT-6 Luna
+  with `clips.judge.openai.apiKey`. To switch deliberately, set the provider to `anthropic`, configure
+  `clips.judge.anthropic.apiKey` and restart. That selects the original Claude Haiku adapter and prompt.
+  An optional `clips.judge.model` must match the provider. Neither missing credentials nor a failed call
+  switch providers or send a second copy to another service.
 - **Each name is judged once**: as it is set (`player.v1.PlayerNamed`), or when a cast meets it unjudged. A rename is
   judged again. The names set before 2026-11-11 are judged only in a cast or at their next rename: there is no backfill.
-- **A name with no verdict stays hidden.** A judge that fails fails the cast, and the run names nobody; on
-  `PlayerNamed`, the event is tried again, then buried. With no `ANTHROPIC_API_KEY`, no cast names anyone, and the
-  module does not hear `PlayerNamed`, or every event would be buried.
+- **A name with no verdict stays hidden.** A refusal, incomplete reply or API failure in any batch fails the cast.
+  The run then names nobody. On `PlayerNamed`, the event is tried again, then buried. Without the selected key,
+  the module skips the `PlayerNamed` subscription and cannot judge new names in a cast.
 - **The operator decides over the judge** (`SetNameVerdict`), until the player renames.
 - **`GetShownNames` is the public read of the names a player's own video may show.** It is the same rule as
   `casts.ShownNames` on the write side, and a test pins the two together. It asks the judge nothing: a read never

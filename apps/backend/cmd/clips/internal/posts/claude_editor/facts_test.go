@@ -8,13 +8,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/posts"
-	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/posts/claude_editor"
+	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/posts/editor_prompt"
 )
 
 func factsOf(t *testing.T, story posts.Story) map[string]any {
 	t.Helper()
 
-	text, err := claude_editor.FactsOf(offer.Findings, story)
+	text, err := editor_prompt.NumbersAndNames.FactsOf(offer.Findings, story)
 	require.NoError(t, err)
 	var facts map[string]any
 	require.NoError(t, json.Unmarshal([]byte(text), &facts))
@@ -41,11 +41,11 @@ func TestTheFactsOfASagaHoldThePathsOfItsFlagsAlone(t *testing.T) {
 }
 
 func TestAStoryTheFindingsDoNotHoldHasNoFacts(t *testing.T) {
-	_, err := claude_editor.FactsOf(offer.Findings, posts.Story{Front: 9})
-	require.ErrorIs(t, err, claude_editor.ErrNoSuchStory)
+	_, err := editor_prompt.NumbersAndNames.FactsOf(offer.Findings, posts.Story{Front: 9})
+	require.ErrorIs(t, err, editor_prompt.ErrNoSuchStory)
 
-	_, err = claude_editor.FactsOf(offer.Findings, posts.Story{Seasonal: 1})
-	require.ErrorIs(t, err, claude_editor.ErrNoSuchStory, "a day won is the generator's own words")
+	_, err = editor_prompt.NumbersAndNames.FactsOf(offer.Findings, posts.Story{Seasonal: 1})
+	require.ErrorIs(t, err, editor_prompt.ErrNoSuchStory, "a day won is the generator's own words")
 }
 
 func keysOf(facts map[string]any) []string {

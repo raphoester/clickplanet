@@ -24,6 +24,8 @@ type Entry struct {
 	Script Script
 	Spend  posts.Spend
 	Failed string
+	// Why the clips job would reject this script. The bench keeps the original for listening.
+	ValidationWarning string
 }
 
 // What the round cost, the editor's call included.

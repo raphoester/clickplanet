@@ -65,7 +65,7 @@ backend's [The clips job](../apps/backend/docs/clips-job.md), "The lab", and the
 - **Every word said is on screen**, in place of the headline.
 - **Several episodes a day, not one**: the owner kept it so over a cap of one a day, so more posts read in its 10 days.
   The writer is told the episodes and the day, so two in a day go on from each other.
-- **What the writer may say is its instructions'** (`claude_writer/instructions.md`, `tones/`, `phases.md`): this doc
+- **What the writer may say is its instructions'** (`script_prompt/instructions.md`, `tones/`, `script_prompt/phases.md`): this doc
   does not repeat them.
 
 ## The war report in phases
@@ -84,16 +84,19 @@ backend's [The clips job](../apps/backend/docs/clips-job.md), "The lab", and the
 **A voice that sounds written by a machine loses the viewer in a second.** So a change of tone, model or voice is tried
 on the bench, on real stories, and compared by the owner, before it posts. Nothing on the bench posts.
 
-- **A round runs in a Claude Code session, not through the API** (the owner: no API credits on work a session can do):
+- **A manual round uses the signed-in coding session** to save API credits.
   1. Take a clips run's `findings` artifact (kept 30 days).
   2. Choose fronts as the editor would. Use the phases measured for each front in the findings.
-  3. Build each prompt with the writer's own code (`claude_editor.FactsOf`, `claude_writer.PromptOf`), in a throwaway
+  3. Build each prompt with the writer's own code (`editor_prompt.FactsOf`, `script_prompt.PromptOf`), in a throwaway
      test.
   4. Have a subagent of each model compared write each script from its one prompt alone.
   5. Write `bench.json` with `display.Bench`, and voice it with `scripts/clip/voice/voice.mjs`.
-- **The workflow `narration-bench.yml` does the same through the API**, for a check of the job's own writer.
+- **The workflow `narration-bench.yml` checks the job's writers through the API.** Luna chooses the fronts. Compare
+  GPT-6 Luna and GPT-6.1 Terra on those same fronts using `luna,terra`. For selection and narration together,
+  [replay a comparison](../apps/backend/docs/clips-job.md#replaying-a-comparison)
+  with a fixed history. These comparisons consume API credits and do not publish.
 - **The owner compares blind on a page**, on a phone too: each story's variants in a random order with no label, each
-  with its audio and words, rated and the best picked. Claude unblinds the ratings and says what won. The next round
+  with its audio and words, rated and the best picked. Reveal the labels after rating. The next round
   changes one thing.
 - **The tones are briefs** (`narration/tones/<name>.md`), as the experiments are.
 

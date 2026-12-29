@@ -42,7 +42,7 @@ production's. Each block's fields and defaults are in the module's `Config`.
   [The antibot's rules](antibot-rules.md)). The YAML holds the machine only. A rule left in the antibot's block is read
   by nothing, and `TestEveryAntibotKeyIsOneTheConfigReads` refuses it.
 - **A feature that needs an outside service can be left off**, and the server still boots: the shop with no Stripe
-  key, publishing with no Zernio key, a judge with no Anthropic key, a bucket's feature with its switch off. **A feature
+  key, publishing with no Zernio key, a judge with no provider key, a bucket's feature with its switch off. **A feature
   turned on with a part missing refuses the boot.**
 
 ## Settings whose bound is not obvious

@@ -1,4 +1,4 @@
-// Package claude_judge asks a Claude model to judge a report of a player, against the moderation policy.
+// Package claude_judge asks arbitration to judge a report of a player, against the moderation policy.
 package claude_judge
 
 import (
@@ -16,7 +16,6 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/judgements"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/moderation"
-	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
 )
 
 // How the judge judges, sent first with the policy and cached.
@@ -70,7 +69,7 @@ func (j *Judge) Judge(
 	case *arbitrationv1.ArbitrateResponse_Stopped:
 		return judgements.Answer{}, fmt.Errorf("%w: it stopped on %s", judgements.ErrNoAnswer, outcome.Stopped.GetStopReason())
 	case *arbitrationv1.ArbitrateResponse_NoKey:
-		return judgements.Answer{}, fmt.Errorf("%w: %w", judgements.ErrNoJudge, cpanthropic.ErrNoKey)
+		return judgements.Answer{}, judgements.ErrNoJudge
 	case *arbitrationv1.ArbitrateResponse_Capped:
 		return judgements.Answer{}, judgements.ErrCapped
 	case *arbitrationv1.ArbitrateResponse_InvalidRequest:

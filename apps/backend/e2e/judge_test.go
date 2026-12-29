@@ -40,19 +40,21 @@ func startJudge(t *testing.T) string {
 	t.Helper()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "/v1/responses", r.URL.Path)
+		assert.Equal(t, "Bearer "+judgeKey, r.Header.Get("Authorization"))
 		var request struct {
-			Model    string `json:"model"`
-			Messages []struct {
+			Model string `json:"model"`
+			Input []struct {
 				Content []struct {
 					Text string `json:"text"`
 				} `json:"content"`
-			} `json:"messages"`
+			} `json:"input"`
 		}
-		if !assert.NoError(t, json.NewDecoder(r.Body).Decode(&request)) || len(request.Messages) == 0 {
+		if !assert.NoError(t, json.NewDecoder(r.Body).Decode(&request)) || len(request.Input) == 0 {
 			http.Error(w, "no prompt", http.StatusBadRequest)
 			return
 		}
-		prompt := request.Messages[0].Content
+		prompt := request.Input[len(request.Input)-1].Content
 		answer := map[string]any{"verdict": "reject", "reason": "exists", "note": "", "why": "duplicate"}
 		switch {
 		case len(prompt) > 0 && strings.HasPrefix(prompt[0].Text, "Report "):
@@ -72,10 +74,12 @@ func startJudge(t *testing.T) string {
 		assert.NoError(t, err)
 		w.Header().Set("Content-Type", "application/json")
 		assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{
-			"id": "msg_1", "type": "message", "role": "assistant", "model": request.Model,
-			"content":     []map[string]any{{"type": "text", "text": string(payload)}},
-			"stop_reason": "end_turn",
-			"usage":       map[string]any{"input_tokens": 3000, "output_tokens": 100},
+			"id": "resp_1", "status": "completed", "model": request.Model,
+			"output": []map[string]any{{
+				"type": "message", "role": "assistant", "status": "completed",
+				"content": []map[string]any{{"type": "output_text", "text": string(payload)}},
+			}},
+			"usage": map[string]any{"input_tokens": 3000, "output_tokens": 100},
 		}))
 	}))
 	t.Cleanup(server.Close)

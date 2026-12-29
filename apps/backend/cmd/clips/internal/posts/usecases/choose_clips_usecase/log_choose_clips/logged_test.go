@@ -81,27 +81,27 @@ func TestAFailureSaysNothing(t *testing.T) {
 }
 
 func TestHowTheEditorsCallWentIsLoggedWithWhatItCost(t *testing.T) {
-	spend := posts.Spend{Model: "claude-haiku-5-5", InputTokens: 4200, CacheWriteTokens: 1800, OutputTokens: 600, USD: 0.00095}
+	spend := posts.Spend{Model: "gpt-6-luna", InputTokens: 4200, CacheWriteTokens: 1800, OutputTokens: 600, USD: 0.00095}
 	chosen := []posts.Chosen{day18}
 
 	asked, err := run(t, stubExecutor{choice: posts.Choice{Chosen: chosen, Editorial: posts.Editorial{Asked: true, Why: "the war", Spend: spend}}})
 	require.NoError(t, err)
-	failed, err := run(t, stubExecutor{choice: posts.Choice{Chosen: chosen, Editorial: posts.Editorial{Failed: "no ANTHROPIC_API_KEY"}}})
+	failed, err := run(t, stubExecutor{choice: posts.Choice{Chosen: chosen, Editorial: posts.Editorial{Failed: "no OPENAI_API_KEY"}}})
 	require.NoError(t, err)
 	undecided, err := run(t, stubExecutor{choice: posts.Choice{Chosen: chosen}})
 	require.NoError(t, err)
 	quiet, err := run(t, stubExecutor{choice: posts.Choice{Room: 2}})
 	require.NoError(t, err)
 
-	assert.Contains(t, asked, `msg="the editor made the run" model=claude-haiku-5-5 input_tokens=4200 `+
+	assert.Contains(t, asked, `msg="the editor made the run" model=gpt-6-luna input_tokens=4200 `+
 		`cache_write_tokens=1800 cache_read_tokens=0 output_tokens=600 usd=0.00095 why="the war"`)
-	assert.Contains(t, failed, `level=WARN msg="the editor gave no answer, and the run is its seasonal stories alone" why="no ANTHROPIC_API_KEY"`)
+	assert.Contains(t, failed, `level=WARN msg="the editor gave no answer, and the run is its seasonal stories alone" why="no OPENAI_API_KEY"`)
 	assert.Contains(t, undecided, `msg="the editor had nothing to decide"`)
 	assert.NotContains(t, quiet, "the editor")
 }
 
 func TestTheWarReportsWriterAndWhatItsVoiceSaysAreLogged(t *testing.T) {
-	spend := posts.Spend{Model: "claude-sonnet-5-5", InputTokens: 2500, OutputTokens: 900, USD: 0.014}
+	spend := posts.Spend{Model: "gpt-6-luna", InputTokens: 2500, OutputTokens: 900, USD: 0.014}
 	report := posts.Story{
 		Front: 5, Attacker: "pw", Headline: "PALAU RULES RUSSIA", Experiment: "war-report-phased", Language: "en",
 		Script: posts.Script{Title: "DAY 25: PALAU STILL RULES RUSSIA", Lines: []string{"Day twenty five.", "Palau still rules Russia."}, Phases: []int{1, 1}},
@@ -115,9 +115,9 @@ func TestTheWarReportsWriterAndWhatItsVoiceSaysAreLogged(t *testing.T) {
 	silent, err := run(t, stubExecutor{choice: posts.Choice{Chosen: []posts.Chosen{day18}}})
 	require.NoError(t, err)
 
-	assert.Contains(t, voiced, `msg="the war report's writer wrote its voice" model=claude-sonnet-5-5 input_tokens=2500 `+
+	assert.Contains(t, voiced, `msg="the war report's writer wrote its voice" model=gpt-6-luna input_tokens=2500 `+
 		`cache_write_tokens=0 cache_read_tokens=0 output_tokens=900 usd=0.01400 why="the reign"`)
 	assert.Contains(t, voiced, `title="DAY 25: PALAU STILL RULES RUSSIA" said="Day twenty five. Palau still rules Russia."`)
-	assert.Contains(t, unvoiced, `level=WARN msg="the war report's writer gave no voice, and the lab's pick is the control's" model=claude-sonnet-5-5`)
+	assert.Contains(t, unvoiced, `level=WARN msg="the war report's writer gave no voice, and the lab's pick is the control's" model=gpt-6-luna`)
 	assert.NotContains(t, silent, "writer")
 }

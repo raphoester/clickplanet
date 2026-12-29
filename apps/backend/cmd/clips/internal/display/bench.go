@@ -22,6 +22,7 @@ type benchFile struct {
 }
 
 type benchEditor struct {
+	Model  string  `json:"model,omitempty"`
 	Why    string  `json:"why,omitempty"`
 	Failed string  `json:"failed,omitempty"`
 	USD    float64 `json:"usd"`
@@ -40,7 +41,7 @@ type benchStory struct {
 }
 
 type benchEntry struct {
-	// "1-correspondent-opus": the story, the tone and the model, which names its audio too.
+	// "1-correspondent-luna": the story, the tone and the model, which names its audio too.
 	ID      string   `json:"id"`
 	Story   int      `json:"story"`
 	Tone    string   `json:"tone"`
@@ -54,13 +55,16 @@ type benchEntry struct {
 	Tells   []string `json:"tells"`
 	USD     float64  `json:"usd"`
 	Failed  string   `json:"failed,omitempty"`
+	// A warning leaves the script available to the voice.
+	ValidationWarning string `json:"validationWarning,omitempty"`
 }
 
 // The round to its file, and a line a script to out: its id, its length, and what in it gives a machine away.
 func Bench(file string, out io.Writer, round clips.BenchRound) error {
 	written := benchFile{
 		At: round.At.UTC(), USD: round.USD(),
-		Editor: benchEditor{Why: round.Editorial.Why, Failed: round.Editorial.Failed, USD: round.Editorial.Spend.USD},
+		Editor:  benchEditor{Model: round.Editorial.Spend.Model, Why: round.Editorial.Why, Failed: round.Editorial.Failed, USD: round.Editorial.Spend.USD},
+		Entries: make([]benchEntry, 0, len(round.Entries)),
 	}
 	for i, story := range round.Stories {
 		written.Stories = append(written.Stories, benchStory{
@@ -76,6 +80,7 @@ func Bench(file string, out io.Writer, round clips.BenchRound) error {
 			Tone: string(entry.Tone), Model: string(entry.Model), Title: script.Title, Lines: script.Lines,
 			Said: script.Said(), Why: script.Why, Words: script.Words(), Seconds: roundedTo(script.Seconds(), 1),
 			Tells: script.Tells(), USD: entry.Spend.USD, Failed: entry.Failed,
+			ValidationWarning: entry.ValidationWarning,
 		}
 		if kept.Tells == nil {
 			kept.Tells = []string{}
@@ -85,7 +90,11 @@ func Bench(file string, out io.Writer, round clips.BenchRound) error {
 			fmt.Fprintf(&page, "%s: failed: %s\n", kept.ID, oneLine(kept.Failed))
 			continue
 		}
-		fmt.Fprintf(&page, "%s: %d words, %.1f s, %d tells %v\n", kept.ID, kept.Words, kept.Seconds, len(kept.Tells), kept.Tells)
+		fmt.Fprintf(&page, "%s: %d words, %.1f s, %d tells %v", kept.ID, kept.Words, kept.Seconds, len(kept.Tells), kept.Tells)
+		if kept.ValidationWarning != "" {
+			fmt.Fprintf(&page, ", production warning: %s", oneLine(kept.ValidationWarning))
+		}
+		page.WriteByte('\n')
 	}
 	fmt.Fprintf(&page, "%d scripts of %d stories, about $%.3f\n", len(written.Entries), len(written.Stories), written.USD)
 
@@ -100,9 +109,13 @@ func Bench(file string, out io.Writer, round clips.BenchRound) error {
 	return wrapped(err)
 }
 
-// "opus" for claude-opus-5-5.
+// "luna" for gpt-6-luna.
 func modelName(model clips.WriterModel) string {
-	return strings.TrimSuffix(strings.TrimPrefix(string(model), "claude-"), "-5-5")
+	name := string(model)
+	if family, ok := strings.CutPrefix(name, "claude-"); ok {
+		return strings.TrimSuffix(family, "-5-5")
+	}
+	return name[strings.LastIndexByte(name, '-')+1:]
 }
 
 func roundedTo(value float64, places int) float64 {

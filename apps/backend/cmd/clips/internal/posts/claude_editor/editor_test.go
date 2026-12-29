@@ -15,6 +15,7 @@ import (
 
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/posts"
 	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/posts/claude_editor"
+	"github.com/raphoester/clickplanet.lol-backend/cmd/clips/internal/posts/editor_prompt"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpanthropic"
 )
 
@@ -186,7 +187,7 @@ func TestTheRequestCachesTheInstructionsAndAsksForTheAnswersShape(t *testing.T) 
 	assert.Equal(t, slices.Concat(fields, []any{"hook", "language"}), lab["required"], "a lab story has its hook and its language")
 	assert.NotContains(t, story["properties"], "hook", "the control opens on no hook")
 
-	prompt, err := claude_editor.PromptOf(offer)
+	prompt, err := editor_prompt.NumbersAndNames.PromptOf(offer)
 	require.NoError(t, err)
 	assert.Equal(t, []any{map[string]any{"role": "user", "content": []any{map[string]any{"type": "text", "text": prompt}}}},
 		request["messages"])
@@ -210,13 +211,13 @@ func TestALabStoryIsReadWithItsHookAndItsLanguage(t *testing.T) {
 }
 
 func TestThePromptGivesTheLabsBriefAndPickOnlyWhenTheRunHasOne(t *testing.T) {
-	plain, err := claude_editor.PromptOf(offer)
+	plain, err := editor_prompt.NumbersAndNames.PromptOf(offer)
 	require.NoError(t, err)
 	assert.NotContains(t, plain, `"lab"`)
 
 	labbed := offer
 	labbed.Lab = posts.LabSlot{At: 2, Experiment: posts.Experiment{Name: "far-invasion", Brief: "A flag far from home.", Format: posts.GlobeReplay}}
-	prompt, err := claude_editor.PromptOf(labbed)
+	prompt, err := editor_prompt.NumbersAndNames.PromptOf(labbed)
 	require.NoError(t, err)
 
 	var written map[string]any
@@ -241,8 +242,9 @@ func TestARefusalIsNoEditionButItsCostIsKept(t *testing.T) {
 
 func TestAnAnswerCutShortOrNotJSONIsNoEdition(t *testing.T) {
 	for name, answer := range map[string]map[string]any{
-		"cut short": message("max_tokens", `{"why":"Bra`),
-		"not JSON":  message("end_turn", "Brazil, then France."),
+		"cut short":       message("max_tokens", `{"why":"Bra`),
+		"not JSON":        message("end_turn", "Brazil, then France."),
+		"missing stories": message("end_turn", `{"why":"broken"}`),
 	} {
 		t.Run(name, func(t *testing.T) {
 			api := &fake{status: http.StatusOK, answer: answer}
@@ -278,7 +280,7 @@ func TestWithNoKeyNothingIsSentAndTheRunFallsBack(t *testing.T) {
 }
 
 func TestThePromptHoldsTheFindingsNumberedTheStoriesToldFirstAndThePostsTold(t *testing.T) {
-	prompt, err := claude_editor.PromptOf(offer)
+	prompt, err := editor_prompt.NumbersAndNames.PromptOf(offer)
 	require.NoError(t, err)
 
 	var written struct {
@@ -351,6 +353,7 @@ func TestThePromptHoldsTheFindingsNumberedTheStoriesToldFirstAndThePostsTold(t *
 	assert.Equal(t, map[string]int{"Middle East": 2400}, written.Fronts[0].Flags[0].FlippedByContinent)
 	require.Len(t, written.Fronts[0].Flags[0].Fighters, 1)
 	assert.Equal(t, "BraveFox42", written.Fronts[0].Flags[0].Fighters[0].Name)
+	assert.Equal(t, 1, written.Fronts[0].Flags[0].Fighters[0].Number)
 	assert.Equal(t, 812, written.Fronts[0].Flags[0].Fighters[0].Took)
 	assert.Equal(t, 7, written.Fronts[0].Flags[0].Players)
 	assert.Equal(t, 1, written.Tours[0].Tour)
@@ -408,7 +411,7 @@ func carouselOffer() posts.Offer {
 }
 
 func TestACarouselsPromptGivesTheListsAndEachCarouselToldWithItsListAndRanks(t *testing.T) {
-	prompt, err := claude_editor.PromptOf(carouselOffer())
+	prompt, err := editor_prompt.NumbersAndNames.PromptOf(carouselOffer())
 	require.NoError(t, err)
 
 	var written map[string]any
