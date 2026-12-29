@@ -166,7 +166,8 @@ none: read `told`. The headline stays plain.
   narrated stories and whenever the map already tells the story. Never put a script or a recap here.
 - **The call** is the last words, big, before the site's address: what the viewer does now, upper case, 30 letters at
   most. "DEFEND FRANCE" for a country under attack, "PICK A SIDE" for two flags at war, "FIGHT BACK" against a flag
-  taking the world. `callFlags` are the flags it asks to fight for, from `names` or a continent's own flag ("eu");
+  taking the world. In `callFlags`, use the exact codes from the keys of `names` (["de", "fr"] for Germany and France)
+  or a continent's own flag ("eu");
   none when it asks everyone.
 - **The anthem** plays under the whole clip, and a YouTube Short has no other sound, so every story has one: usually
   the attacker's, the continent's when a continent strikes back together, the loser's when the call asks to fight for

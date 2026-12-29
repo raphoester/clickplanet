@@ -75,6 +75,8 @@ func storySchema(lab *posts.Experiment, constrained bool) map[string]any {
 		properties["language"] = map[string]any{"type": "string"}
 	}
 	if constrained {
+		properties["callFlags"] = map[string]any{"type": "array", "items": map[string]any{"$ref": "#/$defs/flag"}}
+		properties["anthem"] = map[string]any{"$ref": "#/$defs/anthem"}
 		properties["headline"] = words(1, 60)
 		properties["call"] = words(1, 30)
 		properties["line"] = words(0, 60)
@@ -123,7 +125,27 @@ func Schema(offer posts.Offer) map[string]any {
 // Responses can enforce the renderer's character budgets while generating each field.
 // Claude keeps its original schema. The same domain checks apply to both replies.
 func ResponsesSchema(offer posts.Offer) map[string]any {
-	return schema(offer, true)
+	// A country name is valid prose but cannot be drawn as a flag. Share each
+	// vocabulary between the control and the lab to stay within the schema budget.
+	flags := slices.AppendSeq(slices.Collect(maps.Keys(offer.Findings.Names)), maps.Values(offer.Findings.Continents))
+	anthems := append([]string{""}, offer.Findings.Anthems...)
+	slices.Sort(flags)
+	slices.Sort(anthems)
+	flags = slices.DeleteFunc(slices.Compact(flags), func(code string) bool { return code == "" })
+	anthems = slices.Compact(anthems)
+	body := schema(offer, true)
+	body["$defs"] = map[string]any{"flag": codes(flags), "anthem": codes(anthems)}
+	return body
+}
+
+// Responses permits 1,000 enum values in total. Leave room for both sets and the fixed enums.
+// Findings.Check remains authoritative even when a large catalog has to use strings.
+func codes(values []string) map[string]any {
+	field := map[string]any{"type": "string"}
+	if len(values) > 0 && len(values) <= 480 {
+		field["enum"] = values
+	}
+	return field
 }
 
 func schema(offer posts.Offer, constrained bool) map[string]any {
