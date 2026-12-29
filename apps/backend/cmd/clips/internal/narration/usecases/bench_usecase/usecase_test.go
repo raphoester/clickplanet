@@ -133,3 +133,14 @@ func TestABenchWithNoPhasesAsksNoWriter(t *testing.T) {
 	require.ErrorIs(t, err, narration.ErrNoPhases)
 	assert.Empty(t, scripts.requests)
 }
+
+func TestTheBenchExplainsWhyNoStoryReachedTheWriter(t *testing.T) {
+	story := invasion
+	story.Line = "Germany took 2,700 tiles from France. France took 2,200 from Germany."
+	scripts := &writer{}
+	bench, err := bench_usecase.New(written(found), &editor{stories: []posts.Story{story}}, facts, scripts, bench_usecase.Round{Stories: 1}).Execute(t.Context())
+	require.NoError(t, err)
+	require.Len(t, bench.Skipped, 1)
+	assert.Contains(t, bench.Skipped[0], "over 60 letters")
+	assert.Empty(t, scripts.requests)
+}

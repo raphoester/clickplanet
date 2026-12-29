@@ -22,7 +22,7 @@ func (c *Client) Edit(ctx context.Context, offer posts.Offer) (posts.Edition, po
 	if err != nil {
 		return posts.Edition{}, posts.Spend{}, fmt.Errorf("cannot build the editorial prompt: %w", err)
 	}
-	answer, spend, err := c.generate(ctx, c.editor, editor_prompt.Instructions, prompt, editor_prompt.Schema(offer), 16000)
+	answer, spend, err := c.generate(ctx, c.editor, editor_prompt.Instructions, prompt, editor_prompt.ResponsesSchema(offer), 16000)
 	if err != nil {
 		return posts.Edition{}, spend, err
 	}

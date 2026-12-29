@@ -17,6 +17,7 @@ type benchFile struct {
 	At      time.Time    `json:"at"`
 	USD     float64      `json:"usd"`
 	Editor  benchEditor  `json:"editor"`
+	Skipped []string     `json:"skipped,omitempty"`
 	Stories []benchStory `json:"stories"`
 	Entries []benchEntry `json:"entries"`
 }
@@ -63,6 +64,7 @@ type benchEntry struct {
 func Bench(file string, out io.Writer, round clips.BenchRound) error {
 	written := benchFile{
 		At: round.At.UTC(), USD: round.USD(),
+		Skipped: round.Skipped,
 		Editor:  benchEditor{Model: round.Editorial.Spend.Model, Why: round.Editorial.Why, Failed: round.Editorial.Failed, USD: round.Editorial.Spend.USD},
 		Entries: make([]benchEntry, 0, len(round.Entries)),
 	}

@@ -13,6 +13,7 @@ type Bench struct {
 	At        time.Time
 	Stories   []posts.Story
 	Editorial posts.Editorial
+	Skipped   []string
 	Entries   []Entry
 }
 

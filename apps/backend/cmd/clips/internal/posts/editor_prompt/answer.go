@@ -67,14 +67,33 @@ var storyFields = []string{
 }
 
 // A lab story is a story with its hook and its language.
-func storySchema(lab bool) map[string]any {
+func storySchema(lab *posts.Experiment, constrained bool) map[string]any {
 	required, properties := slices.Clone(storyFields), maps.Clone(storyProperties)
-	if lab {
+	if lab != nil {
 		required = append(required, "hook", "language")
 		properties["hook"] = map[string]any{"type": "string"}
 		properties["language"] = map[string]any{"type": "string"}
 	}
+	if constrained {
+		properties["headline"] = words(1, 60)
+		properties["call"] = words(1, 30)
+		properties["line"] = words(0, 60)
+		properties["teasers"] = map[string]any{"type": "array", "minItems": 1, "maxItems": 3, "items": words(1, 86)}
+		if lab != nil {
+			properties["hook"] = words(0, 60)
+			if lab.Narrated {
+				// The voice supplies the opening and the entire commentary.
+				for _, field := range []string{"hook", "line"} {
+					properties[field] = map[string]any{"type": "string", "enum": []string{""}}
+				}
+			}
+		}
+	}
 	return map[string]any{"type": "object", "additionalProperties": false, "required": required, "properties": properties}
+}
+
+func words(shortest, longest int) map[string]any {
+	return map[string]any{"type": "string", "minLength": shortest, "maxLength": longest}
 }
 
 var carouselSchema = map[string]any{
@@ -98,7 +117,17 @@ func listNames() []string {
 }
 
 func Schema(offer posts.Offer) map[string]any {
-	lab := storySchema(true)
+	return schema(offer, false)
+}
+
+// Responses can enforce the renderer's character budgets while generating each field.
+// Claude keeps its original schema. The same domain checks apply to both replies.
+func ResponsesSchema(offer posts.Offer) map[string]any {
+	return schema(offer, true)
+}
+
+func schema(offer posts.Offer, constrained bool) map[string]any {
+	lab := storySchema(&offer.Lab.Experiment, constrained)
 	if offer.Lab.On() && offer.Lab.Experiment.Format == posts.Carousel {
 		lab = carouselSchema
 	}
@@ -108,7 +137,7 @@ func Schema(offer posts.Offer) map[string]any {
 		"required":             []string{"why", "stories", "lab"},
 		"properties": map[string]any{
 			"why":     map[string]any{"type": "string"},
-			"stories": map[string]any{"type": "array", "items": storySchema(false)},
+			"stories": map[string]any{"type": "array", "items": storySchema(nil, constrained)},
 			"lab":     map[string]any{"type": "array", "items": lab},
 		},
 	}

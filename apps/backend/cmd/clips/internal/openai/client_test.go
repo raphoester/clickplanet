@@ -61,7 +61,7 @@ func TestOneStructuredAnswerAndItsCost(t *testing.T) {
 		assert.Equal(t, "/v1/responses", r.URL.Path)
 		assert.Equal(t, "Bearer "+key, r.Header.Get("Authorization"))
 		assert.Equal(t, "application/json", r.Header.Get("Content-Type"))
-		checkRequest(t, r, "gpt-6-luna", 16000, editor_prompt.Instructions, prompt, editor_prompt.Schema(offer))
+		checkRequest(t, r, "gpt-6-luna", 16000, editor_prompt.Instructions, prompt, editor_prompt.ResponsesSchema(offer))
 		_, _ = io.WriteString(w, response("completed", `{"type":"reasoning","summary":[]},`+fmt.Sprintf(message, `{"type":"output_text","text":"{\"why\":\"A battle\",\"stories\":[],\"lab\":[]}"}`)))
 	})
 

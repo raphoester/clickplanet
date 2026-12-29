@@ -162,7 +162,8 @@ none: read `told`. The headline stays plain.
 
 ## The line, the call and the anthem
 
-- **The line** is small, under the headline: only what the map does not say, and most clips have none (empty).
+- **The line** is a short caption under the headline, at most 60 characters including spaces. Leave it empty for
+  narrated stories and whenever the map already tells the story. Never put a script or a recap here.
 - **The call** is the last words, big, before the site's address: what the viewer does now, upper case, 30 letters at
   most. "DEFEND FRANCE" for a country under attack, "PICK A SIDE" for two flags at war, "FIGHT BACK" against a flag
   taking the world. `callFlags` are the flags it asks to fight for, from `names` or a continent's own flag ("eu");
@@ -207,7 +208,9 @@ a clip: its story in `lab` is a `list` of the facts' `lists`, a `hook` and its `
 
 ## Your answer
 
-`why` first: one or two sentences on why the first stories. Then `stories`, best first. For a front: its `front`,
+`why` first: one or two sentences on why the first stories. Then `stories`, best first. Include up to two
+backup stories from other fronts when available so another can play if a pick fails the facts check.
+For a front: its `front`,
 `kind`, `attacker`, `rival` (a battle's, else empty), `takenFrom`, `countries` or `continent` (the other empty),
 `team` (a continent's comeback together, else empty). For a tour or a place: its `tour` or `place`, the rest of those
 empty. For a saga: its `saga`, `since` (a time as the facts write them: "2026-11-07T19:00:00Z"), `attacker` and
