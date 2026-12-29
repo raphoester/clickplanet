@@ -131,9 +131,16 @@ feeds its histogram, and its bounds are set from that.
   300 ms.
   - **`roam` (fast on many tiles) only reads `suspect`.** A duel along a line puts every tile under the cursor, and
     no bound tells it from a bot. It banned two players at `certain`.
-- **`sequencer`: the step, not its size.** Tile ids follow the lattice, not a grid, so a hand filling a shape holds
-  no constant step. The share of steps at the modal step is read; a constant stride of 7 is no more human than 1. A
-  step of zero is somebody on one tile, and is the throttle's.
+- **`sequencer` compares the most frequent signed tile-id step with the path on the globe.** A player can follow a
+  row of consecutive ids in either direction, even across a gap in the land. A constant step along that line reads
+  at most `suspect`. A step of zero belongs to the throttle.
+  - **`certain` needs a break in the line as well as the configured count and share.** Two consecutive steps of
+    the dominant size and sign must double back on the globe or the second must go off the board. When an id sweep
+    wraps to the start of the next row, the two movement vectors have a negative dot product. A jump to the start
+    of a drawing or a skip over a held tile with a different step does not count.
+  - Planet supplies the positions. The sequencer saves the last position, last movement and a break flag per step.
+    Older evidence without these fields contributes no breaks. A script that stays on one straight row needs
+    another signal to earn a ban.
 - **`metronome`: a run that never varies and never stops.** The median is not bounded: the claim is never that the
   caller is fast.
   - **It times every try, not every click accepted.** A loop just above the refill rate has some tries refused, and

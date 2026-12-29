@@ -1,6 +1,7 @@
 package sequencer_test
 
 import (
+	"math"
 	"testing"
 	"time"
 
@@ -24,11 +25,16 @@ func newHarness(rules sequencer.Rules, config sequencer.Config) *harness {
 }
 
 func (h *harness) click(tile uint32) (detect.Verdict, detect.Evidence) {
+	return h.clickAt(tile, detect.Point{})
+}
+
+func (h *harness) clickAt(tile uint32, position detect.Point) (detect.Verdict, detect.Evidence) {
 	verdict, evidence := h.watchdog.Watch(detect.Click{
-		Scope:   "caller",
-		Tile:    tile,
-		Country: "FR",
-		At:      h.clock.Now(),
+		Scope:    "caller",
+		Tile:     tile,
+		Position: position,
+		Country:  "FR",
+		At:       h.clock.Now(),
 	})
 
 	h.clock.Advance(time.Second)
@@ -58,7 +64,7 @@ func short() (sequencer.Rules, sequencer.Config) {
 	}, sequencer.Config{TrackWindow: time.Hour}
 }
 
-func TestWalkingTheIdsForLongEnoughIsCertain(t *testing.T) {
+func TestWalkingOffBoardIDsForLongEnoughIsCertain(t *testing.T) {
 	h := newHarness(short())
 
 	verdict, evidence := h.walk(1000, 1, 60)
@@ -96,6 +102,30 @@ func TestWalkingBackwardsCountsToo(t *testing.T) {
 
 	require.Equal(t, detect.Certain, verdict)
 	assert.Contains(t, evidence.Fields, detect.Field{Key: "stride", Value: int64(-1)})
+}
+
+func TestOnlyTurnsWithinTheRepeatedStrideCount(t *testing.T) {
+	h := newHarness(short())
+	point := func(angle float64) detect.Point {
+		return detect.Point{X: math.Cos(angle), Y: math.Sin(angle)}
+	}
+	h.clickAt(42, point(0.5))
+	for i := range uint32(39) {
+		h.clickAt(1000+i*7, point(float64(i)*0.01))
+	}
+	verdict, evidence := h.clickAt(1000+39*7, point(0.39))
+	assert.Equal(t, detect.Suspect, verdict)
+	assert.Contains(t, evidence.Fields, detect.Field{Key: "breaks", Value: 0})
+
+	saved, err := h.watchdog.Save()
+	require.NoError(t, err)
+	restarted := newHarness(short())
+	restarted.clock.Advance(h.clock.Now().Sub(restarted.clock.Now()))
+	require.NoError(t, restarted.watchdog.Load(saved))
+
+	verdict, evidence = restarted.clickAt(1000+40*7, point(0))
+	assert.Equal(t, detect.Certain, verdict)
+	assert.Contains(t, evidence.Fields, detect.Field{Key: "breaks", Value: 1})
 }
 
 func TestOneBreakInTheRunDoesNotSaveIt(t *testing.T) {

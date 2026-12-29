@@ -81,15 +81,18 @@ type Watchdog struct {
 var _ detect.Watchdog = (*Watchdog)(nil)
 
 type caller struct {
-	lastTile uint32
-	seen     bool
+	lastTile     uint32
+	lastPosition detect.Point
+	lastMove     detect.Point
+	seen         bool
 
 	steps []step
 }
 
 type step struct {
-	at   time.Time
-	size int64
+	at         time.Time
+	size       int64
+	breaksLine bool
 }
 
 func (w *Watchdog) Name() string { return Name }
@@ -113,13 +116,17 @@ func (w *Watchdog) Watch(click detect.Click) (detect.Verdict, detect.Evidence) {
 	}
 
 	if c.seen {
+		move := displacement(c.lastPosition, click.Position)
 		c.record(step{
-			at:   click.At,
-			size: int64(click.Tile) - int64(c.lastTile),
+			at:         click.At,
+			size:       int64(click.Tile) - int64(c.lastTile),
+			breaksLine: !click.Position.Known() || doublesBack(c.lastMove, move),
 		}, w.config.TrackWindow, capacity(rules))
+		c.lastMove = move
 	}
 
 	c.lastTile = click.Tile
+	c.lastPosition = click.Position
 	c.seen = true
 
 	c.prune(click.At.Add(-w.config.TrackWindow))
@@ -134,8 +141,9 @@ func (w *Watchdog) Watch(click detect.Click) (detect.Verdict, detect.Evidence) {
 		return detect.Clear, detect.Evidence{}
 	}
 
+	breaks := c.lineBreaks(stride)
 	verdict := detect.Suspect
-	if len(c.steps) >= rules.CertainSteps && share >= rules.CertainShare {
+	if len(c.steps) >= rules.CertainSteps && share >= rules.CertainShare && breaks > 0 {
 		verdict = detect.Certain
 	}
 
@@ -145,8 +153,33 @@ func (w *Watchdog) Watch(click detect.Click) (detect.Verdict, detect.Evidence) {
 			{Key: "stride", Value: stride},
 			{Key: "share", Value: share},
 			{Key: "steps", Value: len(c.steps)},
+			{Key: "breaks", Value: breaks},
 		},
 	}
+}
+
+func displacement(from, to detect.Point) detect.Point {
+	if !from.Known() || !to.Known() {
+		return detect.Point{}
+	}
+	return detect.Point{X: to.X - from.X, Y: to.Y - from.Y, Z: to.Z - from.Z}
+}
+
+// A gap in the land can lengthen a step along a row. A wrap to the
+// far end of the next row sends the stroke backwards.
+func doublesBack(a, b detect.Point) bool {
+	return a.X*b.X+a.Y*b.Y+a.Z*b.Z < 0
+}
+
+func (c *caller) lineBreaks(stride int64) int {
+	n := 0
+	for i := 1; i < len(c.steps); i++ {
+		s := c.steps[i]
+		if s.breaksLine && s.size == stride && c.steps[i-1].size == stride {
+			n++
+		}
+	}
+	return n
 }
 
 func capacity(rules Rules) int {
