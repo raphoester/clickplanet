@@ -156,6 +156,17 @@ jobs:
           mkdir -p ~/.cache/go-build
           cp -al ~/.cache/go-build ~/.cache/go-before
 
+      # Parallel packages can race to pull the same image. Warm it once before
+      # starting them, with the same official image on Docker Hub if ECR is over quota.
+      - name: prepare the test database image
+        run: |
+          image=postgres:16-alpine
+          mirror=public.ecr.aws/docker/library/$image
+          if ! docker pull "$mirror"; then
+            docker pull "docker.io/library/$image"
+            docker tag "docker.io/library/$image" "$mirror"
+          fi
+
       - run: make test SHARD=${{ matrix.shard }}/${{ strategy.job-total }}
 
       - name: Keep only new objects and results
