@@ -193,13 +193,14 @@ export default function ChatPanel(props: ChatPanelProps) {
 
     const countryCode = readingLobby && lobbyRoom ? lobbyRoom.country : props.country.code
     const writes = !readingLobby || (lobby.status === "ready" && lobby.mayWrite && !lobby.closed)
-    const send = async (text: string, gif?: Gif) => {
+    const send = async (text: string, gif?: Gif, emote?: true) => {
         const target = replyingTo
         const message: OutgoingMessage = {
             countryCode,
             text,
             replyTo: target?.id,
             gif,
+            ...(emote && {emote}),
         }
 
         setReply(undefined)
@@ -266,7 +267,7 @@ export default function ChatPanel(props: ChatPanelProps) {
                                     mutedUntil={room.mutedUntil}
                                     replyingTo={replyingTo}
                                     onCancelReply={() => setReply(undefined)}
-                                    onSend={text => send(text)}
+                                    onSend={(text, emote) => send(text, undefined, emote)}
                                     gifs={gifOffer}
                                     onSendGif={onSendGif}/>
                 : lobby.closed && <p className="chat-lobby-closed" role="status">{t("clashes.chatClosed")}</p>}

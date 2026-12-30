@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
-import {act, cleanup, render, renderHook} from "@testing-library/react"
+import {cleanup, render, renderHook} from "@testing-library/react"
 import {afterEach, expect, it} from "vitest"
 import {MAX_TEXT_LENGTH} from "../../backends/chat.ts"
 import {FakeCosmetics} from "../../backends/fakeCosmetics.ts"
 import {t} from "../../i18n/page.ts"
-import {useEmotePack} from "../chat/emotePack.ts"
 import {emoteByText, emotePacks} from "../chat/emotes.ts"
 import {ChatEmote} from "../chat/Emotes.tsx"
 import {knownItem, nameOf, supported} from "./collection/catalog.ts"
@@ -41,14 +40,14 @@ it.each([
 
 it.each(Object.values(cosmeticSets))("wears one $pack.id frame on the map and profile alongside four chat emotes", set => {
     const {pack, frame, emotes, effect, finish} = set
-    const worn = {frame: frame.id, emotes: emotes.id}
+    const worn = {frame: frame.id}
     expect(knownItem(pack.id)).toBe(false)
     const itemIds = [frame.id, emotes.id, effect.id]
     expect(supported({productId: pack.id, itemIds, amount: 100, liveMode: false, currency: "eur"})).toBe(true)
     for (const piece of [pack, frame, emotes, effect]) expect(nameOf(piece.id)).toBe(t(piece.name))
 
     useWorn.getState().learn("ana", worn)
-    const {result} = renderHook(() => ({...useWornIdentity("ana"), emotes: useEmotePack("ana")}))
+    const {result} = renderHook(() => useWornIdentity("ana"))
     expect(result.current).toStrictEqual({...worn, badge: undefined})
 
     const player = {displayName: "Ana", flag: null}
@@ -67,16 +66,11 @@ it.each(Object.values(cosmeticSets))("wears one $pack.id frame on the map and pr
     expect(emotePacks.find(pack => pack.id === emotes.id)?.emotes.map(emote => emote.text)).toEqual(emotes.lines)
 })
 
-it.each(emotePacks)("only illustrates the four $id lines while the author wears the matching pack", ({id, emotes}) => {
-    const {container, getByRole} = render(<>
-        {emotes.map(emote => <ChatEmote key={emote.text} accountId="ana" emote={emote}/>)}
+it.each(emotePacks)("illustrates the four $id emotes", ({emotes}) => {
+    const {getByRole} = render(<>
+        {emotes.map(emote => <ChatEmote key={emote.text} emote={emote}/>)}
     </>)
-    const plain = emotes.map(emote => emote.text).join("")
-    expect(container.textContent).toBe(plain)
-    act(() => useWorn.getState().learn("ana", {emotes: id}))
     for (const {label} of emotes) expect(getByRole("img", {name: t(label)}).querySelector("svg")).not.toBeNull()
-    act(() => useWorn.getState().learn("ana", {emotes: emotePacks.find(pack => pack.id !== id)!.id}))
-    expect(container.textContent).toBe(plain)
 })
 
 it("round-trips each moderated line to exactly one pack and reaction, including Rivals", () => {
@@ -104,6 +98,6 @@ it.each([
     {frame: "emotes.pl", emotes: "frame.pl", badge: "frame.pl"},
 ])("ignores unregistered or misplaced pieces in %o", worn => {
     useWorn.getState().learn("ana", worn)
-    const {result} = renderHook(() => ({...useWornIdentity("ana"), emotes: useEmotePack("ana")}))
-    expect(result.current).toStrictEqual({frame: undefined, badge: undefined, emotes: undefined})
+    const {result} = renderHook(() => useWornIdentity("ana"))
+    expect(result.current).toStrictEqual({frame: undefined, badge: undefined})
 })

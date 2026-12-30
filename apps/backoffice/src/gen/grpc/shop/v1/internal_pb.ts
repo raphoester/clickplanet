@@ -8,6 +8,86 @@ import { Message, proto3 } from "@bufbuild/protobuf";
 import { PlanPrice, Sale } from "./shop_pb.js";
 
 /**
+ * @generated from message shop.v1.OwnsEmotePackRequest
+ */
+export class OwnsEmotePackRequest extends Message<OwnsEmotePackRequest> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: string item_id = 2;
+   */
+  itemId = "";
+
+  constructor(data?: PartialMessage<OwnsEmotePackRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.OwnsEmotePackRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "item_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): OwnsEmotePackRequest {
+    return new OwnsEmotePackRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): OwnsEmotePackRequest {
+    return new OwnsEmotePackRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): OwnsEmotePackRequest {
+    return new OwnsEmotePackRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: OwnsEmotePackRequest | PlainMessage<OwnsEmotePackRequest> | undefined, b: OwnsEmotePackRequest | PlainMessage<OwnsEmotePackRequest> | undefined): boolean {
+    return proto3.util.equals(OwnsEmotePackRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message shop.v1.OwnsEmotePackResponse
+ */
+export class OwnsEmotePackResponse extends Message<OwnsEmotePackResponse> {
+  /**
+   * @generated from field: bool owned = 1;
+   */
+  owned = false;
+
+  constructor(data?: PartialMessage<OwnsEmotePackResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.OwnsEmotePackResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "owned", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): OwnsEmotePackResponse {
+    return new OwnsEmotePackResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): OwnsEmotePackResponse {
+    return new OwnsEmotePackResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): OwnsEmotePackResponse {
+    return new OwnsEmotePackResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: OwnsEmotePackResponse | PlainMessage<OwnsEmotePackResponse> | undefined, b: OwnsEmotePackResponse | PlainMessage<OwnsEmotePackResponse> | undefined): boolean {
+    return proto3.util.equals(OwnsEmotePackResponse, a, b);
+  }
+}
+
+/**
  * @generated from message shop.v1.GetSaleRequest
  */
 export class GetSaleRequest extends Message<GetSaleRequest> {

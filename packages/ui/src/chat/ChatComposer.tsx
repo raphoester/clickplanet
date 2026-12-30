@@ -38,10 +38,11 @@ export type ChatComposerProps = {
     onSend: (text: string) => Promise<boolean>
     // The game's GIFs, over the box: the button shows with it.
     gifPicker?: (close: () => void) => ReactNode
-    // A pick sends one ordinary text message, leaving the draft alone.
+    // A pick sends an emote, leaving the draft alone.
     emotes?: {
         label: string
         icon: ReactNode
+        onSend: (text: string) => Promise<boolean>
         picker: (send: (text: string) => void, close: () => void) => ReactNode
     }
 }
@@ -73,8 +74,10 @@ export default function ChatComposer(props: ChatComposerProps) {
         const outgoing = choice ?? text.trim()
         if (outgoing === "" || countRunes(outgoing) > maxLength) return
 
+        const sendMessage = choice === undefined ? props.onSend : emotes?.onSend
+        if (!sendMessage) return
         if (choice === undefined) setText("")
-        if (!await props.onSend(outgoing)) {
+        if (!await sendMessage(outgoing)) {
             setText(current => current === "" ? outgoing : current)
         }
     }

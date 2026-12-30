@@ -7,7 +7,7 @@ import {useShopDisplay} from "../../shop/useShopDisplay.ts"
 import {ShekelAmount, SpendButton} from "../../wallet/ShekelAmount.tsx"
 import {useWallet} from "../../wallet/walletStore.ts"
 import {journeyProduct} from "../offers.ts"
-import {categoryOf, kindOf, nameOf, type Product} from "./catalog.ts"
+import {categoryOf, kindKey, kindOf, nameOf, type Product} from "./catalog.ts"
 import type {CollectionProps} from "./collectionTypes.ts"
 import {Purchase} from "./Purchase.tsx"
 
@@ -68,6 +68,7 @@ function Action(props: DetailsProps) {
             <Purchase offer={product.offer} price={product.price.cash}
                       busy={busy} onBuy={props.onBuy} onIntent={props.onIntent} resume/>}
     </>
+    if (owned && kindKey(itemId) === "collection.emotePack") return null
     if (owned) return <button type="button" className={equipped ? "button button-secondary" : "button button-gold"}
                               disabled={busy} onClick={() => equipped ? props.onUnequip(itemId) : props.onEquip(itemId)}>
         {product && product.offer.itemIds.length > 1

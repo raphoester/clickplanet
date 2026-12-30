@@ -14,7 +14,8 @@ import {t, translator} from "../../i18n/page.ts";
 import {Key} from "../../i18n/translator.ts";
 import {EmoteArt} from "../cosmetics/art/index.ts";
 import {useDiscoverableItems} from "../cosmetics/discover.ts";
-import {useEmotePack} from "./emotePack.ts";
+import {useShallow} from "zustand/react/shallow";
+import {useCosmetics} from "../cosmetics/cosmeticsStore.ts";
 import {emotePacks} from "./emotes.ts";
 import {EmotePicker} from "./Emotes.tsx";
 
@@ -28,7 +29,7 @@ export type ChatComposerProps = {
     mutedUntil?: number
     replyingTo?: ChatMessage
     onCancelReply?: () => void
-    onSend: (text: string) => Promise<boolean>
+    onSend: (text: string, emote?: true) => Promise<boolean>
     gifs?: GifOffer
     onSendGif?: (choice: GifChoice, query: GifQuery) => Promise<boolean>
 }
@@ -48,10 +49,12 @@ const FAILURES: Record<ChatSendFailure, Key> = {
 export default function ChatComposer(props: ChatComposerProps) {
     const {replyingTo, gifs} = props
     const painted = paintOf(useNameplate(replyingTo?.authorAccountId ?? ""))
-    const worn = useEmotePack(props.accountId)
+    const owned = useCosmetics(useShallow(state => props.accountId && state.collection === "ready"
+        ? state.owned.filter(item => item.slot === "emotes").map(item => item.itemId)
+        : []))
     const previews = useDiscoverableItems(packIds)
-    const packs = emotePacks.filter(pack => pack.id === worn || previews.includes(pack.id))
-        .sort((a, b) => Number(b.id === worn) - Number(a.id === worn))
+    const packs = emotePacks.filter(pack => owned.includes(pack.id) || previews.includes(pack.id))
+        .sort((a, b) => Number(owned.includes(b.id)) - Number(owned.includes(a.id)))
 
     return <SharedChatComposer
         maxLength={MAX_TEXT_LENGTH}
@@ -81,7 +84,8 @@ export default function ChatComposer(props: ChatComposerProps) {
         emotes={packs.length ? {
             label: t("collection.emotes"),
             icon: <EmoteArt design={packs[0].id} reaction={0}/>,
-            picker: (send, close) => <EmotePicker packs={packs} worn={worn} onSend={send} onClose={close}/>,
+            onSend: text => props.onSend(text, true),
+            picker: (send, close) => <EmotePicker packs={packs} owned={owned} onSend={send} onClose={close}/>,
         } : undefined}
         gifPicker={gifs && ((close) =>
             <GifPicker offer={gifs}

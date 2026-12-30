@@ -1,4 +1,5 @@
 import {fakeAccountId} from "./fakeAccounts.ts"
+import {emoteByText} from "../app/chat/emotes.ts"
 import {newsFromTiles} from "../domain/fortify.ts"
 import type {BoardScale} from "@clickplanet/globe/domain/boardScale.ts"
 import {TIKTOK_PROFILE} from "../links.ts"
@@ -43,6 +44,7 @@ const MESSAGE_BURST = 5
 
 export type FakeChatBackendOptions = {
     linkedAccount?: () => string | undefined
+    ownsEmotePack?: (pack: string) => Promise<boolean>
     blocked?: boolean
     chatterIntervalMs?: number
     seenUntil?: number
@@ -193,6 +195,12 @@ export class FakeChatBackend implements ChatSender, ChatHistoryGetter, ChatListe
 
         const text = message.text.trim()
         if (message.gif ? text !== "" : text === "" || countRunes(text) > MAX_TEXT_LENGTH) throw new ChatRejectedError()
+        const authorAccountId = this.viewer()
+        if (message.emote) {
+            const pack = emoteByText.get(text)?.design
+            if (!pack || !this.options.linkedAccount?.() || !await this.options.ownsEmotePack?.(pack)
+                || this.viewer() !== authorAccountId) throw new ChatRejectedError()
+        }
 
         const answered = this.messages.find(sent => sent.id === message.replyTo)
         if (message.replyTo !== undefined && !answered) throw new ChatMessageGoneError()
@@ -202,9 +210,10 @@ export class FakeChatBackend implements ChatSender, ChatHistoryGetter, ChatListe
         const sent: ChatMessage = {
             id: UUIDv4(),
             sentAt: Date.now(),
-            authorAccountId: this.viewer(),
+            authorAccountId,
             countryCode: message.countryCode,
             text,
+            emote: message.emote === true,
             reactions: [],
             reactionsVersion: 0,
             replyTo: answered && quoteOf(answered),

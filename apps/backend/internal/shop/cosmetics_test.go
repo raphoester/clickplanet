@@ -368,6 +368,13 @@ func TestCosmeticSignedDelayedPaymentAndReversalWhileSalesAreOff(t *testing.T) {
 	c.pages.result = cosmetics.Result{State: cosmetics.Processing, Intent: "pi_pack"}
 	send("evt_wait", stripe.EventTypeCheckoutSessionCompleted, session)
 	require.Empty(t, c.mine(t).GetOwned())
+	canSendEmotes := func() bool {
+		t.Helper()
+		owned, err := c.store.OwnsEmotePack(ctx, o.Buyer, "emotes.pl")
+		require.NoError(t, err)
+		return owned
+	}
+	assert.False(t, canSendEmotes())
 	assert.Equal(t, cosmetics.Processing, c.order(t, o.ID).State)
 	page, err := c.sales.Create(ctx, c.checkout)
 	require.NoError(t, err)
@@ -379,6 +386,7 @@ func TestCosmeticSignedDelayedPaymentAndReversalWhileSalesAreOff(t *testing.T) {
 	assert.Len(t, c.mine(t).GetOwned(), 3)
 	assert.Empty(t, c.mine(t).GetPendingOrders())
 	assert.Empty(t, c.worn(t))
+	assert.True(t, canSendEmotes())
 	direct := c.checkout
 	direct.Product = "frame.pl"
 	_, err = c.sales.Create(ctx, direct)
@@ -396,6 +404,7 @@ func TestCosmeticSignedDelayedPaymentAndReversalWhileSalesAreOff(t *testing.T) {
 	send("evt_full", stripe.EventTypeChargeRefunded, stripe_gateway.Charge("pi_pack", true))
 	send("evt_late", stripe.EventTypeCheckoutSessionCompleted, session)
 	assert.Equal(t, cosmetics.Reversed, c.order(t, o.ID).State)
+	assert.False(t, canSendEmotes())
 	assert.Empty(t, c.mine(t).GetOwned())
 	assert.Empty(t, c.worn(t))
 	replacement := c.open(t)

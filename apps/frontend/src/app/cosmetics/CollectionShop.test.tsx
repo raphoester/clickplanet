@@ -463,7 +463,7 @@ describe("the live collection", () => {
         expect(store().worn.effect).toBe("effect.pl")
     })
 
-    it("equips the three Void pieces independently and removes them together on refund", async () => {
+    it("equips the Void frame and effect and removes all three pieces on refund", async () => {
         const {fake, reports} = await setup("Mira")
         act(() => { expect(discover("frame.void", "tag")).toBe(true) })
         expect(screen.getByRole("heading", {name: "Void set"})).toBeTruthy()
@@ -473,13 +473,12 @@ describe("the live collection", () => {
         click("Equip Frame")
         await settle()
         click(/Chat emotes *Owned$/)
-        click("Equip Chat emotes")
-        await settle()
+        expect(screen.queryByRole("button", {name: "Equip Chat emotes"})).toBeNull()
         click(/Capture effect *Owned$/)
         click("Equip Capture effect")
         await settle()
-        expect(store().worn).toEqual({frame: "frame.void", emotes: "emotes.void", effect: "effect.void"})
-        expect(reports.filter(r => r.event === "equip").map(r => r.product)).toEqual(["pack.void", "pack.void", "pack.void"])
+        expect(store().worn).toEqual({frame: "frame.void", effect: "effect.void"})
+        expect(reports.filter(r => r.event === "equip").map(r => r.product)).toEqual(["pack.void", "pack.void"])
         fake.settle("reversed")
         act(() => store().refresh())
         await settle()

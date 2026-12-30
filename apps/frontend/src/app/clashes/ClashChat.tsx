@@ -57,10 +57,10 @@ export default function ClashChat({room, chat, seated, over, country, accountId,
     const onReact = useCallback((messageId: string, reaction: Reaction, on: boolean) =>
         react({messageId, reaction, on}), [react])
 
-    const send = async (text: string, gif?: Gif) => {
+    const send = async (text: string, gif?: Gif, emote?: true) => {
         const target = replyingTo
         setReplyingTo(undefined)
-        const failed = await room.send({countryCode: country, text, replyTo: target?.id, gif})
+        const failed = await room.send({countryCode: country, text, replyTo: target?.id, gif, ...(emote && {emote})})
         if (failed !== undefined && failed !== "gone") setReplyingTo((current) => current ?? target)
         return failed === undefined
     }
@@ -98,7 +98,7 @@ export default function ClashChat({room, chat, seated, over, country, accountId,
                                 mutedUntil={room.mutedUntil}
                                 replyingTo={replyingTo}
                                 onCancelReply={() => setReplyingTo(undefined)}
-                                onSend={(text) => send(text)}
+                                onSend={(text, emote) => send(text, undefined, emote)}
                                 gifs={gifs && {search: gifs, locale: country, customer: identity.authorId}}
                                 onSendGif={onSendGif}/>
                 : closed && <p className="clash-chat-closed" role="status">{t("clashes.chatClosed")}</p>}

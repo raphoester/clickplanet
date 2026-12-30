@@ -1,5 +1,4 @@
 import type {ChatMessage} from "../../backends/chat.ts"
-import type {Nameplate} from "../../backends/nameplates.ts"
 import {cosmeticSets, type EmoteLines} from "../cosmetics/cosmeticSets.ts"
 
 // These lines are the entire message on the wire and in moderation, quotes and older clients.
@@ -27,13 +26,7 @@ export type Emote = Pack["emotes"][number]
 
 export const emoteByText = new Map(emotePacks.flatMap(pack => pack.emotes).map(emote => [emote.text, emote]))
 
-export function emoteOf(message: ChatMessage, author: Nameplate | null | undefined): Emote | undefined {
-    if (author?.guest !== false) return
-    return emoteIn(message)
-}
-
-// The emote a message's words name, whoever sent it: only an account's is drawn (emoteOf).
 export function emoteIn(message: ChatMessage): Emote | undefined {
-    if (message.removed || message.gif || !message.authorAccountId) return
+    if (message.emote === false || message.removed || message.gif || !message.authorAccountId) return
     return emoteByText.get(message.text)
 }

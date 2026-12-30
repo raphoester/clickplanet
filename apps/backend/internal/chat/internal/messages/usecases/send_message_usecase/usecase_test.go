@@ -57,7 +57,43 @@ func (s *testSuite) SetupTest() {
 		messages.NewDrafts(&messages.SequentialIDs{}, s.clock, messages.NewLimits(0), cpflags.Codes{},
 			messages.NewRooms(messages.FakeFlags{guest: "fr"}, messages.FakeWriters{})),
 		s.thread,
+		testEmotes{},
 	)
+}
+
+type testEmotes struct{}
+
+func (testEmotes) OwnsEmotePack(_ context.Context, account messages.AccountID, pack string) (bool, error) {
+	return account == ada && pack == "emotes.pl", nil
+}
+
+func (s *testSuite) TestOnlyAnOwnedEmoteCanBeSentAsArt() {
+	in := validIn()
+	in.Account, in.Emote = ada, true
+	in.Text = "[The Void celebrates!]"
+	_, err := s.send(in)
+	s.Require().ErrorIs(err, messages.ErrInvalidMessage)
+	in.Text = "[Polish eagle celebrates!]"
+	in.Account = guest
+	_, err = s.send(in)
+	s.Require().ErrorIs(err, messages.ErrInvalidMessage)
+	s.Empty(s.kept())
+	s.Empty(s.published())
+
+	in.Account = ada
+	sent, err := s.send(in)
+	s.Require().NoError(err)
+	s.Require().NotNil(sent.Emote)
+	s.True(*sent.Emote)
+	s.Equal(sent, s.kept()[0].Message)
+	s.Equal(sent, s.published()[0])
+
+	in.Emote = false
+	plain, err := s.send(in)
+	s.Require().NoError(err)
+	s.Require().NotNil(plain.Emote)
+	s.False(*plain.Emote)
+	s.Equal(sent.Text, plain.Text)
 }
 
 func (s *testSuite) send(in send_message_usecase.In) (messages.Snapshot, error) {
@@ -100,8 +136,9 @@ func (s *testSuite) TestNominalCase() {
 	sent, err := s.send(validIn())
 	s.Require().NoError(err)
 
+	emote := false
 	draft := messages.Snapshot{
-		ID: firstID, SentAt: s.clock.Now(), Account: guest, Room: messages.World, Country: "fr", Text: "hello planet",
+		ID: firstID, SentAt: s.clock.Now(), Account: guest, Room: messages.World, Country: "fr", Text: "hello planet", Emote: &emote,
 	}
 	s.Equal(draft, sent, "the page names the sender by its account")
 	s.Equal([]messages.AccountID{guest}, s.authors.asked, "introduced, so a guest has its code before anyone reads it")
@@ -369,7 +406,7 @@ func (s *testSuite) TestABannedPhraseIsRefusedAsAnInvalidMessageAndNeitherKeptNo
 		messages.NewDrafts(&messages.SequentialIDs{}, s.clock,
 			messages.NewLimits(0).WithBanned(messages.NewBanned(messages.DefaultBannedPhrases...)), cpflags.Codes{},
 			messages.NewRooms(messages.FakeFlags{}, messages.FakeWriters{})),
-		s.thread)
+		s.thread, nil)
 	in := validIn()
 	in.Text = "S I E G  H E I L"
 

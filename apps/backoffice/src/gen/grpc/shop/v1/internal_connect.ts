@@ -3,11 +3,11 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetSaleRequest, GetSaleResponse, GetSourceFunnelRequest, GetSourceFunnelResponse } from "./internal_pb.js";
+import { GetSaleRequest, GetSaleResponse, GetSourceFunnelRequest, GetSourceFunnelResponse, OwnsEmotePackRequest, OwnsEmotePackResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
- * What another module asks the shop. Promo alone does: the shop never learns what a mail is.
+ * What another module asks the shop.
  *
  * @generated from service shop.v1.InternalService
  */
@@ -39,6 +39,16 @@ export const InternalService = {
       name: "GetSourceFunnel",
       I: GetSourceFunnelRequest,
       O: GetSourceFunnelResponse,
+      kind: MethodKind.Unary,
+      idempotency: MethodIdempotency.NoSideEffects,
+    },
+    /**
+     * @generated from rpc shop.v1.InternalService.OwnsEmotePack
+     */
+    ownsEmotePack: {
+      name: "OwnsEmotePack",
+      I: OwnsEmotePackRequest,
+      O: OwnsEmotePackResponse,
       kind: MethodKind.Unary,
       idempotency: MethodIdempotency.NoSideEffects,
     },

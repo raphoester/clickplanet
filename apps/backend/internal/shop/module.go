@@ -305,6 +305,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props, stripeAP
 		return shopv1connect.NewInternalServiceHandler(shopv1controller.InternalService{
 			GetSaleHandler:         get_sale_handler.New(plansListed),
 			GetSourceFunnelHandler: get_source_funnel_handler.New(funnel_query.NewPostgresQuery(db, reportWalletLive)),
+			EmoteOwnership:         shopv1controller.EmoteOwnership{Collection: collection},
 		}, options...)
 	}); err != nil {
 		return fmt.Errorf("failed to mount shop.v1.InternalService: %w", err)

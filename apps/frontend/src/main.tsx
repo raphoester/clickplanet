@@ -666,13 +666,16 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
         const state = account.state()
         return state.kind === "ready" && state.me.linked.length ? FAKE_YOU : undefined
     }
-    const fakeChat = new FakeChatBackend({linkedAccount})
     const fakeSupport = new FakeSupportBackend()
     const fakeAntibot = new FakeAntibotBackend()
-    Object.assign(window, {fakeChat, fakeSupport, fakePromo, fakeAntibot})
     const season = seasonRunningAt(Date.now())
     const fakeTurn = new FakeTurnBackend(season)
     const fakeCosmetics = new FakeCosmetics(linkedAccount, window.location.origin, season)
+    const fakeChat = new FakeChatBackend({
+        linkedAccount,
+        ownsEmotePack: async pack => (await fakeCosmetics.getMyCosmetics()).owned.some(item => item.itemId === pack && item.slot === "emotes"),
+    })
+    Object.assign(window, {fakeChat, fakeSupport, fakePromo, fakeAntibot})
     fakeShop.directCheckout = fakeCosmetics.directCheckout = !shekelsDemo
     const fakeWallet = new FakeWallet(shekelsDemo, linkedAccount, (buyer, spend, onRejected) => {
         if (buyer !== FAKE_YOU || buyer !== linkedAccount()) return false

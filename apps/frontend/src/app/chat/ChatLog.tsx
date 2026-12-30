@@ -156,7 +156,8 @@ function renderAuthor({authorAccountId}: ChatMessage, name: string) {
 
 function renderText(message: ChatMessage) {
     const emote = emoteIn(message)
-    if (emote) return <EmoteText accountId={message.authorAccountId} emote={emote}/>
+    if (emote) return message.emote ? <ChatEmote emote={emote}/>
+        : <EmoteText accountId={message.authorAccountId} emote={emote}/>
 }
 
 function badges({authorAccountId}: ChatMessage) {
@@ -196,10 +197,10 @@ function AuthorBadges({accountId}: {accountId: string}) {
     </>
 }
 
-// Only an account sends an emote: a guest's stays its words.
+// Before chat recorded emote sends, only a known player's exact line could stand for an emote.
 function EmoteText({accountId, emote}: {accountId: string, emote: Emote}) {
     const guest = useNameplates((store) => store.nameplates[accountId]?.guest)
-    return guest === false ? <ChatEmote accountId={accountId} emote={emote}/> : emote.text
+    return guest === false ? <ChatEmote emote={emote}/> : emote.text
 }
 
 function wordsOfLog(): ChatLogWords {

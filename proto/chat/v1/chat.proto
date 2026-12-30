@@ -69,6 +69,8 @@ message ChatMessage {
   string author_account_id = 14;
   // An operator removed it: it keeps its place, with no body and no reactions.
   bool removed = 15;
+  // Whether the sender used an owned emote. Absent for older messages.
+  optional bool emote = 17;
 }
 
 // A GIF from KLIPY, at the address KLIPY gave for it.
@@ -108,6 +110,8 @@ message SendMessageRequest {
   // The clash whose room it goes to: anyone signed in reads there, and only the players seated in the clash write,
   // until it ends. Not with flag_room, InvalidArgument.
   string clash_room = 8;
+  // Send the canonical emote text as an emote, subject to ownership.
+  bool emote = 9;
 }
 
 message SendMessageResponse {

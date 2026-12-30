@@ -71,7 +71,8 @@ showcase beats every 1.5 seconds. The map trim and thumbnails stay still. The se
    In the widest bed a long name leaves just 81 units on each side of the 600-unit canvas. Keep identifying
    details in that space or scale them as Orbit does. Allow for the entire ink stroke at every tip.
 4. Provide four unique, stable plain-text fallback lines on the same entry in victory, defeat, truce and
-   betrayal order. Keep the text readable in moderation, quotes and older clients. Localize accessible labels
+   betrayal order. Register the same lines in the [chat server's emote catalog](../../backend/internal/chat/internal/messages/emotes.go).
+   Keep the text readable in moderation, quotes and older clients. Localize accessible labels
    separately. Test the mapping in [cosmeticSets.test.tsx](../src/app/cosmetics/cosmeticSets.test.tsx).
 5. Add the product to `ShopProduct`, `journeyProduct`, the server’s
    [product allowlist](../../backend/internal/shop/internal/journeys/journeys.go) and the
@@ -79,8 +80,8 @@ showcase beats every 1.5 seconds. The map trim and thumbnails stay still. The se
    Register wallet goods in [the client](../src/domain/wallet.ts), [the fake](../src/backends/fakeWallet.ts)
    and [the server](../../backend/internal/shop/internal/wallet/catalog.go).
 6. The offline sheet includes each registered frame and chat pack. Review the capture effect in the game too.
-   Run the art, collection, worn identity, chat, journey and server catalog tests. Verify the four emotes with
-   and without the pack equipped, the owned view after sale and refund removal of every piece.
+   Run the art, collection, worn identity, chat, journey and server catalog tests. Verify all four emotes become
+   available in chat on delivery and remain visible in past messages after a refund removes the pack.
 
 ## Local review
 

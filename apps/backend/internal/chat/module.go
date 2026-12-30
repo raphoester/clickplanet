@@ -15,6 +15,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1/chatv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1/planetv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/player/v1/playerv1connect"
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/shop/v1/shopv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/support/v1/supportv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/postgres_announcement_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/announcements/usecases/announce_mute_usecase"
@@ -62,6 +63,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages/postgres_message_store"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages/rpc_planet_flags"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages/rpc_player_authors"
+	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages/rpc_shop_emotes"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages/usecases/forget_messages_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages/usecases/prune_usecase"
 	"github.com/raphoester/clickplanet.lol-backend/internal/chat/internal/messages/usecases/prune_usecase/log_prune"
@@ -288,7 +290,8 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props) error {
 	chatService := chatv1controller.ChatService{
 		SendMessageHandler: send_message_handler.New(muting_send_message.New(raiding_send_message.New(
 			log_banned.New(publishing_send_message.New(send_message_usecase.New(
-				messageStore, updates, authors, drafts, thread), streams), props.Logger),
+				messageStore, updates, authors, drafts, thread,
+				rpc_shop_emotes.Ownership{Shop: shopv1connect.NewInternalServiceClient(internal, baseURL)}), streams), props.Logger),
 			raidBook, authors), muteBook)),
 		GetHistoryHandler: get_history_handler.New(history_query.NewPostgresQuery(
 			db, cptime.SystemClock{}, storage.HistorySize, storage.Retention), rooms),

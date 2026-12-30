@@ -247,7 +247,9 @@ type ChatMessage struct {
 	// An account the other players can no longer name was deleted.
 	AuthorAccountId string `protobuf:"bytes,14,opt,name=author_account_id,json=authorAccountId,proto3" json:"author_account_id,omitempty"`
 	// An operator removed it: it keeps its place, with no body and no reactions.
-	Removed       bool `protobuf:"varint,15,opt,name=removed,proto3" json:"removed,omitempty"`
+	Removed bool `protobuf:"varint,15,opt,name=removed,proto3" json:"removed,omitempty"`
+	// Whether the sender used an owned emote. Absent for older messages.
+	Emote         *bool `protobuf:"varint,17,opt,name=emote,proto3,oneof" json:"emote,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -359,6 +361,13 @@ func (x *ChatMessage) GetAuthorAccountId() string {
 func (x *ChatMessage) GetRemoved() bool {
 	if x != nil {
 		return x.Removed
+	}
+	return false
+}
+
+func (x *ChatMessage) GetEmote() bool {
+	if x != nil && x.Emote != nil {
+		return *x.Emote
 	}
 	return false
 }
@@ -562,7 +571,9 @@ type SendMessageRequest struct {
 	FlagRoom string `protobuf:"bytes,6,opt,name=flag_room,json=flagRoom,proto3" json:"flag_room,omitempty"`
 	// The clash whose room it goes to: anyone signed in reads there, and only the players seated in the clash write,
 	// until it ends. Not with flag_room, InvalidArgument.
-	ClashRoom     string `protobuf:"bytes,8,opt,name=clash_room,json=clashRoom,proto3" json:"clash_room,omitempty"`
+	ClashRoom string `protobuf:"bytes,8,opt,name=clash_room,json=clashRoom,proto3" json:"clash_room,omitempty"`
+	// Send the canonical emote text as an emote, subject to ownership.
+	Emote         bool `protobuf:"varint,9,opt,name=emote,proto3" json:"emote,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -648,6 +659,13 @@ func (x *SendMessageRequest) GetClashRoom() string {
 		return x.ClashRoom
 	}
 	return ""
+}
+
+func (x *SendMessageRequest) GetEmote() bool {
+	if x != nil {
+		return x.Emote
+	}
+	return false
 }
 
 type isSendMessageRequest_Body interface {
@@ -1578,7 +1596,7 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\breaction\x18\x01 \x01(\x0e2\x11.chat.v1.ReactionR\breaction\x12\x14\n" +
 	"\x05count\x18\x02 \x01(\rR\x05count\x12\x12\n" +
 	"\x04mine\x18\x03 \x01(\bR\x04mine\x12.\n" +
-	"\x13reactor_account_ids\x18\x05 \x03(\tR\x11reactorAccountIdsJ\x04\b\x04\x10\x05R\breactors\"\xed\x03\n" +
+	"\x13reactor_account_ids\x18\x05 \x03(\tR\x11reactorAccountIdsJ\x04\b\x04\x10\x05R\breactors\"\x92\x04\n" +
 	"\vChatMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12%\n" +
 	"\x0fsent_at_unix_ms\x18\x02 \x01(\x03R\fsentAtUnixMs\x12\x1d\n" +
@@ -1590,8 +1608,10 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\x11reactions_version\x18\t \x01(\x04R\x10reactionsVersion\x12)\n" +
 	"\breply_to\x18\r \x01(\v2\x0e.chat.v1.QuoteR\areplyTo\x12*\n" +
 	"\x11author_account_id\x18\x0e \x01(\tR\x0fauthorAccountId\x12\x18\n" +
-	"\aremoved\x18\x0f \x01(\bR\aremovedB\x06\n" +
-	"\x04bodyJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\a\x10\bJ\x04\b\n" +
+	"\aremoved\x18\x0f \x01(\bR\aremoved\x12\x19\n" +
+	"\x05emote\x18\x11 \x01(\bH\x01R\x05emote\x88\x01\x01B\x06\n" +
+	"\x04bodyB\b\n" +
+	"\x06_emoteJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\a\x10\bJ\x04\b\n" +
 	"\x10\vJ\x04\b\v\x10\fJ\x04\b\f\x10\rR\vauthor_nameR\n" +
 	"author_tagR\fauthor_adminR\fauthor_colorR\rauthor_streakR\fauthor_title\"E\n" +
 	"\x03Gif\x12\x10\n" +
@@ -1605,7 +1625,7 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\x04text\x18\x04 \x01(\tH\x00R\x04text\x12 \n" +
 	"\x03gif\x18\x06 \x01(\v2\f.chat.v1.GifH\x00R\x03gif\x12\x18\n" +
 	"\aremoved\x18\x05 \x01(\bR\aremovedB\x06\n" +
-	"\x04bodyJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\vauthor_nameR\fauthor_color\"\x82\x02\n" +
+	"\x04bodyJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\vauthor_nameR\fauthor_color\"\x98\x02\n" +
 	"\x12SendMessageRequest\x12\x1d\n" +
 	"\n" +
 	"country_id\x18\x03 \x01(\tR\tcountryId\x12\x14\n" +
@@ -1614,7 +1634,8 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\x13reply_to_message_id\x18\x05 \x01(\tR\x10replyToMessageId\x12\x1b\n" +
 	"\tflag_room\x18\x06 \x01(\tR\bflagRoom\x12\x1d\n" +
 	"\n" +
-	"clash_room\x18\b \x01(\tR\tclashRoomB\x06\n" +
+	"clash_room\x18\b \x01(\tR\tclashRoom\x12\x14\n" +
+	"\x05emote\x18\t \x01(\bR\x05emoteB\x06\n" +
 	"\x04bodyJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03R\vauthor_nameR\tauthor_id\"E\n" +
 	"\x13SendMessageResponse\x12.\n" +
 	"\amessage\x18\x01 \x01(\v2\x14.chat.v1.ChatMessageR\amessage\"c\n" +

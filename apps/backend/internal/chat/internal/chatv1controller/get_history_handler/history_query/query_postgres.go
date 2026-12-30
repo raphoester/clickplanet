@@ -101,7 +101,7 @@ func (q *PostgresQuery) seenUntil(ctx context.Context, viewer cpsession.AccountI
 }
 
 const inWindow = `
-	SELECT seq, id, sent_at, account_id, country, text, reply_to,
+	SELECT seq, id, sent_at, account_id, country, text, reply_to, emote,
 		EXISTS (SELECT 1 FROM removals WHERE removals.message_id = messages.id) AS removed
 	FROM messages
 	WHERE room = $3 AND sent_at >= $1
@@ -117,6 +117,7 @@ const shownMessages = `
 		shown.account_id,
 		shown.country,
 		CASE WHEN shown.removed THEN '' ELSE shown.text END,
+		CASE WHEN NOT shown.removed THEN shown.emote END,
 		shown.removed,
 		CASE WHEN shown.removed THEN '' ELSE COALESCE(gifs.url, '') END,
 		COALESCE(gifs.width, 0),
@@ -173,6 +174,7 @@ type row struct {
 	account cpsession.AccountID
 	country string
 	text    string
+	emote   *bool
 	removed bool
 	gif     gif
 	quoted  quoted
@@ -240,7 +242,7 @@ func (q *PostgresQuery) rows(
 			counts        []byte
 		)
 		if err := result.Scan(
-			&each.id, &each.sentAt, &account, &each.country, &each.text, &each.removed,
+			&each.id, &each.sentAt, &account, &each.country, &each.text, &each.emote, &each.removed,
 			&each.gif.url, &each.gif.width, &each.gif.height,
 			&each.quoted.id, &quotedAccount, &each.quoted.text, &each.quoted.removed,
 			&each.quoted.gif.url, &each.quoted.gif.width, &each.quoted.gif.height,
@@ -289,6 +291,7 @@ func messageOf(row row) *chatv1.ChatMessage {
 		AuthorAccountId:  accountOf(row.account),
 		CountryId:        row.country,
 		Removed:          row.removed,
+		Emote:            row.emote,
 		Reactions:        reactionsOf(row.counts),
 		ReactionsVersion: row.version,
 		ReplyTo:          quoteOf(row.quoted),

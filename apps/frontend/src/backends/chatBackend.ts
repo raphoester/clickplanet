@@ -72,6 +72,7 @@ export class ChatServiceBackend implements ChatSender, ChatHistoryGetter, ChatLi
                 countryId: message.countryCode,
                 body: message.gif ? {case: "gif", value: message.gif} : {case: "text", value: message.text},
                 replyToMessageId: message.replyTo,
+                emote: message.emote,
                 ...this.room,
             }, {headers}))
 
@@ -251,6 +252,7 @@ export function decodedMessage(message: ChatMessagePb): ChatMessage {
         authorAccountId: message.authorAccountId,
         countryCode: message.countryId,
         ...saidIn(message.body),
+        emote: message.emote,
         reactions: message.reactions.map(decodedCount),
         reactionsVersion: Number(message.reactionsVersion),
         replyTo: decodedQuote(message.replyTo),

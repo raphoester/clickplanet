@@ -6,18 +6,14 @@ import {t} from "../../i18n/page.ts"
 import {EmoteArt} from "../cosmetics/art/index.ts"
 import {nameOf} from "../cosmetics/collection/catalog.ts"
 import {discover, useDiscoverable} from "../cosmetics/discover.ts"
-import {useEmotePack} from "./emotePack.ts"
 import type {Emote, Pack} from "./emotes.ts"
 import "./Emotes.css"
 
-// Incoming messages redraw the log. Reuse the SVG while still reading the author's current pack.
+// Incoming messages redraw the log. Reuse the SVG.
 const Picture = memo(EmoteArt)
 
-export function ChatEmote({accountId, emote}: {accountId: string, emote: Emote}) {
-    const worn = useEmotePack(accountId)
-    const matches = worn === emote.design
-    const preview = useDiscoverable(matches ? emote.design : undefined)
-    if (!matches) return emote.text
+export function ChatEmote({emote}: {emote: Emote}) {
+    const preview = useDiscoverable(emote.design)
 
     const label = t(emote.label)
     const art = <Picture design={emote.design} reaction={emote.reaction}/>
@@ -32,12 +28,12 @@ export function ChatEmote({accountId, emote}: {accountId: string, emote: Emote})
 
 type PickerProps = {
     packs: Pack[]
-    worn?: string
+    owned: readonly string[]
     onSend: (text: string) => void
     onClose: () => void
 }
 
-export function EmotePicker({packs, worn, onSend, onClose}: PickerProps) {
+export function EmotePicker({packs, owned, onSend, onClose}: PickerProps) {
     const picker = useRef<HTMLDivElement>(null)
     useEscape(onClose)
     useEffect(() => {
@@ -48,7 +44,7 @@ export function EmotePicker({packs, worn, onSend, onClose}: PickerProps) {
         <ScrollArea className="chat-emote-packs">
             {packs.map(({id, emotes}) => {
                 const pack = nameOf(id)
-                if (id !== worn) return <button key={id} type="button" className="chat-emote-preview"
+                if (!owned.includes(id)) return <button key={id} type="button" className="chat-emote-preview"
                                                aria-label={t("chat.emote.previewPack", {pack})}
                                                onClick={() => {
                                                    onClose()

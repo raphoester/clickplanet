@@ -121,17 +121,26 @@ func (s *testSuite) TestTheReactionsOfAMessageAreWhatReactAnswersForThem() {
 	}
 }
 
+type ownedEmotes struct{}
+
+func (ownedEmotes) OwnsEmotePack(_ context.Context, _ messages.AccountID, _ string) (bool, error) {
+	return true, nil
+}
+
 func (s *testSuite) TestAMessageReadsBackAsSendMessageAnsweredIt() {
 	clock := cptime.NewFixedClock(now.Add(-time.Hour).Add(123_456 * time.Microsecond))
 	send := send_message_usecase.New(s.messages, silentFeed{}, everyoneAPlayer{},
 		messages.NewDrafts(&messages.SequentialIDs{}, clock, messages.NewLimits(0), cpflags.Codes{},
 			messages.NewRooms(messages.FakeFlags{}, messages.FakeWriters{})),
-		messages.NewThread(s.messages, clock, window))
+		messages.NewThread(s.messages, clock, window), ownedEmotes{})
 
 	answers := map[string]*chatv1.ChatMessage{}
 	for _, in := range []send_message_usecase.In{
 		{Account: ada, Room: messages.World, CountryID: "fr", Text: "  hello\tplanet  ", UserAgent: "test"},
 		{Account: bob, Room: messages.World, CountryID: "de", Text: "hi", UserAgent: "test"},
+		{Account: ada, Room: messages.World, CountryID: "fr", Text: "[Polish eagle celebrates!]", Emote: true},
+		{Account: ada, Room: messages.World, CountryID: "fr", Text: "[The Void celebrates!]", Emote: true},
+		{Account: bob, Room: messages.World, CountryID: "de", Text: "[Polish eagle celebrates!]"},
 	} {
 		sent, err := send.Execute(s.T().Context(), in)
 		s.Require().NoError(err)
@@ -140,9 +149,11 @@ func (s *testSuite) TestAMessageReadsBackAsSendMessageAnsweredIt() {
 		clock.Advance(time.Second)
 	}
 
-	history := s.history(ada).GetMessages()
-	s.Require().Len(history, len(answers))
-	for _, message := range history {
+	history, err := history_query.NewPostgresQuery(s.db, cptime.NewFixedClock(now), len(answers), historyRetention).
+		History(s.T().Context(), ada, messages.World)
+	s.Require().NoError(err)
+	s.Require().Len(history.GetMessages(), len(answers))
+	for _, message := range history.GetMessages() {
 		s.True(proto.Equal(answers[message.GetId()], message), "SendMessage answered %v, the history reads %v",
 			answers[message.GetId()], message)
 	}
@@ -159,7 +170,7 @@ func (s *testSuite) TestAReplyReadsBackAsSendMessageAnsweredIt() {
 	send := send_message_usecase.New(s.messages, silentFeed{}, everyoneAPlayer{},
 		messages.NewDrafts(&messages.SequentialIDs{}, clock, messages.NewLimits(0), cpflags.Codes{},
 			messages.NewRooms(messages.FakeFlags{}, messages.FakeWriters{})),
-		messages.NewThread(s.messages, clock, messages.NewWindow(size, historyRetention)))
+		messages.NewThread(s.messages, clock, messages.NewWindow(size, historyRetention)), nil)
 
 	answers := map[string]*chatv1.ChatMessage{}
 	for _, replyTo := range []messages.MessageID{"long", "short", "legacy"} {

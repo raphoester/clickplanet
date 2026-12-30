@@ -16,6 +16,7 @@ type Message struct {
 	room    Room
 	country string
 	text    string
+	emote   *bool
 	gif     Gif
 	quote   Quote
 }
@@ -27,6 +28,7 @@ type Snapshot struct {
 	Room    Room
 	Country string
 	Text    string
+	Emote   *bool
 	Gif     Gif
 	Quote   Quote
 }
@@ -53,6 +55,7 @@ func (s Snapshot) Restore() (Message, error) {
 		room:    s.Room,
 		country: s.Country,
 		text:    s.Text,
+		emote:   s.Emote,
 		gif:     s.Gif,
 		quote:   s.Quote,
 	}, nil
@@ -66,9 +69,16 @@ func (m Message) TakeSnapshot() Snapshot {
 		Room:    m.room,
 		Country: m.country,
 		Text:    m.text,
+		Emote:   m.emote,
 		Gif:     m.gif,
 		Quote:   m.quote,
 	}
+}
+
+// MarkEmote records whether this message was sent as an emote.
+func (m Message) MarkEmote(emote bool) Message {
+	m.emote = &emote
+	return m
 }
 
 // A guest account is free, and a private tab is a new one, so a mute does not stop a guest who posts GIFs.

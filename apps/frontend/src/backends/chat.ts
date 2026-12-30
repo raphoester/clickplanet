@@ -24,6 +24,7 @@ export type ChatMessage = {
     authorAccountId: string
     countryCode: string
     text: string
+    emote?: boolean
     reactions: ReactionCount[]
     reactionsVersion: number
     replyTo?: ChatQuote
@@ -245,6 +246,7 @@ export type OutgoingReaction = {
 export type OutgoingMessage = {
     countryCode: string
     text: string
+    emote?: true
     replyTo?: string
     gif?: Gif
 }

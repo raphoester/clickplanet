@@ -26,12 +26,12 @@ var _ messages.Storage = (*Store)(nil)
 func (s *Store) Append(ctx context.Context, record messages.Record) error {
 	if _, err := s.db.On(ctx).ExecContext(ctx, `
 		WITH kept AS (
-			INSERT INTO messages (id, sent_at, account_id, country, ip, user_agent, text, reply_to, room)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+			INSERT INTO messages (id, sent_at, account_id, country, ip, user_agent, text, reply_to, room, emote)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 			RETURNING seq
 		)
 		INSERT INTO gifs (message_seq, url, width, height)
-		SELECT seq, $10, $11, $12 FROM kept WHERE $10 <> ''
+		SELECT seq, $11, $12, $13 FROM kept WHERE $11 <> ''
 	`, row(record)...); err != nil {
 		return fmt.Errorf("failed to insert a message: %w", err)
 	}
@@ -45,21 +45,22 @@ func (s *Store) Message(ctx context.Context, id messages.MessageID, since time.T
 		room    string
 		country string
 		text    string
+		emote   *bool
 		replyTo sql.NullString
 		gif     messages.Gif
 	)
 	err := s.db.On(ctx).QueryRowContext(ctx, `
-		SELECT recent.sent_at, recent.account_id, recent.room, recent.country, recent.text, recent.reply_to,
+		SELECT recent.sent_at, recent.account_id, recent.room, recent.country, recent.text, recent.reply_to, recent.emote,
 			COALESCE(gifs.url, ''), COALESCE(gifs.width, 0), COALESCE(gifs.height, 0)
 		FROM (
-			SELECT seq, id, sent_at, account_id, room, country, text, reply_to
+			SELECT seq, id, sent_at, account_id, room, country, text, reply_to, emote
 			FROM messages
 			WHERE room = (SELECT room FROM messages WHERE id = $1 ORDER BY seq DESC LIMIT 1) AND sent_at >= $2
 			ORDER BY seq DESC LIMIT $3
 		) recent
 		LEFT JOIN gifs ON gifs.message_seq = recent.seq
 		WHERE recent.id = $1 AND NOT EXISTS (SELECT 1 FROM removals WHERE removals.message_id = recent.id)
-	`, string(id), since, limit).Scan(&sentAt, &account, &room, &country, &text, &replyTo,
+	`, string(id), since, limit).Scan(&sentAt, &account, &room, &country, &text, &replyTo, &emote,
 		&gif.URL, &gif.Width, &gif.Height)
 	if errors.Is(err, sql.ErrNoRows) {
 		return messages.Message{}, messages.ErrNotShown
@@ -75,6 +76,7 @@ func (s *Store) Message(ctx context.Context, id messages.MessageID, since time.T
 		Room:    messages.Room(room),
 		Country: country,
 		Text:    text,
+		Emote:   emote,
 		Gif:     gif,
 		Quote:   messages.Quote{MessageID: messages.MessageID(replyTo.String)},
 	}.Restore()
@@ -106,17 +108,18 @@ func (s *Store) KeptMessage(ctx context.Context, id messages.MessageID, since ti
 		room    string
 		country string
 		text    string
+		emote   *bool
 		gif     messages.Gif
 	)
 	err := s.db.On(ctx).QueryRowContext(ctx, `
-		SELECT messages.sent_at, messages.account_id, messages.room, messages.country, messages.text,
+		SELECT messages.sent_at, messages.account_id, messages.room, messages.country, messages.text, messages.emote,
 			COALESCE(gifs.url, ''), COALESCE(gifs.width, 0), COALESCE(gifs.height, 0)
 		FROM messages
 		LEFT JOIN gifs ON gifs.message_seq = messages.seq
 		WHERE messages.id = $1 AND messages.sent_at >= $2
 		ORDER BY messages.seq DESC
 		LIMIT 1
-	`, string(id), since).Scan(&sentAt, &account, &room, &country, &text, &gif.URL, &gif.Width, &gif.Height)
+	`, string(id), since).Scan(&sentAt, &account, &room, &country, &text, &emote, &gif.URL, &gif.Width, &gif.Height)
 	if errors.Is(err, sql.ErrNoRows) {
 		return messages.Message{}, fmt.Errorf("%w: %q", messages.ErrNotKept, id)
 	}
@@ -131,6 +134,7 @@ func (s *Store) KeptMessage(ctx context.Context, id messages.MessageID, since ti
 		Room:    messages.Room(room),
 		Country: country,
 		Text:    text,
+		Emote:   emote,
 		Gif:     gif,
 	}.Restore()
 	if err != nil {
@@ -176,6 +180,7 @@ func row(record messages.Record) []any {
 		message.Text,
 		sql.NullString{String: string(message.Quote.MessageID), Valid: message.Quote.MessageID != ""},
 		string(message.Room),
+		message.Emote,
 		message.Gif.URL,
 		message.Gif.Width,
 		message.Gif.Height,

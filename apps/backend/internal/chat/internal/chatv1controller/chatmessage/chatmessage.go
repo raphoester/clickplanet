@@ -17,6 +17,7 @@ func Encode(message messages.Message) *chatv1.ChatMessage {
 		AuthorAccountId: accountOf(sent.Account),
 		CountryId:       sent.Country,
 		ReplyTo:         encodedQuote(sent.Quote),
+		Emote:           sent.Emote,
 	}
 	if gif := EncodeGif(sent.Gif); gif != nil {
 		encoded.Body = &chatv1.ChatMessage_Gif{Gif: gif}

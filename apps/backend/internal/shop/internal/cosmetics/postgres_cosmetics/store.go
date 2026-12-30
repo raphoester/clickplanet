@@ -29,6 +29,19 @@ func (s Store) InMode(live bool) Store {
 	return s
 }
 
+func (s Store) OwnsEmotePack(ctx context.Context, buyer orders.AccountID, item cosmetics.ItemID) (bool, error) {
+	var owned bool
+	err := s.db.On(ctx).QueryRowContext(ctx, `SELECT EXISTS (
+		SELECT FROM cosmetic_items i LEFT JOIN cosmetic_orders o ON o.id = i.order_id
+		WHERE i.account_id = $1 AND i.item_id = $2 AND i.slot = 'emote_pack'
+		AND (i.order_id IS NULL OR o.state = 'paid')
+	)`, buyer.String(), item).Scan(&owned)
+	if err != nil {
+		return false, fmt.Errorf("read emote grant: %w", err)
+	}
+	return owned, nil
+}
+
 // The collection, equipped slots and item reservations belong to one Stripe environment.
 // Check before mounting read endpoints, including when new sales are paused.
 func (s Store) CheckMode(ctx context.Context) error {

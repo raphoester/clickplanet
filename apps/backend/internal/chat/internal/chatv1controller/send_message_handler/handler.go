@@ -36,6 +36,7 @@ func (h SendMessageHandler) SendMessage(
 		Room:      room,
 		CountryID: req.Msg.GetCountryId(),
 		Text:      req.Msg.GetText(),
+		Emote:     req.Msg.GetEmote(),
 		Gif:       chatmessage.Gif(req.Msg.GetGif()),
 		ReplyTo:   messages.MessageID(req.Msg.GetReplyToMessageId()),
 		UserAgent: req.Header().Get("User-Agent"),

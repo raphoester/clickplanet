@@ -118,26 +118,18 @@ sheet; a key took up to 200 ms to show.
 
 ## Collection emotes
 
-- **An emote is one ordinary text message.** [emotes.ts](../src/app/chat/emotes.ts) indexes the lines for Rivals
+- **An emote carries one stable text description.** [emotes.ts](../src/app/chat/emotes.ts) indexes the lines for Rivals
   and the [cosmetic sets](../src/app/cosmetics/cosmeticSets.ts). Each line must be unique across packs and stable
   across languages. It describes the picture so quotes, folded previews, reports and older clients remain readable.
   The picker sends through the same composer with the current reply, leaving a separate draft intact. Filtering,
   mutes, rate limits, delivery, removal and reporting all apply to the original message.
-- **Art follows what the author wears now.** Only an exact whole line from a known player can become an emote.
-  Until the same appearance read confirms the matching pack the balloon shows the words.
-  Unequipping or switching packs restores the words even in history. Chat has no record of what was worn at send
-  time, so equipping can also illustrate a matching line typed earlier.
-- **A live emote can prompt an early appearance check.** Another player may have equipped the pack since the
-  viewer cached a different pack or none. Chat shortens that entry's five-minute lifetime only for a live message.
-  The next reader uses the usual batch, so reopening history never triggers an extra check on its own. If a
-  read is already underway, keep the latest live pack hint for that author. A successful read that still differs
-  queues one batched follow-up. A newer equipment change on this device or a change of reader clears the hint.
-  Anyone can type the words, so both rooms and all packs share one early check per author every 30 seconds,
-  including follow-ups. A failed read keeps the last confirmed appearance and the usual one-minute wait.
-  A matching line gives no signal of a refund or removal. Those changes show on the next ordinary refresh.
-- **Only the signed-in account's worn pack gets send buttons.** A guest can browse. An unworn pack appears only
-  when the collection can preview it. The same check makes a verified picture in the log open its pack, so missing
-  offers leave worn art usable without advertising a sale. The ordinary reaction chips below a message are separate.
+- **The picker offers every owned pack.** Owned packs are listed first, including packs no longer on sale.
+  Discoverable unowned packs and the guest picker link to previews. The same discovery check lets a picture
+  in the log open its collection entry.
+- **Chat records the decision when it accepts the message.** The server checks the canonical description and
+  asks Shop whether the signed-in sender owns the pack. Stored emotes keep their art through equipment changes,
+  refunds and history reloads. New messages typed as text stay text, even when they match a canonical description.
+  Older messages stored only the description, so an exact match from a known non-guest author is drawn as art.
 - **Local verification.** In [fake mode](commands.md), chat and cosmetics read the same linked account at send time.
   Messages and reactions keep the author they had when sent. Signing in leaves earlier guest lines as text.
 

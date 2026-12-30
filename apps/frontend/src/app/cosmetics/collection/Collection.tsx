@@ -33,7 +33,8 @@ export function Collection(props: CollectionProps) {
 type GalleryProps = CollectionProps & {products: readonly Product[]}
 
 function Gallery(props: GalleryProps) {
-    const {products, selectedProductId, onSelect, player, renderArt, ownedItemIds, equippedItemIds} = props
+    const {products, selectedProductId, onSelect, player, renderArt, ownedItemIds} = props
+    const equippedItemIds = props.equippedItemIds.filter(id => kindKey(id) !== "collection.emotePack")
     const [inventory, setInventory] = useState(props.initialInventory ? {from: selectedProductId} : undefined)
     const [piece, setPiece] = useState(props.initialItemId)
     const product = selectedProductId ? products.find(p => p.offer.productId === selectedProductId) : products[0]
