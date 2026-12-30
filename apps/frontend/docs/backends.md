@@ -51,8 +51,13 @@ just the service factories they use.
 - **Two transport options are load-bearing, and both default to `false`**: `useBinaryFormat` (without it the map's
   bytes travel as base64 in JSON, a third bigger) and `useHttpGet` (without it the reads are POSTs, which no cache
   serves).
-- **The map is two bytes a tile, with the tile ids implied by the position**: 516 KB against 3.6 MB for a keyed map,
-  and protobuf does the framing, so no hand-made encoding must stay in step with the backend.
+- **Each owner is a two-byte index into the batch's code table.** A live read indexes the protobuf bytes directly,
+  using a little-endian `DataView` because the first byte can be unaligned. The first tile is `startTileId`.
+  Replays materialize their opening as maps because they need to iterate and retain it.
+- **Live range reads opt in to `denseShields`.** One unsigned byte per tile gives its shield count. An empty field
+  selects the legacy list, including on an older server or a nearly empty range. An array with a different tile
+  count from the owner array fails the read before the first change is applied. See
+  [the server's map read](../../backend/docs/map-version.md#the-map-read-getmap).
 - **Eight `GetMap` reads are open at a time** (`MAP_READS_IN_FLIGHT`). One after the other, the batches and their CORS
   preflights were 4.7 s of a 9.6 s load on Fast 4G; eight at a time, 0.7 s. A batch sets only its own tiles, so they
   land in any order. A batch that fails after its retries stops the others.

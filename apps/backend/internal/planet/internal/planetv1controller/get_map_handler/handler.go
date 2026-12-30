@@ -41,7 +41,7 @@ func (h GetMapHandler) GetMap(
 		return nil, toConnect(err)
 	}
 
-	answer := planetmessage.Map(batch)
+	answer := planetmessage.Map(batch, req.Msg.GetAcceptDenseShields())
 	answer.Board = string(h.boards.Name(batch.Board))
 	return connect.NewResponse(answer), nil
 }

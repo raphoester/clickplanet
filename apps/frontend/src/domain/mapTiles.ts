@@ -140,8 +140,9 @@ export class MapTiles {
 
         for (let tile = range.start; tile <= range.end; tile++) {
             if (!this.take(tile, version.seq)) continue
-            if (this.ownership.ownerOf(tile) !== bindings.get(tile)) this.takeOffMarks(tile, version.seq, changes)
-            this.ownership.take(tile, bindings.get(tile), changes.owners)
+            const owner = bindings.get(tile)
+            if (this.ownership.ownerOf(tile) !== owner) this.takeOffMarks(tile, version.seq, changes)
+            this.ownership.take(tile, owner, changes.owners)
             this.shields.set(tile, shields.get(tile) ?? 0, changes.shields)
             this.infections.set(tile, infected.get(tile), changes.infections)
         }

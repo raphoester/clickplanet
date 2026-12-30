@@ -21,7 +21,6 @@ export class Footprints {
     private changed: number[] = []
     private readonly isChanged: Uint8Array
 
-    private readonly flagOfTile: Uint16Array
     private readonly idOf: Uint16Array
     private readonly keyOfId: Uint32Array
     private readonly sums: Float64Array
@@ -37,23 +36,20 @@ export class Footprints {
     ) {
         const tiles = groundOf.length
         this.ofTile = new Uint16Array(tiles)
-        this.flagOfTile = new Uint16Array(tiles)
         this.idOf = new Uint16Array(grounds * flags)
         this.keyOfId = new Uint32Array(most)
         this.sums = new Float64Array(most * SUMS)
         this.isChanged = new Uint8Array(most)
     }
 
-    flagOf(tile: number): number {
-        return this.flagOfTile[tile]
-    }
-
     // Gives a tile (by index) to a flag number, 0 none; answers its footprint.
     set(tile: number, flag: number): number {
-        if (flag === this.flagOfTile[tile]) return this.ofTile[tile]
         const was = this.ofTile[tile]
-        if (was !== NO_FOOTPRINT) this.add(was, tile, -1)
-        this.flagOfTile[tile] = flag
+        if (was !== NO_FOOTPRINT) {
+            // Each footprint's key already names the flag of every tile it holds.
+            if (this.keyOfId[was] % this.flags === flag) return was
+            this.add(was, tile, -1)
+        }
         const ground = this.groundOf[tile]
         const id = flag === 0 || ground === 0 ? NO_FOOTPRINT : this.idFor(ground * this.flags + flag)
         this.ofTile[tile] = id
@@ -136,18 +132,6 @@ export class Footprints {
         s[at + 8] += sign * x * z
         s[at + 9] += sign * y * z
     }
-}
-
-// Each tile's position on the unit sphere, 3 a tile.
-export function unitPositions(positions: Float32Array): Float32Array {
-    const unit = new Float32Array(positions.length)
-    for (let i = 0; i < positions.length; i += 3) {
-        const length = Math.hypot(positions[i], positions[i + 1], positions[i + 2]) || 1
-        unit[i] = positions[i] / length
-        unit[i + 1] = positions[i + 1] / length
-        unit[i + 2] = positions[i + 2] / length
-    }
-    return unit
 }
 
 // As the territory fragment shader's paintedFlag: east along the parallel, any east at a pole.

@@ -1,6 +1,6 @@
 import * as THREE from "three"
-import {type FootprintFrame, Footprints, NO_FOOTPRINT, unitPositions} from "./domain/footprints.ts"
-import {joinSpans, spansOf} from "./domain/spans.ts"
+import {type FootprintFrame, Footprints, NO_FOOTPRINT} from "./domain/footprints.ts"
+import type {TextureRows} from "./textureRows.ts"
 import {aspectOf, flagCodeOf, SPRITE_WIDTH} from "./atlas.ts"
 import {detailOf, MAX_FLAG_RADIUS} from "./borderField.ts"
 import type {Divisions} from "./pointSize.ts"
@@ -19,7 +19,6 @@ const TILE_COLUMNS = 1024
 export const MOST_FOOTPRINTS = 32 * FOOTPRINT_COLUMNS
 const FOOTPRINT_ROWS = MOST_FOOTPRINTS / FOOTPRINT_COLUMNS
 const TEXELS = 2
-const MAX_ROW_UPLOADS = 16
 
 // Where each flag's own tiles lie, on each province and on each landmass: the frame the territory layer paints a flag
 // in on the ground it does not lead, so a tile wears the part of its flag where it is in its flag's own ground.
@@ -28,24 +27,22 @@ const MAX_ROW_UPLOADS = 16
 export class FootprintField {
     readonly tileData: THREE.DataTexture
     readonly frames: THREE.DataTexture
+    readonly uploads: readonly TextureRows[]
 
     private readonly tileValues: Uint16Array
     private readonly frameValues: Float32Array
     private readonly changedTileRows = new Set<number>()
     private readonly changedFrameRows = new Set<number>()
-    private readonly unit: Float32Array
     private provinces: Footprints | undefined
     private landmasses: Footprints | undefined
     private readonly parentOf = new Uint16Array(MOST_FOOTPRINTS)
-    private readonly flagOfTile: Uint16Array
 
     constructor(
-        positions: Float32Array,
+        // The lattice already places tiles on the unit sphere. Both framings share its position attribute.
+        private readonly unit: Float32Array,
         private readonly texels: Uint32Array,
         private readonly flags: number,
     ) {
-        this.unit = unitPositions(positions)
-        this.flagOfTile = new Uint16Array(texels.length)
         const rows = Math.ceil(texels.length / TILE_COLUMNS)
         this.tileValues = new Uint16Array(TILE_COLUMNS * rows)
         this.tileData = new THREE.DataTexture(this.tileValues, TILE_COLUMNS, rows, THREE.RedIntegerFormat, THREE.UnsignedShortType)
@@ -57,10 +54,15 @@ export class FootprintField {
         this.frames.minFilter = THREE.NearestFilter
         this.frames.magFilter = THREE.NearestFilter
         this.frames.needsUpdate = true
+        this.uploads = [
+            {texture: this.tileData, changed: this.changedTileRows},
+            {texture: this.frames, changed: this.changedFrameRows},
+        ]
     }
 
-    // Each tile's province and each province's landmass: the footprints are counted again from the flags they hold.
-    setGrounds(province: Uint16Array, landmassOf: Uint16Array, provinceCount: number, landmassCount: number) {
+    // Rebuild from the flags already stored in the territory texture, including those received before the grounds.
+    setGrounds(province: Uint16Array, landmassOf: Uint16Array, provinceCount: number, landmassCount: number,
+               flagOf: (tile: number) => number) {
         const size = province.length
         const landmass = new Uint16Array(size)
         for (let i = 0; i < size; i++) landmass[i] = landmassOf[province[i]] ?? 0
@@ -70,7 +72,7 @@ export class FootprintField {
         this.parentOf.fill(0)
         this.tileValues.fill(0)
         for (let tile = 0; tile < size; tile++) {
-            const flag = this.flagOfTile[tile]
+            const flag = flagOf(tile)
             if (flag !== 0) this.place(tile, flag)
         }
         this.frames.needsUpdate = true
@@ -81,11 +83,8 @@ export class FootprintField {
     }
 
     // By tile index (tile id - 1) and flag number, 0 none.
-    setFlags(tiles: readonly number[], flags: readonly number[]) {
-        tiles.forEach((tile, i) => {
-            this.flagOfTile[tile] = flags[i]
-            if (this.provinces) this.place(tile, flags[i])
-        })
+    setFlag(tile: number, flag: number) {
+        if (this.provinces) this.place(tile, flag)
     }
 
     // What each flag painted over its own footprint on a ground in view asks of the slots: its frame's width on screen,
@@ -114,13 +113,6 @@ export class FootprintField {
         return needs
     }
 
-    upload(renderer: THREE.WebGLRenderer) {
-        if (!this.provinces) return
-        this.writeFrames()
-        copyRows(renderer, this.tileData, this.changedTileRows, TILE_COLUMNS)
-        copyRows(renderer, this.frames, this.changedFrameRows, FOOTPRINT_COLUMNS * TEXELS)
-    }
-
     dispose() {
         this.tileData.dispose()
         this.frames.dispose()
@@ -140,8 +132,9 @@ export class FootprintField {
         }
     }
 
-    private writeFrames() {
-        for (const id of this.provinces!.takeChanged()) this.writeFrame(id, 0)
+    writeFrames() {
+        if (!this.provinces) return
+        for (const id of this.provinces.takeChanged()) this.writeFrame(id, 0)
         for (const id of this.landmasses!.takeChanged()) this.writeFrame(id, FOOTPRINT_ROWS)
     }
 
@@ -170,18 +163,4 @@ export class FootprintField {
 // As coverOf in the territory fragment shader: the half height of the flag over a footprint, from its middle.
 function coverOf({halfEast, halfNorth}: FootprintFrame, aspect: number, leastRadius: number): number {
     return Math.min(MAX_FLAG_RADIUS, Math.max(leastRadius, halfNorth, halfEast / aspect))
-}
-
-function copyRows(renderer: THREE.WebGLRenderer, texture: THREE.DataTexture, changed: Set<number>, width: number) {
-    if (changed.size === 0) return
-    const rows = Uint32Array.from(changed).sort()
-    changed.clear()
-    for (const {start, count} of joinSpans(spansOf(rows), MAX_ROW_UPLOADS)) {
-        renderer.copyTextureToTexture(
-            texture,
-            texture,
-            new THREE.Box2(new THREE.Vector2(0, start), new THREE.Vector2(width, start + count)),
-            new THREE.Vector2(0, start),
-        )
-    }
 }

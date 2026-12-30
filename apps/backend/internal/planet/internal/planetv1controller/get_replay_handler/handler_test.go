@@ -90,7 +90,7 @@ func TestEachSceneGoesOutAsTheLiveStreamSentIt(t *testing.T) {
 			Since: at, Until: at.Add(time.Hour),
 			Opening: clicks.DenseBatch{
 				Start: 1, Codes: []string{"", "de"}, Tiles: []byte{1, 0},
-				Shields: []clicks.TileShields{{Tile: 1, Shields: 2}},
+				Shields: []byte{2},
 			},
 		}, scenes: []ledger.Scene{
 			{At: at, Change: &ledger.Change{

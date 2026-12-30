@@ -1420,6 +1420,13 @@ export class GetMapRequest extends Message<GetMapRequest> {
    */
   endTileId = 0;
 
+  /**
+   * The caller can read dense_shields in place of the list of shielded tiles.
+   *
+   * @generated from field: bool accept_dense_shields = 3;
+   */
+  acceptDenseShields = false;
+
   constructor(data?: PartialMessage<GetMapRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1430,6 +1437,7 @@ export class GetMapRequest extends Message<GetMapRequest> {
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "start_tile_id", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 2, name: "end_tile_id", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "accept_dense_shields", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMapRequest {
@@ -1513,6 +1521,14 @@ export class GetMapResponse extends Message<GetMapResponse> {
    */
   occupation?: Occupation;
 
+  /**
+   * One byte per tile in tiles, from start_tile_id. Zero means no shield.
+   * When empty, read shields instead. An empty list then means no shields in the range.
+   *
+   * @generated from field: bytes dense_shields = 12;
+   */
+  denseShields = new Uint8Array(0);
+
   constructor(data?: PartialMessage<GetMapResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1531,6 +1547,7 @@ export class GetMapResponse extends Message<GetMapResponse> {
     { no: 9, name: "board", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 10, name: "seats", kind: "message", T: Seat, repeated: true },
     { no: 11, name: "occupation", kind: "message", T: Occupation },
+    { no: 12, name: "dense_shields", kind: "scalar", T: 12 /* ScalarType.BYTES */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMapResponse {

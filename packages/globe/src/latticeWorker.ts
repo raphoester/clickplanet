@@ -15,5 +15,6 @@ self.onmessage = ({data}: MessageEvent<LatticeQuestion>) => {
     const transfer = "positions" in answer
         ? [answer.positions, answer.cells.words, answer.cells.texels, answer.cells.tiles, answer.chunks.starts, answer.chunks.caps, answer.chunks.blocks].map(({buffer}) => buffer)
         : []
-    self.postMessage(answer, {transfer})
+    // The two directions of the tile lookup share a buffer on canonical boards.
+    self.postMessage(answer, {transfer: [...new Set(transfer)]})
 }

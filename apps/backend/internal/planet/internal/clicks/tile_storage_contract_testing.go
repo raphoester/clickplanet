@@ -476,7 +476,15 @@ func (s *TileStorageContractSuite) TestAStateBatchCarriesTheShieldedTilesInRange
 	batch, err := s.storage.StateBatchDense(10, 40)
 	s.Require().NoError(err)
 
-	s.Equal([]TileShields{{Tile: 20, Shields: 3}}, batch.Shields)
+	want := make([]byte, 31)
+	want[10] = 3
+	s.Equal(want, batch.Shields)
+	s.shield(20, "fr", 1)
+	s.Equal(want, batch.Shields, "a later write leaves the snapshot alone")
+
+	empty, err := s.storage.StateBatchDense(21, 40)
+	s.Require().NoError(err)
+	s.Empty(empty.Shields)
 }
 
 func (s *TileStorageContractSuite) own(flag string, tiles ...uint32) {

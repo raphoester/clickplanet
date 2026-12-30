@@ -27,6 +27,12 @@ versions of one epoch; a version of another epoch means the map started again, a
   answer is `Cache-Control: public, max-age=5, s-maxage=5`. A burst of visitors shares one answer from the origin; the
   stream carries everything after the batch's version, so a client that starts from a slightly old map converges anyway.
 - **A batch is the map at exactly its version**: `StateBatchDense` reads it under the read lock with the version.
+- **Shield counts use the same order as owners.** The storage returns one byte per tile, or no bytes for an
+  unprotected range. A client that sets `accept_dense_shields` can receive this array as `dense_shields`.
+  Below one protected tile per 500 tiles the server keeps the short list of `TileShields` entries. On 10,000-tile
+  samples with scattered single shields, gzip favoured the list at 16 protected tiles and the array at 24.
+  An empty array tells the client to read the list. An empty list then means zero shields throughout the range.
+  Earlier clients and replay openings always get the list.
 - **Two bytes a tile, no tile id repeated**: the answer holds the board's name, the first tile id, a table of flag codes
   and a `bytes` field of indexes into it. Tile ids are implicit in the position, so a full map is about 7 times smaller
   than a map of ids to codes. Protobuf does all the framing: there is no hand-written format with an encoder and a
@@ -72,6 +78,9 @@ the entire layer. A pulse that changes only private state publishes nothing. Hea
   missed event is healed by the next.
 
 ## Caching by version
+
+The opt-in bit is part of the serialized Connect GET request, so the two formats have distinct query strings
+and cache entries. A new client also understands the list from an older server. Both use the same map clock.
 
 - **`GetMap` and `GetHoldings` carry an `ETag` of their version, `"<epoch>.<seq>"`.** The interceptor answers an
   `If-None-Match` that names the current version with a 304 before the handler runs, so nothing is read and no

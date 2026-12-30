@@ -140,6 +140,18 @@ describe("cellsOf", () => {
     const kept = Array.from({length: latticeSize(COLS)}, (_, point) => point).filter((point) => point % 3 !== 1)
     const tileIds = Uint32Array.from(kept, (point) => ids[point])
 
+    it("shares the identity lookup when ids arrive in order, including across word boundaries", () => {
+        const {texels, tiles} = cellsOf(Uint32Array.of(0, 3, 31, 32, 63, 90), warpedAt(COLS))
+        expect(tiles).toBe(texels)
+        expect([...tiles]).toEqual([0, 1, 2, 3, 4, 5])
+    })
+
+    it("keeps the inverse for an unordered subset, even on a canonical lattice", () => {
+        const {texels, tiles} = cellsOf(Uint32Array.of(31, 63, 0, 90, 32), warpedAt(COLS))
+        expect([...texels]).toEqual([1, 3, 0, 4, 2])
+        expect([...tiles]).toEqual([2, 0, 4, 1, 3])
+    })
+
     it("gives every tile its own texel, in canonical order", () => {
         const {texels} = cellsOf(tileIds, COLS)
         const byId = kept.map((point, tile) => ({id: ids[point], tile})).sort((a, b) => a.id - b.id)

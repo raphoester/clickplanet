@@ -50,7 +50,7 @@ func TestGetMapMapsTheBatch(t *testing.T) {
 		Codes: []string{"", "fr"},
 		Tiles: []byte{0x01, 0x00, 0x00, 0x00},
 
-		Shields: []clicks.TileShields{{Tile: 7, Shields: 4}},
+		Shields: []byte{4, 0},
 	}}
 
 	res, err := getMap(t, useCase, &planetv1.GetMapRequest{})
@@ -60,8 +60,38 @@ func TestGetMapMapsTheBatch(t *testing.T) {
 	assert.Equal(t, []string{"", "fr"}, res.Msg.GetCodes())
 	assert.Equal(t, []byte{0x01, 0x00, 0x00, 0x00}, res.Msg.GetTiles())
 	require.Len(t, res.Msg.GetShields(), 1)
+	assert.Empty(t, res.Msg.GetDenseShields())
 	assert.Equal(t, uint32(7), res.Msg.GetShields()[0].GetTileId())
 	assert.Equal(t, uint32(4), res.Msg.GetShields()[0].GetShields())
+}
+
+func TestGetMapDenseShields(t *testing.T) {
+	useCase := &stubUseCase{batch: clicks.DenseBatch{
+		Start: 40, Codes: []string{"", "fr"}, Tiles: []byte{1, 0, 0, 0, 1, 0, 1, 0},
+		Shields: []byte{1, 0, 0, 255}, Version: clicks.MapVersion{Epoch: 5, Seq: 6},
+	}}
+	req := &planetv1.GetMapRequest{StartTileId: 40, EndTileId: 43, AcceptDenseShields: true}
+	res, err := getMap(t, useCase, req)
+	require.NoError(t, err)
+	assert.Equal(t, []byte{1, 0, 0, 255}, res.Msg.GetDenseShields())
+	assert.Empty(t, res.Msg.GetShields())
+	assert.Equal(t, useCase.batch.Tiles, res.Msg.GetTiles())
+	assert.Equal(t, useCase.batch.Version.Seq, res.Msg.GetVersion().GetSeq())
+
+	req.AcceptDenseShields = false
+	old, err := getMap(t, useCase, req)
+	require.NoError(t, err)
+	assert.Empty(t, old.Msg.GetDenseShields())
+	require.Len(t, old.Msg.GetShields(), 2)
+	assert.Equal(t, uint32(43), old.Msg.GetShields()[1].GetTileId())
+	assert.Equal(t, uint32(255), old.Msg.GetShields()[1].GetShields())
+
+	useCase.batch.Shields = nil
+	req.AcceptDenseShields = true
+	empty, err := getMap(t, useCase, req)
+	require.NoError(t, err)
+	assert.Empty(t, empty.Msg.GetDenseShields())
+	assert.Empty(t, empty.Msg.GetShields())
 }
 
 func TestGetMapNamesTheBoardItsTilesAreOn(t *testing.T) {
@@ -71,6 +101,29 @@ func TestGetMapNamesTheBoardItsTilesAreOn(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, "earth-1", res.Msg.GetBoard())
+}
+
+func TestGetMapKeepsTheListWhenAlmostNoTilesAreShielded(t *testing.T) {
+	const size = 10_000
+	batch := clicks.DenseBatch{Start: 50, Tiles: make([]byte, size*2), Shields: make([]byte, size)}
+	useCase := &stubUseCase{batch: batch}
+	req := &planetv1.GetMapRequest{StartTileId: batch.Start, EndTileId: batch.Start + size - 1, AcceptDenseShields: true}
+
+	batch.Shields[size-1] = 9
+	sparse, err := getMap(t, useCase, req)
+	require.NoError(t, err)
+	assert.Empty(t, sparse.Msg.GetDenseShields())
+	require.Len(t, sparse.Msg.GetShields(), 1)
+	assert.Equal(t, req.EndTileId, sparse.Msg.GetShields()[0].GetTileId())
+	assert.Equal(t, uint32(9), sparse.Msg.GetShields()[0].GetShields())
+
+	for i := range 19 {
+		batch.Shields[i] = 1
+	}
+	dense, err := getMap(t, useCase, req)
+	require.NoError(t, err)
+	assert.Empty(t, dense.Msg.GetShields())
+	assert.Equal(t, batch.Shields, dense.Msg.GetDenseShields())
 }
 
 func TestGetMapSaysTheFlagsKnockedOut(t *testing.T) {

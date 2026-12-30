@@ -8,6 +8,7 @@ import {
     countsOf,
     fortificationOf,
     knockOutOf,
+    ownershipsOf,
     cutOffOf,
     shieldsOf,
     enclosureOf,
@@ -234,6 +235,30 @@ function mapResponse(startTileId: number, codes: string[], tiles: number[]): Get
     return new GetMapResponse({startTileId, codes, tiles: tileBytes(tiles)})
 }
 
+describe("ownershipsOf", () => {
+    it("indexes unaligned owners and byte shields by absolute tile id, with zero meaning absent", () => {
+        const data = Uint8Array.of(9, ...tileBytes([1, 0, 257, 2]), 9)
+        const codes = Array<string>(258).fill("")
+        codes[1] = "fr"
+        codes[2] = "de"
+        codes[257] = "gb-eng"
+        const res = new GetMapResponse({
+            startTileId: 71, codes, tiles: data.subarray(1, 9), denseShields: Uint8Array.of(9, 255, 0, 0, 2, 9).subarray(1, 5),
+        })
+        const {bindings, shields} = ownershipsOf(res, {start: 71, end: 74})
+        const ids = [70, 71, 72, 73, 74, 75]
+        expect(ids.map(tile => bindings.get(tile))).toEqual([undefined, "fr", undefined, "gb-eng", "de", undefined])
+        expect(ids.map(tile => shields.get(tile))).toEqual([undefined, 255, undefined, undefined, 2, undefined])
+        expect(shieldsOf(res)).toEqual(new Map([[71, 255], [74, 2]]))
+    })
+
+    it("rejects a partial compact shield batch before applying any tile", () => {
+        const res = mapResponse(1, ["", "fr"], [1, 1])
+        res.denseShields = Uint8Array.of(3)
+        expect(() => ownershipsOf(res, {start: 1, end: 2})).toThrow(/shields/)
+    })
+})
+
 describe("bindingsOf", () => {
     it("resolves tiles against the table that came with them", () => {
         expect(bindingsOf(mapResponse(10, ["", "fr", "de"], [1, 2, 1])))
@@ -315,11 +340,8 @@ describe("PlanetBackend.getOwnerships", () => {
         return new PlanetBackend(client, 1_000)
     }
 
-    const collect = async (backend: PlanetBackend, signal?: AbortSignal) => {
-        const seen: Map<number, string>[] = []
-        await backend.getOwnerships(tileRanges(4, 2), o => seen.push(o.bindings), signal)
-        return seen
-    }
+    const collect = (backend: PlanetBackend, signal?: AbortSignal) =>
+        backend.getOwnerships(tileRanges(4, 2), () => {}, signal)
 
     it("hands each batch its shields beside its owners, with its range and the version it was read at", async () => {
         const getMap = getMapMock(async () => new GetMapResponse({
@@ -351,8 +373,10 @@ describe("PlanetBackend.getOwnerships", () => {
         const backend = backendWith(getMap)
         const seen = vi.fn()
         await backend.getOwnerships([{start: 1, end: 2}], seen)
+        expect(seen.mock.calls[0][0].bindings.get(1)).toBe("fr")
+        expect(seen.mock.calls[0][0].bindings.get(2)).toBeUndefined()
         expect(seen.mock.calls[0][0]).toMatchObject({
-            bindings: new Map([[1, "fr"]]), worldVoid: {opening: {seq: 15}, version: {seq: 21},
+            worldVoid: {opening: {seq: 15}, version: {seq: 21},
                 support: {opening: {seq: 15}, cost: 4, left: 3},
                 spore: 12, extraSpores: [18, 19, 20], colonies: [1, 21],
                 migration: {fromTile: 1, toTile: 42, remainingBeats: 8, flightBeats: 6, held: true},
@@ -391,7 +415,8 @@ describe("PlanetBackend.getOwnerships", () => {
         const backend = backendWith(getMap)
         const seen = vi.fn()
         await backend.getOwnerships([{start: 1, end: 2}], seen)
-        expect(seen.mock.calls[0][0].bindings).toEqual(new Map([[1, "fr"]]))
+        expect(seen.mock.calls[0][0].bindings.get(1)).toBe("fr")
+        expect(seen.mock.calls[0][0].bindings.get(2)).toBeUndefined()
         expect(seen.mock.calls[0][0].worldVoid).toBeUndefined()
         backend.close()
     })
@@ -432,9 +457,9 @@ describe("PlanetBackend.getOwnerships", () => {
         await backend.getOwnerships(tileRanges(5, 2), () => {})
 
         expect(getMap.mock.calls.map(c => c[0])).toEqual([
-            {startTileId: 1, endTileId: 2},
-            {startTileId: 3, endTileId: 4},
-            {startTileId: 5, endTileId: 5},
+            {startTileId: 1, endTileId: 2, acceptDenseShields: true},
+            {startTileId: 3, endTileId: 4, acceptDenseShields: true},
+            {startTileId: 5, endTileId: 5, acceptDenseShields: true},
         ])
         backend.close()
     })
@@ -468,14 +493,15 @@ describe("PlanetBackend.getOwnerships", () => {
         }))
         const backend = backendWith(getMap)
 
-        const seen: Map<number, string>[] = []
-        const loading = backend.getOwnerships(tileRanges(4, 2), o => seen.push(o.bindings))
+        const seen: [number, string | undefined, string | undefined][] = []
+        const loading = backend.getOwnerships(tileRanges(4, 2), ({range, bindings}) =>
+            seen.push([range.start, bindings.get(range.start), bindings.get(range.end)]))
         await vi.waitFor(() => expect(answers.size).toBe(2))
         answers.get(3)!()
         answers.get(1)!()
         await loading
 
-        expect(seen).toEqual([new Map([[3, "fr"], [4, "fr"]]), new Map([[1, "fr"], [2, "fr"]])])
+        expect(seen).toEqual([[3, "fr", "fr"], [1, "fr", "fr"]])
         backend.close()
     })
 
@@ -523,14 +549,14 @@ describe("PlanetBackend.getOwnerships", () => {
         }))
         const backend = backendWith(getMap)
 
-        const seen: Map<number, string>[] = []
-        const loading = backend.getOwnerships(tileRanges(1, 1), o => seen.push(o.bindings), controller.signal)
+        const seen = vi.fn()
+        const loading = backend.getOwnerships(tileRanges(1, 1), seen, controller.signal)
         await vi.waitFor(() => expect(getMap).toHaveBeenCalledTimes(1))
         controller.abort()
         answer()
 
         await expect(loading).rejects.toThrow()
-        expect(seen).toEqual([])
+        expect(seen).not.toHaveBeenCalled()
         backend.close()
     })
 

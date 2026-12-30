@@ -37,6 +37,20 @@ players who left in their first two minutes left after fewer than 30 clicks.
 - **Touching is a distance** (`domain/neighbours.ts`): the six around a tile are at most 0.0044 apart on the globe of
   radius 1, the next ring at least 0.0048, so two tiles touch within 0.0046. `neighbours.test.ts` checks the shipped
   map: no tile has more than six.
+- **A guided visit prepares the index while the map loads.** `neighboursWorker.ts` takes a temporary copy of the
+  positions and sends the index to the page as soon as it is ready. A bucket links tiles in ascending id order.
+  The eight cells visited for a lookup have distinct buckets. The distance check rejects farther points sharing
+  a bucket. Other visits build the index only on demand.
+- **The first front is prepared one range at a time.** For each batch before the last, the page sends a byte
+  per tile saying whether the player holds it. The worker returns that array and the candidate neighbours,
+  including any in other ranges. `Front.follow` visits ranges in tile order, verifies membership against the
+  current board and checks each candidate's owner. It computes late or stale ranges itself, including after a
+  flag change or a live update. It never waits for the worker. Completing the load, needing the index early,
+  putting the globe to sleep or disposing it stops the worker and releases its copies.
+- **A live batch updates the front locally.** After a capture, every adjacent tile the player does not hold
+  belongs to the front, including across a bridge. A loss can only remove an adjacent light. A second lookup
+  is needed only for a previously lit neighbour with no known friendly tile in this batch. `front.test.ts`
+  compares all combinations of holdings before and after a batch on a small map with a bridge.
 - **The ring shares the fortify pulse's slot as bits**: 1 the gold ring, 2 the white one, 4 a mission's red ring, 8 a
   capital's crown (see [Missions](missions.md), [The capitals](capitals.md)). Only bits 1 and 2 beat, and they stop at
   their faintest a minute after the last input.

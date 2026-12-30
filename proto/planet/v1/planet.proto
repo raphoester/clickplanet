@@ -312,6 +312,9 @@ message MapDensityResponse {
 message GetMapRequest {
   uint32 start_tile_id = 1;
   uint32 end_tile_id = 2;
+
+  // The caller can read dense_shields in place of the list of shielded tiles.
+  bool accept_dense_shields = 3;
 }
 
 message GetMapResponse {
@@ -342,6 +345,10 @@ message GetMapResponse {
 
   // Occupied cells in this range. The first range carries sea links. Ownership stays in tiles.
   Occupation occupation = 11;
+
+  // One byte per tile in tiles, from start_tile_id. Zero means no shield.
+  // When empty, read shields instead. An empty list then means no shields in the range.
+  bytes dense_shields = 12;
 }
 
 message Seat {

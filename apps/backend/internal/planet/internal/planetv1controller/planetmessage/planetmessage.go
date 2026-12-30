@@ -1,6 +1,7 @@
 package planetmessage
 
 import (
+	"bytes"
 	"time"
 
 	planetv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/planet/v1"
@@ -176,26 +177,40 @@ func TilesEnclosed(enclosure *clicks.Enclosure, version clicks.MapVersion, yours
 	}
 }
 
-func Map(batch clicks.DenseBatch) *planetv1.GetMapResponse {
-	shields := make([]*planetv1.TileShields, len(batch.Shields))
-	for i, tile := range batch.Shields {
-		shields[i] = &planetv1.TileShields{
-			TileId:  tile.Tile,
-			Shields: uint32(tile.Shields), //nolint:gosec // a byte in the tile storage.
-		}
-	}
-
-	return &planetv1.GetMapResponse{
+func Map(batch clicks.DenseBatch, denseShields bool) *planetv1.GetMapResponse {
+	answer := &planetv1.GetMapResponse{
 		StartTileId: batch.Start,
 		Codes:       batch.Codes,
 		Tiles:       batch.Tiles,
-		Shields:     shields,
 		Version:     Version(batch.Version),
 		KnockedOut:  batch.KnockedOut,
 		Infected:    infectedOf(batch.Infected),
 		Seats:       seatsOf(batch.Seats),
 		Occupation:  Occupation(batch.Occupation, batch.Version),
 	}
+	shielded := len(batch.Shields) - bytes.Count(batch.Shields, []byte{0})
+	if shielded == 0 {
+		return answer
+	}
+
+	// With gzip the list wins only on nearly empty batches (about 20 protected
+	// tiles in a 10,000-tile read). Older clients and replays always get the list.
+	const tilesPerShield = 500
+	if denseShields && shielded*tilesPerShield >= len(batch.Shields) {
+		answer.DenseShields = batch.Shields
+		return answer
+	}
+
+	answer.Shields = make([]*planetv1.TileShields, 0, shielded)
+	for i, count := range batch.Shields {
+		if count != 0 {
+			answer.Shields = append(answer.Shields, &planetv1.TileShields{
+				TileId:  batch.Start + uint32(i), //nolint:gosec // the batch ends at a uint32 tile id.
+				Shields: uint32(count),
+			})
+		}
+	}
+	return answer
 }
 
 func seatsOf(capitals []clicks.Capital) []*planetv1.Seat {

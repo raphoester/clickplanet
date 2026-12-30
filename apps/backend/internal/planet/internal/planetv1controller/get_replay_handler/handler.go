@@ -102,7 +102,7 @@ func (h GetReplayHandler) replay(
 		}
 	}
 
-	opening := planetmessage.Map(out.Opening)
+	opening := planetmessage.Map(out.Opening, false)
 	opening.Board = string(out.Board.Name)
 	return &planetv1.GetReplayResponse{
 		Opening: opening,

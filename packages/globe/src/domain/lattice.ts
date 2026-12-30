@@ -83,6 +83,13 @@ export function latticePositions(given: Lattice | number): Float32Array {
     return positions
 }
 
+// For the globe's meshes, Three applies the radius before rounding the positions to float32.
+export function spherePositions(cols: number, radius: number): Float32Array {
+    const positions = new Float32Array(latticeSize(cols) * 3)
+    walkLattice(cols, (point, face, i, j) => writeThreesPosition(cols, face, i, j, positions, point * 3, radius))
+    return positions
+}
+
 export function positionsHash(positions: Float32Array): number {
     const words = new Uint32Array(positions.buffer, positions.byteOffset, positions.length)
     let hash = 0x811c9dc5
@@ -384,7 +391,7 @@ function writeOnCorners(corners: readonly number[], face: number, wa: number, wb
 }
 
 // Three's own: each lerp as a + (c - a) * t, then × 1 / length.
-function writeThreesPosition(cols: number, face: number, i: number, j: number, out: Float32Array, at: number): void {
+function writeThreesPosition(cols: number, face: number, i: number, j: number, out: Float32Array, at: number, radius = 1): void {
     const a = FACES[face * 3], b = FACES[face * 3 + 1], c = FACES[face * 3 + 2]
     const ax = CORNERS[a * 3], ay = CORNERS[a * 3 + 1], az = CORNERS[a * 3 + 2]
     const bx = CORNERS[b * 3], by = CORNERS[b * 3 + 1], bz = CORNERS[b * 3 + 2]
@@ -402,9 +409,9 @@ function writeThreesPosition(cols: number, face: number, i: number, j: number, o
     }
 
     const scale = 1 / (Math.sqrt(x * x + y * y + z * z) || 1)
-    out[at] = Math.fround(x * scale)
-    out[at + 1] = Math.fround(y * scale)
-    out[at + 2] = Math.fround(z * scale)
+    out[at] = Math.fround(x * scale * radius)
+    out[at + 1] = Math.fround(y * scale * radius)
+    out[at + 2] = Math.fround(z * scale * radius)
 }
 
 // The weights w whose warp is (·, warpedB, warpedC), into `out` as (wb, wc): two Newton steps from w = w'. A cell is

@@ -1,8 +1,8 @@
 package ledger
 
 import (
-	"cmp"
 	"encoding/binary"
+	"math"
 	"slices"
 	"time"
 
@@ -103,21 +103,16 @@ func (f *Footage) Opening(now clicks.DenseBatch) clicks.DenseBatch {
 		binary.LittleEndian.PutUint16(opening.Tiles[(tile-now.Start)*2:], code)
 	}
 
-	shields := make(map[uint32]int, len(now.Shields)+len(f.shields))
-	for _, tile := range now.Shields {
-		shields[tile.Tile] = tile.Shields
-	}
+	opening.Shields = slices.Clone(now.Shields)
 	for tile, count := range f.shields {
-		if within(tile) {
-			shields[tile] = count
+		if !within(tile) || (len(opening.Shields) == 0 && count == 0) {
+			continue
 		}
-	}
-	for tile, count := range shields {
-		if count > 0 {
-			opening.Shields = append(opening.Shields, clicks.TileShields{Tile: tile, Shields: count})
+		if len(opening.Shields) == 0 {
+			opening.Shields = make([]byte, len(now.Tiles)/2)
 		}
+		opening.Shields[tile-now.Start] = byte(min(max(count, 0), math.MaxUint8)) //nolint:gosec // clamped to the storage's byte.
 	}
-	slices.SortFunc(opening.Shields, func(a, b clicks.TileShields) int { return cmp.Compare(a.Tile, b.Tile) })
 
 	return opening
 }

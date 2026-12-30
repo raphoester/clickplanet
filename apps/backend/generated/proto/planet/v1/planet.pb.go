@@ -1745,11 +1745,13 @@ func (x *MapDensityResponse) GetDensity() uint32 {
 }
 
 type GetMapRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	StartTileId   uint32                 `protobuf:"varint,1,opt,name=start_tile_id,json=startTileId,proto3" json:"start_tile_id,omitempty"`
-	EndTileId     uint32                 `protobuf:"varint,2,opt,name=end_tile_id,json=endTileId,proto3" json:"end_tile_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	StartTileId uint32                 `protobuf:"varint,1,opt,name=start_tile_id,json=startTileId,proto3" json:"start_tile_id,omitempty"`
+	EndTileId   uint32                 `protobuf:"varint,2,opt,name=end_tile_id,json=endTileId,proto3" json:"end_tile_id,omitempty"`
+	// The caller can read dense_shields in place of the list of shielded tiles.
+	AcceptDenseShields bool `protobuf:"varint,3,opt,name=accept_dense_shields,json=acceptDenseShields,proto3" json:"accept_dense_shields,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *GetMapRequest) Reset() {
@@ -1796,6 +1798,13 @@ func (x *GetMapRequest) GetEndTileId() uint32 {
 	return 0
 }
 
+func (x *GetMapRequest) GetAcceptDenseShields() bool {
+	if x != nil {
+		return x.AcceptDenseShields
+	}
+	return false
+}
+
 type GetMapResponse struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	StartTileId uint32                 `protobuf:"varint,1,opt,name=start_tile_id,json=startTileId,proto3" json:"start_tile_id,omitempty"`
@@ -1812,7 +1821,10 @@ type GetMapResponse struct {
 	// The capitals the arena gave the flags with no ground of their own (England, a flag sold), each from the flag's pin.
 	Seats []*Seat `protobuf:"bytes,10,rep,name=seats,proto3" json:"seats,omitempty"`
 	// Occupied cells in this range. The first range carries sea links. Ownership stays in tiles.
-	Occupation    *Occupation `protobuf:"bytes,11,opt,name=occupation,proto3" json:"occupation,omitempty"`
+	Occupation *Occupation `protobuf:"bytes,11,opt,name=occupation,proto3" json:"occupation,omitempty"`
+	// One byte per tile in tiles, from start_tile_id. Zero means no shield.
+	// When empty, read shields instead. An empty list then means no shields in the range.
+	DenseShields  []byte `protobuf:"bytes,12,opt,name=dense_shields,json=denseShields,proto3" json:"dense_shields,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1913,6 +1925,13 @@ func (x *GetMapResponse) GetSeats() []*Seat {
 func (x *GetMapResponse) GetOccupation() *Occupation {
 	if x != nil {
 		return x.Occupation
+	}
+	return nil
+}
+
+func (x *GetMapResponse) GetDenseShields() []byte {
+	if x != nil {
+		return x.DenseShields
 	}
 	return nil
 }
@@ -7875,10 +7894,11 @@ const file_planet_v1_planet_proto_rawDesc = "" +
 	"\x06budget\x18\x01 \x01(\v2\x16.planet.v1.ClickBudgetR\x06budget\"\x13\n" +
 	"\x11MapDensityRequest\".\n" +
 	"\x12MapDensityResponse\x12\x18\n" +
-	"\adensity\x18\x01 \x01(\rR\adensity\"S\n" +
+	"\adensity\x18\x01 \x01(\rR\adensity\"\x85\x01\n" +
 	"\rGetMapRequest\x12\"\n" +
 	"\rstart_tile_id\x18\x01 \x01(\rR\vstartTileId\x12\x1e\n" +
-	"\vend_tile_id\x18\x02 \x01(\rR\tendTileId\"\x9a\x03\n" +
+	"\vend_tile_id\x18\x02 \x01(\rR\tendTileId\x120\n" +
+	"\x14accept_dense_shields\x18\x03 \x01(\bR\x12acceptDenseShields\"\xbf\x03\n" +
 	"\x0eGetMapResponse\x12\"\n" +
 	"\rstart_tile_id\x18\x01 \x01(\rR\vstartTileId\x12\x14\n" +
 	"\x05codes\x18\x02 \x03(\tR\x05codes\x12\x14\n" +
@@ -7893,7 +7913,8 @@ const file_planet_v1_planet_proto_rawDesc = "" +
 	" \x03(\v2\x0f.planet.v1.SeatR\x05seats\x125\n" +
 	"\n" +
 	"occupation\x18\v \x01(\v2\x15.planet.v1.OccupationR\n" +
-	"occupationJ\x04\b\x06\x10\aR\x05arena\"3\n" +
+	"occupation\x12#\n" +
+	"\rdense_shields\x18\f \x01(\fR\fdenseShieldsJ\x04\b\x06\x10\aR\x05arena\"3\n" +
 	"\x04Seat\x12\x12\n" +
 	"\x04flag\x18\x01 \x01(\tR\x04flag\x12\x17\n" +
 	"\atile_id\x18\x02 \x01(\rR\x06tileId\"B\n" +

@@ -81,6 +81,22 @@ wears exactly its own tile's flag, and a drawing keeps the shape of its cells.
 - **A flag's empty part is white** (`onWhite` in `flagFrame.glsl`): the tiles set their own alpha, so Nepal's corners
   showed whatever colour the file hides under alpha 0.
 
+## Optional colour cache during touch gestures
+
+With `VITE_GESTURE_TEXTURE=on`, ClickPlanet can reuse the territory colours during the
+[temporary touch cap](pixel-ratio.md#touch-gestures). `GestureSurface` paints the full lattice onto a
+2,048 × 1,024 RGBA8 target and projects it back onto the sphere while only the camera moves. Picking and
+ownership always use the live board. Borders, the sea and markers stay in their own passes.
+
+Only the fully painted view up to 800 drawing-buffer pixels per radian qualifies. A changed frame, including
+a live update or animated effect, draws the original material and invalidates the colours. A highlight, aiming
+a bomb or the Void layer bypasses the cache. Leaving the gesture, hiding the globe, losing the context or
+disposing the scene frees the 8 MiB target. The two programs are prepared with the other shaders to avoid
+compilation on the first drag.
+
+This experiment is off by default. It can save GPU time in orbit, but needs extra memory and softens fine
+edges. Compare the gesture on a physical phone with the option both on and off before enabling it broadly.
+
 ## The handover to the tiles
 
 - **One schedule owns the whole handover** (`coarseHandover` in `pointSize.ts`): the painted flags fade out, the tiles

@@ -13,6 +13,12 @@ board: the 5.2 MB coordinates file it replaced made the globe show at 3.75 s on 
   saved on Fast 4G).
 - The worker also returns the cells the territory layer and the pick use (`cellsOf`) and the chunks the page culls by
   (`chunksOf`, see [The tiles out of sight are not drawn](far-side.md)).
+- `cellsOf` builds the occupancy bits and prefix counts directly. When canonical ids arrive in order, tile index
+  and texel are identical. Both directions use one immutable array, transferred once. For a differently ordered
+  board such as `earth-1`, counting the set bits before an id gives its texel and a separate array gives the inverse.
+- Province and landmass footprints read the same unit-sphere positions as the points. Each footprint's key
+  identifies its flag. If the grounds arrive after the owners, the territory texture already has each flag
+  at its texel, so rebuilding the footprints needs no extra flag array.
 
 ## The positions must match to the bit
 

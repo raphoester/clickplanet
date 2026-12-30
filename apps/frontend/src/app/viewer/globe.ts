@@ -3,6 +3,7 @@ import * as THREE from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 import {addDisplayObjects, setupScene} from "@clickplanet/globe/scene.ts";
 import {Sharpness} from "@clickplanet/globe/sharpness.ts";
+import {GestureRatio} from "./gestureRatio.ts";
 import {FrameLoop} from "@clickplanet/globe/frameLoop.ts";
 import {createBlastShake, DISTANT_BOMB_VOLUME} from "@clickplanet/globe/blastShake.ts";
 import {beatClock, drawsFrame, INPUTS, INTERACTION_GRACE_MS, spins, SPIN_TURNS_PER_MINUTE, spinStep, ticksOn, UNWATCHED_ATTRIBUTE, watched} from "@clickplanet/globe/frameRules.ts";
@@ -41,6 +42,7 @@ import {
     virusLiftOf,
 } from "@clickplanet/globe/pointSize.ts";
 import {createTerritoryLayer} from "@clickplanet/globe/territoryLayer.ts";
+import {GestureSurface} from "@clickplanet/globe/gestureSurface.ts";
 import {loadTerrain} from "@clickplanet/globe/terrain.ts";
 import {regions} from "@clickplanet/globe/atlas.ts";
 import {FlagSlots} from "@clickplanet/globe/flagSlots.ts";
@@ -148,7 +150,8 @@ import {CapitalMarks} from "../../domain/capitalMarks.ts";
 import {Standing, standingOf} from "../../domain/standing.ts";
 import {acrossBridges, type Bridges} from "@clickplanet/globe/domain/bridges.ts";
 import {MissionGround, MissionMarks, MissionTarget, groundsOf, nearestPlayable} from "../../domain/missionTargets.ts";
-import {Neighbours} from "../../domain/neighbours.ts";
+import type {Neighbours} from "../../domain/neighbours.ts";
+import {neighbourhoodOf} from "./neighbourhood.ts";
 import {GhostTake, Ghosts, QuietProvinces} from "../../domain/ghosts.ts";
 import {GhostArmy, Ground, Sight} from "../../domain/ghostArmy.ts";
 import {saveGhostTakes, savedGhostTakes, saveQuietProvinces, savedQuietProvinces} from "./ghostStore.ts";
@@ -488,7 +491,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     let loaded = false
     let drawingWhole = false
 
-    const {scene, camera, cameraSize, renderer, cleanup} = setupScene(eventTarget, graphics, sharpness.ratio());
+    const gestureRatio = new GestureRatio(sharpness.ratio(), window.location.search, director !== undefined)
+    const {scene, camera, cameraSize, renderer, cleanup} = setupScene(eventTarget, graphics, gestureRatio.resting);
     endStrayFingers(renderer.domElement, lifetime.signal)
     if (linkedShot) aim(camera, {...linkedShot, zoom: Math.min(maxZoom, Math.max(MIN_ZOOM, linkedShot.zoom))})
     let mapView: MapView = initialMapView
@@ -504,6 +508,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         dirty = true
         frames.wake()
     }
+    // A still globe might otherwise have no frame left to rebuild the restored context.
+    renderer.domElement.addEventListener("webglcontextrestored", invalidate, listenerOptions)
 
     const slots = new FlagSlots(invalidate, () => frames.wake())
     const shownPictures = new Set<string>()
@@ -583,6 +589,12 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     const viewSize = new THREE.Vector2()
 
     const arrangeSlots = () => {
+        // Keep the HD allocation through a gesture. A recount or a new flag can wait for
+        // the next calm view at the resting pixel ratio.
+        if (gestureRatio.reduced) {
+            settling.rankAgain()
+            return
+        }
         if (flagPaint(camera.zoom, renderer.getSize(viewSize).y, mapView, scale) <= 0) return
         const {view, areas} = settled ?? settle()
         const grounds = framesOf(divisions)
@@ -608,6 +620,12 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         uniforms,
     })
     scene.add(territoryLayer)
+    let surface: GestureSurface | undefined
+    if (import.meta.env.VITE_GESTURE_TEXTURE === "on" && gestureRatio.enabled && gestureRatio.resting > 1.5 && navigator.maxTouchPoints) {
+        surface = new GestureSurface(territoryLayer)
+        renderer.domElement.addEventListener("webglcontextlost", () => surface?.release(), listenerOptions)
+        renderer.domElement.addEventListener("webglcontextrestored", () => surface?.prepare(renderer, camera), listenerOptions)
+    }
     const clock = new MapClock()
     const tiles = new MapTiles(field.size, TILES_PER_BATCH, clock)
     const invasion = new WorldVoid(clock, TILES_PER_BATCH)
@@ -1235,8 +1253,8 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
 
     let army: GhostArmy | undefined
 
-    let neighbours: Neighbours | undefined
-    const neighbourhood = () => neighbours ??= new Neighbours(geometryData.positions, scale)
+    const guide = neighbourhoodOf(geometryData.positions, scale, showFront, lifetime.signal)
+    const neighbourhood = guide.get
 
     const ghostGround = (neighbours: Neighbours): Ground => ({
         positions: geometryData.positions,
@@ -1275,9 +1293,10 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     }
 
     const goToFront = () => {
+        const prepared = guide.finish()
         if (!front) {
             front = new Front(neighbourhood(), shownOwnerOf, geometryData.positions)
-            lightFront(front.follow(country.code))
+            lightFront(front.follow(country.code, prepared))
         }
         army = new GhostArmy(ghostGround(neighbourhood()), ghosts, Math.random, Date.now())
         if (taken || !homeShot) return
@@ -2041,7 +2060,10 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     eventTarget.addEventListener('pointermove', (event: PointerEvent) => {
         if (clashPins.holds(event.target)) return
         press.move(event)
-        if (event.buttons && !press.spotOf(event)) dismissHeart()
+        if (event.buttons && !press.spotOf(event)) {
+            dismissHeart()
+            if (event.pointerType === "touch") gestureRatio.drag(performance.now())
+        }
         hold.move(event.pointerId, event.clientX, event.clientY)
         peek.move(event)
         territoryPeek.move(event)
@@ -2369,7 +2391,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         camera.right = cameraSize * (width / height);
         camera.updateProjectionMatrix();
 
-        renderer.setPixelRatio(sharpness.ratio());
+        gestureRatio.resting = sharpness.ratio()
         renderer.setSize(width, height);
         invalidate();
     };
@@ -2469,7 +2491,10 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         if (tracking) targets.touch(rangeTiles(batch.range))
         if (!loaded) {
             const share = tiles.readShare()
-            if (share < 1) onLoadProgress(share)
+            if (share < 1) {
+                guide.prepare(batch.range, country.code, shownOwnerOf)
+                onLoadProgress(share)
+            }
             if (share === 1) {
                 loaded = true
                 drawingWhole = true
@@ -2591,8 +2616,10 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
     // A bomb's effects built and first drawn at its drop froze the page for ~0.8 s: both happen at load, and the
     // virus's goo with them.
     void renderer.compileAsync(scene, camera).then(() => {
+        if (lifetime.signal.aborted) return
         blasts.prime()
         slime.prime()
+        surface?.prepare(renderer, camera)
     })
 
     let captureRequests: CaptureRequest[] = []
@@ -2732,7 +2759,9 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         return true
     }
 
-    const {stop: stopAnimation, sleep, cover} = startAnimation(frames, renderer, scene, camera, uniforms, scale, director, pilot, () => mapView, () => {
+    const ratioAt = (time: number, turned: boolean) =>
+        gestureRatio.forFrame(time, turned, captureRequests.length > 0 || preview !== undefined)
+    const {stop: stopAnimation, sleep, cover} = startAnimation(frames, renderer, scene, camera, uniforms, scale, director, pilot, ratioAt, () => mapView, () => {
         const was = dirty
         dirty = false
         return was
@@ -2742,8 +2771,10 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             redrawVoid = false
             if (announced?.pressedHeart) showVoid(announced.pressedHeart)
         }
-        sharpness.tick(seconds * 1000)
-        const motion = settling.tick(seconds * 1000, viewpointOf(camera, renderer.domElement))
+        if (gestureRatio.reduced) sharpness.pause()
+        else sharpness.tick(seconds * 1000)
+        // Sampling the smaller drawing buffer would look like a zoom and rerank flag images.
+        const motion = gestureRatio.reduced ? "moving" : settling.tick(seconds * 1000, viewpointOf(camera, renderer.domElement))
         if (motion === "settled") {
             settle()
             arrangeSlots()
@@ -2801,7 +2832,11 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         }
         const relit = highlight(orbit)
         return field.setHover(hovered) || relit || lit || boxed || blasting
-    }, (attended) => {
+    }, (attended, changed) => {
+        if (surface && gestureRatio.reduced && loaded &&
+            uniforms.flagPaint.value === 1 && uniforms.pixelsPerRadian.value <= 800 && !lit && !armed && !voidLayer) {
+            surface.draw(renderer, camera, changed)
+        } else surface?.release()
         field.cull(camera)
         outline.cull(camera)
         voidLayer?.render(renderer, camera, !attended || !!invasion.head?.paused)
@@ -2811,8 +2846,10 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         }
     }, () => {
         undoShake()
-        // Out of this frame: sizing the canvas again clears it, and this frame is drawn.
-        if (sharpness.drew()) setTimeout(resizeListener)
+        if (!gestureRatio.reduced && sharpness.drew()) {
+            gestureRatio.resting = sharpness.ratio()
+            invalidate()
+        }
         if (drawingWhole) {
             drawingWhole = false
             onLoadProgress(1)
@@ -2970,13 +3007,18 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
         sleep: (asleep) => {
             // A new stream opening on wake will reconcile every missed change.
             if (asleep) {
+                surface?.release()
+                guide.stop()
                 waitingForOpening = true
                 advances.reset()
                 reading?.abort()
             }
             sleep(asleep)
         },
-        cover,
+        cover: (on) => {
+            if (on) surface?.release()
+            cover(on)
+        },
         setMissions: (targets: readonly MissionTarget[]) => {
             markMissions(missionMarks.follow(targets))
             const grounds = groundsOf(targets)
@@ -3103,6 +3145,7 @@ export async function createGlobe(options: GlobeOptions): Promise<Globe> {
             preview = undefined
 
             stopAnimation()
+            surface?.dispose()
             cleanUpdatesListener()
             stopVoid?.()
             voidLayer?.dispose()
@@ -3185,10 +3228,11 @@ function startAnimation(
     scale: BoardScale,
     director: Director | undefined,
     pilot: Pilot,
+    ratioAt: (time: number, turned: boolean) => number,
     mapView: () => MapView,
     takeChange: () => boolean,
     beforeRender: (seconds: number) => boolean,
-    beforeDraw: (attended: boolean) => void,
+    beforeDraw: (attended: boolean, changed: boolean) => void,
     afterRender: () => void,
     pulsing: (camera: THREE.Camera) => boolean,
     driveGlints: (seconds: number) => Glints,
@@ -3279,7 +3323,10 @@ function startAnimation(
         }
 
         const {y: height} = renderer.getSize(viewport);
-        const ratio = renderer.getPixelRatio();
+        const ratio = ratioAt(time, turned)
+        const resized = ratio !== renderer.getPixelRatio()
+        // setPixelRatio clears the canvas. Apply it only here and always draw the resized frame.
+        if (resized) renderer.setPixelRatio(ratio)
         uniforms.pointSize.value = tilePointSize(camera.zoom, height, scale) * ratio;
         uniforms.pixelRatio.value = ratio;
 
@@ -3287,7 +3334,7 @@ function startAnimation(
         uniforms.pixelsPerRadian.value = (renderer.domElement.height / 2) * camera.zoom;
 
         const moving = beforeRender(time / 1000);
-        const changed = takeChange() || moving;
+        const changed = takeChange() || moving || resized;
         const glints = driveGlints(time / 1000);
 
         uniforms.pulseTime.value = beatClock({clock: uniforms.pulseTime.value, step: sinceLastTick / 1000, attended});
@@ -3304,7 +3351,7 @@ function startAnimation(
         drawnAt = time;
         beatDrawn = uniforms.pulseTime.value;
 
-        beforeDraw(attended);
+        beforeDraw(attended, changed);
         starfield.render(renderer, camera, () => renderer.render(scene, camera));
         afterRender();
         return true;

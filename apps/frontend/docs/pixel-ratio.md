@@ -5,8 +5,8 @@ screen has 2 or 3.
 
 ## The HD graphics setting
 
-**"HD graphics" in Settings turns on three things, all fixed when the globe is built** (`graphicsOf` in `graphics.ts`):
-the screen's pixel ratio capped at 2, the earth's own shader with the sea's glint, and the tiles' compact layout (see
+**"HD graphics" in Settings turns on three things** (`graphicsOf` in `graphics.ts`):
+the screen's pixel ratio capped at 2 at rest, the earth's own shader with the sea's glint, and the tiles' compact layout (see
 [What a tile costs on the GPU](tile-layout.md)). Off, the ratio is 1. Changing it rebuilds the globe: `rendering` is in
 `useGlobe`'s dependencies.
 
@@ -37,6 +37,20 @@ To find which part breaks a player's globe:
 3. Ask for `chrome://gpu`: it names the driver.
 
 **Not done yet:** once the culprit is fixed, remove the URL switches. The setting stays.
+
+## Touch gestures
+
+On ClickPlanet, a touch drag or pinch that moves the camera temporarily caps HD at 1.5 (`GestureRatio`).
+At a starting ratio of 2 the GPU draws 56.25% as many pixels. The board, input coordinates, zoom thresholds
+and HTML keep their usual sizes. A tap never starts the cap. The first frame at least 200 ms after the last
+drag restores the current resting ratio, including any screen or adaptive change during the gesture.
+The image slots keep their HD allocation. Flag uploads and the next ranking wait for the full-size view
+so the smaller canvas never counts as a zoom or changes which flags get a sharper image.
+
+An explicit `?gfx=` setting or a director bypasses this behaviour. A capture or flag preview restores the
+resting ratio immediately. The temporary frames are excluded from the optional visit-wide measurement below.
+To compare on a phone, drag and pinch on the ordinary page and on `?gfx=all` at the same zoom. Check that
+the canvas returns to the same size, including after rotating the phone or leaving the page mid-gesture.
 
 ## Slow frames lower the ratio
 
@@ -69,8 +83,8 @@ it on in one browser. Turning the flag on is the owner's call.
   ratio, a gap of more than 1 s (a hidden or frozen tab), and the tick after the loop slept.
 - **Not lowered** with HD off, with `?gfx=` (unless it names `adaptive`), or in a clip or player video, whose director
   draws every frame.
-- **A new ratio is set after the frame, in a `setTimeout`**, as a `resize` does: sizing the canvas clears it, and the
-  frame just drawn would be lost.
+- **ClickPlanet applies a ratio change before drawing.** Resizing clears the canvas, so the loop draws that frame
+  even when the camera is still. The per-frame uniforms and outlines use the new drawing-buffer dimensions.
 
 ## Sizes
 

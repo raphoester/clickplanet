@@ -268,15 +268,24 @@ vec3 outlined(vec3 colour, int id, vec2 offset, float stepArc, float pixelArc, f
 }
 
 void main() {
+#ifdef PAINT_SURFACE
+    // One pass over longitude and latitude. The lookup and the flags below use the original lattice.
+    float longitude = vWorld.x * 3.14159265359;
+    float latitude = vWorld.y * 1.57079632679;
+    vec3 ground = vec3(-cos(longitude) * cos(latitude), sin(latitude), sin(longitude) * cos(latitude));
+#else
     // The camera is orthographic: every pixel looks down the same axis, onto the tiles' sphere of radius 1.
     vec3 forward = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
     float along = dot(vWorld, forward);
     float inside = along * along - dot(vWorld, vWorld) + 1.0;
     vec3 ground = normalize(vWorld + forward * (-along - sqrt(max(inside, 0.0))));
+#endif
     vec3 acrossStep = dFdx(ground);
     vec3 upStep = dFdy(ground);
     float pixelArc = max(length(acrossStep), length(upStep));
+#ifndef PAINT_SURFACE
     if (inside < 0.0) discard;
+#endif
 
     int face = 0;
     float best = -2.0;

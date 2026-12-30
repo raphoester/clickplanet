@@ -39,7 +39,7 @@ export type TerritoryLayerInputs = {
 
 // The ground, and the flags painted on it zoomed out: each pixel finds its lattice point's cell, wears its terrain, and
 // on a tile its holder's flag over it. The open sea is left to the earth.
-export function createTerritoryLayer({sphere, cells, terrain, tileData, footprintData, footprintFrames, provinceLandmass, flagRectangles, uniforms}: TerritoryLayerInputs): THREE.Mesh {
+export function createTerritoryLayer({sphere, cells, terrain, tileData, footprintData, footprintFrames, provinceLandmass, flagRectangles, uniforms}: TerritoryLayerInputs) {
     const faces = latticeFaces(cells.lattice)
 
     const faceData = new Float32Array(FACE_TEXELS * faces.length * 4)

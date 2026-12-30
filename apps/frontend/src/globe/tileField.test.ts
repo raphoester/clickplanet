@@ -210,6 +210,23 @@ describe.each([["plain", PLAIN], ["compact", COMPACT]] as const)("the %s layout"
 
             expect(flag.updateRanges).toEqual([{start: 0, count: at(f, layout.flag, 200) + layout.flag.width}])
         })
+
+        it("spans the actual bounds of a dense batch received out of order", () => {
+            const f = field(1000)
+            const flag = attr(f, layout.flag.name)
+            const changes = Array.from({length: 200}, (_, i) => ({tile: 401 - i, country: "fr"}))
+            f.setOwners(changes)
+            const start = at(f, layout.flag, 202)
+            expect(flag.updateRanges).toEqual([{start, count: at(f, layout.flag, 401) + layout.flag.width - start}])
+        })
+
+        it("keeps a large gap open even in a burst of hundreds of changes", () => {
+            const f = field(1000)
+            const flag = attr(f, layout.flag.name)
+            f.setOwners(Array.from({length: 200}, (_, i) => ({tile: (i < 100 ? 1 : 801) + i, country: "fr"})))
+            const count = at(f, layout.flag, 100) - at(f, layout.flag, 1) + layout.flag.width
+            expect(flag.updateRanges).toEqual([{start: at(f, layout.flag, 1), count}, {start: at(f, layout.flag, 901), count}])
+        })
     })
 
     describe("setProvinces", () => {
@@ -474,6 +491,22 @@ describe("the territory layer's tile data", () => {
         f.setProvinces(Uint16Array.from({length: SIZE_OVER_ROWS}, (_, i) => i % 7))
 
         for (const tile of [1, 2, 600, SIZE_OVER_ROWS]) expect(valuesOf(f)[texelOf(tile) * 2 + 1]).toBe((tile - 1) % 7)
+    })
+
+    it.each([false, true])("rebuilds footprints from the latest flags at reversed texels, compact %s", compact => {
+        const f = fieldOf(compact, SIZE_OVER_ROWS)
+        const ids = f.footprints.tileData.image.data
+        f.setOwners([{tile: 3, country: "fr"}, {tile: 4, country: "jp"}, {tile: 5, country: "fr"}])
+        const provinces = new Uint16Array(SIZE_OVER_ROWS).fill(1)
+        f.setProvinces(provinces)
+        expect(ids[texelOf(3)]).toBeGreaterThan(0)
+        expect(ids[texelOf(3)]).toBe(ids[texelOf(5)])
+        expect(ids[texelOf(3)]).not.toBe(ids[texelOf(4)])
+        f.setOwners([{tile: 3, country: undefined}, {tile: 4, country: "fr"}])
+        f.setProvinces(provinces)
+        expect(ids[texelOf(3)]).toBe(0)
+        expect(ids[texelOf(4)]).toBeGreaterThan(0)
+        expect(ids[texelOf(4)]).toBe(ids[texelOf(5)])
     })
 
     it("sends only the rows whose tiles changed hands, once", () => {

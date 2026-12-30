@@ -21,9 +21,12 @@ func (s *testSuite) shieldsOnTheTiles(storage *inmemory_tile_storage.Storage) ma
 	s.Require().NoError(err)
 
 	shields := map[string]uint32{}
-	for _, tile := range batch.Shields {
-		owner := batch.Codes[binary.LittleEndian.Uint16(batch.Tiles[2*(tile.Tile-batch.Start):])]
-		shields[owner] += uint32(tile.Shields) //nolint:gosec // a tile's shields fit a byte.
+	for i, count := range batch.Shields {
+		if count == 0 {
+			continue
+		}
+		owner := batch.Codes[binary.LittleEndian.Uint16(batch.Tiles[2*i:])]
+		shields[owner] += uint32(count)
 	}
 	return shields
 }

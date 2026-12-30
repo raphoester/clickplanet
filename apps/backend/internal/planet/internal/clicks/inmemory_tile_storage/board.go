@@ -148,13 +148,16 @@ func (b *board) countOf(code uint16) clicks.FlagTiles {
 }
 
 func (b *board) batch(start, end uint32) clicks.DenseBatch {
-	tiles := make([]byte, 0, (uint64(end-start)+1)*2)
-	var shields []clicks.TileShields
-	for i, state := range b.tiles[start : uint64(end)+1] {
+	states := b.tiles[start : uint64(end)+1]
+	tiles := make([]byte, 0, len(states)*2)
+	var shields []byte
+	for i, state := range states {
 		tiles = binary.LittleEndian.AppendUint16(tiles, state.owner)
 		if state.shields > 0 {
-			tile := start + uint32(i) //nolint:gosec // tile <= end, which is a uint32.
-			shields = append(shields, clicks.TileShields{Tile: tile, Shields: int(state.shields)})
+			if shields == nil {
+				shields = make([]byte, len(states))
+			}
+			shields[i] = state.shields
 		}
 	}
 

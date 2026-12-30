@@ -48,10 +48,19 @@ it, as a span, and the plain layout's vertex shader still reads no texture.
 
 ## Uploads
 
-- **A change sends only what changed.** `uploadTiles` sends only the rows of `tileData` that hold a changed texel, and
-  an attribute only the changed tiles' values, grouped in a few ranges (`spans.ts`). Sending everything between the
-  lowest and the highest change meant two clicks at the two ends of the map sent the whole 4 MB texture.
+- **A map read usually fills a contiguous range.** For at least 128 writes spanning at most twice as many tiles,
+  `TileField.patch` records a single attribute range during the writes. More scattered changes retain the short
+  ranges from `spans.ts`, so two clicks at opposite ends of the planet stay separate.
+- **The three territory textures share one upload.** `textureRows.ts` groups the dirty rows into at most 16 ranges
+  per texture. For initialized WebGL2 textures it saves the binding and 2D unpack settings once, writes from
+  element offsets in the original arrays, and restores state before returning to Three. No rows means no queries.
+  The fast path checks the handle and version in Three r170's renderer properties on each upload. The public
+  copy path handles missing properties, incompatible formats and textures awaiting initialization or restoration.
+  ClickPlanet schedules a redraw when the context returns, even if the camera is still.
+  When upgrading Three, check the three textures after scattered live changes and a context loss.
 - **Never replace a tile attribute; mutate it in place.** A replaced attribute makes the renderer rebuild the whole GPU
   buffer instead of patching it.
-- **The earth's sphere is built once** (`innerSphere()`), shared by the earth and the territory layer, with its
-  vertices merged (26k instead of 156k).
+- **The earth and the territory layer share a sphere.** `innerSphere()` builds its 26,012 vertices and 16-bit
+  triangle indices directly from the 51-step lattice. Apply the radius before float32 rounding so a pixel on
+  the boundary lands in the same cell. Neither shader needs UV seams. `sphere.test.ts` compares every triangle
+  and normal to Three's detail-50 geometry.

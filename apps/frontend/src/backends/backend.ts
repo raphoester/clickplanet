@@ -58,8 +58,8 @@ export type Ownerships = {
     worldVoid?: VoidPatch
     range: TileRange
     version: MapVersion
-    bindings: Map<number, string>
-    shields: Map<number, number>
+    bindings: Pick<ReadonlyMap<number, string>, "get">
+    shields: Pick<ReadonlyMap<number, number>, "get">
     // The flags knocked out on the map read.
     knockedOut: readonly string[]
     // The capitals the arena gave the flags with no ground: each seat's tile, and its flag.

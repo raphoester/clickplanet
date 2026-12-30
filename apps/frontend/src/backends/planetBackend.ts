@@ -440,7 +440,7 @@ export class PlanetBackend implements TileClicker, OwnershipsGetter, UpdatesList
                 const range = ranges[next++]
                 const {start, end} = range
                 const res = await retrying(
-                    () => this.client.getMap({startTileId: start, endTileId: end}, {signal: reading.signal}),
+                    () => this.client.getMap({startTileId: start, endTileId: end, acceptDenseShields: true}, {signal: reading.signal}),
                     `getMap ${start}..${end}`,
                     reading.signal,
                 )
@@ -1894,7 +1894,7 @@ export function voidPatchOf(message: Occupation): VoidPatch {
 
 export function ownershipsOf(res: GetMapResponse, range: TileRange): Ownerships {
     return {
-        range, version: versionOf(res.version), bindings: bindingsOf(res), shields: shieldsOf(res),
+        range, version: versionOf(res.version), bindings: ownerView(res), shields: shieldView(res),
         ...(res.occupation?.kind === "void" ? {worldVoid: voidPatchOf(res.occupation)} : {}),
         knockedOut: res.knockedOut, infected: new Map(res.infected.map(({tileId, virusId}) => [tileId, virusId])),
         seats: new Map(res.seats.map(({tileId, flag}) => [tileId, flag])),
@@ -1927,21 +1927,49 @@ export function openingBoardOf(event: PlanetEvent): string {
     return event.event.case === "heartbeat" ? event.event.value.board : ""
 }
 
-export function bindingsOf(res: GetMapResponse): Map<number, string> {
-    const tiles = new DataView(res.tiles.buffer, res.tiles.byteOffset, res.tiles.byteLength)
+// A live batch is consumed once, in tile order. Protobuf bytes can start at an odd byte offset.
+function ownerView({tiles, startTileId, codes}: GetMapResponse): Ownerships["bindings"] {
+    const data = new DataView(tiles.buffer, tiles.byteOffset, tiles.byteLength)
+    return {
+        get(tile) {
+            const offset = (tile - startTileId) * 2
+            if (offset < 0 || offset + 1 >= data.byteLength) return undefined
+            const code = data.getUint16(offset, true)
+            return code === 0 ? undefined : codes[code]
+        },
+    }
+}
 
+function shieldView(res: GetMapResponse): Ownerships["shields"] {
+    const {denseShields, startTileId} = res
+    if (denseShields.length === 0) return new Map(res.shields.map(({tileId, shields}) => [tileId, shields]))
+    if (denseShields.length * 2 !== res.tiles.length) throw new Error("map has different numbers of owners and shields")
+    return {get: (tile) => denseShields[tile - startTileId] || undefined}
+}
+
+// A replay keeps and iterates its opening, independently of the response buffer.
+export function bindingsOf(res: GetMapResponse): Map<number, string> {
+    const owners = ownerView(res)
     const bindings = new Map<number, string>()
-    for (let offset = 0; offset + 1 < res.tiles.byteLength; offset += 2) {
-        const code = tiles.getUint16(offset, true)
-        if (code === 0) continue
-        bindings.set(res.startTileId + offset / 2, res.codes[code])
+    for (let i = 0; i < res.tiles.length / 2; i++) {
+        const tile = res.startTileId + i
+        const code = owners.get(tile)
+        if (code !== undefined) bindings.set(tile, code)
     }
 
     return bindings
 }
 
 export function shieldsOf(res: GetMapResponse): Map<number, number> {
-    return new Map(res.shields.map(({tileId, shields}) => [tileId, shields]))
+    const shields = shieldView(res)
+    if (shields instanceof Map) return shields
+    const opening = new Map<number, number>()
+    for (let i = 0; i < res.denseShields.length; i++) {
+        const tile = res.startTileId + i
+        const count = shields.get(tile)
+        if (count !== undefined) opening.set(tile, count)
+    }
+    return opening
 }
 
 export function updateOf(event: PlanetEvent): Update | undefined {

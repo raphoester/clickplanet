@@ -4,37 +4,53 @@ import {BoardScale, scaledLength} from "@clickplanet/globe/domain/boardScale.ts"
 // many of its own spacings on another board.
 const REACH = 0.0046
 
-const TILE_BITS = 2 ** 22
+export type NeighbourIndex = {heads: Uint32Array, next: Uint32Array}
 
-// The tiles touching each tile, found in a grid of the positions: the tiles sorted by their cell.
+// The grid covers a shell, so most of its volume is empty. Hash the cells into a power of two
+// buckets. An even stride twice an odd number keeps the eight cells around a point in distinct
+// buckets: the low bit distinguishes x, the next y for a given x, and the next z for a given x,y.
+// More distant cells can share a bucket. The distance test below rejects all their points.
+const STRIDE = 2 * 251
+
+function bucket(x: number, y: number, z: number, mask: number): number {
+    return (x + STRIDE * (y + STRIDE * z)) & mask
+}
+
+export function indexNeighbours(positions: ArrayLike<number>, scale: BoardScale): NeighbourIndex {
+    const cell = 2 * scaledLength(REACH, scale)
+    const count = Math.floor(positions.length / 3)
+    const heads = new Uint32Array(2 ** Math.max(3, Math.floor(Math.log2(count))))
+    const next = new Uint32Array(count)
+    // Prepending in reverse preserves ascending tile order within each cell. Zero ends a list.
+    for (let tile = count; tile > 0; tile--) {
+        const at = (tile - 1) * 3
+        const key = bucket(
+            Math.floor((positions[at] + 1) / cell),
+            Math.floor((positions[at + 1] + 1) / cell),
+            Math.floor((positions[at + 2] + 1) / cell),
+            heads.length - 1,
+        )
+        next[tile - 1] = heads[key]
+        heads[key] = tile
+    }
+    return {heads, next}
+}
+
+// The tiles touching each tile, found in a grid of the positions.
 export class Neighbours {
-    private readonly keys: Uint32Array
-    private readonly tiles: Uint32Array
     private readonly reachSquared: number
     // Twice the reach: the tiles within reach of a point are in the two cells around it on each axis.
     private readonly cell: number
-    private readonly cellsPerAxis: number
 
     // positions holds x, y, z per tile, tile id - 1 first, on the board scale is of.
-    constructor(private readonly positions: ArrayLike<number>, scale: BoardScale) {
+    constructor(
+        private readonly positions: ArrayLike<number>,
+        scale: BoardScale,
+        private readonly index: NeighbourIndex = indexNeighbours(positions, scale),
+    ) {
         const reach = scaledLength(REACH, scale)
         this.reachSquared = reach * reach
         this.cell = 2 * reach
-        this.cellsPerAxis = Math.ceil(2 / this.cell) + 2
-        const count = Math.floor(positions.length / 3)
-        const sorted = new Float64Array(count)
-        for (let tile = 1; tile <= count; tile++) {
-            const at = (tile - 1) * 3
-            sorted[tile - 1] = this.keyOf(this.cellOf(positions[at]), this.cellOf(positions[at + 1]), this.cellOf(positions[at + 2])) * TILE_BITS + tile
-        }
-        sorted.sort()
-
-        this.keys = new Uint32Array(count)
-        this.tiles = new Uint32Array(count)
-        sorted.forEach((entry, i) => {
-            this.keys[i] = Math.floor(entry / TILE_BITS)
-            this.tiles[i] = entry % TILE_BITS
-        })
     }
 
     of(tile: number): number[] {
@@ -42,10 +58,10 @@ export class Neighbours {
         const x = this.positions[at], y = this.positions[at + 1], z = this.positions[at + 2]
         const ix = this.lowerCellOf(x), iy = this.lowerCellOf(y), iz = this.lowerCellOf(z)
         const near: number[] = []
+        const {heads, next} = this.index
         for (let dx = 0; dx < 2; dx++) for (let dy = 0; dy < 2; dy++) for (let dz = 0; dz < 2; dz++) {
-            const key = this.keyOf(ix + dx, iy + dy, iz + dz)
-            for (let i = this.firstOf(key); i < this.keys.length && this.keys[i] === key; i++) {
-                const other = this.tiles[i]
+            const key = bucket(ix + dx, iy + dy, iz + dz, heads.length - 1)
+            for (let other = heads[key]; other !== 0; other = next[other - 1]) {
                 if (other === tile) continue
                 const o = (other - 1) * 3
                 const ox = this.positions[o] - x, oy = this.positions[o + 1] - y, oz = this.positions[o + 2] - z
@@ -55,25 +71,7 @@ export class Neighbours {
         return near
     }
 
-    private firstOf(key: number): number {
-        let low = 0, high = this.keys.length
-        while (low < high) {
-            const middle = (low + high) >>> 1
-            if (this.keys[middle] < key) low = middle + 1
-            else high = middle
-        }
-        return low
-    }
-
-    private cellOf(coordinate: number): number {
-        return Math.floor((coordinate + 1) / this.cell)
-    }
-
     private lowerCellOf(coordinate: number): number {
         return Math.floor((coordinate + 1) / this.cell - 0.5)
-    }
-
-    private keyOf(x: number, y: number, z: number): number {
-        return (x + 1) + this.cellsPerAxis * ((y + 1) + this.cellsPerAxis * (z + 1))
     }
 }

@@ -4,7 +4,7 @@ import {describe, expect, it} from "vitest"
 import {EARTH_1, FIXTURE_1, tilesOfBoard} from "../testdata/boards.ts"
 import {EARTH_1_SCALE, scaleOf} from "@clickplanet/globe/domain/boardScale.ts"
 import {rebuildTiles} from "@clickplanet/globe/domain/board.ts"
-import {Neighbours} from "./neighbours.ts"
+import {indexNeighbours, Neighbours} from "./neighbours.ts"
 
 const STATIC = fileURLToPath(new URL("../../static/", import.meta.url))
 
@@ -15,6 +15,29 @@ function shippedPositions(): Float32Array {
 }
 
 describe("Neighbours", () => {
+    it("keeps every neighbour once and in the original cell order, even when distant cells share buckets", () => {
+        const {positions} = tilesOfBoard(FIXTURE_1)
+        const scale = scaleOf(FIXTURE_1)
+        const reach = 0.0046 * scale.length
+        const index = indexNeighbours(positions, scale)
+        const neighbours = new Neighbours(positions, scale, index)
+        const cell = (at: number) => Math.floor((positions[at] + 1) / (2 * reach))
+        // Check against a direct scan, with cells visited x, then y, then z and tiles by id.
+        for (let tile = 1; tile * 3 <= positions.length; tile += 11) {
+            const at = (tile - 1) * 3
+            const near: number[] = []
+            for (let other = 1; other * 3 <= positions.length; other++) {
+                if (other === tile) continue
+                const o = (other - 1) * 3
+                const x = positions[o] - positions[at], y = positions[o + 1] - positions[at + 1], z = positions[o + 2] - positions[at + 2]
+                if (x * x + y * y + z * z <= reach * reach) near.push(other)
+            }
+            near.sort((a, b) => cell(3 * a - 3) - cell(3 * b - 3) || cell(3 * a - 2) - cell(3 * b - 2)
+                || cell(3 * a - 1) - cell(3 * b - 1) || a - b)
+            expect(neighbours.of(tile)).toEqual(near)
+        }
+    })
+
     it("finds the tiles within reach and not the tile itself", () => {
         const positions = new Float32Array([
             1, 0, 0,

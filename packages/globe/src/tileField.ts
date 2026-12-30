@@ -9,6 +9,7 @@ import {chunkCount, chunkOf, drawnRanges, type TileChunks} from "./domain/tileCh
 import {joinSpans, type Span, spansOf} from "./domain/spans.ts";
 import {ChunkSight, CULL_SLACK} from "./chunkSight.ts";
 import {FootprintField} from "./footprintField.ts";
+import {type TextureRows, uploadRows} from "./textureRows.ts";
 
 import displayVertex from "./shaders/display/vertex.glsl"
 import displayFragment from "./shaders/display/fragment.glsl"
@@ -23,8 +24,6 @@ const LEAST_GAP = 8192
 
 // Past this share of the globe's disc on screen, the cull skips little more than the shader's own far-side drop.
 const CULL_BELOW = 0.5
-
-const MAX_ROW_UPLOADS = 16
 
 // Must match TILE_COLUMNS in shaders/territory/fragment.glsl.
 // 1,024 columns: earth-2's 1,004,682 tiles fill 982 rows; at 512 they would fill 1,963 of the 2,048 WebGL2 guarantees.
@@ -98,7 +97,7 @@ export class TileField {
     private readonly stakeBit: number
     private readonly texels: Uint32Array
     private readonly tileValues: Uint16Array
-    private readonly tileSource: THREE.DataTexture
+    private readonly uploads: readonly TextureRows[]
     private readonly changedRows = new Set<number>()
     private readonly chunks: TileChunks
     private readonly shown: Uint32Array
@@ -129,8 +128,8 @@ export class TileField {
         const rows = Math.ceil(size / TILE_COLUMNS)
         this.tileValues = new Uint16Array(TILE_COLUMNS * rows * 2)
         this.tileData = tileTexture(this.tileValues, rows)
-        this.tileSource = tileTexture(this.tileValues, rows)
         this.footprints = new FootprintField(positions, cells.texels, FLAG_NUMBERS)
+        this.uploads = [...this.footprints.uploads, {texture: this.tileData, changed: this.changedRows}]
 
         const {slots, stakeBit, attributes} = this.compact ? compactLayout(size) : plainLayout(size)
         this.slots = slots
@@ -190,19 +189,18 @@ export class TileField {
 
     setOwners(changes: OwnerChange[]) {
         const tiles = changes.map(({tile}) => tile)
-        const flags = changes.map(({country}) => country === undefined ? UNOWNED : flagNumberOf(country))
-
         this.patch(this.slots.flag, tiles, (values, at, i) => {
-            if (this.compact) values[at] = flags[i]
-            else values.set(this.packed.subarray(flags[i] * 2, flags[i] * 2 + 2), at)
-        })
+            const {country, tile} = changes[i]
+            const flag = country === undefined ? UNOWNED : flagNumberOf(country)
+            if (this.compact) values[at] = flag
+            else values.set(this.packed.subarray(flag * 2, flag * 2 + 2), at)
 
-        tiles.forEach((tile, i) => {
             const texel = this.texels[tile - 1]
-            this.tileValues[texel * 2] = flags[i]
+            if (this.tileValues[texel * 2] === flag) return
+            this.tileValues[texel * 2] = flag
             this.changedRows.add(Math.floor(texel / TILE_COLUMNS))
+            this.footprints.setFlag(tile - 1, flag)
         })
-        this.footprints.setFlags(tiles.map((tile) => tile - 1), flags)
     }
 
     // A flag's picture reached the atlas: the plain layout holds the rectangle in each of its tiles.
@@ -275,36 +273,29 @@ export class TileField {
     setProvinces(province: Uint16Array, landmassOf?: Uint16Array) {
         const {attribute, offset} = this.slots.province
         const values = attribute.array
-        for (let i = 0; i < this.size; i++) values[i * attribute.itemSize + offset] = province[i]
+        let grounds = 1
+        for (let i = 0; i < this.size; i++) {
+            values[i * attribute.itemSize + offset] = province[i]
+            this.tileValues[this.texels[i] * 2 + 1] = province[i]
+            grounds = Math.max(grounds, province[i] + 1)
+        }
         // The flags may share this buffer: with their ranges pending, a bare needsUpdate would upload only those.
         attribute.addUpdateRange(0, values.length)
         attribute.needsUpdate = true
 
-        for (let i = 0; i < this.size; i++) this.tileValues[this.texels[i] * 2 + 1] = province[i]
         this.tileData.needsUpdate = true
 
-        let grounds = 1
-        for (let i = 0; i < this.size; i++) grounds = Math.max(grounds, province[i] + 1)
         const landmasses = landmassOf ?? Uint16Array.from({length: grounds}, (_, i) => i)
         let landmassCount = 1
         for (const landmass of landmasses) landmassCount = Math.max(landmassCount, landmass + 1)
-        this.footprints.setGrounds(province, landmasses, Math.max(grounds, landmasses.length), landmassCount)
+        this.footprints.setGrounds(province, landmasses, Math.max(grounds, landmasses.length), landmassCount,
+            tile => this.tileValues[this.texels[tile] * 2])
     }
 
     // Sends the rows of tileData whose tiles changed hands, rather than the whole texture.
     uploadTiles(renderer: THREE.WebGLRenderer) {
-        this.footprints.upload(renderer)
-        if (this.changedRows.size === 0) return
-        const rows = Uint32Array.from(this.changedRows).sort()
-        this.changedRows.clear()
-        for (const {start, count} of joinSpans(spansOf(rows), MAX_ROW_UPLOADS)) {
-            renderer.copyTextureToTexture(
-                this.tileSource,
-                this.tileData,
-                new THREE.Box2(new THREE.Vector2(0, start), new THREE.Vector2(TILE_COLUMNS, start + count)),
-                new THREE.Vector2(0, start),
-            )
-        }
+        this.footprints.writeFrames()
+        uploadRows(renderer, this.uploads)
     }
 
     setHover(tile: number | undefined): boolean {
@@ -369,15 +360,24 @@ export class TileField {
         if (tiles.length === 0) return
 
         const {attribute, offset, width} = slot
-        const starts = new Float64Array(tiles.length)
-        tiles.forEach((tile, i) => {
-            const at = (tile - 1) * attribute.itemSize + offset
+        const stride = attribute.itemSize
+        let first = attribute.array.length, last = 0
+        for (let i = 0; i < tiles.length; i++) {
+            const at = (tiles[i] - 1) * stride + offset
             write(attribute.array, at, i)
-            starts[i] = at
-        })
+            first = Math.min(first, at)
+            last = Math.max(last, at)
+        }
 
-        const spans = joinSpans(spansOf(starts.sort(), width), MAX_UPDATE_RANGES, attribute.itemSize * JOINED_TILES)
-        for (const {start, count} of spans) attribute.addUpdateRange(start, count)
+        // A map read usually fills most of a 10,000-tile range. Send it once without sorting or
+        // allocating an array of offsets. Keep widely scattered live changes in separate ranges.
+        if (tiles.length === 1 || (tiles.length >= 128 && last - first < tiles.length * 2 * stride)) {
+            attribute.addUpdateRange(first, last - first + width)
+        } else {
+            const starts = Uint32Array.from(tiles, tile => (tile - 1) * stride + offset)
+            const spans = joinSpans(spansOf(starts.sort(), width), MAX_UPDATE_RANGES, stride * JOINED_TILES)
+            for (const {start, count} of spans) attribute.addUpdateRange(start, count)
+        }
         attribute.needsUpdate = true
     }
 }

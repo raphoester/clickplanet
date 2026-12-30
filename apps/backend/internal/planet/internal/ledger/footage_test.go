@@ -85,11 +85,12 @@ func TestABombsClearedTilesOpenOnTheirOwnersAndItsStruckTilesWithTheShieldItTook
 	}})
 
 	now := denseOf("", "", "it")
-	now.Shields = []clicks.TileShields{{Tile: 3, Shields: 2}}
+	now.Shields = []byte{0, 0, 2}
 	opening := footage.Opening(now)
 
 	assert.Equal(t, []string{"de", "pl", "it"}, ownersOf(opening))
-	assert.Equal(t, []clicks.TileShields{{Tile: 3, Shields: 3}}, opening.Shields)
+	assert.Equal(t, []byte{0, 0, 3}, opening.Shields)
+	assert.Equal(t, []byte{0, 0, 2}, now.Shields, "rewinding does not alter the snapshot")
 }
 
 func TestAWavesStruckTilesOpenWithEveryShieldItsWaterTook(t *testing.T) {
@@ -99,9 +100,9 @@ func TestAWavesStruckTilesOpenWithEveryShieldItsWaterTook(t *testing.T) {
 	}})
 
 	now := denseOf("", "", "de")
-	now.Shields = []clicks.TileShields{{Tile: 3, Shields: 1}}
+	now.Shields = []byte{0, 0, 1}
 
-	assert.Equal(t, []clicks.TileShields{{Tile: 3, Shields: 4}}, footage.Opening(now).Shields)
+	assert.Equal(t, []byte{0, 0, 4}, footage.Opening(now).Shields)
 }
 
 func TestShieldsOpenAsTheyStoodBeforeTheirFirstChange(t *testing.T) {
@@ -112,10 +113,10 @@ func TestShieldsOpenAsTheyStoodBeforeTheirFirstChange(t *testing.T) {
 	)
 
 	now := denseOf("fr", "fr", "fr")
-	now.Shields = []clicks.TileShields{{Tile: 1, Shields: 1}, {Tile: 2, Shields: 3}, {Tile: 3, Shields: 7}}
+	now.Shields = []byte{1, 3, 7}
 	opening := footage.Opening(now)
 
-	assert.Equal(t, []clicks.TileShields{{Tile: 2, Shields: 5}, {Tile: 3, Shields: 7}}, opening.Shields)
+	assert.Equal(t, []byte{0, 5, 7}, opening.Shields)
 	assert.Equal(t, []string{"fr", "fr", "fr"}, ownersOf(opening))
 }
 
@@ -126,6 +127,22 @@ func TestAnOwnerTheMapNoLongerHoldsIsAddedToTheCodes(t *testing.T) {
 
 	assert.Equal(t, []string{"ps"}, ownersOf(opening))
 	assert.Equal(t, []string{"", "fr"}, denseOf("fr").Codes, "the map it was given is left as it was")
+}
+
+func TestTheOpeningRestoresShieldsOnlyInsideTheRequestedRange(t *testing.T) {
+	footage := footageOf(t, start, start.Add(time.Hour),
+		ledger.Striking{Tile: 39, Country: "fr", Owner: "de", Shields: 1, At: start},
+		ledger.Striking{Tile: 40, Country: "fr", Owner: "de", Shields: 254, At: start},
+		ledger.Striking{Tile: 42, Country: "fr", Owner: "de", Shields: 0, At: start},
+		ledger.Striking{Tile: 43, Country: "fr", Owner: "de", Shields: 2, At: start},
+	)
+	now := denseOf("de", "de", "de")
+	now.Start = 40
+	assert.Equal(t, []byte{255, 0, 1}, footage.Opening(now).Shields)
+	assert.Empty(t, now.Shields)
+
+	now.Start = 44
+	assert.Empty(t, footage.Opening(now).Shields)
 }
 
 func TestAClickWithASpreadShowsEachTileItTookThenTheSpread(t *testing.T) {
@@ -172,5 +189,5 @@ func TestAnEnclosureShowsAsOneSceneWithItsTiles(t *testing.T) {
 
 	opening := footage.Opening(denseOf("it", "fr", "pl"))
 	assert.Equal(t, []string{"it", "de", "pl"}, ownersOf(opening), "the tile taken is shown as it was")
-	assert.Equal(t, []clicks.TileShields{{Tile: 3, Shields: 2}}, opening.Shields, "the tile struck had a shield more")
+	assert.Equal(t, []byte{0, 0, 2}, opening.Shields, "the tile struck had a shield more")
 }

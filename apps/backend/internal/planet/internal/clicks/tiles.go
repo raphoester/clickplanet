@@ -89,7 +89,8 @@ type DenseBatch struct {
 	Codes []string
 	Tiles []byte
 
-	Shields []TileShields
+	// One count per tile, in the same order as Tiles. An empty slice means all zero.
+	Shields []byte
 
 	// The flags knocked out.
 	KnockedOut []string

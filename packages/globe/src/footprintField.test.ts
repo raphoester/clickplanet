@@ -15,12 +15,12 @@ function frameAt(field: FootprintField, id: number, landmasses = false): number[
 
 describe("FootprintField", () => {
     // Four tiles on the equator; tile i at texel 3 - i. Provinces 1, 1, 2, 2, both on landmass 1.
-    const positions = Float32Array.of(0, 0, 1, 0.1, 0, 1, 0.2, 0, 1, 0.3, 0, 1)
+    const positions = Float32Array.from([0, 0.1, 0.2, 0.3].flatMap(x => [x / Math.hypot(x, 1), 0, 1 / Math.hypot(x, 1)]))
     const texels = Uint32Array.of(3, 2, 1, 0)
     const make = () => {
         const field = new FootprintField(positions, texels, 4)
-        field.setFlags([0, 1, 2, 3], [1, 1, 1, 2])
-        field.setGrounds(Uint16Array.of(1, 1, 2, 2), Uint16Array.of(0, 1, 1), 3, 2)
+        const flags = [1, 1, 1, 2]
+        field.setGrounds(Uint16Array.of(1, 1, 2, 2), Uint16Array.of(0, 1, 1), 3, 2, tile => flags[tile])
         return field
     }
 
@@ -92,8 +92,8 @@ describe("FootprintField", () => {
         const field = make()
         const ids = field.tileData.image.data as unknown as Uint16Array
         const lone = ids[0]
-        field.setFlags([3], [1])
-        field.upload({copyTextureToTexture: () => undefined} as never)
+        field.setFlag(3, 1)
+        field.writeFrames()
         expect(frameAt(field, lone)).toEqual([0, 0, 0, 0, 0, 0, 0, 0])
         expect(ids[0]).toBe(ids[1])
     })

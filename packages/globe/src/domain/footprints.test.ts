@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {eastOf, Footprints, NO_FOOTPRINT, unitPositions} from "./footprints.ts"
+import {eastOf, Footprints, NO_FOOTPRINT} from "./footprints.ts"
 
 // Tiles on the equator at these longitudes (degrees), plus one at (lat, lon) when given as a pair.
 function tilesAt(points: ([number, number] | number)[]): Float32Array {
@@ -89,8 +89,14 @@ describe("Footprints", () => {
         expect(eastOf([0, 1, 0])).toEqual([1, 0, 0])
     })
 
-    it("puts positions on the unit sphere", () => {
-        const unit = unitPositions(Float32Array.of(0, 0, 2, 3, 4, 0))
-        expect(Array.from(unit)).toEqual([0, 0, 1, 0.6000000238418579, 0.800000011920929, 0])
+    it("does not rebuild a footprint for a repeated flag, even after its id was recycled", () => {
+        const f = new Footprints(tilesAt([0, 1]), Uint16Array.of(1, 1), 2, FLAGS, 2)
+        const id = f.set(0, 1)
+        f.set(0, 0)
+        expect(f.set(1, 2)).toBe(id)
+        f.takeChanged()
+        expect(f.set(1, 2)).toBe(id)
+        expect(f.takeChanged()).toEqual([])
+        expect(f.countOf(id)).toBe(1)
     })
 })

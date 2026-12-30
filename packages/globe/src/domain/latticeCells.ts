@@ -156,30 +156,31 @@ export const IDS_PER_WORD = 32
 export function cellsOf(ids: Uint32Array, given: Lattice | number): TileCells {
     const lattice = latticeOf(given)
     const points = latticeSize(lattice.cols)
-    const isTile = new Uint8Array(points)
-    ids.forEach((id, tile) => {
-        if (id >= points) throw new Error(`tile ${tile + 1} is past the lattice's ${points} points`)
-        if (isTile[id]) throw new Error(`tile ${tile + 1} is in the cell of another tile`)
-        isTile[id] = 1
-    })
-
     const wordCount = Math.ceil(points / IDS_PER_WORD)
     const words = new Uint32Array(wordCount * 2)
-    const rankOf = new Uint32Array(points)
+    let ordered = true
+    ids.forEach((id, tile) => {
+        if (id >= points) throw new Error(`tile ${tile + 1} is past the lattice's ${points} points`)
+        const word = (id >>> 5) * 2
+        const bit = 1 << (id & 31)
+        if (words[word] & bit) throw new Error(`tile ${tile + 1} is in the cell of another tile`)
+        words[word] |= bit
+        if (tile > 0 && id < ids[tile - 1]) ordered = false
+    })
+
     let rank = 0
     for (let word = 0; word < wordCount; word++) {
         words[word * 2 + 1] = rank
-        let bits = 0
-        for (let bit = 0; bit < IDS_PER_WORD; bit++) {
-            const id = word * IDS_PER_WORD + bit
-            if (id >= points || !isTile[id]) continue
-            bits |= 1 << bit
-            rankOf[id] = rank++
-        }
-        words[word * 2] = bits >>> 0
+        rank += popcount(words[word * 2])
     }
 
-    const texels = ids.map((id) => rankOf[id])
+    // Both lookups are immutable. In canonical order the identity is its own inverse.
+    if (ordered) {
+        const texels = ids.map((_, tile) => tile)
+        return {lattice, words, texels, tiles: texels}
+    }
+
+    const texels = ids.map((id) => texelOf(words, id))
     const byTexel = new Uint32Array(ids.length)
     texels.forEach((texel, tile) => {
         byTexel[texel] = tile
@@ -205,8 +206,12 @@ export function tileAt(cells: TileCells, faces: readonly LatticeFace[], x: numbe
     const bits = cells.words[(id >>> 5) * 2]
     const bit = id & 31
     if (!((bits >>> bit) & 1)) return undefined
-    const texel = cells.words[(id >>> 5) * 2 + 1] + popcount(bits & ((1 << bit) - 1))
-    return cells.tiles[texel] + 1
+    return cells.tiles[texelOf(cells.words, id)] + 1
+}
+
+function texelOf(words: Uint32Array, id: number): number {
+    const word = (id >>> 5) * 2
+    return words[word + 1] + popcount(words[word] & ((1 << (id & 31)) - 1))
 }
 
 function popcount(bits: number): number {
