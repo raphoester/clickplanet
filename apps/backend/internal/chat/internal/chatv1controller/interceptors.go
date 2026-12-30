@@ -1,11 +1,14 @@
 package chatv1controller
 
 import (
+	"context"
 	"errors"
 
 	"connectrpc.com/connect"
+	chatv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1/chatv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpconnect"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cptime"
 )
 
@@ -25,6 +28,7 @@ func NewRateLimitInterceptor(limiter MessageLimiter) connect.Interceptor {
 		limiter,
 		ErrTooManyMessages,
 		chatv1connect.ChatServiceSendMessageProcedure,
+		chatv1connect.InternalServicePostEmoteProcedure,
 	)
 }
 
@@ -42,10 +46,24 @@ func NewBlocklistInterceptor(blocklist SenderBlocklist) connect.Interceptor {
 		ErrSenderBlocked,
 		nil,
 		chatv1connect.ChatServiceSendMessageProcedure,
+		chatv1connect.InternalServicePostEmoteProcedure,
 		chatv1connect.ChatServiceGetHistoryProcedure,
 		chatv1connect.ChatServiceReactProcedure,
 		chatv1connect.ChatServiceMarkSeenProcedure,
 	)
+}
+
+// Register only on the internal listener, before the IP-based chat checks.
+func NewEmoteSenderInterceptor() connect.Interceptor {
+	return connect.UnaryInterceptorFunc(func(next connect.UnaryFunc) connect.UnaryFunc {
+		return func(ctx context.Context, request connect.AnyRequest) (connect.AnyResponse, error) {
+			if emote, ok := request.Any().(*chatv1.PostEmoteRequest); ok {
+				ctx = cpctx.AddAccountToContext(ctx, emote.GetAccountId())
+				ctx = cpctx.AddIPToContext(ctx, emote.GetSourceIp())
+			}
+			return next(ctx, request)
+		}
+	})
 }
 
 type SenderSessionVerifier = cpconnect.SessionVerifier

@@ -38,9 +38,6 @@ const (
 	// InternalServiceGetSourceFunnelProcedure is the fully-qualified name of the InternalService's
 	// GetSourceFunnel RPC.
 	InternalServiceGetSourceFunnelProcedure = "/shop.v1.InternalService/GetSourceFunnel"
-	// InternalServiceOwnsEmotePackProcedure is the fully-qualified name of the InternalService's
-	// OwnsEmotePack RPC.
-	InternalServiceOwnsEmotePackProcedure = "/shop.v1.InternalService/OwnsEmotePack"
 )
 
 // InternalServiceClient is a client for the shop.v1.InternalService service.
@@ -53,7 +50,6 @@ type InternalServiceClient interface {
 	// it in, and still counted once refunded. Each source asked once, in the order first asked, zeros for one no
 	// checkout carried. InvalidArgument for a source of another shape, or for more than 1,000.
 	GetSourceFunnel(context.Context, *connect.Request[v1.GetSourceFunnelRequest]) (*connect.Response[v1.GetSourceFunnelResponse], error)
-	OwnsEmotePack(context.Context, *connect.Request[v1.OwnsEmotePackRequest]) (*connect.Response[v1.OwnsEmotePackResponse], error)
 }
 
 // NewInternalServiceClient constructs a client for the shop.v1.InternalService service. By default,
@@ -81,13 +77,6 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
-		ownsEmotePack: connect.NewClient[v1.OwnsEmotePackRequest, v1.OwnsEmotePackResponse](
-			httpClient,
-			baseURL+InternalServiceOwnsEmotePackProcedure,
-			connect.WithSchema(internalServiceMethods.ByName("OwnsEmotePack")),
-			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
-			connect.WithClientOptions(opts...),
-		),
 	}
 }
 
@@ -95,7 +84,6 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 type internalServiceClient struct {
 	getSale         *connect.Client[v1.GetSaleRequest, v1.GetSaleResponse]
 	getSourceFunnel *connect.Client[v1.GetSourceFunnelRequest, v1.GetSourceFunnelResponse]
-	ownsEmotePack   *connect.Client[v1.OwnsEmotePackRequest, v1.OwnsEmotePackResponse]
 }
 
 // GetSale calls shop.v1.InternalService.GetSale.
@@ -108,11 +96,6 @@ func (c *internalServiceClient) GetSourceFunnel(ctx context.Context, req *connec
 	return c.getSourceFunnel.CallUnary(ctx, req)
 }
 
-// OwnsEmotePack calls shop.v1.InternalService.OwnsEmotePack.
-func (c *internalServiceClient) OwnsEmotePack(ctx context.Context, req *connect.Request[v1.OwnsEmotePackRequest]) (*connect.Response[v1.OwnsEmotePackResponse], error) {
-	return c.ownsEmotePack.CallUnary(ctx, req)
-}
-
 // InternalServiceHandler is an implementation of the shop.v1.InternalService service.
 type InternalServiceHandler interface {
 	// The sale that runs now, by the server's clock, and the plans with their prices, as ListPlans tells the page. No
@@ -123,7 +106,6 @@ type InternalServiceHandler interface {
 	// it in, and still counted once refunded. Each source asked once, in the order first asked, zeros for one no
 	// checkout carried. InvalidArgument for a source of another shape, or for more than 1,000.
 	GetSourceFunnel(context.Context, *connect.Request[v1.GetSourceFunnelRequest]) (*connect.Response[v1.GetSourceFunnelResponse], error)
-	OwnsEmotePack(context.Context, *connect.Request[v1.OwnsEmotePackRequest]) (*connect.Response[v1.OwnsEmotePackResponse], error)
 }
 
 // NewInternalServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -147,21 +129,12 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
-	internalServiceOwnsEmotePackHandler := connect.NewUnaryHandler(
-		InternalServiceOwnsEmotePackProcedure,
-		svc.OwnsEmotePack,
-		connect.WithSchema(internalServiceMethods.ByName("OwnsEmotePack")),
-		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
-		connect.WithHandlerOptions(opts...),
-	)
 	return "/shop.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case InternalServiceGetSaleProcedure:
 			internalServiceGetSaleHandler.ServeHTTP(w, r)
 		case InternalServiceGetSourceFunnelProcedure:
 			internalServiceGetSourceFunnelHandler.ServeHTTP(w, r)
-		case InternalServiceOwnsEmotePackProcedure:
-			internalServiceOwnsEmotePackHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -177,8 +150,4 @@ func (UnimplementedInternalServiceHandler) GetSale(context.Context, *connect.Req
 
 func (UnimplementedInternalServiceHandler) GetSourceFunnel(context.Context, *connect.Request[v1.GetSourceFunnelRequest]) (*connect.Response[v1.GetSourceFunnelResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("shop.v1.InternalService.GetSourceFunnel is not implemented"))
-}
-
-func (UnimplementedInternalServiceHandler) OwnsEmotePack(context.Context, *connect.Request[v1.OwnsEmotePackRequest]) (*connect.Response[v1.OwnsEmotePackResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("shop.v1.InternalService.OwnsEmotePack is not implemented"))
 }

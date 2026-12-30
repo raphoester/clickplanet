@@ -75,6 +75,10 @@ func startChatServer(t *testing.T, sender *stubSender) (*httptest.Server, *cptim
 			NewSessionInterceptor(keyVerifier{verifier: verifier}, clock),
 		),
 	))
+	mux.Handle(chatv1connect.NewInternalServiceHandler(
+		InternalService{SendMessageHandler: send_message_handler.New(sender)},
+		connect.WithInterceptors(NewEmoteSenderInterceptor(), NewBlocklistInterceptor(blocklist), NewRateLimitInterceptor(limiter)),
+	))
 
 	server := httptest.NewServer(cphttpserver.IPReaderMiddleware(mux))
 	t.Cleanup(server.Close)
@@ -123,6 +127,29 @@ func TestAValidTokenNamesTheSendersAccountAndABadOneIsAGuest(t *testing.T) {
 
 	require.Equal(t, []messages.AccountID{ada, cpsession.NoAccount, cpsession.NoAccount, cpsession.NoAccount, cpsession.NoAccount},
 		sender.accounts)
+}
+
+func TestAnEmoteUsesTheSendersAccountAndTheSameRateLimitAsText(t *testing.T) {
+	sender := &stubSender{}
+	server, _ := startChatServer(t, sender)
+	const ip = "1.2.3.4"
+	ada := cpsession.AccountID{15: 1}
+	client := chatv1connect.NewInternalServiceClient(server.Client(), server.URL)
+	post := func() error {
+		_, err := client.PostEmote(t.Context(), connect.NewRequest(&chatv1.PostEmoteRequest{
+			AccountId: ada.String(), SourceIp: ip, PackId: "emotes.pl",
+			Message: &chatv1.SendMessageRequest{
+				CountryId: "fr", Body: &chatv1.SendMessageRequest_Text{Text: "[Polish eagle celebrates!]"},
+			},
+		}))
+		return err //nolint:wrapcheck // the test asserts the Connect status.
+	}
+
+	require.NoError(t, post())
+	require.NoError(t, sendOnce(server, ip))
+	require.NoError(t, sendOnce(server, ip))
+	require.Equal(t, connect.CodeResourceExhausted, connect.CodeOf(post()))
+	require.Equal(t, []messages.AccountID{ada, cpsession.NoAccount, cpsession.NoAccount}, sender.accounts)
 }
 
 type keyVerifier struct {

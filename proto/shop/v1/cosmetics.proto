@@ -3,6 +3,7 @@ syntax = "proto3";
 package shop.v1;
 
 import "google/protobuf/timestamp.proto";
+import "chat/v1/chat.proto";
 
 // Permanent decorations only. Turning off sales leaves ownership and past orders intact.
 service CosmeticService {
@@ -23,6 +24,17 @@ service CosmeticService {
   rpc CreateCosmeticCheckout(CreateCosmeticCheckoutRequest) returns (CreateCosmeticCheckoutResponse);
   // NotFound for unknown orders and orders belonging to anyone else.
   rpc GetMyCosmeticOrder(GetMyCosmeticOrderRequest) returns (GetMyCosmeticOrderResponse);
+  // Post a chat emote from a pack the signed-in caller owns.
+  rpc SendEmote(SendEmoteRequest) returns (SendEmoteResponse);
+}
+
+message SendEmoteRequest {
+  string pack_id = 1;
+  chat.v1.SendMessageRequest message = 2;
+}
+
+message SendEmoteResponse {
+  chat.v1.ChatMessage message = 1;
 }
 
 enum CosmeticSlot {

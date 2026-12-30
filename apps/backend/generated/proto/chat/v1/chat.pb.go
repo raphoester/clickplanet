@@ -571,9 +571,7 @@ type SendMessageRequest struct {
 	FlagRoom string `protobuf:"bytes,6,opt,name=flag_room,json=flagRoom,proto3" json:"flag_room,omitempty"`
 	// The clash whose room it goes to: anyone signed in reads there, and only the players seated in the clash write,
 	// until it ends. Not with flag_room, InvalidArgument.
-	ClashRoom string `protobuf:"bytes,8,opt,name=clash_room,json=clashRoom,proto3" json:"clash_room,omitempty"`
-	// Send the canonical emote text as an emote, subject to ownership.
-	Emote         bool `protobuf:"varint,9,opt,name=emote,proto3" json:"emote,omitempty"`
+	ClashRoom     string `protobuf:"bytes,8,opt,name=clash_room,json=clashRoom,proto3" json:"clash_room,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -659,13 +657,6 @@ func (x *SendMessageRequest) GetClashRoom() string {
 		return x.ClashRoom
 	}
 	return ""
-}
-
-func (x *SendMessageRequest) GetEmote() bool {
-	if x != nil {
-		return x.Emote
-	}
-	return false
 }
 
 type isSendMessageRequest_Body interface {
@@ -1625,7 +1616,7 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\x04text\x18\x04 \x01(\tH\x00R\x04text\x12 \n" +
 	"\x03gif\x18\x06 \x01(\v2\f.chat.v1.GifH\x00R\x03gif\x12\x18\n" +
 	"\aremoved\x18\x05 \x01(\bR\aremovedB\x06\n" +
-	"\x04bodyJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\vauthor_nameR\fauthor_color\"\x98\x02\n" +
+	"\x04bodyJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\vauthor_nameR\fauthor_color\"\x82\x02\n" +
 	"\x12SendMessageRequest\x12\x1d\n" +
 	"\n" +
 	"country_id\x18\x03 \x01(\tR\tcountryId\x12\x14\n" +
@@ -1634,8 +1625,7 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\x13reply_to_message_id\x18\x05 \x01(\tR\x10replyToMessageId\x12\x1b\n" +
 	"\tflag_room\x18\x06 \x01(\tR\bflagRoom\x12\x1d\n" +
 	"\n" +
-	"clash_room\x18\b \x01(\tR\tclashRoom\x12\x14\n" +
-	"\x05emote\x18\t \x01(\bR\x05emoteB\x06\n" +
+	"clash_room\x18\b \x01(\tR\tclashRoomB\x06\n" +
 	"\x04bodyJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03R\vauthor_nameR\tauthor_id\"E\n" +
 	"\x13SendMessageResponse\x12.\n" +
 	"\amessage\x18\x01 \x01(\v2\x14.chat.v1.ChatMessageR\amessage\"c\n" +

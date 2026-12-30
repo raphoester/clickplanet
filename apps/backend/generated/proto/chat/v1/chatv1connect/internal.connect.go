@@ -33,6 +33,9 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// InternalServicePostEmoteProcedure is the fully-qualified name of the InternalService's PostEmote
+	// RPC.
+	InternalServicePostEmoteProcedure = "/chat.v1.InternalService/PostEmote"
 	// InternalServicePostAnnouncementProcedure is the fully-qualified name of the InternalService's
 	// PostAnnouncement RPC.
 	InternalServicePostAnnouncementProcedure = "/chat.v1.InternalService/PostAnnouncement"
@@ -52,6 +55,8 @@ const (
 
 // InternalServiceClient is a client for the chat.v1.InternalService service.
 type InternalServiceClient interface {
+	// Posts an emote after its pack ownership was checked. The public chat rules still apply.
+	PostEmote(context.Context, *connect.Request[v1.PostEmoteRequest]) (*connect.Response[v1.PostEmoteResponse], error)
 	// Keeps a line between the messages, with no sender, and shows it to every open chat of its room once:
 	// announcement_id is the call's idempotency key, so a line posted again is kept and shown once. InvalidArgument for
 	// an id that is no UUID, a kind the chat does not know, a payload that is no JSON or no time.
@@ -79,6 +84,12 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 	baseURL = strings.TrimRight(baseURL, "/")
 	internalServiceMethods := v1.File_chat_v1_internal_proto.Services().ByName("InternalService").Methods()
 	return &internalServiceClient{
+		postEmote: connect.NewClient[v1.PostEmoteRequest, v1.PostEmoteResponse](
+			httpClient,
+			baseURL+InternalServicePostEmoteProcedure,
+			connect.WithSchema(internalServiceMethods.ByName("PostEmote")),
+			connect.WithClientOptions(opts...),
+		),
 		postAnnouncement: connect.NewClient[v1.PostAnnouncementRequest, v1.PostAnnouncementResponse](
 			httpClient,
 			baseURL+InternalServicePostAnnouncementProcedure,
@@ -119,11 +130,17 @@ func NewInternalServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 
 // internalServiceClient implements InternalServiceClient.
 type internalServiceClient struct {
+	postEmote        *connect.Client[v1.PostEmoteRequest, v1.PostEmoteResponse]
 	postAnnouncement *connect.Client[v1.PostAnnouncementRequest, v1.PostAnnouncementResponse]
 	openRoom         *connect.Client[v1.OpenRoomRequest, v1.OpenRoomResponse]
 	allowWriter      *connect.Client[v1.AllowWriterRequest, v1.AllowWriterResponse]
 	stopWriter       *connect.Client[v1.StopWriterRequest, v1.StopWriterResponse]
 	closeRoom        *connect.Client[v1.CloseRoomRequest, v1.CloseRoomResponse]
+}
+
+// PostEmote calls chat.v1.InternalService.PostEmote.
+func (c *internalServiceClient) PostEmote(ctx context.Context, req *connect.Request[v1.PostEmoteRequest]) (*connect.Response[v1.PostEmoteResponse], error) {
+	return c.postEmote.CallUnary(ctx, req)
 }
 
 // PostAnnouncement calls chat.v1.InternalService.PostAnnouncement.
@@ -153,6 +170,8 @@ func (c *internalServiceClient) CloseRoom(ctx context.Context, req *connect.Requ
 
 // InternalServiceHandler is an implementation of the chat.v1.InternalService service.
 type InternalServiceHandler interface {
+	// Posts an emote after its pack ownership was checked. The public chat rules still apply.
+	PostEmote(context.Context, *connect.Request[v1.PostEmoteRequest]) (*connect.Response[v1.PostEmoteResponse], error)
 	// Keeps a line between the messages, with no sender, and shows it to every open chat of its room once:
 	// announcement_id is the call's idempotency key, so a line posted again is kept and shown once. InvalidArgument for
 	// an id that is no UUID, a kind the chat does not know, a payload that is no JSON or no time.
@@ -176,6 +195,12 @@ type InternalServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	internalServiceMethods := v1.File_chat_v1_internal_proto.Services().ByName("InternalService").Methods()
+	internalServicePostEmoteHandler := connect.NewUnaryHandler(
+		InternalServicePostEmoteProcedure,
+		svc.PostEmote,
+		connect.WithSchema(internalServiceMethods.ByName("PostEmote")),
+		connect.WithHandlerOptions(opts...),
+	)
 	internalServicePostAnnouncementHandler := connect.NewUnaryHandler(
 		InternalServicePostAnnouncementProcedure,
 		svc.PostAnnouncement,
@@ -213,6 +238,8 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 	)
 	return "/chat.v1.InternalService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case InternalServicePostEmoteProcedure:
+			internalServicePostEmoteHandler.ServeHTTP(w, r)
 		case InternalServicePostAnnouncementProcedure:
 			internalServicePostAnnouncementHandler.ServeHTTP(w, r)
 		case InternalServiceOpenRoomProcedure:
@@ -231,6 +258,10 @@ func NewInternalServiceHandler(svc InternalServiceHandler, opts ...connect.Handl
 
 // UnimplementedInternalServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedInternalServiceHandler struct{}
+
+func (UnimplementedInternalServiceHandler) PostEmote(context.Context, *connect.Request[v1.PostEmoteRequest]) (*connect.Response[v1.PostEmoteResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.InternalService.PostEmote is not implemented"))
+}
 
 func (UnimplementedInternalServiceHandler) PostAnnouncement(context.Context, *connect.Request[v1.PostAnnouncementRequest]) (*connect.Response[v1.PostAnnouncementResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.InternalService.PostAnnouncement is not implemented"))

@@ -3,10 +3,13 @@ syntax = "proto3";
 package chat.v1;
 
 import "google/protobuf/timestamp.proto";
+import "chat/v1/chat.proto";
 
 // What another module asks of the chat. The chat knows no game: another module tells it a line to show, in the chat's
 // words.
 service InternalService {
+  // Posts an emote after its pack ownership was checked. The public chat rules still apply.
+  rpc PostEmote(PostEmoteRequest) returns (PostEmoteResponse);
   // Keeps a line between the messages, with no sender, and shows it to every open chat of its room once:
   // announcement_id is the call's idempotency key, so a line posted again is kept and shown once. InvalidArgument for
   // an id that is no UUID, a kind the chat does not know, a payload that is no JSON or no time.
@@ -31,6 +34,18 @@ service InternalService {
   rpc CloseRoom(CloseRoomRequest) returns (CloseRoomResponse) {
     option idempotency_level = IDEMPOTENT;
   }
+}
+
+message PostEmoteRequest {
+  string account_id = 1;
+  string source_ip = 2;
+  string user_agent = 3;
+  string pack_id = 4;
+  SendMessageRequest message = 5;
+}
+
+message PostEmoteResponse {
+  ChatMessage message = 1;
 }
 
 // The kinds of room another module opens. A flag's room is the chat's own, from planet's allegiances.

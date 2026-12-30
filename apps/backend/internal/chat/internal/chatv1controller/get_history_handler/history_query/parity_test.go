@@ -121,25 +121,19 @@ func (s *testSuite) TestTheReactionsOfAMessageAreWhatReactAnswersForThem() {
 	}
 }
 
-type ownedEmotes struct{}
-
-func (ownedEmotes) OwnsEmotePack(_ context.Context, _ messages.AccountID, _ string) (bool, error) {
-	return true, nil
-}
-
 func (s *testSuite) TestAMessageReadsBackAsSendMessageAnsweredIt() {
 	clock := cptime.NewFixedClock(now.Add(-time.Hour).Add(123_456 * time.Microsecond))
 	send := send_message_usecase.New(s.messages, silentFeed{}, everyoneAPlayer{},
 		messages.NewDrafts(&messages.SequentialIDs{}, clock, messages.NewLimits(0), cpflags.Codes{},
 			messages.NewRooms(messages.FakeFlags{}, messages.FakeWriters{})),
-		messages.NewThread(s.messages, clock, window), ownedEmotes{})
+		messages.NewThread(s.messages, clock, window))
 
 	answers := map[string]*chatv1.ChatMessage{}
 	for _, in := range []send_message_usecase.In{
 		{Account: ada, Room: messages.World, CountryID: "fr", Text: "  hello\tplanet  ", UserAgent: "test"},
 		{Account: bob, Room: messages.World, CountryID: "de", Text: "hi", UserAgent: "test"},
-		{Account: ada, Room: messages.World, CountryID: "fr", Text: "[Polish eagle celebrates!]", Emote: true},
-		{Account: ada, Room: messages.World, CountryID: "fr", Text: "[The Void celebrates!]", Emote: true},
+		{Account: ada, Room: messages.World, CountryID: "fr", Text: "[Polish eagle celebrates!]", EmotePack: "emotes.pl"},
+		{Account: ada, Room: messages.World, CountryID: "fr", Text: "[The Void celebrates!]", EmotePack: "emotes.void"},
 		{Account: bob, Room: messages.World, CountryID: "de", Text: "[Polish eagle celebrates!]"},
 	} {
 		sent, err := send.Execute(s.T().Context(), in)
@@ -170,7 +164,7 @@ func (s *testSuite) TestAReplyReadsBackAsSendMessageAnsweredIt() {
 	send := send_message_usecase.New(s.messages, silentFeed{}, everyoneAPlayer{},
 		messages.NewDrafts(&messages.SequentialIDs{}, clock, messages.NewLimits(0), cpflags.Codes{},
 			messages.NewRooms(messages.FakeFlags{}, messages.FakeWriters{})),
-		messages.NewThread(s.messages, clock, messages.NewWindow(size, historyRetention)), nil)
+		messages.NewThread(s.messages, clock, messages.NewWindow(size, historyRetention)))
 
 	answers := map[string]*chatv1.ChatMessage{}
 	for _, replyTo := range []messages.MessageID{"long", "short", "legacy"} {

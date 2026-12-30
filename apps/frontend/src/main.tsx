@@ -785,7 +785,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_FAKE_BACKEND) {
     nameLandmasses(board)
     const quizzes = new QuizzesBackend(clients.quizzes, backend, backend, session)
     const boxes = new BoxesBackend(clients.boxes, backend, backend, session)
-    const chatBackend = new ChatServiceBackend(clients.chat, session, clients.keepaliveChat)
+    const chatBackend = new ChatServiceBackend(clients.chat, session, clients.keepaliveChat, clients.cosmetics)
     const turn = new ConnectTurnBackend(clients.gamemaster)
     const player = new ConnectPlayerBackend(clients.player, session, clients.keepalivePlayer)
     const progression = new ConnectProgressionBackend(clients.progression, session, clients.freshProgression)

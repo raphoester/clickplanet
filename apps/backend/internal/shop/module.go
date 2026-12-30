@@ -13,6 +13,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/stripe/stripe-go/v87"
 
+	"github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1/chatv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/flags/v1/flagsv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/progression/v1/progressionv1connect"
 	"github.com/raphoester/clickplanet.lol-backend/generated/proto/shop/v1/shopv1connect"
@@ -264,7 +265,7 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props, stripeAP
 	}
 	props.Runners.Add(cppg.CloseAfter(db, props.Logger, runners...))
 
-	if err := mountCosmetics(props, clock, db, decorationCatalog, sales); err != nil {
+	if err := mountCosmetics(props, clock, db, decorationCatalog, sales, chatv1connect.NewInternalServiceClient(internal, baseURL)); err != nil {
 		return fmt.Errorf("failed to mount shop.v1.CosmeticService: %w", err)
 	}
 	if err := mountWallet(props, clock, config.Wallet, shekels); err != nil {
@@ -305,7 +306,6 @@ func build(ctx context.Context, config Config, props cpbootstrap.Props, stripeAP
 		return shopv1connect.NewInternalServiceHandler(shopv1controller.InternalService{
 			GetSaleHandler:         get_sale_handler.New(plansListed),
 			GetSourceFunnelHandler: get_source_funnel_handler.New(funnel_query.NewPostgresQuery(db, reportWalletLive)),
-			EmoteOwnership:         shopv1controller.EmoteOwnership{Collection: collection},
 		}, options...)
 	}); err != nil {
 		return fmt.Errorf("failed to mount shop.v1.InternalService: %w", err)

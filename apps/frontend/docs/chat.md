@@ -126,8 +126,8 @@ sheet; a key took up to 200 ms to show.
 - **The picker offers every owned pack.** Owned packs are listed first, including packs no longer on sale.
   Discoverable unowned packs and the guest picker link to previews. The same discovery check lets a picture
   in the log open its collection entry.
-- **Chat records the decision when it accepts the message.** The server checks the canonical description and
-  asks Shop whether the signed-in sender owns the pack. Stored emotes keep their art through equipment changes,
+- **Chat records the decision when it accepts the message.** Shop verifies that the signed-in sender owns the pack
+  and hands the message to Chat, which checks the canonical description. Stored emotes keep their art through equipment changes,
   refunds and history reloads. New messages typed as text stay text, even when they match a canonical description.
   Older messages stored only the description, so an exact match from a known non-guest author is drawn as art.
 - **Local verification.** In [fake mode](commands.md), chat and cosmetics read the same linked account at send time.

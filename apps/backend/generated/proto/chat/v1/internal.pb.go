@@ -156,6 +156,126 @@ func (AnnouncementKind) EnumDescriptor() ([]byte, []int) {
 	return file_chat_v1_internal_proto_rawDescGZIP(), []int{1}
 }
 
+type PostEmoteRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	SourceIp      string                 `protobuf:"bytes,2,opt,name=source_ip,json=sourceIp,proto3" json:"source_ip,omitempty"`
+	UserAgent     string                 `protobuf:"bytes,3,opt,name=user_agent,json=userAgent,proto3" json:"user_agent,omitempty"`
+	PackId        string                 `protobuf:"bytes,4,opt,name=pack_id,json=packId,proto3" json:"pack_id,omitempty"`
+	Message       *SendMessageRequest    `protobuf:"bytes,5,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PostEmoteRequest) Reset() {
+	*x = PostEmoteRequest{}
+	mi := &file_chat_v1_internal_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PostEmoteRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PostEmoteRequest) ProtoMessage() {}
+
+func (x *PostEmoteRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_internal_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PostEmoteRequest.ProtoReflect.Descriptor instead.
+func (*PostEmoteRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *PostEmoteRequest) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *PostEmoteRequest) GetSourceIp() string {
+	if x != nil {
+		return x.SourceIp
+	}
+	return ""
+}
+
+func (x *PostEmoteRequest) GetUserAgent() string {
+	if x != nil {
+		return x.UserAgent
+	}
+	return ""
+}
+
+func (x *PostEmoteRequest) GetPackId() string {
+	if x != nil {
+		return x.PackId
+	}
+	return ""
+}
+
+func (x *PostEmoteRequest) GetMessage() *SendMessageRequest {
+	if x != nil {
+		return x.Message
+	}
+	return nil
+}
+
+type PostEmoteResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Message       *ChatMessage           `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PostEmoteResponse) Reset() {
+	*x = PostEmoteResponse{}
+	mi := &file_chat_v1_internal_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PostEmoteResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PostEmoteResponse) ProtoMessage() {}
+
+func (x *PostEmoteResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_internal_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PostEmoteResponse.ProtoReflect.Descriptor instead.
+func (*PostEmoteResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *PostEmoteResponse) GetMessage() *ChatMessage {
+	if x != nil {
+		return x.Message
+	}
+	return nil
+}
+
 type OpenRoomRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Kind          RoomKind               `protobuf:"varint,1,opt,name=kind,proto3,enum=chat.v1.RoomKind" json:"kind,omitempty"`
@@ -166,7 +286,7 @@ type OpenRoomRequest struct {
 
 func (x *OpenRoomRequest) Reset() {
 	*x = OpenRoomRequest{}
-	mi := &file_chat_v1_internal_proto_msgTypes[0]
+	mi := &file_chat_v1_internal_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -178,7 +298,7 @@ func (x *OpenRoomRequest) String() string {
 func (*OpenRoomRequest) ProtoMessage() {}
 
 func (x *OpenRoomRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_internal_proto_msgTypes[0]
+	mi := &file_chat_v1_internal_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -191,7 +311,7 @@ func (x *OpenRoomRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenRoomRequest.ProtoReflect.Descriptor instead.
 func (*OpenRoomRequest) Descriptor() ([]byte, []int) {
-	return file_chat_v1_internal_proto_rawDescGZIP(), []int{0}
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *OpenRoomRequest) GetKind() RoomKind {
@@ -216,7 +336,7 @@ type OpenRoomResponse struct {
 
 func (x *OpenRoomResponse) Reset() {
 	*x = OpenRoomResponse{}
-	mi := &file_chat_v1_internal_proto_msgTypes[1]
+	mi := &file_chat_v1_internal_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -228,7 +348,7 @@ func (x *OpenRoomResponse) String() string {
 func (*OpenRoomResponse) ProtoMessage() {}
 
 func (x *OpenRoomResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_internal_proto_msgTypes[1]
+	mi := &file_chat_v1_internal_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -241,7 +361,7 @@ func (x *OpenRoomResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenRoomResponse.ProtoReflect.Descriptor instead.
 func (*OpenRoomResponse) Descriptor() ([]byte, []int) {
-	return file_chat_v1_internal_proto_rawDescGZIP(), []int{1}
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{3}
 }
 
 type AllowWriterRequest struct {
@@ -256,7 +376,7 @@ type AllowWriterRequest struct {
 
 func (x *AllowWriterRequest) Reset() {
 	*x = AllowWriterRequest{}
-	mi := &file_chat_v1_internal_proto_msgTypes[2]
+	mi := &file_chat_v1_internal_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -268,7 +388,7 @@ func (x *AllowWriterRequest) String() string {
 func (*AllowWriterRequest) ProtoMessage() {}
 
 func (x *AllowWriterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_internal_proto_msgTypes[2]
+	mi := &file_chat_v1_internal_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -281,7 +401,7 @@ func (x *AllowWriterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AllowWriterRequest.ProtoReflect.Descriptor instead.
 func (*AllowWriterRequest) Descriptor() ([]byte, []int) {
-	return file_chat_v1_internal_proto_rawDescGZIP(), []int{2}
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *AllowWriterRequest) GetKind() RoomKind {
@@ -320,7 +440,7 @@ type AllowWriterResponse struct {
 
 func (x *AllowWriterResponse) Reset() {
 	*x = AllowWriterResponse{}
-	mi := &file_chat_v1_internal_proto_msgTypes[3]
+	mi := &file_chat_v1_internal_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -332,7 +452,7 @@ func (x *AllowWriterResponse) String() string {
 func (*AllowWriterResponse) ProtoMessage() {}
 
 func (x *AllowWriterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_internal_proto_msgTypes[3]
+	mi := &file_chat_v1_internal_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -345,7 +465,7 @@ func (x *AllowWriterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AllowWriterResponse.ProtoReflect.Descriptor instead.
 func (*AllowWriterResponse) Descriptor() ([]byte, []int) {
-	return file_chat_v1_internal_proto_rawDescGZIP(), []int{3}
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{5}
 }
 
 type StopWriterRequest struct {
@@ -362,7 +482,7 @@ type StopWriterRequest struct {
 
 func (x *StopWriterRequest) Reset() {
 	*x = StopWriterRequest{}
-	mi := &file_chat_v1_internal_proto_msgTypes[4]
+	mi := &file_chat_v1_internal_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -374,7 +494,7 @@ func (x *StopWriterRequest) String() string {
 func (*StopWriterRequest) ProtoMessage() {}
 
 func (x *StopWriterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_internal_proto_msgTypes[4]
+	mi := &file_chat_v1_internal_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -387,7 +507,7 @@ func (x *StopWriterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopWriterRequest.ProtoReflect.Descriptor instead.
 func (*StopWriterRequest) Descriptor() ([]byte, []int) {
-	return file_chat_v1_internal_proto_rawDescGZIP(), []int{4}
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *StopWriterRequest) GetKind() RoomKind {
@@ -433,7 +553,7 @@ type StopWriterResponse struct {
 
 func (x *StopWriterResponse) Reset() {
 	*x = StopWriterResponse{}
-	mi := &file_chat_v1_internal_proto_msgTypes[5]
+	mi := &file_chat_v1_internal_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -445,7 +565,7 @@ func (x *StopWriterResponse) String() string {
 func (*StopWriterResponse) ProtoMessage() {}
 
 func (x *StopWriterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_internal_proto_msgTypes[5]
+	mi := &file_chat_v1_internal_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -458,7 +578,7 @@ func (x *StopWriterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopWriterResponse.ProtoReflect.Descriptor instead.
 func (*StopWriterResponse) Descriptor() ([]byte, []int) {
-	return file_chat_v1_internal_proto_rawDescGZIP(), []int{5}
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{7}
 }
 
 type CloseRoomRequest struct {
@@ -471,7 +591,7 @@ type CloseRoomRequest struct {
 
 func (x *CloseRoomRequest) Reset() {
 	*x = CloseRoomRequest{}
-	mi := &file_chat_v1_internal_proto_msgTypes[6]
+	mi := &file_chat_v1_internal_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -483,7 +603,7 @@ func (x *CloseRoomRequest) String() string {
 func (*CloseRoomRequest) ProtoMessage() {}
 
 func (x *CloseRoomRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_internal_proto_msgTypes[6]
+	mi := &file_chat_v1_internal_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -496,7 +616,7 @@ func (x *CloseRoomRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseRoomRequest.ProtoReflect.Descriptor instead.
 func (*CloseRoomRequest) Descriptor() ([]byte, []int) {
-	return file_chat_v1_internal_proto_rawDescGZIP(), []int{6}
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *CloseRoomRequest) GetKind() RoomKind {
@@ -521,7 +641,7 @@ type CloseRoomResponse struct {
 
 func (x *CloseRoomResponse) Reset() {
 	*x = CloseRoomResponse{}
-	mi := &file_chat_v1_internal_proto_msgTypes[7]
+	mi := &file_chat_v1_internal_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -533,7 +653,7 @@ func (x *CloseRoomResponse) String() string {
 func (*CloseRoomResponse) ProtoMessage() {}
 
 func (x *CloseRoomResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_internal_proto_msgTypes[7]
+	mi := &file_chat_v1_internal_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -546,7 +666,7 @@ func (x *CloseRoomResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseRoomResponse.ProtoReflect.Descriptor instead.
 func (*CloseRoomResponse) Descriptor() ([]byte, []int) {
-	return file_chat_v1_internal_proto_rawDescGZIP(), []int{7}
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{9}
 }
 
 type PostAnnouncementRequest struct {
@@ -569,7 +689,7 @@ type PostAnnouncementRequest struct {
 
 func (x *PostAnnouncementRequest) Reset() {
 	*x = PostAnnouncementRequest{}
-	mi := &file_chat_v1_internal_proto_msgTypes[8]
+	mi := &file_chat_v1_internal_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -581,7 +701,7 @@ func (x *PostAnnouncementRequest) String() string {
 func (*PostAnnouncementRequest) ProtoMessage() {}
 
 func (x *PostAnnouncementRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_internal_proto_msgTypes[8]
+	mi := &file_chat_v1_internal_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -594,7 +714,7 @@ func (x *PostAnnouncementRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostAnnouncementRequest.ProtoReflect.Descriptor instead.
 func (*PostAnnouncementRequest) Descriptor() ([]byte, []int) {
-	return file_chat_v1_internal_proto_rawDescGZIP(), []int{8}
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *PostAnnouncementRequest) GetAnnouncementId() string {
@@ -647,7 +767,7 @@ type PostAnnouncementResponse struct {
 
 func (x *PostAnnouncementResponse) Reset() {
 	*x = PostAnnouncementResponse{}
-	mi := &file_chat_v1_internal_proto_msgTypes[9]
+	mi := &file_chat_v1_internal_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -659,7 +779,7 @@ func (x *PostAnnouncementResponse) String() string {
 func (*PostAnnouncementResponse) ProtoMessage() {}
 
 func (x *PostAnnouncementResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_internal_proto_msgTypes[9]
+	mi := &file_chat_v1_internal_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -672,14 +792,24 @@ func (x *PostAnnouncementResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostAnnouncementResponse.ProtoReflect.Descriptor instead.
 func (*PostAnnouncementResponse) Descriptor() ([]byte, []int) {
-	return file_chat_v1_internal_proto_rawDescGZIP(), []int{9}
+	return file_chat_v1_internal_proto_rawDescGZIP(), []int{11}
 }
 
 var File_chat_v1_internal_proto protoreflect.FileDescriptor
 
 const file_chat_v1_internal_proto_rawDesc = "" +
 	"\n" +
-	"\x16chat/v1/internal.proto\x12\achat.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"Q\n" +
+	"\x16chat/v1/internal.proto\x12\achat.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x12chat/v1/chat.proto\"\xbd\x01\n" +
+	"\x10PostEmoteRequest\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\x12\x1b\n" +
+	"\tsource_ip\x18\x02 \x01(\tR\bsourceIp\x12\x1d\n" +
+	"\n" +
+	"user_agent\x18\x03 \x01(\tR\tuserAgent\x12\x17\n" +
+	"\apack_id\x18\x04 \x01(\tR\x06packId\x125\n" +
+	"\amessage\x18\x05 \x01(\v2\x1b.chat.v1.SendMessageRequestR\amessage\"C\n" +
+	"\x11PostEmoteResponse\x12.\n" +
+	"\amessage\x18\x01 \x01(\v2\x14.chat.v1.ChatMessageR\amessage\"Q\n" +
 	"\x0fOpenRoomRequest\x12%\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x11.chat.v1.RoomKindR\x04kind\x12\x17\n" +
 	"\aroom_id\x18\x02 \x01(\tR\x06roomId\"\x12\n" +
@@ -730,8 +860,9 @@ const file_chat_v1_internal_proto_rawDesc = "" +
 	"\x12\"\n" +
 	"\x1eANNOUNCEMENT_KIND_CLASH_OPENED\x10\v\x12!\n" +
 	"\x1dANNOUNCEMENT_KIND_CLASH_ENDED\x10\f\x12 \n" +
-	"\x1cANNOUNCEMENT_KIND_CLASH_FACT\x10\r2\x99\x03\n" +
-	"\x0fInternalService\x12\\\n" +
+	"\x1cANNOUNCEMENT_KIND_CLASH_FACT\x10\r2\xdd\x03\n" +
+	"\x0fInternalService\x12B\n" +
+	"\tPostEmote\x12\x19.chat.v1.PostEmoteRequest\x1a\x1a.chat.v1.PostEmoteResponse\x12\\\n" +
 	"\x10PostAnnouncement\x12 .chat.v1.PostAnnouncementRequest\x1a!.chat.v1.PostAnnouncementResponse\"\x03\x90\x02\x02\x12D\n" +
 	"\bOpenRoom\x12\x18.chat.v1.OpenRoomRequest\x1a\x19.chat.v1.OpenRoomResponse\"\x03\x90\x02\x02\x12M\n" +
 	"\vAllowWriter\x12\x1b.chat.v1.AllowWriterRequest\x1a\x1c.chat.v1.AllowWriterResponse\"\x03\x90\x02\x02\x12J\n" +
@@ -753,44 +884,52 @@ func file_chat_v1_internal_proto_rawDescGZIP() []byte {
 }
 
 var file_chat_v1_internal_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_chat_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_chat_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_chat_v1_internal_proto_goTypes = []any{
 	(RoomKind)(0),                    // 0: chat.v1.RoomKind
 	(AnnouncementKind)(0),            // 1: chat.v1.AnnouncementKind
-	(*OpenRoomRequest)(nil),          // 2: chat.v1.OpenRoomRequest
-	(*OpenRoomResponse)(nil),         // 3: chat.v1.OpenRoomResponse
-	(*AllowWriterRequest)(nil),       // 4: chat.v1.AllowWriterRequest
-	(*AllowWriterResponse)(nil),      // 5: chat.v1.AllowWriterResponse
-	(*StopWriterRequest)(nil),        // 6: chat.v1.StopWriterRequest
-	(*StopWriterResponse)(nil),       // 7: chat.v1.StopWriterResponse
-	(*CloseRoomRequest)(nil),         // 8: chat.v1.CloseRoomRequest
-	(*CloseRoomResponse)(nil),        // 9: chat.v1.CloseRoomResponse
-	(*PostAnnouncementRequest)(nil),  // 10: chat.v1.PostAnnouncementRequest
-	(*PostAnnouncementResponse)(nil), // 11: chat.v1.PostAnnouncementResponse
-	(*timestamppb.Timestamp)(nil),    // 12: google.protobuf.Timestamp
+	(*PostEmoteRequest)(nil),         // 2: chat.v1.PostEmoteRequest
+	(*PostEmoteResponse)(nil),        // 3: chat.v1.PostEmoteResponse
+	(*OpenRoomRequest)(nil),          // 4: chat.v1.OpenRoomRequest
+	(*OpenRoomResponse)(nil),         // 5: chat.v1.OpenRoomResponse
+	(*AllowWriterRequest)(nil),       // 6: chat.v1.AllowWriterRequest
+	(*AllowWriterResponse)(nil),      // 7: chat.v1.AllowWriterResponse
+	(*StopWriterRequest)(nil),        // 8: chat.v1.StopWriterRequest
+	(*StopWriterResponse)(nil),       // 9: chat.v1.StopWriterResponse
+	(*CloseRoomRequest)(nil),         // 10: chat.v1.CloseRoomRequest
+	(*CloseRoomResponse)(nil),        // 11: chat.v1.CloseRoomResponse
+	(*PostAnnouncementRequest)(nil),  // 12: chat.v1.PostAnnouncementRequest
+	(*PostAnnouncementResponse)(nil), // 13: chat.v1.PostAnnouncementResponse
+	(*SendMessageRequest)(nil),       // 14: chat.v1.SendMessageRequest
+	(*ChatMessage)(nil),              // 15: chat.v1.ChatMessage
+	(*timestamppb.Timestamp)(nil),    // 16: google.protobuf.Timestamp
 }
 var file_chat_v1_internal_proto_depIdxs = []int32{
-	0,  // 0: chat.v1.OpenRoomRequest.kind:type_name -> chat.v1.RoomKind
-	0,  // 1: chat.v1.AllowWriterRequest.kind:type_name -> chat.v1.RoomKind
-	0,  // 2: chat.v1.StopWriterRequest.kind:type_name -> chat.v1.RoomKind
-	0,  // 3: chat.v1.CloseRoomRequest.kind:type_name -> chat.v1.RoomKind
-	1,  // 4: chat.v1.PostAnnouncementRequest.kind:type_name -> chat.v1.AnnouncementKind
-	12, // 5: chat.v1.PostAnnouncementRequest.announced_at:type_name -> google.protobuf.Timestamp
-	10, // 6: chat.v1.InternalService.PostAnnouncement:input_type -> chat.v1.PostAnnouncementRequest
-	2,  // 7: chat.v1.InternalService.OpenRoom:input_type -> chat.v1.OpenRoomRequest
-	4,  // 8: chat.v1.InternalService.AllowWriter:input_type -> chat.v1.AllowWriterRequest
-	6,  // 9: chat.v1.InternalService.StopWriter:input_type -> chat.v1.StopWriterRequest
-	8,  // 10: chat.v1.InternalService.CloseRoom:input_type -> chat.v1.CloseRoomRequest
-	11, // 11: chat.v1.InternalService.PostAnnouncement:output_type -> chat.v1.PostAnnouncementResponse
-	3,  // 12: chat.v1.InternalService.OpenRoom:output_type -> chat.v1.OpenRoomResponse
-	5,  // 13: chat.v1.InternalService.AllowWriter:output_type -> chat.v1.AllowWriterResponse
-	7,  // 14: chat.v1.InternalService.StopWriter:output_type -> chat.v1.StopWriterResponse
-	9,  // 15: chat.v1.InternalService.CloseRoom:output_type -> chat.v1.CloseRoomResponse
-	11, // [11:16] is the sub-list for method output_type
-	6,  // [6:11] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	14, // 0: chat.v1.PostEmoteRequest.message:type_name -> chat.v1.SendMessageRequest
+	15, // 1: chat.v1.PostEmoteResponse.message:type_name -> chat.v1.ChatMessage
+	0,  // 2: chat.v1.OpenRoomRequest.kind:type_name -> chat.v1.RoomKind
+	0,  // 3: chat.v1.AllowWriterRequest.kind:type_name -> chat.v1.RoomKind
+	0,  // 4: chat.v1.StopWriterRequest.kind:type_name -> chat.v1.RoomKind
+	0,  // 5: chat.v1.CloseRoomRequest.kind:type_name -> chat.v1.RoomKind
+	1,  // 6: chat.v1.PostAnnouncementRequest.kind:type_name -> chat.v1.AnnouncementKind
+	16, // 7: chat.v1.PostAnnouncementRequest.announced_at:type_name -> google.protobuf.Timestamp
+	2,  // 8: chat.v1.InternalService.PostEmote:input_type -> chat.v1.PostEmoteRequest
+	12, // 9: chat.v1.InternalService.PostAnnouncement:input_type -> chat.v1.PostAnnouncementRequest
+	4,  // 10: chat.v1.InternalService.OpenRoom:input_type -> chat.v1.OpenRoomRequest
+	6,  // 11: chat.v1.InternalService.AllowWriter:input_type -> chat.v1.AllowWriterRequest
+	8,  // 12: chat.v1.InternalService.StopWriter:input_type -> chat.v1.StopWriterRequest
+	10, // 13: chat.v1.InternalService.CloseRoom:input_type -> chat.v1.CloseRoomRequest
+	3,  // 14: chat.v1.InternalService.PostEmote:output_type -> chat.v1.PostEmoteResponse
+	13, // 15: chat.v1.InternalService.PostAnnouncement:output_type -> chat.v1.PostAnnouncementResponse
+	5,  // 16: chat.v1.InternalService.OpenRoom:output_type -> chat.v1.OpenRoomResponse
+	7,  // 17: chat.v1.InternalService.AllowWriter:output_type -> chat.v1.AllowWriterResponse
+	9,  // 18: chat.v1.InternalService.StopWriter:output_type -> chat.v1.StopWriterResponse
+	11, // 19: chat.v1.InternalService.CloseRoom:output_type -> chat.v1.CloseRoomResponse
+	14, // [14:20] is the sub-list for method output_type
+	8,  // [8:14] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_chat_v1_internal_proto_init() }
@@ -798,13 +937,14 @@ func file_chat_v1_internal_proto_init() {
 	if File_chat_v1_internal_proto != nil {
 		return
 	}
+	file_chat_v1_chat_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chat_v1_internal_proto_rawDesc), len(file_chat_v1_internal_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   10,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

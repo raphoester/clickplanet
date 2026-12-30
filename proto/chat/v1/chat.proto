@@ -110,8 +110,6 @@ message SendMessageRequest {
   // The clash whose room it goes to: anyone signed in reads there, and only the players seated in the clash write,
   // until it ends. Not with flag_room, InvalidArgument.
   string clash_room = 8;
-  // Send the canonical emote text as an emote, subject to ownership.
-  bool emote = 9;
 }
 
 message SendMessageResponse {

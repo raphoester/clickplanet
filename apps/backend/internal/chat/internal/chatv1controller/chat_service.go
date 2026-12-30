@@ -48,6 +48,7 @@ type AdminService struct {
 var _ chatv1connect.AdminServiceHandler = AdminService{}
 
 type InternalService struct {
+	send_message_handler.SendMessageHandler
 	post_announcement_handler.PostAnnouncementHandler
 	open_room_handler.OpenRoomHandler
 	allow_writer_handler.AllowWriterHandler

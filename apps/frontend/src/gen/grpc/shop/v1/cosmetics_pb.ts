@@ -5,6 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, Timestamp } from "@bufbuild/protobuf";
+import { ChatMessage, SendMessageRequest } from "../../chat/v1/chat_pb.js";
 
 /**
  * @generated from enum shop.v1.CosmeticSlot
@@ -105,6 +106,86 @@ proto3.util.setEnumType(CosmeticOrderState, "shop.v1.CosmeticOrderState", [
   { no: 5, name: "COSMETIC_ORDER_STATE_EXPIRED" },
   { no: 6, name: "COSMETIC_ORDER_STATE_REVERSED" },
 ]);
+
+/**
+ * @generated from message shop.v1.SendEmoteRequest
+ */
+export class SendEmoteRequest extends Message<SendEmoteRequest> {
+  /**
+   * @generated from field: string pack_id = 1;
+   */
+  packId = "";
+
+  /**
+   * @generated from field: chat.v1.SendMessageRequest message = 2;
+   */
+  message?: SendMessageRequest;
+
+  constructor(data?: PartialMessage<SendEmoteRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.SendEmoteRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "pack_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "message", kind: "message", T: SendMessageRequest },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SendEmoteRequest {
+    return new SendEmoteRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SendEmoteRequest {
+    return new SendEmoteRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SendEmoteRequest {
+    return new SendEmoteRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SendEmoteRequest | PlainMessage<SendEmoteRequest> | undefined, b: SendEmoteRequest | PlainMessage<SendEmoteRequest> | undefined): boolean {
+    return proto3.util.equals(SendEmoteRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message shop.v1.SendEmoteResponse
+ */
+export class SendEmoteResponse extends Message<SendEmoteResponse> {
+  /**
+   * @generated from field: chat.v1.ChatMessage message = 1;
+   */
+  message?: ChatMessage;
+
+  constructor(data?: PartialMessage<SendEmoteResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "shop.v1.SendEmoteResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "message", kind: "message", T: ChatMessage },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SendEmoteResponse {
+    return new SendEmoteResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SendEmoteResponse {
+    return new SendEmoteResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SendEmoteResponse {
+    return new SendEmoteResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: SendEmoteResponse | PlainMessage<SendEmoteResponse> | undefined, b: SendEmoteResponse | PlainMessage<SendEmoteResponse> | undefined): boolean {
+    return proto3.util.equals(SendEmoteResponse, a, b);
+  }
+}
 
 /**
  * @generated from message shop.v1.CosmeticItem

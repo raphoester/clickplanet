@@ -23,6 +23,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_worn_cosmetics_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_worn_cosmetics_handler/worn_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/list_cosmetics_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/send_emote_handler"
 )
 
 type CosmeticsConfig struct {
@@ -49,14 +50,16 @@ func (c Config) cosmeticCatalog() (cosmetics.Catalog, error) {
 	return catalog, err //nolint:wrapcheck // the caller names the config block.
 }
 
-func mountCosmetics(props cpbootstrap.Props, clock cptime.Clock, db cppg.Conn, catalog cosmetics.Catalog, sales *cosmetics.Sales) error {
+func mountCosmetics(props cpbootstrap.Props, clock cptime.Clock, db cppg.Conn, catalog cosmetics.Catalog, sales *cosmetics.Sales, chat send_emote_handler.Chat) error {
+	collection := postgres_cosmetics.New(db).InMode(catalog.LiveMode)
 	service := shopv1controller.CosmeticService{
 		ListCosmeticsHandler:          list_cosmetics_handler.ListCosmeticsHandler{Catalog: catalog, Clock: clock},
 		GetMyCosmeticsHandler:         get_my_cosmetics_handler.GetMyCosmeticsHandler{Query: inventory_query.PostgresQuery{DB: db}},
 		GetWornCosmeticsHandler:       get_worn_cosmetics_handler.GetWornCosmeticsHandler{Query: worn_query.PostgresQuery{DB: db}},
-		EquipCosmeticHandler:          equip_cosmetic_handler.EquipCosmeticHandler{Collection: postgres_cosmetics.New(db).InMode(catalog.LiveMode)},
+		EquipCosmeticHandler:          equip_cosmetic_handler.EquipCosmeticHandler{Collection: collection},
 		CreateCosmeticCheckoutHandler: create_cosmetic_checkout_handler.CreateCosmeticCheckoutHandler{Sales: sales},
 		GetMyCosmeticOrderHandler:     get_my_cosmetic_order_handler.GetMyCosmeticOrderHandler{Query: order_query.PostgresQuery{DB: db}},
+		SendEmoteHandler:              send_emote_handler.SendEmoteHandler{Collection: collection, Chat: chat},
 	}
 	return props.RPC.Mount(func(options ...connect.HandlerOption) (string, http.Handler) {
 		return shopv1connect.NewCosmeticServiceHandler(service, options...)
@@ -65,5 +68,6 @@ func mountCosmetics(props cpbootstrap.Props, clock cptime.Clock, db cppg.Conn, c
 		cpconnect.Identified(shopv1connect.CosmeticServiceGetMyCosmeticOrderProcedure),
 		cpconnect.Identified(shopv1connect.CosmeticServiceEquipCosmeticProcedure),
 		cpconnect.Identified(shopv1connect.CosmeticServiceCreateCosmeticCheckoutProcedure),
+		cpconnect.Attested(shopv1connect.CosmeticServiceSendEmoteProcedure),
 	))
 }

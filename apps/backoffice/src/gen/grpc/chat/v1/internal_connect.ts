@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AllowWriterRequest, AllowWriterResponse, CloseRoomRequest, CloseRoomResponse, OpenRoomRequest, OpenRoomResponse, PostAnnouncementRequest, PostAnnouncementResponse, StopWriterRequest, StopWriterResponse } from "./internal_pb.js";
+import { AllowWriterRequest, AllowWriterResponse, CloseRoomRequest, CloseRoomResponse, OpenRoomRequest, OpenRoomResponse, PostAnnouncementRequest, PostAnnouncementResponse, PostEmoteRequest, PostEmoteResponse, StopWriterRequest, StopWriterResponse } from "./internal_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -15,6 +15,17 @@ import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 export const InternalService = {
   typeName: "chat.v1.InternalService",
   methods: {
+    /**
+     * Posts an emote after its pack ownership was checked. The public chat rules still apply.
+     *
+     * @generated from rpc chat.v1.InternalService.PostEmote
+     */
+    postEmote: {
+      name: "PostEmote",
+      I: PostEmoteRequest,
+      O: PostEmoteResponse,
+      kind: MethodKind.Unary,
+    },
     /**
      * Keeps a line between the messages, with no sender, and shows it to every open chat of its room once:
      * announcement_id is the call's idempotency key, so a line posted again is kept and shown once. InvalidArgument for

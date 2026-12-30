@@ -8,6 +8,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_my_cosmetics_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_worn_cosmetics_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/list_cosmetics_handler"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/send_emote_handler"
 )
 
 type CosmeticService struct {
@@ -17,6 +18,7 @@ type CosmeticService struct {
 	equip_cosmetic_handler.EquipCosmeticHandler
 	create_cosmetic_checkout_handler.CreateCosmeticCheckoutHandler
 	get_my_cosmetic_order_handler.GetMyCosmeticOrderHandler
+	send_emote_handler.SendEmoteHandler
 }
 
 var _ shopv1connect.CosmeticServiceHandler = CosmeticService{}

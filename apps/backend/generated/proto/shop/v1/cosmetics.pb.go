@@ -7,6 +7,7 @@
 package shopv1
 
 import (
+	v1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -144,6 +145,102 @@ func (CosmeticOrderState) EnumDescriptor() ([]byte, []int) {
 	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{1}
 }
 
+type SendEmoteRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PackId        string                 `protobuf:"bytes,1,opt,name=pack_id,json=packId,proto3" json:"pack_id,omitempty"`
+	Message       *v1.SendMessageRequest `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendEmoteRequest) Reset() {
+	*x = SendEmoteRequest{}
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendEmoteRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendEmoteRequest) ProtoMessage() {}
+
+func (x *SendEmoteRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendEmoteRequest.ProtoReflect.Descriptor instead.
+func (*SendEmoteRequest) Descriptor() ([]byte, []int) {
+	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *SendEmoteRequest) GetPackId() string {
+	if x != nil {
+		return x.PackId
+	}
+	return ""
+}
+
+func (x *SendEmoteRequest) GetMessage() *v1.SendMessageRequest {
+	if x != nil {
+		return x.Message
+	}
+	return nil
+}
+
+type SendEmoteResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Message       *v1.ChatMessage        `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendEmoteResponse) Reset() {
+	*x = SendEmoteResponse{}
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendEmoteResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendEmoteResponse) ProtoMessage() {}
+
+func (x *SendEmoteResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendEmoteResponse.ProtoReflect.Descriptor instead.
+func (*SendEmoteResponse) Descriptor() ([]byte, []int) {
+	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *SendEmoteResponse) GetMessage() *v1.ChatMessage {
+	if x != nil {
+		return x.Message
+	}
+	return nil
+}
+
 type CosmeticItem struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ItemId        string                 `protobuf:"bytes,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
@@ -154,7 +251,7 @@ type CosmeticItem struct {
 
 func (x *CosmeticItem) Reset() {
 	*x = CosmeticItem{}
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[0]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -166,7 +263,7 @@ func (x *CosmeticItem) String() string {
 func (*CosmeticItem) ProtoMessage() {}
 
 func (x *CosmeticItem) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[0]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -179,7 +276,7 @@ func (x *CosmeticItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CosmeticItem.ProtoReflect.Descriptor instead.
 func (*CosmeticItem) Descriptor() ([]byte, []int) {
-	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{0}
+	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *CosmeticItem) GetItemId() string {
@@ -218,7 +315,7 @@ type CosmeticOffer struct {
 
 func (x *CosmeticOffer) Reset() {
 	*x = CosmeticOffer{}
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[1]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -230,7 +327,7 @@ func (x *CosmeticOffer) String() string {
 func (*CosmeticOffer) ProtoMessage() {}
 
 func (x *CosmeticOffer) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[1]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -243,7 +340,7 @@ func (x *CosmeticOffer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CosmeticOffer.ProtoReflect.Descriptor instead.
 func (*CosmeticOffer) Descriptor() ([]byte, []int) {
-	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{1}
+	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *CosmeticOffer) GetProductId() string {
@@ -317,7 +414,7 @@ type ListCosmeticsRequest struct {
 
 func (x *ListCosmeticsRequest) Reset() {
 	*x = ListCosmeticsRequest{}
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[2]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -329,7 +426,7 @@ func (x *ListCosmeticsRequest) String() string {
 func (*ListCosmeticsRequest) ProtoMessage() {}
 
 func (x *ListCosmeticsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[2]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -342,7 +439,7 @@ func (x *ListCosmeticsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCosmeticsRequest.ProtoReflect.Descriptor instead.
 func (*ListCosmeticsRequest) Descriptor() ([]byte, []int) {
-	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{2}
+	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{4}
 }
 
 type ListCosmeticsResponse struct {
@@ -354,7 +451,7 @@ type ListCosmeticsResponse struct {
 
 func (x *ListCosmeticsResponse) Reset() {
 	*x = ListCosmeticsResponse{}
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[3]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -366,7 +463,7 @@ func (x *ListCosmeticsResponse) String() string {
 func (*ListCosmeticsResponse) ProtoMessage() {}
 
 func (x *ListCosmeticsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[3]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -379,7 +476,7 @@ func (x *ListCosmeticsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCosmeticsResponse.ProtoReflect.Descriptor instead.
 func (*ListCosmeticsResponse) Descriptor() ([]byte, []int) {
-	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{3}
+	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ListCosmeticsResponse) GetOffers() []*CosmeticOffer {
@@ -397,7 +494,7 @@ type GetMyCosmeticsRequest struct {
 
 func (x *GetMyCosmeticsRequest) Reset() {
 	*x = GetMyCosmeticsRequest{}
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[4]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -409,7 +506,7 @@ func (x *GetMyCosmeticsRequest) String() string {
 func (*GetMyCosmeticsRequest) ProtoMessage() {}
 
 func (x *GetMyCosmeticsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[4]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -422,7 +519,7 @@ func (x *GetMyCosmeticsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyCosmeticsRequest.ProtoReflect.Descriptor instead.
 func (*GetMyCosmeticsRequest) Descriptor() ([]byte, []int) {
-	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{4}
+	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{6}
 }
 
 type GetMyCosmeticsResponse struct {
@@ -436,7 +533,7 @@ type GetMyCosmeticsResponse struct {
 
 func (x *GetMyCosmeticsResponse) Reset() {
 	*x = GetMyCosmeticsResponse{}
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[5]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -448,7 +545,7 @@ func (x *GetMyCosmeticsResponse) String() string {
 func (*GetMyCosmeticsResponse) ProtoMessage() {}
 
 func (x *GetMyCosmeticsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[5]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -461,7 +558,7 @@ func (x *GetMyCosmeticsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyCosmeticsResponse.ProtoReflect.Descriptor instead.
 func (*GetMyCosmeticsResponse) Descriptor() ([]byte, []int) {
-	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{5}
+	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetMyCosmeticsResponse) GetOwned() []*CosmeticItem {
@@ -494,7 +591,7 @@ type GetWornCosmeticsRequest struct {
 
 func (x *GetWornCosmeticsRequest) Reset() {
 	*x = GetWornCosmeticsRequest{}
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[6]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -506,7 +603,7 @@ func (x *GetWornCosmeticsRequest) String() string {
 func (*GetWornCosmeticsRequest) ProtoMessage() {}
 
 func (x *GetWornCosmeticsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[6]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -519,7 +616,7 @@ func (x *GetWornCosmeticsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWornCosmeticsRequest.ProtoReflect.Descriptor instead.
 func (*GetWornCosmeticsRequest) Descriptor() ([]byte, []int) {
-	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{6}
+	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetWornCosmeticsRequest) GetAccountIds() []string {
@@ -539,7 +636,7 @@ type WornCosmetics struct {
 
 func (x *WornCosmetics) Reset() {
 	*x = WornCosmetics{}
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[7]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -551,7 +648,7 @@ func (x *WornCosmetics) String() string {
 func (*WornCosmetics) ProtoMessage() {}
 
 func (x *WornCosmetics) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[7]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -564,7 +661,7 @@ func (x *WornCosmetics) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WornCosmetics.ProtoReflect.Descriptor instead.
 func (*WornCosmetics) Descriptor() ([]byte, []int) {
-	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{7}
+	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *WornCosmetics) GetAccountId() string {
@@ -590,7 +687,7 @@ type GetWornCosmeticsResponse struct {
 
 func (x *GetWornCosmeticsResponse) Reset() {
 	*x = GetWornCosmeticsResponse{}
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[8]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -602,7 +699,7 @@ func (x *GetWornCosmeticsResponse) String() string {
 func (*GetWornCosmeticsResponse) ProtoMessage() {}
 
 func (x *GetWornCosmeticsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[8]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -615,7 +712,7 @@ func (x *GetWornCosmeticsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWornCosmeticsResponse.ProtoReflect.Descriptor instead.
 func (*GetWornCosmeticsResponse) Descriptor() ([]byte, []int) {
-	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{8}
+	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetWornCosmeticsResponse) GetWorn() []*WornCosmetics {
@@ -636,7 +733,7 @@ type EquipCosmeticRequest struct {
 
 func (x *EquipCosmeticRequest) Reset() {
 	*x = EquipCosmeticRequest{}
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[9]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -648,7 +745,7 @@ func (x *EquipCosmeticRequest) String() string {
 func (*EquipCosmeticRequest) ProtoMessage() {}
 
 func (x *EquipCosmeticRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[9]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -661,7 +758,7 @@ func (x *EquipCosmeticRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EquipCosmeticRequest.ProtoReflect.Descriptor instead.
 func (*EquipCosmeticRequest) Descriptor() ([]byte, []int) {
-	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{9}
+	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *EquipCosmeticRequest) GetSlot() CosmeticSlot {
@@ -686,7 +783,7 @@ type EquipCosmeticResponse struct {
 
 func (x *EquipCosmeticResponse) Reset() {
 	*x = EquipCosmeticResponse{}
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[10]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -698,7 +795,7 @@ func (x *EquipCosmeticResponse) String() string {
 func (*EquipCosmeticResponse) ProtoMessage() {}
 
 func (x *EquipCosmeticResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[10]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -711,7 +808,7 @@ func (x *EquipCosmeticResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EquipCosmeticResponse.ProtoReflect.Descriptor instead.
 func (*EquipCosmeticResponse) Descriptor() ([]byte, []int) {
-	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{10}
+	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{12}
 }
 
 type CreateCosmeticCheckoutRequest struct {
@@ -731,7 +828,7 @@ type CreateCosmeticCheckoutRequest struct {
 
 func (x *CreateCosmeticCheckoutRequest) Reset() {
 	*x = CreateCosmeticCheckoutRequest{}
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[11]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -743,7 +840,7 @@ func (x *CreateCosmeticCheckoutRequest) String() string {
 func (*CreateCosmeticCheckoutRequest) ProtoMessage() {}
 
 func (x *CreateCosmeticCheckoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[11]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -756,7 +853,7 @@ func (x *CreateCosmeticCheckoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCosmeticCheckoutRequest.ProtoReflect.Descriptor instead.
 func (*CreateCosmeticCheckoutRequest) Descriptor() ([]byte, []int) {
-	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{11}
+	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CreateCosmeticCheckoutRequest) GetProductId() string {
@@ -812,7 +909,7 @@ type CreateCosmeticCheckoutResponse struct {
 
 func (x *CreateCosmeticCheckoutResponse) Reset() {
 	*x = CreateCosmeticCheckoutResponse{}
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[12]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -824,7 +921,7 @@ func (x *CreateCosmeticCheckoutResponse) String() string {
 func (*CreateCosmeticCheckoutResponse) ProtoMessage() {}
 
 func (x *CreateCosmeticCheckoutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[12]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -837,7 +934,7 @@ func (x *CreateCosmeticCheckoutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCosmeticCheckoutResponse.ProtoReflect.Descriptor instead.
 func (*CreateCosmeticCheckoutResponse) Descriptor() ([]byte, []int) {
-	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{12}
+	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CreateCosmeticCheckoutResponse) GetOrderId() string {
@@ -866,7 +963,7 @@ type CosmeticOrder struct {
 
 func (x *CosmeticOrder) Reset() {
 	*x = CosmeticOrder{}
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[13]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -878,7 +975,7 @@ func (x *CosmeticOrder) String() string {
 func (*CosmeticOrder) ProtoMessage() {}
 
 func (x *CosmeticOrder) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[13]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -891,7 +988,7 @@ func (x *CosmeticOrder) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CosmeticOrder.ProtoReflect.Descriptor instead.
 func (*CosmeticOrder) Descriptor() ([]byte, []int) {
-	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{13}
+	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CosmeticOrder) GetOrderId() string {
@@ -924,7 +1021,7 @@ type GetMyCosmeticOrderRequest struct {
 
 func (x *GetMyCosmeticOrderRequest) Reset() {
 	*x = GetMyCosmeticOrderRequest{}
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[14]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -936,7 +1033,7 @@ func (x *GetMyCosmeticOrderRequest) String() string {
 func (*GetMyCosmeticOrderRequest) ProtoMessage() {}
 
 func (x *GetMyCosmeticOrderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[14]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -949,7 +1046,7 @@ func (x *GetMyCosmeticOrderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyCosmeticOrderRequest.ProtoReflect.Descriptor instead.
 func (*GetMyCosmeticOrderRequest) Descriptor() ([]byte, []int) {
-	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{14}
+	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetMyCosmeticOrderRequest) GetOrderId() string {
@@ -968,7 +1065,7 @@ type GetMyCosmeticOrderResponse struct {
 
 func (x *GetMyCosmeticOrderResponse) Reset() {
 	*x = GetMyCosmeticOrderResponse{}
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[15]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -980,7 +1077,7 @@ func (x *GetMyCosmeticOrderResponse) String() string {
 func (*GetMyCosmeticOrderResponse) ProtoMessage() {}
 
 func (x *GetMyCosmeticOrderResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_cosmetics_proto_msgTypes[15]
+	mi := &file_shop_v1_cosmetics_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -993,7 +1090,7 @@ func (x *GetMyCosmeticOrderResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyCosmeticOrderResponse.ProtoReflect.Descriptor instead.
 func (*GetMyCosmeticOrderResponse) Descriptor() ([]byte, []int) {
-	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{15}
+	return file_shop_v1_cosmetics_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetMyCosmeticOrderResponse) GetOrder() *CosmeticOrder {
@@ -1007,7 +1104,12 @@ var File_shop_v1_cosmetics_proto protoreflect.FileDescriptor
 
 const file_shop_v1_cosmetics_proto_rawDesc = "" +
 	"\n" +
-	"\x17shop/v1/cosmetics.proto\x12\ashop.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"R\n" +
+	"\x17shop/v1/cosmetics.proto\x12\ashop.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x12chat/v1/chat.proto\"b\n" +
+	"\x10SendEmoteRequest\x12\x17\n" +
+	"\apack_id\x18\x01 \x01(\tR\x06packId\x125\n" +
+	"\amessage\x18\x02 \x01(\v2\x1b.chat.v1.SendMessageRequestR\amessage\"C\n" +
+	"\x11SendEmoteResponse\x12.\n" +
+	"\amessage\x18\x01 \x01(\v2\x14.chat.v1.ChatMessageR\amessage\"R\n" +
 	"\fCosmeticItem\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12)\n" +
 	"\x04slot\x18\x02 \x01(\x0e2\x15.shop.v1.CosmeticSlotR\x04slot\"\xcc\x02\n" +
@@ -1077,14 +1179,15 @@ const file_shop_v1_cosmetics_proto_rawDesc = "" +
 	"\x19COSMETIC_ORDER_STATE_PAID\x10\x03\x12\x1f\n" +
 	"\x1bCOSMETIC_ORDER_STATE_FAILED\x10\x04\x12 \n" +
 	"\x1cCOSMETIC_ORDER_STATE_EXPIRED\x10\x05\x12!\n" +
-	"\x1dCOSMETIC_ORDER_STATE_REVERSED\x10\x062\xb1\x04\n" +
+	"\x1dCOSMETIC_ORDER_STATE_REVERSED\x10\x062\xf5\x04\n" +
 	"\x0fCosmeticService\x12S\n" +
 	"\rListCosmetics\x12\x1d.shop.v1.ListCosmeticsRequest\x1a\x1e.shop.v1.ListCosmeticsResponse\"\x03\x90\x02\x01\x12Q\n" +
 	"\x0eGetMyCosmetics\x12\x1e.shop.v1.GetMyCosmeticsRequest\x1a\x1f.shop.v1.GetMyCosmeticsResponse\x12\\\n" +
 	"\x10GetWornCosmetics\x12 .shop.v1.GetWornCosmeticsRequest\x1a!.shop.v1.GetWornCosmeticsResponse\"\x03\x90\x02\x01\x12N\n" +
 	"\rEquipCosmetic\x12\x1d.shop.v1.EquipCosmeticRequest\x1a\x1e.shop.v1.EquipCosmeticResponse\x12i\n" +
 	"\x16CreateCosmeticCheckout\x12&.shop.v1.CreateCosmeticCheckoutRequest\x1a'.shop.v1.CreateCosmeticCheckoutResponse\x12]\n" +
-	"\x12GetMyCosmeticOrder\x12\".shop.v1.GetMyCosmeticOrderRequest\x1a#.shop.v1.GetMyCosmeticOrderResponseB\xa8\x01\n" +
+	"\x12GetMyCosmeticOrder\x12\".shop.v1.GetMyCosmeticOrderRequest\x1a#.shop.v1.GetMyCosmeticOrderResponse\x12B\n" +
+	"\tSendEmote\x12\x19.shop.v1.SendEmoteRequest\x1a\x1a.shop.v1.SendEmoteResponseB\xa8\x01\n" +
 	"\vcom.shop.v1B\x0eCosmeticsProtoP\x01ZLgithub.com/raphoester/clickplanet.lol-backend/generated/proto/shop/v1;shopv1\xa2\x02\x03SXX\xaa\x02\aShop.V1\xca\x02\aShop\\V1\xe2\x02\x13Shop\\V1\\GPBMetadata\xea\x02\bShop::V1b\x06proto3"
 
 var (
@@ -1100,60 +1203,68 @@ func file_shop_v1_cosmetics_proto_rawDescGZIP() []byte {
 }
 
 var file_shop_v1_cosmetics_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_shop_v1_cosmetics_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_shop_v1_cosmetics_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_shop_v1_cosmetics_proto_goTypes = []any{
 	(CosmeticSlot)(0),                      // 0: shop.v1.CosmeticSlot
 	(CosmeticOrderState)(0),                // 1: shop.v1.CosmeticOrderState
-	(*CosmeticItem)(nil),                   // 2: shop.v1.CosmeticItem
-	(*CosmeticOffer)(nil),                  // 3: shop.v1.CosmeticOffer
-	(*ListCosmeticsRequest)(nil),           // 4: shop.v1.ListCosmeticsRequest
-	(*ListCosmeticsResponse)(nil),          // 5: shop.v1.ListCosmeticsResponse
-	(*GetMyCosmeticsRequest)(nil),          // 6: shop.v1.GetMyCosmeticsRequest
-	(*GetMyCosmeticsResponse)(nil),         // 7: shop.v1.GetMyCosmeticsResponse
-	(*GetWornCosmeticsRequest)(nil),        // 8: shop.v1.GetWornCosmeticsRequest
-	(*WornCosmetics)(nil),                  // 9: shop.v1.WornCosmetics
-	(*GetWornCosmeticsResponse)(nil),       // 10: shop.v1.GetWornCosmeticsResponse
-	(*EquipCosmeticRequest)(nil),           // 11: shop.v1.EquipCosmeticRequest
-	(*EquipCosmeticResponse)(nil),          // 12: shop.v1.EquipCosmeticResponse
-	(*CreateCosmeticCheckoutRequest)(nil),  // 13: shop.v1.CreateCosmeticCheckoutRequest
-	(*CreateCosmeticCheckoutResponse)(nil), // 14: shop.v1.CreateCosmeticCheckoutResponse
-	(*CosmeticOrder)(nil),                  // 15: shop.v1.CosmeticOrder
-	(*GetMyCosmeticOrderRequest)(nil),      // 16: shop.v1.GetMyCosmeticOrderRequest
-	(*GetMyCosmeticOrderResponse)(nil),     // 17: shop.v1.GetMyCosmeticOrderResponse
-	(*timestamppb.Timestamp)(nil),          // 18: google.protobuf.Timestamp
+	(*SendEmoteRequest)(nil),               // 2: shop.v1.SendEmoteRequest
+	(*SendEmoteResponse)(nil),              // 3: shop.v1.SendEmoteResponse
+	(*CosmeticItem)(nil),                   // 4: shop.v1.CosmeticItem
+	(*CosmeticOffer)(nil),                  // 5: shop.v1.CosmeticOffer
+	(*ListCosmeticsRequest)(nil),           // 6: shop.v1.ListCosmeticsRequest
+	(*ListCosmeticsResponse)(nil),          // 7: shop.v1.ListCosmeticsResponse
+	(*GetMyCosmeticsRequest)(nil),          // 8: shop.v1.GetMyCosmeticsRequest
+	(*GetMyCosmeticsResponse)(nil),         // 9: shop.v1.GetMyCosmeticsResponse
+	(*GetWornCosmeticsRequest)(nil),        // 10: shop.v1.GetWornCosmeticsRequest
+	(*WornCosmetics)(nil),                  // 11: shop.v1.WornCosmetics
+	(*GetWornCosmeticsResponse)(nil),       // 12: shop.v1.GetWornCosmeticsResponse
+	(*EquipCosmeticRequest)(nil),           // 13: shop.v1.EquipCosmeticRequest
+	(*EquipCosmeticResponse)(nil),          // 14: shop.v1.EquipCosmeticResponse
+	(*CreateCosmeticCheckoutRequest)(nil),  // 15: shop.v1.CreateCosmeticCheckoutRequest
+	(*CreateCosmeticCheckoutResponse)(nil), // 16: shop.v1.CreateCosmeticCheckoutResponse
+	(*CosmeticOrder)(nil),                  // 17: shop.v1.CosmeticOrder
+	(*GetMyCosmeticOrderRequest)(nil),      // 18: shop.v1.GetMyCosmeticOrderRequest
+	(*GetMyCosmeticOrderResponse)(nil),     // 19: shop.v1.GetMyCosmeticOrderResponse
+	(*v1.SendMessageRequest)(nil),          // 20: chat.v1.SendMessageRequest
+	(*v1.ChatMessage)(nil),                 // 21: chat.v1.ChatMessage
+	(*timestamppb.Timestamp)(nil),          // 22: google.protobuf.Timestamp
 }
 var file_shop_v1_cosmetics_proto_depIdxs = []int32{
-	0,  // 0: shop.v1.CosmeticItem.slot:type_name -> shop.v1.CosmeticSlot
-	2,  // 1: shop.v1.CosmeticOffer.items:type_name -> shop.v1.CosmeticItem
-	18, // 2: shop.v1.CosmeticOffer.starts_at:type_name -> google.protobuf.Timestamp
-	18, // 3: shop.v1.CosmeticOffer.ends_at:type_name -> google.protobuf.Timestamp
-	3,  // 4: shop.v1.ListCosmeticsResponse.offers:type_name -> shop.v1.CosmeticOffer
-	2,  // 5: shop.v1.GetMyCosmeticsResponse.owned:type_name -> shop.v1.CosmeticItem
-	2,  // 6: shop.v1.GetMyCosmeticsResponse.worn:type_name -> shop.v1.CosmeticItem
-	15, // 7: shop.v1.GetMyCosmeticsResponse.pending_orders:type_name -> shop.v1.CosmeticOrder
-	2,  // 8: shop.v1.WornCosmetics.items:type_name -> shop.v1.CosmeticItem
-	9,  // 9: shop.v1.GetWornCosmeticsResponse.worn:type_name -> shop.v1.WornCosmetics
-	0,  // 10: shop.v1.EquipCosmeticRequest.slot:type_name -> shop.v1.CosmeticSlot
-	1,  // 11: shop.v1.CosmeticOrder.state:type_name -> shop.v1.CosmeticOrderState
-	3,  // 12: shop.v1.CosmeticOrder.offer:type_name -> shop.v1.CosmeticOffer
-	15, // 13: shop.v1.GetMyCosmeticOrderResponse.order:type_name -> shop.v1.CosmeticOrder
-	4,  // 14: shop.v1.CosmeticService.ListCosmetics:input_type -> shop.v1.ListCosmeticsRequest
-	6,  // 15: shop.v1.CosmeticService.GetMyCosmetics:input_type -> shop.v1.GetMyCosmeticsRequest
-	8,  // 16: shop.v1.CosmeticService.GetWornCosmetics:input_type -> shop.v1.GetWornCosmeticsRequest
-	11, // 17: shop.v1.CosmeticService.EquipCosmetic:input_type -> shop.v1.EquipCosmeticRequest
-	13, // 18: shop.v1.CosmeticService.CreateCosmeticCheckout:input_type -> shop.v1.CreateCosmeticCheckoutRequest
-	16, // 19: shop.v1.CosmeticService.GetMyCosmeticOrder:input_type -> shop.v1.GetMyCosmeticOrderRequest
-	5,  // 20: shop.v1.CosmeticService.ListCosmetics:output_type -> shop.v1.ListCosmeticsResponse
-	7,  // 21: shop.v1.CosmeticService.GetMyCosmetics:output_type -> shop.v1.GetMyCosmeticsResponse
-	10, // 22: shop.v1.CosmeticService.GetWornCosmetics:output_type -> shop.v1.GetWornCosmeticsResponse
-	12, // 23: shop.v1.CosmeticService.EquipCosmetic:output_type -> shop.v1.EquipCosmeticResponse
-	14, // 24: shop.v1.CosmeticService.CreateCosmeticCheckout:output_type -> shop.v1.CreateCosmeticCheckoutResponse
-	17, // 25: shop.v1.CosmeticService.GetMyCosmeticOrder:output_type -> shop.v1.GetMyCosmeticOrderResponse
-	20, // [20:26] is the sub-list for method output_type
-	14, // [14:20] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	20, // 0: shop.v1.SendEmoteRequest.message:type_name -> chat.v1.SendMessageRequest
+	21, // 1: shop.v1.SendEmoteResponse.message:type_name -> chat.v1.ChatMessage
+	0,  // 2: shop.v1.CosmeticItem.slot:type_name -> shop.v1.CosmeticSlot
+	4,  // 3: shop.v1.CosmeticOffer.items:type_name -> shop.v1.CosmeticItem
+	22, // 4: shop.v1.CosmeticOffer.starts_at:type_name -> google.protobuf.Timestamp
+	22, // 5: shop.v1.CosmeticOffer.ends_at:type_name -> google.protobuf.Timestamp
+	5,  // 6: shop.v1.ListCosmeticsResponse.offers:type_name -> shop.v1.CosmeticOffer
+	4,  // 7: shop.v1.GetMyCosmeticsResponse.owned:type_name -> shop.v1.CosmeticItem
+	4,  // 8: shop.v1.GetMyCosmeticsResponse.worn:type_name -> shop.v1.CosmeticItem
+	17, // 9: shop.v1.GetMyCosmeticsResponse.pending_orders:type_name -> shop.v1.CosmeticOrder
+	4,  // 10: shop.v1.WornCosmetics.items:type_name -> shop.v1.CosmeticItem
+	11, // 11: shop.v1.GetWornCosmeticsResponse.worn:type_name -> shop.v1.WornCosmetics
+	0,  // 12: shop.v1.EquipCosmeticRequest.slot:type_name -> shop.v1.CosmeticSlot
+	1,  // 13: shop.v1.CosmeticOrder.state:type_name -> shop.v1.CosmeticOrderState
+	5,  // 14: shop.v1.CosmeticOrder.offer:type_name -> shop.v1.CosmeticOffer
+	17, // 15: shop.v1.GetMyCosmeticOrderResponse.order:type_name -> shop.v1.CosmeticOrder
+	6,  // 16: shop.v1.CosmeticService.ListCosmetics:input_type -> shop.v1.ListCosmeticsRequest
+	8,  // 17: shop.v1.CosmeticService.GetMyCosmetics:input_type -> shop.v1.GetMyCosmeticsRequest
+	10, // 18: shop.v1.CosmeticService.GetWornCosmetics:input_type -> shop.v1.GetWornCosmeticsRequest
+	13, // 19: shop.v1.CosmeticService.EquipCosmetic:input_type -> shop.v1.EquipCosmeticRequest
+	15, // 20: shop.v1.CosmeticService.CreateCosmeticCheckout:input_type -> shop.v1.CreateCosmeticCheckoutRequest
+	18, // 21: shop.v1.CosmeticService.GetMyCosmeticOrder:input_type -> shop.v1.GetMyCosmeticOrderRequest
+	2,  // 22: shop.v1.CosmeticService.SendEmote:input_type -> shop.v1.SendEmoteRequest
+	7,  // 23: shop.v1.CosmeticService.ListCosmetics:output_type -> shop.v1.ListCosmeticsResponse
+	9,  // 24: shop.v1.CosmeticService.GetMyCosmetics:output_type -> shop.v1.GetMyCosmeticsResponse
+	12, // 25: shop.v1.CosmeticService.GetWornCosmetics:output_type -> shop.v1.GetWornCosmeticsResponse
+	14, // 26: shop.v1.CosmeticService.EquipCosmetic:output_type -> shop.v1.EquipCosmeticResponse
+	16, // 27: shop.v1.CosmeticService.CreateCosmeticCheckout:output_type -> shop.v1.CreateCosmeticCheckoutResponse
+	19, // 28: shop.v1.CosmeticService.GetMyCosmeticOrder:output_type -> shop.v1.GetMyCosmeticOrderResponse
+	3,  // 29: shop.v1.CosmeticService.SendEmote:output_type -> shop.v1.SendEmoteResponse
+	23, // [23:30] is the sub-list for method output_type
+	16, // [16:23] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_shop_v1_cosmetics_proto_init() }
@@ -1167,7 +1278,7 @@ func file_shop_v1_cosmetics_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shop_v1_cosmetics_proto_rawDesc), len(file_shop_v1_cosmetics_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   16,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

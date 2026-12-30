@@ -113,6 +113,7 @@ Written by `make context-map` from the code; see [The context map](context-map.m
 | `scoring → planet` | call (sync Connect) | `InternalService/GetTerritories` |
 | `scoring → planet` | event (Redis Streams) | `TilesTaken` |
 | `scoring → player` | event (Redis Streams) | `PlayerCreated`, `PlayerForgotten`, `PlayerLeaving`, `PlayerReturned` |
+| `shop → chat` | call (sync Connect) | `InternalService/PostEmote` |
 | `shop → flags` | call (sync Connect) | `InternalService/GetPayable`, `InternalService/GrantTime`, `InternalService/TakeBackTime`, `InternalService/UseCredit` |
 | `shop → flags` | event (Redis Streams) | `FlagApprovalWithdrawn`, `FlagRemoved`, `SubmissionRejected` |
 | `shop → progression` | call (sync Connect) | `InternalService/GetStreakRepair`, `InternalService/GrantFreezes`, `InternalService/RepairStreak` |

@@ -37,12 +37,14 @@ import {
     ReactionCount as ReactionCountPb,
 } from "../gen/grpc/chat/v1/chat_pb.ts";
 import {ChatService} from "../gen/grpc/chat/v1/chat_connect.ts";
+import {CosmeticService} from "../gen/grpc/shop/v1/cosmetics_connect.ts";
 import {Code, ConnectError, PromiseClient} from "@connectrpc/connect";
 import {NO_TIMEOUT, openStream, retrying} from "@clickplanet/net/transport.ts";
 import {SESSION_HEADER, SessionProvider, withClickSession} from "./session.ts";
 import {FlagMissionOrder} from "./missions.ts";
 import {Game} from "./minigames.ts";
 import {CLASH_GAMES} from "./clashes.ts";
+import {emoteByText} from "../app/chat/emotes.ts";
 
 // The room a call names: none for the World.
 type Room = {flagRoom?: string, clashRoom?: string}
@@ -54,27 +56,33 @@ export class ChatServiceBackend implements ChatSender, ChatHistoryGetter, ChatLi
         private client: PromiseClient<typeof ChatService>,
         private readonly session: SessionProvider,
         private readonly keepalive: PromiseClient<typeof ChatService>,
+        private readonly cosmetics?: Pick<PromiseClient<typeof CosmeticService>, "sendEmote">,
         private readonly room: Room = WORLD,
     ) {
     }
 
     public flagRoom(flag: string): ChatServiceBackend {
-        return new ChatServiceBackend(this.client, this.session, this.keepalive, {flagRoom: flag})
+        return new ChatServiceBackend(this.client, this.session, this.keepalive, this.cosmetics, {flagRoom: flag})
     }
 
     public clashRoom(clashId: string): ChatServiceBackend {
-        return new ChatServiceBackend(this.client, this.session, this.keepalive, {clashRoom: clashId})
+        return new ChatServiceBackend(this.client, this.session, this.keepalive, this.cosmetics, {clashRoom: clashId})
     }
 
     public async sendMessage(message: OutgoingMessage): Promise<ChatMessage> {
         try {
-            const res = await this.authenticated((headers) => this.client.sendMessage({
+            const request = {
                 countryId: message.countryCode,
-                body: message.gif ? {case: "gif", value: message.gif} : {case: "text", value: message.text},
+                body: message.gif ? {case: "gif", value: message.gif} as const : {case: "text", value: message.text} as const,
                 replyToMessageId: message.replyTo,
-                emote: message.emote,
                 ...this.room,
-            }, {headers}))
+            }
+            const cosmetics = this.cosmetics
+            const packId = message.emote && emoteByText.get(message.text)?.design
+            if (message.emote && (!cosmetics || !packId)) throw new ChatRejectedError()
+            const res = await this.authenticated<{message?: ChatMessagePb}>(headers => packId && cosmetics
+                ? cosmetics.sendEmote({packId, message: request}, {headers})
+                : this.client.sendMessage(request, {headers}))
 
             if (!res.message) throw new ChatRejectedError()
 

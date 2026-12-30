@@ -142,7 +142,7 @@ func TestCosmeticRPCMountLeavesOnlyOffersAndWornItemsPublic(t *testing.T) {
 	require.NoError(t, err)
 	catalog.LiveMode = true
 	rpc := &testCosmeticRPC{}
-	require.NoError(t, mountCosmetics(cpbootstrap.Props{RPC: rpc, Sessions: rpc}, clock, nil, catalog, cosmetics.New(clock, cosmetics.Catalog{}, nil, nil)))
+	require.NoError(t, mountCosmetics(cpbootstrap.Props{RPC: rpc, Sessions: rpc}, clock, nil, catalog, cosmetics.New(clock, cosmetics.Catalog{}, nil, nil), nil))
 	ts := httptest.NewServer(rpc.handler)
 	t.Cleanup(ts.Close)
 	client := shopv1connect.NewCosmeticServiceClient(ts.Client(), ts.URL)

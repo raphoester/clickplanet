@@ -57,24 +57,18 @@ func (s *testSuite) SetupTest() {
 		messages.NewDrafts(&messages.SequentialIDs{}, s.clock, messages.NewLimits(0), cpflags.Codes{},
 			messages.NewRooms(messages.FakeFlags{guest: "fr"}, messages.FakeWriters{})),
 		s.thread,
-		testEmotes{},
 	)
 }
 
-type testEmotes struct{}
-
-func (testEmotes) OwnsEmotePack(_ context.Context, account messages.AccountID, pack string) (bool, error) {
-	return account == ada && pack == "emotes.pl", nil
-}
-
-func (s *testSuite) TestOnlyAnOwnedEmoteCanBeSentAsArt() {
+func (s *testSuite) TestAnEmoteMustMatchThePackAndComeFromAPlayer() {
 	in := validIn()
-	in.Account, in.Emote = ada, true
+	in.Account, in.EmotePack = ada, "emotes.pl"
 	in.Text = "[The Void celebrates!]"
 	_, err := s.send(in)
 	s.Require().ErrorIs(err, messages.ErrInvalidMessage)
 	in.Text = "[Polish eagle celebrates!]"
 	in.Account = guest
+	s.authors.guests = map[messages.AccountID]bool{guest: true}
 	_, err = s.send(in)
 	s.Require().ErrorIs(err, messages.ErrInvalidMessage)
 	s.Empty(s.kept())
@@ -88,7 +82,7 @@ func (s *testSuite) TestOnlyAnOwnedEmoteCanBeSentAsArt() {
 	s.Equal(sent, s.kept()[0].Message)
 	s.Equal(sent, s.published()[0])
 
-	in.Emote = false
+	in.EmotePack = ""
 	plain, err := s.send(in)
 	s.Require().NoError(err)
 	s.Require().NotNil(plain.Emote)
@@ -406,7 +400,7 @@ func (s *testSuite) TestABannedPhraseIsRefusedAsAnInvalidMessageAndNeitherKeptNo
 		messages.NewDrafts(&messages.SequentialIDs{}, s.clock,
 			messages.NewLimits(0).WithBanned(messages.NewBanned(messages.DefaultBannedPhrases...)), cpflags.Codes{},
 			messages.NewRooms(messages.FakeFlags{}, messages.FakeWriters{})),
-		s.thread, nil)
+		s.thread)
 	in := validIn()
 	in.Text = "S I E G  H E I L"
 

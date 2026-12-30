@@ -5,6 +5,7 @@
 
 import type { BinaryReadOptions, FieldList, JsonReadOptions, JsonValue, PartialMessage, PlainMessage } from "@bufbuild/protobuf";
 import { Message, proto3, protoInt64, Timestamp } from "@bufbuild/protobuf";
+import { ChatMessage, SendMessageRequest } from "./chat_pb.js";
 
 /**
  * The kinds of room another module opens. A flag's room is the chat's own, from planet's allegiances.
@@ -127,6 +128,104 @@ proto3.util.setEnumType(AnnouncementKind, "chat.v1.AnnouncementKind", [
   { no: 12, name: "ANNOUNCEMENT_KIND_CLASH_ENDED" },
   { no: 13, name: "ANNOUNCEMENT_KIND_CLASH_FACT" },
 ]);
+
+/**
+ * @generated from message chat.v1.PostEmoteRequest
+ */
+export class PostEmoteRequest extends Message<PostEmoteRequest> {
+  /**
+   * @generated from field: string account_id = 1;
+   */
+  accountId = "";
+
+  /**
+   * @generated from field: string source_ip = 2;
+   */
+  sourceIp = "";
+
+  /**
+   * @generated from field: string user_agent = 3;
+   */
+  userAgent = "";
+
+  /**
+   * @generated from field: string pack_id = 4;
+   */
+  packId = "";
+
+  /**
+   * @generated from field: chat.v1.SendMessageRequest message = 5;
+   */
+  message?: SendMessageRequest;
+
+  constructor(data?: PartialMessage<PostEmoteRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chat.v1.PostEmoteRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "account_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "source_ip", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "user_agent", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "pack_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "message", kind: "message", T: SendMessageRequest },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PostEmoteRequest {
+    return new PostEmoteRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PostEmoteRequest {
+    return new PostEmoteRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PostEmoteRequest {
+    return new PostEmoteRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: PostEmoteRequest | PlainMessage<PostEmoteRequest> | undefined, b: PostEmoteRequest | PlainMessage<PostEmoteRequest> | undefined): boolean {
+    return proto3.util.equals(PostEmoteRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message chat.v1.PostEmoteResponse
+ */
+export class PostEmoteResponse extends Message<PostEmoteResponse> {
+  /**
+   * @generated from field: chat.v1.ChatMessage message = 1;
+   */
+  message?: ChatMessage;
+
+  constructor(data?: PartialMessage<PostEmoteResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "chat.v1.PostEmoteResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "message", kind: "message", T: ChatMessage },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PostEmoteResponse {
+    return new PostEmoteResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PostEmoteResponse {
+    return new PostEmoteResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PostEmoteResponse {
+    return new PostEmoteResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: PostEmoteResponse | PlainMessage<PostEmoteResponse> | undefined, b: PostEmoteResponse | PlainMessage<PostEmoteResponse> | undefined): boolean {
+    return proto3.util.equals(PostEmoteResponse, a, b);
+  }
+}
 
 /**
  * @generated from message chat.v1.OpenRoomRequest

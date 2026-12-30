@@ -194,10 +194,10 @@ func TestTheModulesThatPlayHearOrReadTheQuizzesSpeakTheirLanguage(t *testing.T) 
 	}
 }
 
-func TestShopHearsFlagsAndCallsFlagsAndProgressionAndOnlyPromoAsksShop(t *testing.T) {
+func TestShopHearsFlagsAndCallsFlagsProgressionAndChatAndOnlyPromoAsksShop(t *testing.T) {
 	edges := moduleEdges(t)
 
-	assert.ElementsMatch(t, []string{"flags", "progression"}, edges["shop"])
+	assert.ElementsMatch(t, []string{"flags", "progression", "chat"}, edges["shop"])
 	assert.NotContains(t, edges["flags"], "shop", "flags publishes removals and withdrawn approvals without calling the wallet")
 	for module, upstream := range edges {
 		if module == "promo" {

@@ -21,102 +21,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type OwnsEmotePackRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
-	ItemId        string                 `protobuf:"bytes,2,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *OwnsEmotePackRequest) Reset() {
-	*x = OwnsEmotePackRequest{}
-	mi := &file_shop_v1_internal_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *OwnsEmotePackRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*OwnsEmotePackRequest) ProtoMessage() {}
-
-func (x *OwnsEmotePackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_internal_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use OwnsEmotePackRequest.ProtoReflect.Descriptor instead.
-func (*OwnsEmotePackRequest) Descriptor() ([]byte, []int) {
-	return file_shop_v1_internal_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *OwnsEmotePackRequest) GetAccountId() string {
-	if x != nil {
-		return x.AccountId
-	}
-	return ""
-}
-
-func (x *OwnsEmotePackRequest) GetItemId() string {
-	if x != nil {
-		return x.ItemId
-	}
-	return ""
-}
-
-type OwnsEmotePackResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Owned         bool                   `protobuf:"varint,1,opt,name=owned,proto3" json:"owned,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *OwnsEmotePackResponse) Reset() {
-	*x = OwnsEmotePackResponse{}
-	mi := &file_shop_v1_internal_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *OwnsEmotePackResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*OwnsEmotePackResponse) ProtoMessage() {}
-
-func (x *OwnsEmotePackResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_internal_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use OwnsEmotePackResponse.ProtoReflect.Descriptor instead.
-func (*OwnsEmotePackResponse) Descriptor() ([]byte, []int) {
-	return file_shop_v1_internal_proto_rawDescGZIP(), []int{1}
-}
-
-func (x *OwnsEmotePackResponse) GetOwned() bool {
-	if x != nil {
-		return x.Owned
-	}
-	return false
-}
-
 type GetSaleRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -125,7 +29,7 @@ type GetSaleRequest struct {
 
 func (x *GetSaleRequest) Reset() {
 	*x = GetSaleRequest{}
-	mi := &file_shop_v1_internal_proto_msgTypes[2]
+	mi := &file_shop_v1_internal_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -137,7 +41,7 @@ func (x *GetSaleRequest) String() string {
 func (*GetSaleRequest) ProtoMessage() {}
 
 func (x *GetSaleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_internal_proto_msgTypes[2]
+	mi := &file_shop_v1_internal_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -150,7 +54,7 @@ func (x *GetSaleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSaleRequest.ProtoReflect.Descriptor instead.
 func (*GetSaleRequest) Descriptor() ([]byte, []int) {
-	return file_shop_v1_internal_proto_rawDescGZIP(), []int{2}
+	return file_shop_v1_internal_proto_rawDescGZIP(), []int{0}
 }
 
 type GetSaleResponse struct {
@@ -164,7 +68,7 @@ type GetSaleResponse struct {
 
 func (x *GetSaleResponse) Reset() {
 	*x = GetSaleResponse{}
-	mi := &file_shop_v1_internal_proto_msgTypes[3]
+	mi := &file_shop_v1_internal_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -176,7 +80,7 @@ func (x *GetSaleResponse) String() string {
 func (*GetSaleResponse) ProtoMessage() {}
 
 func (x *GetSaleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_internal_proto_msgTypes[3]
+	mi := &file_shop_v1_internal_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -189,7 +93,7 @@ func (x *GetSaleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSaleResponse.ProtoReflect.Descriptor instead.
 func (*GetSaleResponse) Descriptor() ([]byte, []int) {
-	return file_shop_v1_internal_proto_rawDescGZIP(), []int{3}
+	return file_shop_v1_internal_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *GetSaleResponse) GetPlans() []*PlanPrice {
@@ -215,7 +119,7 @@ type GetSourceFunnelRequest struct {
 
 func (x *GetSourceFunnelRequest) Reset() {
 	*x = GetSourceFunnelRequest{}
-	mi := &file_shop_v1_internal_proto_msgTypes[4]
+	mi := &file_shop_v1_internal_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -227,7 +131,7 @@ func (x *GetSourceFunnelRequest) String() string {
 func (*GetSourceFunnelRequest) ProtoMessage() {}
 
 func (x *GetSourceFunnelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_internal_proto_msgTypes[4]
+	mi := &file_shop_v1_internal_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -240,7 +144,7 @@ func (x *GetSourceFunnelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSourceFunnelRequest.ProtoReflect.Descriptor instead.
 func (*GetSourceFunnelRequest) Descriptor() ([]byte, []int) {
-	return file_shop_v1_internal_proto_rawDescGZIP(), []int{4}
+	return file_shop_v1_internal_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *GetSourceFunnelRequest) GetSources() []string {
@@ -259,7 +163,7 @@ type GetSourceFunnelResponse struct {
 
 func (x *GetSourceFunnelResponse) Reset() {
 	*x = GetSourceFunnelResponse{}
-	mi := &file_shop_v1_internal_proto_msgTypes[5]
+	mi := &file_shop_v1_internal_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -271,7 +175,7 @@ func (x *GetSourceFunnelResponse) String() string {
 func (*GetSourceFunnelResponse) ProtoMessage() {}
 
 func (x *GetSourceFunnelResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_internal_proto_msgTypes[5]
+	mi := &file_shop_v1_internal_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -284,7 +188,7 @@ func (x *GetSourceFunnelResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSourceFunnelResponse.ProtoReflect.Descriptor instead.
 func (*GetSourceFunnelResponse) Descriptor() ([]byte, []int) {
-	return file_shop_v1_internal_proto_rawDescGZIP(), []int{5}
+	return file_shop_v1_internal_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *GetSourceFunnelResponse) GetFunnels() []*SourceFunnel {
@@ -307,7 +211,7 @@ type SourceFunnel struct {
 
 func (x *SourceFunnel) Reset() {
 	*x = SourceFunnel{}
-	mi := &file_shop_v1_internal_proto_msgTypes[6]
+	mi := &file_shop_v1_internal_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -319,7 +223,7 @@ func (x *SourceFunnel) String() string {
 func (*SourceFunnel) ProtoMessage() {}
 
 func (x *SourceFunnel) ProtoReflect() protoreflect.Message {
-	mi := &file_shop_v1_internal_proto_msgTypes[6]
+	mi := &file_shop_v1_internal_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -332,7 +236,7 @@ func (x *SourceFunnel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SourceFunnel.ProtoReflect.Descriptor instead.
 func (*SourceFunnel) Descriptor() ([]byte, []int) {
-	return file_shop_v1_internal_proto_rawDescGZIP(), []int{6}
+	return file_shop_v1_internal_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *SourceFunnel) GetSource() string {
@@ -360,13 +264,7 @@ var File_shop_v1_internal_proto protoreflect.FileDescriptor
 
 const file_shop_v1_internal_proto_rawDesc = "" +
 	"\n" +
-	"\x16shop/v1/internal.proto\x12\ashop.v1\x1a\x12shop/v1/shop.proto\"N\n" +
-	"\x14OwnsEmotePackRequest\x12\x1d\n" +
-	"\n" +
-	"account_id\x18\x01 \x01(\tR\taccountId\x12\x17\n" +
-	"\aitem_id\x18\x02 \x01(\tR\x06itemId\"-\n" +
-	"\x15OwnsEmotePackResponse\x12\x14\n" +
-	"\x05owned\x18\x01 \x01(\bR\x05owned\"\x10\n" +
+	"\x16shop/v1/internal.proto\x12\ashop.v1\x1a\x12shop/v1/shop.proto\"\x10\n" +
 	"\x0eGetSaleRequest\"l\n" +
 	"\x0fGetSaleResponse\x12(\n" +
 	"\x05plans\x18\x01 \x03(\v2\x12.shop.v1.PlanPriceR\x05plans\x12&\n" +
@@ -379,11 +277,10 @@ const file_shop_v1_internal_proto_rawDesc = "" +
 	"\fSourceFunnel\x12\x16\n" +
 	"\x06source\x18\x01 \x01(\tR\x06source\x12\x16\n" +
 	"\x06opened\x18\x02 \x01(\rR\x06opened\x12\x12\n" +
-	"\x04paid\x18\x03 \x01(\rR\x04paid2\x84\x02\n" +
+	"\x04paid\x18\x03 \x01(\rR\x04paid2\xaf\x01\n" +
 	"\x0fInternalService\x12A\n" +
 	"\aGetSale\x12\x17.shop.v1.GetSaleRequest\x1a\x18.shop.v1.GetSaleResponse\"\x03\x90\x02\x01\x12Y\n" +
-	"\x0fGetSourceFunnel\x12\x1f.shop.v1.GetSourceFunnelRequest\x1a .shop.v1.GetSourceFunnelResponse\"\x03\x90\x02\x01\x12S\n" +
-	"\rOwnsEmotePack\x12\x1d.shop.v1.OwnsEmotePackRequest\x1a\x1e.shop.v1.OwnsEmotePackResponse\"\x03\x90\x02\x01B\xa7\x01\n" +
+	"\x0fGetSourceFunnel\x12\x1f.shop.v1.GetSourceFunnelRequest\x1a .shop.v1.GetSourceFunnelResponse\"\x03\x90\x02\x01B\xa7\x01\n" +
 	"\vcom.shop.v1B\rInternalProtoP\x01ZLgithub.com/raphoester/clickplanet.lol-backend/generated/proto/shop/v1;shopv1\xa2\x02\x03SXX\xaa\x02\aShop.V1\xca\x02\aShop\\V1\xe2\x02\x13Shop\\V1\\GPBMetadata\xea\x02\bShop::V1b\x06proto3"
 
 var (
@@ -398,30 +295,26 @@ func file_shop_v1_internal_proto_rawDescGZIP() []byte {
 	return file_shop_v1_internal_proto_rawDescData
 }
 
-var file_shop_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_shop_v1_internal_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_shop_v1_internal_proto_goTypes = []any{
-	(*OwnsEmotePackRequest)(nil),    // 0: shop.v1.OwnsEmotePackRequest
-	(*OwnsEmotePackResponse)(nil),   // 1: shop.v1.OwnsEmotePackResponse
-	(*GetSaleRequest)(nil),          // 2: shop.v1.GetSaleRequest
-	(*GetSaleResponse)(nil),         // 3: shop.v1.GetSaleResponse
-	(*GetSourceFunnelRequest)(nil),  // 4: shop.v1.GetSourceFunnelRequest
-	(*GetSourceFunnelResponse)(nil), // 5: shop.v1.GetSourceFunnelResponse
-	(*SourceFunnel)(nil),            // 6: shop.v1.SourceFunnel
-	(*PlanPrice)(nil),               // 7: shop.v1.PlanPrice
-	(*Sale)(nil),                    // 8: shop.v1.Sale
+	(*GetSaleRequest)(nil),          // 0: shop.v1.GetSaleRequest
+	(*GetSaleResponse)(nil),         // 1: shop.v1.GetSaleResponse
+	(*GetSourceFunnelRequest)(nil),  // 2: shop.v1.GetSourceFunnelRequest
+	(*GetSourceFunnelResponse)(nil), // 3: shop.v1.GetSourceFunnelResponse
+	(*SourceFunnel)(nil),            // 4: shop.v1.SourceFunnel
+	(*PlanPrice)(nil),               // 5: shop.v1.PlanPrice
+	(*Sale)(nil),                    // 6: shop.v1.Sale
 }
 var file_shop_v1_internal_proto_depIdxs = []int32{
-	7, // 0: shop.v1.GetSaleResponse.plans:type_name -> shop.v1.PlanPrice
-	8, // 1: shop.v1.GetSaleResponse.sale:type_name -> shop.v1.Sale
-	6, // 2: shop.v1.GetSourceFunnelResponse.funnels:type_name -> shop.v1.SourceFunnel
-	2, // 3: shop.v1.InternalService.GetSale:input_type -> shop.v1.GetSaleRequest
-	4, // 4: shop.v1.InternalService.GetSourceFunnel:input_type -> shop.v1.GetSourceFunnelRequest
-	0, // 5: shop.v1.InternalService.OwnsEmotePack:input_type -> shop.v1.OwnsEmotePackRequest
-	3, // 6: shop.v1.InternalService.GetSale:output_type -> shop.v1.GetSaleResponse
-	5, // 7: shop.v1.InternalService.GetSourceFunnel:output_type -> shop.v1.GetSourceFunnelResponse
-	1, // 8: shop.v1.InternalService.OwnsEmotePack:output_type -> shop.v1.OwnsEmotePackResponse
-	6, // [6:9] is the sub-list for method output_type
-	3, // [3:6] is the sub-list for method input_type
+	5, // 0: shop.v1.GetSaleResponse.plans:type_name -> shop.v1.PlanPrice
+	6, // 1: shop.v1.GetSaleResponse.sale:type_name -> shop.v1.Sale
+	4, // 2: shop.v1.GetSourceFunnelResponse.funnels:type_name -> shop.v1.SourceFunnel
+	0, // 3: shop.v1.InternalService.GetSale:input_type -> shop.v1.GetSaleRequest
+	2, // 4: shop.v1.InternalService.GetSourceFunnel:input_type -> shop.v1.GetSourceFunnelRequest
+	1, // 5: shop.v1.InternalService.GetSale:output_type -> shop.v1.GetSaleResponse
+	3, // 6: shop.v1.InternalService.GetSourceFunnel:output_type -> shop.v1.GetSourceFunnelResponse
+	5, // [5:7] is the sub-list for method output_type
+	3, // [3:5] is the sub-list for method input_type
 	3, // [3:3] is the sub-list for extension type_name
 	3, // [3:3] is the sub-list for extension extendee
 	0, // [0:3] is the sub-list for field type_name
@@ -433,14 +326,14 @@ func file_shop_v1_internal_proto_init() {
 		return
 	}
 	file_shop_v1_shop_proto_init()
-	file_shop_v1_internal_proto_msgTypes[3].OneofWrappers = []any{}
+	file_shop_v1_internal_proto_msgTypes[1].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shop_v1_internal_proto_rawDesc), len(file_shop_v1_internal_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -38,10 +38,6 @@ type Thread interface {
 	Reply(ctx context.Context, draft messages.Message, replyTo messages.MessageID) (messages.Message, error)
 }
 
-type EmoteOwnership interface {
-	OwnsEmotePack(ctx context.Context, account messages.AccountID, pack string) (bool, error)
-}
-
 const writeTimeout = 5 * time.Second
 
 type In struct {
@@ -49,7 +45,7 @@ type In struct {
 	Room      messages.Room
 	CountryID string
 	Text      string
-	Emote     bool
+	EmotePack string
 	Gif       messages.Gif
 	ReplyTo   messages.MessageID
 	UserAgent string
@@ -61,7 +57,6 @@ func New(
 	authors Authors,
 	drafts Drafts,
 	thread Thread,
-	emotes EmoteOwnership,
 ) *UseCase {
 	return &UseCase{
 		appender:  appender,
@@ -69,7 +64,6 @@ func New(
 		authors:   authors,
 		drafts:    drafts,
 		thread:    thread,
-		emotes:    emotes,
 	}
 }
 
@@ -79,7 +73,6 @@ type UseCase struct {
 	authors   Authors
 	drafts    Drafts
 	thread    Thread
-	emotes    EmoteOwnership
 }
 
 func (u *UseCase) Execute(ctx context.Context, in In) (messages.Message, error) {
@@ -106,23 +99,14 @@ func (u *UseCase) Execute(ctx context.Context, in In) (messages.Message, error) 
 	if err := message.CheckSender(author); err != nil {
 		return messages.Message{}, fmt.Errorf("failed to accept the sender: %w", err)
 	}
+	emote := in.EmotePack != ""
+	if emote && (author.Guest() || message.EmotePack() != in.EmotePack) {
+		return messages.Message{}, messages.ErrInvalidMessage
+	}
+	message = message.MarkEmote(emote)
 
 	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
 	defer cancel()
-	if in.Emote {
-		pack := message.EmotePack()
-		if pack == "" || author.Guest() || u.emotes == nil {
-			return messages.Message{}, messages.ErrInvalidMessage
-		}
-		owned, err := u.emotes.OwnsEmotePack(ctx, in.Account, pack)
-		if err != nil {
-			return messages.Message{}, fmt.Errorf("check emote ownership: %w", err)
-		}
-		if !owned {
-			return messages.Message{}, messages.ErrInvalidMessage
-		}
-	}
-	message = message.MarkEmote(in.Emote)
 	if err := u.appender.Append(ctx, messages.NewRecord(message, ip, in.UserAgent)); err != nil {
 		return messages.Message{}, fmt.Errorf("failed to store chat message: %w", err)
 	}

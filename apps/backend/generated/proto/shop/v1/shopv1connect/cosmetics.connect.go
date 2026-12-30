@@ -51,6 +51,9 @@ const (
 	// CosmeticServiceGetMyCosmeticOrderProcedure is the fully-qualified name of the CosmeticService's
 	// GetMyCosmeticOrder RPC.
 	CosmeticServiceGetMyCosmeticOrderProcedure = "/shop.v1.CosmeticService/GetMyCosmeticOrder"
+	// CosmeticServiceSendEmoteProcedure is the fully-qualified name of the CosmeticService's SendEmote
+	// RPC.
+	CosmeticServiceSendEmoteProcedure = "/shop.v1.CosmeticService/SendEmote"
 )
 
 // CosmeticServiceClient is a client for the shop.v1.CosmeticService service.
@@ -68,6 +71,8 @@ type CosmeticServiceClient interface {
 	CreateCosmeticCheckout(context.Context, *connect.Request[v1.CreateCosmeticCheckoutRequest]) (*connect.Response[v1.CreateCosmeticCheckoutResponse], error)
 	// NotFound for unknown orders and orders belonging to anyone else.
 	GetMyCosmeticOrder(context.Context, *connect.Request[v1.GetMyCosmeticOrderRequest]) (*connect.Response[v1.GetMyCosmeticOrderResponse], error)
+	// Post a chat emote from a pack the signed-in caller owns.
+	SendEmote(context.Context, *connect.Request[v1.SendEmoteRequest]) (*connect.Response[v1.SendEmoteResponse], error)
 }
 
 // NewCosmeticServiceClient constructs a client for the shop.v1.CosmeticService service. By default,
@@ -119,6 +124,12 @@ func NewCosmeticServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(cosmeticServiceMethods.ByName("GetMyCosmeticOrder")),
 			connect.WithClientOptions(opts...),
 		),
+		sendEmote: connect.NewClient[v1.SendEmoteRequest, v1.SendEmoteResponse](
+			httpClient,
+			baseURL+CosmeticServiceSendEmoteProcedure,
+			connect.WithSchema(cosmeticServiceMethods.ByName("SendEmote")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -130,6 +141,7 @@ type cosmeticServiceClient struct {
 	equipCosmetic          *connect.Client[v1.EquipCosmeticRequest, v1.EquipCosmeticResponse]
 	createCosmeticCheckout *connect.Client[v1.CreateCosmeticCheckoutRequest, v1.CreateCosmeticCheckoutResponse]
 	getMyCosmeticOrder     *connect.Client[v1.GetMyCosmeticOrderRequest, v1.GetMyCosmeticOrderResponse]
+	sendEmote              *connect.Client[v1.SendEmoteRequest, v1.SendEmoteResponse]
 }
 
 // ListCosmetics calls shop.v1.CosmeticService.ListCosmetics.
@@ -162,6 +174,11 @@ func (c *cosmeticServiceClient) GetMyCosmeticOrder(ctx context.Context, req *con
 	return c.getMyCosmeticOrder.CallUnary(ctx, req)
 }
 
+// SendEmote calls shop.v1.CosmeticService.SendEmote.
+func (c *cosmeticServiceClient) SendEmote(ctx context.Context, req *connect.Request[v1.SendEmoteRequest]) (*connect.Response[v1.SendEmoteResponse], error) {
+	return c.sendEmote.CallUnary(ctx, req)
+}
+
 // CosmeticServiceHandler is an implementation of the shop.v1.CosmeticService service.
 type CosmeticServiceHandler interface {
 	// Offers available by the server's clock, empty while sales are off.
@@ -177,6 +194,8 @@ type CosmeticServiceHandler interface {
 	CreateCosmeticCheckout(context.Context, *connect.Request[v1.CreateCosmeticCheckoutRequest]) (*connect.Response[v1.CreateCosmeticCheckoutResponse], error)
 	// NotFound for unknown orders and orders belonging to anyone else.
 	GetMyCosmeticOrder(context.Context, *connect.Request[v1.GetMyCosmeticOrderRequest]) (*connect.Response[v1.GetMyCosmeticOrderResponse], error)
+	// Post a chat emote from a pack the signed-in caller owns.
+	SendEmote(context.Context, *connect.Request[v1.SendEmoteRequest]) (*connect.Response[v1.SendEmoteResponse], error)
 }
 
 // NewCosmeticServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -224,6 +243,12 @@ func NewCosmeticServiceHandler(svc CosmeticServiceHandler, opts ...connect.Handl
 		connect.WithSchema(cosmeticServiceMethods.ByName("GetMyCosmeticOrder")),
 		connect.WithHandlerOptions(opts...),
 	)
+	cosmeticServiceSendEmoteHandler := connect.NewUnaryHandler(
+		CosmeticServiceSendEmoteProcedure,
+		svc.SendEmote,
+		connect.WithSchema(cosmeticServiceMethods.ByName("SendEmote")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/shop.v1.CosmeticService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case CosmeticServiceListCosmeticsProcedure:
@@ -238,6 +263,8 @@ func NewCosmeticServiceHandler(svc CosmeticServiceHandler, opts ...connect.Handl
 			cosmeticServiceCreateCosmeticCheckoutHandler.ServeHTTP(w, r)
 		case CosmeticServiceGetMyCosmeticOrderProcedure:
 			cosmeticServiceGetMyCosmeticOrderHandler.ServeHTTP(w, r)
+		case CosmeticServiceSendEmoteProcedure:
+			cosmeticServiceSendEmoteHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -269,4 +296,8 @@ func (UnimplementedCosmeticServiceHandler) CreateCosmeticCheckout(context.Contex
 
 func (UnimplementedCosmeticServiceHandler) GetMyCosmeticOrder(context.Context, *connect.Request[v1.GetMyCosmeticOrderRequest]) (*connect.Response[v1.GetMyCosmeticOrderResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("shop.v1.CosmeticService.GetMyCosmeticOrder is not implemented"))
+}
+
+func (UnimplementedCosmeticServiceHandler) SendEmote(context.Context, *connect.Request[v1.SendEmoteRequest]) (*connect.Response[v1.SendEmoteResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("shop.v1.CosmeticService.SendEmote is not implemented"))
 }

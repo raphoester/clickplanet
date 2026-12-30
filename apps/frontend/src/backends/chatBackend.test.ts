@@ -553,6 +553,24 @@ describe("decodedAnnouncement", () => {
 })
 
 describe("ChatServiceBackend.sendMessage", () => {
+    it("sends a sticker reply through the shop with its room, then reads the server's artwork marker", async () => {
+        const text = "[Polish eagle celebrates!]"
+        const sendMessage = vi.fn()
+        const sendEmote = vi.fn().mockResolvedValue({message: new ChatMessagePb({
+            body: {case: "text", value: text}, emote: true,
+        })})
+        const chat = new ChatServiceBackend({sendMessage} as unknown as PromiseClient<typeof ChatService>,
+            session(), unusedKeepalive, {sendEmote}).flagRoom("fr")
+
+        const sent = await chat.sendMessage({...outgoing, text, emote: true, replyTo: "message-0"})
+
+        expect(sendMessage).not.toHaveBeenCalled()
+        expect(sendEmote).toHaveBeenCalledWith({packId: "emotes.pl", message: {
+            countryId: "fr", flagRoom: "fr", replyToMessageId: "message-0", body: {case: "text", value: text},
+        }}, expect.anything())
+        expect(sent).toMatchObject({text, emote: true})
+    })
+
     it("returns the message the server stamped", async () => {
         const client = {
             sendMessage: vi.fn().mockResolvedValue({message: proto()}),

@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/stripe/stripe-go/v87"
 
+	chatv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/chat/v1"
 	shopv1 "github.com/raphoester/clickplanet.lol-backend/generated/proto/shop/v1"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpctx"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shared/cpoutbox"
@@ -39,6 +40,7 @@ import (
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_my_cosmetics_handler/inventory_query"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_worn_cosmetics_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/get_worn_cosmetics_handler/worn_query"
+	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/shopv1controller/send_emote_handler"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/stripe_gateway"
 	"github.com/raphoester/clickplanet.lol-backend/internal/shop/internal/stripecontroller/receive_notice_handler"
 )
@@ -350,6 +352,17 @@ func TestCosmeticLateBindingCannotBeReleasedByAnUnboundRecoveryRead(t *testing.T
 	assert.Len(t, c.mine(t).GetPendingOrders(), 1)
 }
 
+type emoteChatStub struct {
+	calls []*chatv1.PostEmoteRequest
+}
+
+func (s *emoteChatStub) PostEmote(
+	_ context.Context, req *connect.Request[chatv1.PostEmoteRequest],
+) (*connect.Response[chatv1.PostEmoteResponse], error) {
+	s.calls = append(s.calls, req.Msg)
+	return connect.NewResponse(&chatv1.PostEmoteResponse{Message: &chatv1.ChatMessage{Id: "sent"}}), nil
+}
+
 func TestCosmeticSignedDelayedPaymentAndReversalWhileSalesAreOff(t *testing.T) {
 	c := newCollection(t)
 	ctx := t.Context()
@@ -368,13 +381,31 @@ func TestCosmeticSignedDelayedPaymentAndReversalWhileSalesAreOff(t *testing.T) {
 	c.pages.result = cosmetics.Result{State: cosmetics.Processing, Intent: "pi_pack"}
 	send("evt_wait", stripe.EventTypeCheckoutSessionCompleted, session)
 	require.Empty(t, c.mine(t).GetOwned())
+	chat := &emoteChatStub{}
+	emotes := send_emote_handler.SendEmoteHandler{Collection: c.store, Chat: chat}
+	const sourceIP = "203.0.113.7"
+	guest := cpctx.AddIPToContext(cpctx.AddAccountToContext(ctx, o.Buyer.String()), sourceIP)
+	buyer := cpctx.AddLinkedToContext(guest)
+	post := connect.NewRequest(&shopv1.SendEmoteRequest{
+		PackId: "emotes.pl",
+		Message: &chatv1.SendMessageRequest{
+			CountryId: "fr", Body: &chatv1.SendMessageRequest_Text{Text: "[Polish eagle celebrates!]"},
+			FlagRoom: "fr",
+		},
+	})
+	post.Header().Set("User-Agent", "player")
 	canSendEmotes := func() bool {
 		t.Helper()
-		owned, err := c.store.OwnsEmotePack(ctx, o.Buyer, "emotes.pl")
-		require.NoError(t, err)
-		return owned
+		sent, err := emotes.SendEmote(buyer, post)
+		if err != nil {
+			require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+			return false
+		}
+		require.Equal(t, "sent", sent.Msg.GetMessage().GetId())
+		return true
 	}
 	assert.False(t, canSendEmotes())
+	require.Empty(t, chat.calls)
 	assert.Equal(t, cosmetics.Processing, c.order(t, o.ID).State)
 	page, err := c.sales.Create(ctx, c.checkout)
 	require.NoError(t, err)
@@ -387,6 +418,12 @@ func TestCosmeticSignedDelayedPaymentAndReversalWhileSalesAreOff(t *testing.T) {
 	assert.Empty(t, c.mine(t).GetPendingOrders())
 	assert.Empty(t, c.worn(t))
 	assert.True(t, canSendEmotes())
+	_, guestErr := emotes.SendEmote(guest, post)
+	require.Equal(t, connect.CodePermissionDenied, connect.CodeOf(guestErr))
+	require.Len(t, chat.calls, 1)
+	assert.Equal(t, &chatv1.PostEmoteRequest{
+		AccountId: o.Buyer.String(), SourceIp: sourceIP, UserAgent: "player", PackId: "emotes.pl", Message: post.Msg.GetMessage(),
+	}, chat.calls[0])
 	direct := c.checkout
 	direct.Product = "frame.pl"
 	_, err = c.sales.Create(ctx, direct)
@@ -405,6 +442,7 @@ func TestCosmeticSignedDelayedPaymentAndReversalWhileSalesAreOff(t *testing.T) {
 	send("evt_late", stripe.EventTypeCheckoutSessionCompleted, session)
 	assert.Equal(t, cosmetics.Reversed, c.order(t, o.ID).State)
 	assert.False(t, canSendEmotes())
+	require.Len(t, chat.calls, 1)
 	assert.Empty(t, c.mine(t).GetOwned())
 	assert.Empty(t, c.worn(t))
 	replacement := c.open(t)

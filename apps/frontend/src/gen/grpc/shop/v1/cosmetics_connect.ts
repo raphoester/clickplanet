@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CreateCosmeticCheckoutRequest, CreateCosmeticCheckoutResponse, EquipCosmeticRequest, EquipCosmeticResponse, GetMyCosmeticOrderRequest, GetMyCosmeticOrderResponse, GetMyCosmeticsRequest, GetMyCosmeticsResponse, GetWornCosmeticsRequest, GetWornCosmeticsResponse, ListCosmeticsRequest, ListCosmeticsResponse } from "./cosmetics_pb.js";
+import { CreateCosmeticCheckoutRequest, CreateCosmeticCheckoutResponse, EquipCosmeticRequest, EquipCosmeticResponse, GetMyCosmeticOrderRequest, GetMyCosmeticOrderResponse, GetMyCosmeticsRequest, GetMyCosmeticsResponse, GetWornCosmeticsRequest, GetWornCosmeticsResponse, ListCosmeticsRequest, ListCosmeticsResponse, SendEmoteRequest, SendEmoteResponse } from "./cosmetics_pb.js";
 import { MethodIdempotency, MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -81,6 +81,17 @@ export const CosmeticService = {
       name: "GetMyCosmeticOrder",
       I: GetMyCosmeticOrderRequest,
       O: GetMyCosmeticOrderResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Post a chat emote from a pack the signed-in caller owns.
+     *
+     * @generated from rpc shop.v1.CosmeticService.SendEmote
+     */
+    sendEmote: {
+      name: "SendEmote",
+      I: SendEmoteRequest,
+      O: SendEmoteResponse,
       kind: MethodKind.Unary,
     },
   }

@@ -479,13 +479,6 @@ export class SendMessageRequest extends Message<SendMessageRequest> {
    */
   clashRoom = "";
 
-  /**
-   * Send the canonical emote text as an emote, subject to ownership.
-   *
-   * @generated from field: bool emote = 9;
-   */
-  emote = false;
-
   constructor(data?: PartialMessage<SendMessageRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -500,7 +493,6 @@ export class SendMessageRequest extends Message<SendMessageRequest> {
     { no: 5, name: "reply_to_message_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 6, name: "flag_room", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 8, name: "clash_room", kind: "scalar", T: 9 /* ScalarType.STRING */ },
-    { no: 9, name: "emote", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SendMessageRequest {

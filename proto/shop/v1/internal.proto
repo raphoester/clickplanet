@@ -4,7 +4,7 @@ package shop.v1;
 
 import "shop/v1/shop.proto";
 
-// What another module asks the shop.
+// What another module asks the shop. Promo alone does: the shop never learns what a mail is.
 service InternalService {
   // The sale that runs now, by the server's clock, and the plans with their prices, as ListPlans tells the page. No
   // plans while the shop is off, and no sale outside one.
@@ -19,19 +19,6 @@ service InternalService {
   rpc GetSourceFunnel(GetSourceFunnelRequest) returns (GetSourceFunnelResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-
-  rpc OwnsEmotePack(OwnsEmotePackRequest) returns (OwnsEmotePackResponse) {
-    option idempotency_level = NO_SIDE_EFFECTS;
-  }
-}
-
-message OwnsEmotePackRequest {
-  string account_id = 1;
-  string item_id = 2;
-}
-
-message OwnsEmotePackResponse {
-  bool owned = 1;
 }
 
 message GetSaleRequest {}
