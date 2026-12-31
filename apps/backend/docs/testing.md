@@ -65,8 +65,8 @@ in virtual time. Keep real network calls and the smoke stack on the wall clock.
 - **A test that uses the shared server is external** (`package x_test`): an internal test cannot see it, and `cpredis`'s
   cannot even import `cpredistest`. An `export_test.go` hands it what it needs.
 - **The test images and the base images of both Dockerfiles come from Amazon's public registry**, the same official
-  images as Docker Hub's. Each CI shard pulls the PostgreSQL image before the tests start. When the registry
-  reaches its download quota, the runner uses the same official tag from Docker Hub.
+  images as Docker Hub's. Each CI shard pulls PostgreSQL and Redis before the tests start. When the registry
+  reaches its download quota, the runner uses the same official tags from Docker Hub.
   Testcontainers' reaper exists on Docker Hub only, so `make test` turns it off on GitHub, which throws the machine
   away after each run.
 - **On macOS, testcontainers can hang on the Docker credential helper** in a non-interactive shell. Run
