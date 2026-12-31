@@ -55,7 +55,9 @@ describe("FakeCoinsBackend", () => {
         expect(offers).toContainEqual(FREEZE)
         const prices = Object.fromEntries(offers.flatMap(({item, price}) => item.kind === "capacity" && item.level === 1
             ? [[item.charge, price.coins]] : []))
-        expect(prices).toEqual({shields: 150, spreadClicks: 300, encloseClicks: 300, refill: 1500, virus: 1200, trap: 300, bomb: 1200, mine: 300})
+        expect(prices).toEqual({
+            shields: 150, spreadClicks: 300, encloseClicks: 300, refill: 1500, virus: 1200, trap: 300, bomb: 1200, mine: 300, rally: 300,
+        })
     })
 
     it("buys each level once without adding charges or spending again on a duplicate", async () => {

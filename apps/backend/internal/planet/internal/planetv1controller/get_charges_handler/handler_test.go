@@ -18,7 +18,9 @@ type stubUseCase charges.Held
 func (s stubUseCase) Execute(context.Context) (charges.Held, error) { return charges.Held(s), nil }
 
 func TestTheChargesHeldAreAnswered(t *testing.T) {
-	res, err := get_charges_handler.New(stubUseCase{Bombs: 1, SpreadClicks: 4, ShieldStorageLevel: 1, SpreadStorageLevel: 2}).
+	res, err := get_charges_handler.New(stubUseCase{
+		Bombs: 1, SpreadClicks: 4, ShieldStorageLevel: 1, SpreadStorageLevel: 2, RallyStorageLevel: 1,
+	}).
 		GetCharges(t.Context(), connect.NewRequest(&planetv1.GetChargesRequest{}))
 	require.NoError(t, err)
 
@@ -28,5 +30,6 @@ func TestTheChargesHeldAreAnswered(t *testing.T) {
 	assert.ElementsMatch(t, []*planetv1.StorageLevel{
 		{Kind: planetv1.BonusKind_BONUS_KIND_SHIELDS, Level: 1},
 		{Kind: planetv1.BonusKind_BONUS_KIND_SPREAD_CLICKS, Level: 2},
+		{Kind: planetv1.BonusKind_BONUS_KIND_RALLY, Level: 1},
 	}, res.Msg.GetCharges().GetStorageLevels())
 }

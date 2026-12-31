@@ -123,10 +123,13 @@ describe("the game rules page", () => {
         for (const bonus of ["Refills", "Viruses", "Bombs"]) {
             expect(screen.getByText(`${bonus} · 1 → 2 → 2 → 2`)).toBeTruthy()
         }
-        for (const bonus of ["Enclosures", "Traps", "Mines"]) {
+        for (const bonus of ["Enclosures", "Traps", "Mines", "Rallies"]) {
             expect(screen.getByText(`${bonus} · 3 → 4 → 5 → 6`)).toBeTruthy()
         }
-        expect(screen.queryByLabelText("Rallies, level 1 (%)")).toBeNull()
+        fireEvent.click(screen.getByText("Rallies · 3 → 4 → 5 → 6"))
+        expect(screen.getByLabelText("Rallies, level 1 (%)")).toHaveProperty("placeholder", "33.34")
+        type("Rallies, level 1 (%)", "0")
+        expect(screen.getByText("Rallies · 3 → 3 → 5 → 6")).toBeTruthy()
         pick("Enclosures unlimited: enclose spends no charge", "yes")
         pick("Mines off", "yes")
         expect(screen.getByText("Enclosures · Unlimited")).toBeTruthy()
@@ -139,7 +142,8 @@ describe("the game rules page", () => {
         expect(screen.getByText("Traps · 6 → 7 → 10 → 12")).toBeTruthy()
         save()
         await waitFor(() => expect(sent(admin)?.rules?.charges?.toJson()).toEqual({
-            enclose: {unlimited: true}, mine: {off: true}, trap: {held: 6, storage: {levelOneBps: 2000}},
+            enclose: {unlimited: true}, mine: {off: true}, rally: {storage: {levelOneBps: 0}},
+            trap: {held: 6, storage: {levelOneBps: 2000}},
         }))
     })
 

@@ -32,6 +32,7 @@ const (
 	TrapCapacity    Item = "trap_capacity"
 	BombCapacity    Item = "bomb_capacity"
 	MineCapacity    Item = "mine_capacity"
+	RallyCapacity   Item = "rally_capacity"
 )
 
 // A storage purchase has its own ledger item but uses the corresponding pack's unlock and grant kind.
@@ -44,6 +45,7 @@ var storageKinds = map[Item]Item{
 	TrapCapacity:    "trap",
 	BombCapacity:    "bomb",
 	MineCapacity:    "mine",
+	RallyCapacity:   "rally",
 }
 
 func (i Item) Capacity() bool {

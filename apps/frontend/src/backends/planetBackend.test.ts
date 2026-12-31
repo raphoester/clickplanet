@@ -2097,6 +2097,7 @@ describe("the rules", () => {
                 {kind: BonusKind.SPREAD_CLICKS, limits: [9, 10, 11]},
                 {kind: BonusKind.BOMB, limits: [2, 2, 2]},
                 {kind: BonusKind.RALLY, limits: [4, 5, 6]},
+                {kind: 99 as BonusKind, limits: [7, 8, 9]},
             ],
             tollSteps: [{share: 0.1, slowdown: 1.5}, {share: 0.3, slowdown: 4}], enclosuresUnlimited: true,
             reach: true, knockOut: true, capitalShieldsFixed: false, bombsOff: true, spreadUnlimited: true,
@@ -2112,7 +2113,7 @@ describe("the rules", () => {
 
         await vi.waitFor(() => expect(seen.at(-1)).toEqual({
             blastRadius: 0.03, enclosureMaxTiles: 25, spreadClicks: 8, enclosures: 3, shields: 12, tileShields: 10,
-            storageLimits: {shields: [13, 14, 15], spreadClicks: [9, 10, 11], bomb: [2, 2, 2]},
+            storageLimits: {shields: [13, 14, 15], spreadClicks: [9, 10, 11], bomb: [2, 2, 2], rally: [4, 5, 6]},
             toll: [{share: 0.1, slowdown: 1.5}, {share: 0.3, slowdown: 4}], signInRefill: true, enclosuresUnlimited: true,
             reach: true, knockOut: true, capitalShieldsFixed: false, bombsOff: true, spreadUnlimited: true,
             refillsOff: true, shieldsOff: true, virusesOff: true, minesOff: true, trapsOff: true,
@@ -2331,6 +2332,7 @@ describe("the charges held", () => {
                     {kind: BonusKind.SPREAD_CLICKS, level: 1},
                     {kind: BonusKind.BOMB, level: 1},
                     {kind: BonusKind.RALLY, level: 1},
+                    {kind: 99 as BonusKind, level: 2},
                 ]}),
             })}})
             await new Promise(() => {})
@@ -2342,7 +2344,7 @@ describe("the charges held", () => {
         grant()
 
         await vi.waitFor(() => expect(seen.at(-1)).toEqual({
-            ...NO_CHARGES, bombs: 1, shields: 25, storageLevels: {shields: 2, spreadClicks: 1, bomb: 1},
+            ...NO_CHARGES, bombs: 1, shields: 25, storageLevels: {shields: 2, spreadClicks: 1, bomb: 1, rally: 1},
         }))
         expect(getCharges).toHaveBeenCalledTimes(1)
         backend.close()

@@ -72,6 +72,7 @@ describe("the coin rules", () => {
         expect(ITEMS.map(choice => choice.label)).toEqual([
             ...CHARGES.map(charge => charge.label), "Streak freeze", "Shield capacity", "Spread click capacity",
             "Enclosure capacity", "Refill capacity", "Virus capacity", "Trap capacity", "Bomb capacity", "Mine capacity",
+            "Rally capacity",
         ])
     })
 
@@ -91,7 +92,7 @@ describe("the coin rules", () => {
     it("starts each additional storage offer at its initial level and price", () => {
         const initial = [
             [BonusKind.ENCLOSE_CLICKS, "300"], [BonusKind.REFILL, "1500"], [BonusKind.VIRUS, "1200"],
-            [BonusKind.TRAP, "300"], [BonusKind.BOMB, "1200"], [BonusKind.MINE, "300"],
+            [BonusKind.TRAP, "300"], [BonusKind.BOMB, "1200"], [BonusKind.MINE, "300"], [BonusKind.RALLY, "300"],
         ] as const
         const added = initial.map(([kind, price]) => ({item: {case: "capacity", kind}, quantity: "1", price}))
         expect(offersOf(played()).slice(15)).toEqual(added)
@@ -106,7 +107,8 @@ describe("the coin rules", () => {
         for (const quantity of ["0", "1.5", "4"]) {
             expect(offerFlawOf([{...shield, quantity}])).toBe("Offer 1 has an unsupported capacity upgrade.")
         }
-        expect(offerFlawOf([{...spread, item: {case: "capacity", kind: BonusKind.RALLY}}])).toBe("Offer 1 has an unsupported capacity upgrade.")
+        expect(offerFlawOf([{...spread, item: {case: "capacity", kind: BonusKind.UNSPECIFIED}}]))
+            .toBe("Offer 1 has an unsupported capacity upgrade.")
     })
 
     it("leaves out an offer of no item", () => {

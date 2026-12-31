@@ -303,7 +303,7 @@ func (*Offer_StreakFreezes) isOffer_Item() {}
 
 func (*Offer_Capacity) isOffer_Item() {}
 
-// One permanent storage level for a charge other than rally. Grants no charges.
+// One permanent storage level for a charge. Grants no charges.
 // Planet's active rule set determines the corresponding stack size.
 type Capacity struct {
 	state protoimpl.MessageState `protogen:"open.v1"`

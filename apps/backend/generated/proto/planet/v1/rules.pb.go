@@ -1447,7 +1447,7 @@ func (x *TrapRules) GetStorage() *StorageRules {
 
 type RallyRules struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// How many rallies a hand holds at most.
+	// How many rallies a hand holds before storage upgrades.
 	Held *uint32 `protobuf:"varint,1,opt,name=held,proto3,oneof" json:"held,omitempty"`
 	// The ring's radius, in tile spacings. 1 to 50.
 	Rings *float64 `protobuf:"fixed64,2,opt,name=rings,proto3,oneof" json:"rings,omitempty"`
@@ -1457,7 +1457,8 @@ type RallyRules struct {
 	Cost *float64 `protobuf:"fixed64,4,opt,name=cost,proto3,oneof" json:"cost,omitempty"`
 	// No rally: a call is refused (FailedPrecondition) and the rally stays held, and a grant keeps none, a box's, a quiz's,
 	// a level's fill or an operator's. The rallies held are kept.
-	Off           *bool `protobuf:"varint,5,opt,name=off,proto3,oneof" json:"off,omitempty"`
+	Off           *bool         `protobuf:"varint,5,opt,name=off,proto3,oneof" json:"off,omitempty"`
+	Storage       *StorageRules `protobuf:"bytes,6,opt,name=storage,proto3" json:"storage,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1525,6 +1526,13 @@ func (x *RallyRules) GetOff() bool {
 		return *x.Off
 	}
 	return false
+}
+
+func (x *RallyRules) GetStorage() *StorageRules {
+	if x != nil {
+		return x.Storage
+	}
+	return nil
 }
 
 var File_planet_v1_rules_proto protoreflect.FileDescriptor
@@ -1694,14 +1702,15 @@ const file_planet_v1_rules_proto_rawDesc = "" +
 	"\astorage\x18\x04 \x01(\v2\x17.planet.v1.StorageRulesR\astorageB\a\n" +
 	"\x05_heldB\t\n" +
 	"\a_clicksB\x06\n" +
-	"\x04_off\"\xc5\x01\n" +
+	"\x04_off\"\xf8\x01\n" +
 	"\n" +
 	"RallyRules\x12\x17\n" +
 	"\x04held\x18\x01 \x01(\rH\x00R\x04held\x88\x01\x01\x12\x19\n" +
 	"\x05rings\x18\x02 \x01(\x01H\x01R\x05rings\x88\x01\x01\x12/\n" +
 	"\x05lasts\x18\x03 \x01(\v2\x19.google.protobuf.DurationR\x05lasts\x12\x17\n" +
 	"\x04cost\x18\x04 \x01(\x01H\x02R\x04cost\x88\x01\x01\x12\x15\n" +
-	"\x03off\x18\x05 \x01(\bH\x03R\x03off\x88\x01\x01B\a\n" +
+	"\x03off\x18\x05 \x01(\bH\x03R\x03off\x88\x01\x01\x121\n" +
+	"\astorage\x18\x06 \x01(\v2\x17.planet.v1.StorageRulesR\astorageB\a\n" +
 	"\x05_heldB\b\n" +
 	"\x06_ringsB\a\n" +
 	"\x05_costB\x06\n" +
@@ -1784,11 +1793,12 @@ var file_planet_v1_rules_proto_depIdxs = []int32{
 	10, // 28: planet.v1.MineRules.storage:type_name -> planet.v1.StorageRules
 	10, // 29: planet.v1.TrapRules.storage:type_name -> planet.v1.StorageRules
 	20, // 30: planet.v1.RallyRules.lasts:type_name -> google.protobuf.Duration
-	31, // [31:31] is the sub-list for method output_type
-	31, // [31:31] is the sub-list for method input_type
-	31, // [31:31] is the sub-list for extension type_name
-	31, // [31:31] is the sub-list for extension extendee
-	0,  // [0:31] is the sub-list for field type_name
+	10, // 31: planet.v1.RallyRules.storage:type_name -> planet.v1.StorageRules
+	32, // [32:32] is the sub-list for method output_type
+	32, // [32:32] is the sub-list for method input_type
+	32, // [32:32] is the sub-list for extension type_name
+	32, // [32:32] is the sub-list for extension extendee
+	0,  // [0:32] is the sub-list for field type_name
 }
 
 func init() { file_planet_v1_rules_proto_init() }

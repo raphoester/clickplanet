@@ -4,7 +4,7 @@ export const RULES: BonusRules = {
     blastRadius: 0.03, enclosureMaxTiles: 25, spreadClicks: 8, enclosures: 3, shields: 12, tileShields: 10, toll: [],
     storageLimits: {
         shields: [13, 14, 15], spreadClicks: [9, 10, 11],
-        encloseClicks: [4, 5, 6], trap: [4, 5, 6], mine: [4, 5, 6],
+        encloseClicks: [4, 5, 6], trap: [4, 5, 6], mine: [4, 5, 6], rally: [4, 5, 6],
         refill: [2, 2, 2], bomb: [2, 2, 2], virus: [2, 2, 2],
     },
     signInRefill: false, enclosuresUnlimited: false, spreadUnlimited: false,

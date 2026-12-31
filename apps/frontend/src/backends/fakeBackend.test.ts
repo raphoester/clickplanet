@@ -152,7 +152,7 @@ describe("the fake planet's charges granted by a purchase", () => {
         backend.unlimitEnclosures(true)
         expect(backend.expandCapacity("encloseClicks", 1)).toBe(false)
         backend.unlimitEnclosures(false)
-        for (const kind of ["encloseClicks", "mine", "trap", "refill", "virus", "bomb"] as const) {
+        for (const kind of ["encloseClicks", "mine", "trap", "rally", "refill", "virus", "bomb"] as const) {
             const base = ["refill", "virus", "bomb"].includes(kind) ? 1 : 3
             expect(backend.grantCharges(kind, 10)).toBe(base)
             expect(backend.expandCapacity(kind, 1)).toBe(true)

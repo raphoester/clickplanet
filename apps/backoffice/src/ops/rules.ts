@@ -31,11 +31,11 @@ export const CHARGE_SWITCHES = [
     {kind: "shield", key: "shieldsOff", label: "Shields off", storage: "Shields"},
     {kind: "virus", key: "virusesOff", label: "Viruses off", storage: "Viruses"},
     {kind: "mine", key: "minesOff", label: "Mines off", storage: "Mines"},
-    {kind: "rally", key: "ralliesOff", label: "Rally off"},
+    {kind: "rally", key: "ralliesOff", label: "Rally off", storage: "Rallies"},
     {kind: "trap", key: "trapsOff", label: "Traps off", storage: "Traps"},
 ] as const
 
-export const STORAGE = CHARGE_SWITCHES.filter(charge => "storage" in charge).map(({kind, key, storage: label}) => ({
+export const STORAGE = CHARGE_SWITCHES.map(({kind, key, storage: label}) => ({
     label, kind, key,
     base: `charges.${kind}.${kind === "spread" ? "clicks" : "held"}`,
     fields: ["levelOneBps", "levelTwoBps", "levelThreeBps"].map((key, index): Field => ({

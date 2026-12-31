@@ -50,6 +50,9 @@ func TestSwitchesTakeEffectOnHeldChargesAndGrantsUntilReenabled(t *testing.T) {
 			fill, err := wallet.Fill(ctx, "bob", []Kind{kind})
 			require.NoError(t, err)
 			assert.Empty(t, fill.Paid)
+			upgrade, err := wallet.Expand(ctx, "bob", kind, 1)
+			require.NoError(t, err)
+			assert.Equal(t, upgrade.Before, upgrade.After)
 			assert.Empty(t, store.Kept("bob"))
 
 			current = RulesOf(base)
@@ -125,7 +128,7 @@ func TestCapacityCanExpandAFullStackUnlessItIsOffOrUnlimited(t *testing.T) {
 func TestEachNewStorageUpgradeAddsOneEmptySlotAtTheSeededBase(t *testing.T) {
 	ctx := t.Context()
 	rules := TestRules()
-	for _, kind := range []Kind{KindEncloseClicks, KindRefill, KindVirus, KindTrap, KindBomb, KindMine} {
+	for _, kind := range []Kind{KindEncloseClicks, KindRefill, KindVirus, KindTrap, KindBomb, KindMine, KindRally} {
 		t.Run(string(kind), func(t *testing.T) {
 			wallet := NewCharges(NewMemoryStore(), TestRules)
 			gain, err := wallet.Expand(ctx, "ada", kind, 1)

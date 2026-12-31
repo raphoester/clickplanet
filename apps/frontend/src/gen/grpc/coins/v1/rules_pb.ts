@@ -227,7 +227,7 @@ export class Offer extends Message<Offer> {
 }
 
 /**
- * One permanent storage level for a charge other than rally. Grants no charges.
+ * One permanent storage level for a charge. Grants no charges.
  * Planet's active rule set determines the corresponding stack size.
  *
  * @generated from message coins.v1.Capacity

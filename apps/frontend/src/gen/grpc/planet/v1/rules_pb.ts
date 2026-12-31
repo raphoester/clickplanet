@@ -1205,7 +1205,7 @@ export class TrapRules extends Message<TrapRules> {
  */
 export class RallyRules extends Message<RallyRules> {
   /**
-   * How many rallies a hand holds at most.
+   * How many rallies a hand holds before storage upgrades.
    *
    * @generated from field: optional uint32 held = 1;
    */
@@ -1240,6 +1240,11 @@ export class RallyRules extends Message<RallyRules> {
    */
   off?: boolean;
 
+  /**
+   * @generated from field: planet.v1.StorageRules storage = 6;
+   */
+  storage?: StorageRules;
+
   constructor(data?: PartialMessage<RallyRules>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1253,6 +1258,7 @@ export class RallyRules extends Message<RallyRules> {
     { no: 3, name: "lasts", kind: "message", T: Duration },
     { no: 4, name: "cost", kind: "scalar", T: 1 /* ScalarType.DOUBLE */, opt: true },
     { no: 5, name: "off", kind: "scalar", T: 8 /* ScalarType.BOOL */, opt: true },
+    { no: 6, name: "storage", kind: "message", T: StorageRules },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RallyRules {

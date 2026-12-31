@@ -113,9 +113,10 @@ describe("ConnectCoinsBackend", () => {
         [BonusKind.SPREAD_CLICKS, "spreadClicks"], [BonusKind.SHIELDS, "shields"],
         [BonusKind.ENCLOSE_CLICKS, "encloseClicks"], [BonusKind.REFILL, "refill"],
         [BonusKind.VIRUS, "virus"], [BonusKind.TRAP, "trap"], [BonusKind.BOMB, "bomb"], [BonusKind.MINE, "mine"],
+        [BonusKind.RALLY, "rally"],
     ] as const)("round trips a storage upgrade for %s separately from charges and ignores unsupported kinds", async (kind, charge) => {
         const upgrade = new OfferPb({item: {case: "capacity", value: {kind, level: 2}}, price: 600n})
-        const unknown = new OfferPb({item: {case: "capacity", value: {kind: BonusKind.RALLY, level: 2}}, price: 300n})
+        const unknown = new OfferPb({item: {case: "capacity", value: {kind: 99 as BonusKind, level: 2}}, price: 300n})
         const getOffers = async () => new GetOffersResponse({offers: [upgrade, unknown]})
         const buy = vi.fn(async () => new BuyResponse({balance: 0n}))
         const backend = backendWith({getOffers, buy}, holding("token-1"))

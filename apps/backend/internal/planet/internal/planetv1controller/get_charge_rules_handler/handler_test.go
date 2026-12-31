@@ -98,12 +98,12 @@ func TestStorageLimitsChangeWithTheRulesInForce(t *testing.T) {
 		return out
 	}
 	got := limits()
-	assert.Len(t, got, 8)
+	assert.Len(t, got, len(charges.Kinds))
 	assert.Equal(t, []uint32{63, 66, 69}, got[planetv1.BonusKind_BONUS_KIND_SHIELDS])
 	assert.Equal(t, []uint32{18, 20, 22}, got[planetv1.BonusKind_BONUS_KIND_SPREAD_CLICKS])
 	assert.Equal(t, []uint32{4, 5, 6}, got[planetv1.BonusKind_BONUS_KIND_ENCLOSE_CLICKS])
 	assert.Equal(t, []uint32{2, 2, 2}, got[planetv1.BonusKind_BONUS_KIND_REFILL])
-	assert.NotContains(t, got, planetv1.BonusKind_BONUS_KIND_RALLY)
+	assert.Equal(t, []uint32{4, 5, 6}, got[planetv1.BonusKind_BONUS_KIND_RALLY])
 	rules.Shield.Held, rules.Spread.Clicks = 80, 32
 	rules.Spread.Storage = charges.StorageRules{}
 	got = limits()

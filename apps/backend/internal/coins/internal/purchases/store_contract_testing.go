@@ -69,6 +69,7 @@ func (s *StoreContractSuite) TestAPurchaseOfEachItemIsReadBackPaidThenDelivered(
 	items := []offers.Item{
 		offers.StreakFreeze, offers.ShieldCapacity, offers.SpreadCapacity, offers.EncloseCapacity,
 		offers.RefillCapacity, offers.VirusCapacity, offers.TrapCapacity, offers.BombCapacity, offers.MineCapacity,
+		offers.RallyCapacity,
 	}
 	for number := range planetv1.BonusKind_name {
 		if charge, known := offers.ChargeOf(planetv1.BonusKind(number)); known {

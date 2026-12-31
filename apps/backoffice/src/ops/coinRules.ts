@@ -92,6 +92,7 @@ const CAPACITIES = [
     {kind: BonusKind.TRAP, label: "Trap capacity", price: "300"},
     {kind: BonusKind.BOMB, label: "Bomb capacity", price: "1200"},
     {kind: BonusKind.MINE, label: "Mine capacity", price: "300"},
+    {kind: BonusKind.RALLY, label: "Rally capacity", price: "300"},
 ]
 
 function capacityOf(kind: BonusKind) {

@@ -49,7 +49,7 @@ func Seeded() cprules.Snapshot[*planetv1.Rules] {
 				},
 				Virus: &planetv1.VirusRules{Storage: storage(10000, 10000, 10000), Infections: n(32), Every: d(20 * time.Second), Held: n(1), Off: on(false)},
 				Mine:  &planetv1.MineRules{Storage: storage(3334, 6667, 10000), Held: n(3), Rings: n(2), Off: on(false)},
-				Rally: &planetv1.RallyRules{Held: n(3), Rings: f(18), Lasts: d(3 * time.Minute), Cost: f(0.5), Off: on(false)},
+				Rally: &planetv1.RallyRules{Storage: storage(3334, 6667, 10000), Held: n(3), Rings: f(18), Lasts: d(3 * time.Minute), Cost: f(0.5), Off: on(false)},
 				Trap:  &planetv1.TrapRules{Storage: storage(3334, 6667, 10000), Held: n(3), Clicks: n(10), Off: on(false)},
 			},
 			Frozen:           on(false),

@@ -73,6 +73,8 @@ func (h *Held) storage(kind Kind) *int {
 		return &h.BombStorageLevel
 	case KindMine:
 		return &h.MineStorageLevel
+	case KindRally:
+		return &h.RallyStorageLevel
 	}
 	return nil
 }
@@ -103,6 +105,8 @@ func (r Rules) limit(kind Kind, level int) int {
 		return r.Bomb.Storage.limit(base, level)
 	case KindMine:
 		return r.Mine.Storage.limit(base, level)
+	case KindRally:
+		return r.Rally.Storage.limit(base, level)
 	}
 	return base
 }

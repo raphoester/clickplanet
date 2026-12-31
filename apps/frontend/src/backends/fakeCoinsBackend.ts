@@ -12,7 +12,7 @@ import {
     ShopItem,
 } from "./coins.ts"
 import {MissionsBackend} from "./missions.ts"
-import {ChargeKind, StorageKind} from "../domain/bonus.ts"
+import {ChargeKind} from "../domain/bonus.ts"
 import {coinsOf} from "../domain/coins.ts"
 import {Plan} from "../domain/shop.ts"
 
@@ -31,7 +31,7 @@ export const FAKE_COIN_RATES: CoinRates = {
 
 const charges = (charge: ChargeKind, quantity: number, coins: number): Offer =>
     ({item: {kind: "charges", charge, quantity}, price: {coins}})
-const storage = (charge: StorageKind, level: number, coins: number): Offer =>
+const storage = (charge: ChargeKind, level: number, coins: number): Offer =>
     ({item: {kind: "capacity", charge, level}, price: {coins}})
 
 // The default rule set's offers, as GetOffers answers them.
@@ -57,6 +57,7 @@ export const FAKE_OFFERS: readonly Offer[] = [
     storage("trap", 1, 300),
     storage("bomb", 1, 1200),
     storage("mine", 1, 300),
+    storage("rally", 1, 300),
 ]
 
 // The default flag time on sale, as GetOffers answers it.
@@ -73,7 +74,7 @@ export type FakeFlagTime = {
 // The fake planet's hand: how many of the charges granted it kept.
 export type FakeHand = {
     grantCharges(kind: ChargeKind, quantity: number): number
-    expandCapacity(kind: StorageKind, level: number): boolean
+    expandCapacity(kind: ChargeKind, level: number): boolean
 }
 
 // The fake progression: how many of the streak freezes granted it kept.

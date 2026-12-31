@@ -1,5 +1,5 @@
 import {BonusKind} from "../gen/grpc/planet/v1/planet_pb.ts"
-import {BonusReward, BonusRules, ChargeKind, StorageKind} from "../domain/bonus.ts"
+import {BonusReward, BonusRules, ChargeKind} from "../domain/bonus.ts"
 
 export function chargeKindOf(kind: BonusKind): ChargeKind | undefined {
     switch (kind) {
@@ -26,15 +26,10 @@ export function chargeKindOf(kind: BonusKind): ChargeKind | undefined {
     }
 }
 
-export function storageKindOf(kind: BonusKind): StorageKind | undefined {
-    const charge = chargeKindOf(kind)
-    return charge === "rally" ? undefined : charge
-}
-
-export function storageByKind<Row extends {kind: BonusKind}, T>(rows: readonly Row[], read: (row: Row) => T): Partial<Record<StorageKind, T>> {
-    const result: Partial<Record<StorageKind, T>> = {}
+export function storageByKind<Row extends {kind: BonusKind}, T>(rows: readonly Row[], read: (row: Row) => T): Partial<Record<ChargeKind, T>> {
+    const result: Partial<Record<ChargeKind, T>> = {}
     for (const row of rows) {
-        const kind = storageKindOf(row.kind)
+        const kind = chargeKindOf(row.kind)
         if (kind) result[kind] = read(row)
     }
     return result

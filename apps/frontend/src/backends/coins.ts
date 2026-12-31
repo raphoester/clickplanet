@@ -1,4 +1,4 @@
-import {ChargeKind, StorageKind} from "../domain/bonus.ts"
+import {ChargeKind} from "../domain/bonus.ts"
 import {Plan} from "../domain/shop.ts"
 import {MissionOrder} from "./missions.ts"
 
@@ -27,7 +27,7 @@ export interface CoinsReader {
 // Planet keeps charges and permanent storage levels. Progression keeps streak freezes.
 export type ShopItem =
     | {kind: "charges", charge: ChargeKind, quantity: number}
-    | {kind: "capacity", charge: StorageKind, level: number}
+    | {kind: "capacity", charge: ChargeKind, level: number}
     | {kind: "streakFreezes", quantity: number}
 
 export function itemKey(item: ShopItem): string {

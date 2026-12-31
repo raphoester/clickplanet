@@ -540,7 +540,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, VoidAdmin, PlayerAdmin
             shield: {held: 60, perTile: 10, off: false, storage: {levelOneBps: 500, levelTwoBps: 1000, levelThreeBps: 1500}},
             virus: {...storageFor(1), infections: 32, every: "20s", off: false},
             mine: {...storageFor(3), rings: 2, off: false},
-            rally: {held: 3, rings: 18, lasts: "180s", cost: 0.5, off: false},
+            rally: {...storageFor(3), rings: 18, lasts: "180s", cost: 0.5, off: false},
             trap: {...storageFor(3), clicks: 10, off: false},
         },
         frozen: false,
@@ -611,6 +611,7 @@ export class FakeAdmin implements ChatAdmin, PlanetAdmin, VoidAdmin, PlayerAdmin
         {capacity: {kind: "BONUS_KIND_TRAP", level: 1}, price: "300"},
         {capacity: {kind: "BONUS_KIND_BOMB", level: 1}, price: "1200"},
         {capacity: {kind: "BONUS_KIND_MINE", level: 1}, price: "300"},
+        {capacity: {kind: "BONUS_KIND_RALLY", level: 1}, price: "300"},
     ], flagTime: {daysPlayed: 7, offers: [
         {period: "TIME_PERIOD_WEEK", price: "1344"}, {period: "TIME_PERIOD_MONTH", price: "3360"},
         {period: "TIME_PERIOD_YEAR", price: "20160"},

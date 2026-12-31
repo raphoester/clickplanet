@@ -73,14 +73,14 @@ click.
 
 ### Permanent storage
 
-The shop supports three [storage levels](charges.md#permanent-storage) per unlocked kind except Rally.
+The shop supports three [storage levels](charges.md#permanent-storage) per unlocked kind.
 Each price below buys one level. A dash means the initial shop has no offer for that level.
 
 | Bonus | Level 1 (coins) | Level 2 | Level 3 |
 |---|---:|---:|---:|
 | Shields | 150 | 300 | 600 |
 | Spread clicks | 300 | 600 | — |
-| Enclose clicks, trap, mine | 300 | — | — |
+| Enclose clicks, trap, mine, rally | 300 | — | — |
 | Bomb, virus | 1,200 | — | — |
 | Refill | 1,500 | — | — |
 

@@ -153,8 +153,9 @@ existing purchases and still lets its owners buy the next one. The player's Coin
 price and whether it was delivered or refunded.
 
 Initially the shop offers three shield levels, two spread levels and one level each for enclosures, refills,
-viruses, traps, bombs and mines. The base limit of 16 spread clicks rises to 18 at level 1 and 20 at level 2.
-The six new level 1 offers each add one slot at the initial base limit. Rallies have no storage upgrades.
+viruses, traps, bombs, mines and rallies. The base limit of 16 spread clicks rises to 18 at level 1 and 20 at level 2.
+Each bonus with one level on sale gains one slot at its initial base limit. Rally capacity costs 300 coins
+and raises the limit from three rallies to four.
 
 **Game rules → Storage upgrades** sets what each purchased level means in this set. Enter each level’s total
 increase as a percentage of the set’s base limit. Use 0 to 100, with up to two decimals. Percentages must stay
@@ -164,7 +165,7 @@ all three limits, including levels off sale, rounded down to whole slots. For ex
 preview before offering a level. When rounding leaves two limits equal, players cannot buy the upgrade between them.
 
 For a battle, leave a field blank to follow the default percentage, or enter 0 for all three levels to suspend that
-bonus’s upgrades. The initial URF settings do this for all eight bonuses. The account keeps its levels and any stock
+bonus’s upgrades. The initial URF settings do this for all bonuses. The account keeps its levels and any stock
 above a lower limit. Restoring the usual rules restores the usual caps.
 
 ## The rule schedule

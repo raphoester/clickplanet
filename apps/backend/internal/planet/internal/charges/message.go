@@ -70,11 +70,12 @@ func RulesOf(m *planetv1.ChargeRules) Rules {
 			Rings:   int(m.GetMine().GetRings()),
 		},
 		Rally: RallyRules{
-			Held:  int(m.GetRally().GetHeld()),
-			Rings: m.GetRally().GetRings(),
-			Lasts: m.GetRally().GetLasts().AsDuration(),
-			Cost:  m.GetRally().GetCost(),
-			Off:   m.GetRally().GetOff(),
+			Storage: storageOf(m.GetRally().GetStorage()),
+			Held:    int(m.GetRally().GetHeld()),
+			Rings:   m.GetRally().GetRings(),
+			Lasts:   m.GetRally().GetLasts().AsDuration(),
+			Cost:    m.GetRally().GetCost(),
+			Off:     m.GetRally().GetOff(),
 		},
 		Trap: TrapRules{
 			Storage: storageOf(m.GetTrap().GetStorage()),

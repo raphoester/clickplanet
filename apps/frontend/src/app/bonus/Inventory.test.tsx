@@ -251,8 +251,8 @@ describe("Inventory", () => {
 
     it("shows upgraded stacks and pools in the tray, including bonuses normally held one at a time", () => {
         const charges = {
-            ...NO_CHARGES, refills: 1, viruses: 1, bombs: 1, enclosures: 3, traps: 2, mines: 1,
-            storageLevels: {refill: 1, virus: 1, bomb: 1, encloseClicks: 1, trap: 1, mine: 1},
+            ...NO_CHARGES, refills: 1, viruses: 1, bombs: 1, enclosures: 3, traps: 2, mines: 1, rallies: 3,
+            storageLevels: {refill: 1, virus: 1, bomb: 1, encloseClicks: 1, trap: 1, mine: 1, rally: 1},
         }
         render(inventory({charges}))
         fireEvent.click(all())
@@ -262,6 +262,7 @@ describe("Inventory", () => {
         expect(inTray(/^Enclose, 3\/4/)).toBeTruthy()
         expect(inTray(/^Trap, 2\/4/)).toBeTruthy()
         expect(inTray(/^Mine, 1\/4/)).toBeTruthy()
+        expect(inTray(/^Rally, 3\/4/)).toBeTruthy()
         act(() => useBonus.getState().setRules({...RULES, enclosuresUnlimited: true, minesOff: true}))
         expect(inTray(/^Enclose, ∞/)).toBeTruthy()
         expect(within(tray()!).queryByRole("button", {name: /^Mine/})).toBeNull()

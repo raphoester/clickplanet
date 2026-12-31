@@ -54,7 +54,7 @@ import {
     MoveStatus,
 } from "./backend.ts";
 import {
-    ALL_OFF, BonusReward, BonusRules, canUpgradeStorage, CHARGE_FIELDS, chargeOff, Charges, heldLimit, NO_CHARGES, StorageKind, Switches,
+    ALL_OFF, BonusReward, BonusRules, canUpgradeStorage, CHARGE_FIELDS, ChargeKind, chargeOff, Charges, heldLimit, NO_CHARGES, Switches,
 } from "../domain/bonus.ts";
 import type {Board} from "@clickplanet/globe/domain/board.ts";
 import {BoardScale, scaledLength, scaleOf} from "@clickplanet/globe/domain/boardScale.ts";
@@ -180,6 +180,7 @@ const rulesOf = ({bombRadius, rallyRadius, waveReach}: Lengths): BonusRules => (
         encloseClicks: limits(ENCLOSURES, 3334, 6667, 10000),
         trap: limits(TRAPS, 3334, 6667, 10000),
         mine: limits(MINES, 3334, 6667, 10000),
+        rally: limits(RALLIES, 3334, 6667, 10000),
         refill: limits(REFILLS, 10000, 10000, 10000),
         bomb: limits(BOMBS, 10000, 10000, 10000),
         virus: limits(VIRUSES, 10000, 10000, 10000),
@@ -538,7 +539,7 @@ export class FakeBackend implements TileClicker, OwnershipsGetter, UpdatesListen
         this.bonusCallbacks.forEach(handlers => handlers.onSpread({countryId, tile, spread}))
     }
 
-    public expandCapacity(kind: StorageKind, level: number): boolean {
+    public expandCapacity(kind: ChargeKind, level: number): boolean {
         if (!canUpgradeStorage(this.charges, this.rules, kind, level)) return false
         this.hold({...this.charges, storageLevels: {...this.charges.storageLevels, [kind]: level}})
         return true

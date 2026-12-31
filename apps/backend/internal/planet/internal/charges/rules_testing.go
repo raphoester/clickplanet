@@ -15,6 +15,6 @@ func TestRules() Rules {
 		Virus:   VirusRules{Storage: StorageRules{10000, 10000, 10000}, Infections: 32, Every: 20 * time.Second, Held: 1},
 		Mine:    MineRules{Storage: StorageRules{3334, 6667, 10000}, Held: 3, Rings: 2},
 		Trap:    TrapRules{Storage: StorageRules{3334, 6667, 10000}, Held: 3, Clicks: 10},
-		Rally:   RallyRules{Held: 3, Rings: 18, Lasts: 3 * time.Minute, Cost: 0.5},
+		Rally:   RallyRules{Storage: StorageRules{3334, 6667, 10000}, Held: 3, Rings: 18, Lasts: 3 * time.Minute, Cost: 0.5},
 	}
 }

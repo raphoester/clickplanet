@@ -53,7 +53,7 @@ describe("the rules", () => {
             "charges.mine.held", "charges.mine.rings",
             "charges.rally.held", "charges.rally.rings", "charges.rally.lasts", "charges.rally.cost",
             "charges.trap.held", "charges.trap.clicks",
-            ...["refill", "bomb", "enclose", "spread", "shield", "virus", "mine", "trap"].flatMap(kind =>
+            ...["refill", "bomb", "enclose", "spread", "shield", "virus", "mine", "rally", "trap"].flatMap(kind =>
                 ["levelOneBps", "levelTwoBps", "levelThreeBps"].map(level => `charges.${kind}.storage.${level}`)),
         ])
         expect(paths.filter(path => /box|quiz|kinds|welcome|offer/i.test(path))).toEqual([])

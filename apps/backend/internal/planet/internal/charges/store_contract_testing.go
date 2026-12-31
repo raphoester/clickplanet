@@ -64,7 +64,7 @@ func (s *StoreContractSuite) TestTheLastChargeSpentLeavesTheSpaceForEveryKind() 
 	}
 	s.Require().NoError(wallet.Spend(ctx, holder, KindShields))
 	s.Equal(Held{ShieldStorageLevel: 1, SpreadStorageLevel: 2}, s.held(holder))
-	for _, kind := range []Kind{KindEncloseClicks, KindRefill, KindVirus, KindTrap, KindBomb, KindMine} {
+	for _, kind := range []Kind{KindEncloseClicks, KindRefill, KindVirus, KindTrap, KindBomb, KindMine, KindRally} {
 		before := s.held(holder)
 		gain, err := wallet.Expand(ctx, holder, kind, 1)
 		s.Require().NoError(err)

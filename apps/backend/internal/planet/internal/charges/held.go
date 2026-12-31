@@ -60,6 +60,7 @@ type Held struct {
 	TrapStorageLevel    int
 	BombStorageLevel    int
 	MineStorageLevel    int
+	RallyStorageLevel   int
 }
 
 func (h Held) Count(kind Kind) int {

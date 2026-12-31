@@ -67,6 +67,9 @@ func TestADefaultThatCannotPlayIsRefusedWithTheValueNamed(t *testing.T) {
 		"charges.shield.storage.levelThreeBps": func(r *planetv1.Rules) {
 			r.Charges.Shield.Storage.LevelThreeBps = proto.Uint32(10001)
 		},
+		"charges.rally.storage.levelTwoBps": func(r *planetv1.Rules) {
+			r.Charges.Rally.Storage.LevelTwoBps = proto.Uint32(3333)
+		},
 		"charges.shield.storage": func(r *planetv1.Rules) {
 			r.Charges.Shield.Held = proto.Uint32(math.MaxInt32)
 		},

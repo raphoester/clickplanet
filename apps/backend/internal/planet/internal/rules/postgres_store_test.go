@@ -67,14 +67,15 @@ func TestStorageMigrationsRespectOperatorSizesAndPauseEveryUpgradeInURF(t *testi
 	t.Cleanup(func() { _ = db.Close() })
 	require.NoError(t, db.MigrateTo(ctx, migrations.FS, 20261225123348))
 	_, err := db.On(ctx).ExecContext(ctx, `
-		UPDATE rule_sets SET rules = jsonb_set(jsonb_set(jsonb_set(rules,
-			'{charges,shield,held}', '60'), '{charges,spread,clicks}', '24'), '{charges,trap,held}', '7')
+		UPDATE rule_sets SET rules = jsonb_set(jsonb_set(jsonb_set(jsonb_set(rules,
+			'{charges,shield,held}', '60'), '{charges,spread,clicks}', '24'), '{charges,trap,held}', '7'),
+			'{charges,rally,held}', '5')
 		WHERE name = 'default';
 		INSERT INTO rule_sets (name, rules) VALUES
 			('urf', '{"charges":{"spread":{"clicks":40},"trap":{"held":12}}}'),
-			('rush', '{"charges":{"trap":{"held":14}}}')`)
+			('rush', '{"charges":{"trap":{"held":14},"rally":{"held":10}}}')`)
 	require.NoError(t, err)
-	require.NoError(t, db.MigrateTo(ctx, migrations.FS, 20261228153537))
+	require.NoError(t, db.MigrateTo(ctx, migrations.FS, 20261231095458))
 	store := cprules.NewPostgresStore(db, parts.All())
 	read := func(name cprules.SetName) charges.Rules {
 		t.Helper()
@@ -87,6 +88,8 @@ func TestStorageMigrationsRespectOperatorSizesAndPauseEveryUpgradeInURF(t *testi
 	assert.Equal(t, 24, base.Spread.Clicks)
 	assert.Equal(t, []uint32{8, 9, 10}, base.StorageLimits(charges.KindTrap))
 	assert.Equal(t, []uint32{16, 18, 20}, read("rush").StorageLimits(charges.KindTrap))
+	assert.Equal(t, []uint32{6, 7, 8}, base.StorageLimits(charges.KindRally))
+	assert.Equal(t, []uint32{12, 14, 16}, read("rush").StorageLimits(charges.KindRally))
 	urf := read("urf")
 	assert.Equal(t, 40, urf.Spread.Clicks)
 	assert.Equal(t, 12, urf.Trap.Held)

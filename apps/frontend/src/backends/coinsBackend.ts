@@ -4,7 +4,7 @@ import {MissionRate as MissionRatePb} from "../gen/grpc/coins/v1/coins_pb.ts"
 import {FlagTimeOffer as FlagTimeOfferPb, Offer as OfferPb} from "../gen/grpc/coins/v1/rules_pb.ts"
 import {TimePeriod} from "../gen/grpc/flags/v1/time_pb.ts"
 import {Plan} from "../domain/shop.ts"
-import {bonusKindOf, chargeKindOf, storageKindOf} from "./bonusKind.ts"
+import {bonusKindOf, chargeKindOf} from "./bonusKind.ts"
 import {
     CoinRates,
     CoinsRead,
@@ -104,7 +104,7 @@ function offerOf(offer: OfferPb): Offer[] {
             return charge ? [{item: {kind: "charges", charge, quantity: offer.item.value.quantity}, price}] : []
         }
         case "capacity": {
-            const charge = storageKindOf(offer.item.value.kind)
+            const charge = chargeKindOf(offer.item.value.kind)
             if (!charge) return []
             return [{item: {kind: "capacity", charge, level: offer.item.value.level}, price}]
         }

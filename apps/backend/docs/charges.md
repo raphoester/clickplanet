@@ -47,8 +47,7 @@ spends it. This doc holds the wallet's decisions, then those of each kind. What 
 
 ## Permanent storage
 
-- **Each account holds a storage level per upgradeable kind.** Shields, spread clicks, enclosures, refills,
-  viruses, traps, bombs and mines each start at level zero.
+- **Each account holds a storage level for every charge.** All nine start at level zero.
   The player can buy the next level with [coins](coins.md) when it is on sale. New slots start empty.
   Ordinary grants can fill the new space. Gaining a player level
   still fills only to the common base limit. Storage has no effect on a charge's strength or on the click bank.
@@ -57,8 +56,9 @@ spends it. This doc holds the wallet's decisions, then those of each kind. What 
   The calculation always starts from the active base, so level 2 at 10% gives 66 shields on 60 and 88 on 80.
   The three percentages must stay equal or increase. `GetChargeRules` sends the three resulting limits for each
   kind so the page can apply the level in `ChargesHeld` as soon as the rules or the account change.
-- **Spread starts at 16 and its two shop upgrades bring it to 18 and 20.** The six additional kinds start with
-  one upgrade on sale. The migration computes each initial percentage from the configured default size, rounded
+- **Spread starts at 16 and its two shop upgrades bring it to 18 and 20.** Apart from spread and shields,
+  each kind starts with one upgrade on sale. Rally goes from three to four held and still allows only one
+  active rally per player. The migration computes each initial percentage from the configured default size, rounded
   up to give one extra slot. Subsequent base changes scale that benefit with the same percentage.
 - **Each battle inherits or overrides each percentage.** URF's initial overrides are zero to keep a larger
   spread pool from amplifying the gap between players. Every account gets the same storage ceiling there.

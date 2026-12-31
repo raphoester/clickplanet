@@ -28,7 +28,7 @@ describe("the coin rules page", () => {
         expect(fieldOf("Take tiles on a country's land", COINS).value).toBe("0")
         expect(fieldOf("Answer quizzes", "Per, right answers").value).toBe("1")
         expect(fieldOf("Bomb a country's land", COINS).value).toBe("25")
-        expect(screen.getAllByRole("group", {name: /^Offer /})).toHaveLength(21)
+        expect(screen.getAllByRole("group", {name: /^Offer /})).toHaveLength(22)
         expect((within(screen.getByRole("group", {name: "Offer 10"})).getByLabelText("Item") as HTMLSelectElement).value)
             .toBe("streakFreezes")
         expect(saveButton().disabled).toBe(true)
@@ -59,7 +59,8 @@ describe("the coin rules page", () => {
             catchBoxes: {coins: 12, per: 1}, answerQuizzes: {coins: 15, per: 1}, bombIn: {coins: 25, per: 1},
             shieldTiles: {coins: 20, per: 1}, fortifyTiles: {coins: 1, per: 1},
         }})
-        expect(saved.rules?.offers).toHaveLength(21)
+        expect(saved.rules?.offers).toHaveLength(22)
+        expect(saved.rules?.offers.at(-1)?.toJson()).toEqual({capacity: {kind: "BONUS_KIND_RALLY", level: 1}, price: "300"})
         await waitFor(() => expect(screen.getByText("No change yet")).toBeTruthy())
         expect(admin.askedFor("getCoinRules")).toHaveLength(1)
     })
@@ -76,7 +77,7 @@ describe("the coin rules page", () => {
 
         expect(await screen.findByRole("status")).toHaveProperty("textContent", "Saved.")
         const [saved] = admin.askedFor("saveCoinRules") as SaveRulesRequest[]
-        expect(saved.rules?.offers).toHaveLength(20)
+        expect(saved.rules?.offers).toHaveLength(21)
         expect(admin.coinRules.offers[0].item.value).toMatchObject({quantity: 4})
     })
 
@@ -86,14 +87,14 @@ describe("the coin rules page", () => {
         await screen.findByRole("group", {name: "Offer 1"})
 
         fireEvent.click(screen.getByRole("button", {name: "Add an offer"}))
-        const added = within(screen.getByRole("group", {name: "Offer 22"}))
+        const added = within(screen.getByRole("group", {name: "Offer 23"}))
         fireEvent.change(added.getByLabelText("Item"), {target: {value: "streakFreezes"}})
         fireEvent.change(added.getByLabelText("Quantity"), {target: {value: "2"}})
         fireEvent.change(added.getByLabelText("Price, coins"), {target: {value: "180"}})
         fireEvent.click(saveButton())
 
         const [change] = within(screen.getByRole("list", {name: "What changes"})).getAllByRole("listitem")
-        expect(change.textContent).toContain("Mine capacity level 1 (permanent) for 300 coins → ")
+        expect(change.textContent).toContain("Rally capacity level 1 (permanent) for 300 coins → ")
         expect(change.textContent).toMatch(/; 2 × Streak freeze for 180 coins$/)
         fireEvent.click(screen.getByRole("button", {name: "Yes, save"}))
 

@@ -133,6 +133,7 @@ func (r Rules) Validate() error {
 		rules.Positive("mine.rings", r.Mine.Rings),
 		rules.AtMost("mine.rings", r.Mine.Rings, "the widest blast", MostMineRings),
 		rules.Positive("rally.held", r.Rally.Held),
+		r.Rally.Storage.validate("rally.storage", r.Rally.Held),
 		rules.Positive("rally.rings", r.Rally.Rings), rules.Finite("rally.rings", r.Rally.Rings),
 		rules.AtMost("rally.rings", r.Rally.Rings, "the widest ring", widestRally),
 		rules.AtLeast("rally.lasts", r.Rally.Lasts, "ten seconds", shortestRally),
@@ -244,14 +245,15 @@ type TrapRules struct {
 	Clicks  int
 }
 
-// RallyRules: a hand holds Held rallies at most. A rally's ring is Rings tile spacings wide and lasts Lasts, and a click
+// RallyRules: a rally's ring is Rings tile spacings wide and lasts Lasts, and a click
 // of its flag inside it takes Cost from the bank.
 type RallyRules struct {
-	Held  int
-	Rings float64
-	Lasts time.Duration
-	Cost  float64
-	Off   bool
+	Storage StorageRules
+	Held    int
+	Rings   float64
+	Lasts   time.Duration
+	Cost    float64
+	Off     bool
 }
 
 type ShieldRules struct {

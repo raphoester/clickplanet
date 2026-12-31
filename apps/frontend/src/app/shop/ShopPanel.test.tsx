@@ -176,7 +176,7 @@ describe("ShopPanel", () => {
         expect(shelf()).toBeNull()
     })
 
-    it("keeps packs visible with eight upgrades, hiding disabled and unlimited kinds as rules change", () => {
+    it("keeps packs visible with all nine upgrades, hiding disabled and unlimited kinds as rules change", () => {
         signedIn(2000)
         useCoins.setState({offers: [...FAKE_OFFERS]})
         useBonus.setState({rules: RULES})
@@ -186,17 +186,39 @@ describe("ShopPanel", () => {
         expect(toggle.getAttribute("aria-expanded")).toBe("false")
         expect(screen.getByRole("button", {name: "Buy Refill ×1 for 25 coins"})).toBeTruthy()
         fireEvent.click(toggle)
-        expect(shelf.getAllByRole("listitem")).toHaveLength(8)
+        expect(shelf.getAllByRole("listitem")).toHaveLength(9)
         for (const name of ["Refill", "Virus", "Bomb"]) {
             expect(shelf.getByRole("button", {name: new RegExp(`Raise the ${name} limit from 1 to 2`)})).toBeTruthy()
         }
-        for (const name of ["Enclose", "Trap", "Mine"]) {
+        for (const name of ["Enclose", "Trap", "Mine", "Rally"]) {
             expect(shelf.getByRole("button", {name: `Raise the ${name} limit from 3 to 4 for 300 coins`})).toBeTruthy()
         }
-        act(() => useBonus.getState().setRules({...RULES, enclosuresUnlimited: true, minesOff: true}))
+        expect(screen.getByRole("button", {name: "Buy Rally ×1 for 100 coins"})).toBeTruthy()
+        act(() => useBonus.getState().setRules({...RULES, enclosuresUnlimited: true, minesOff: true, ralliesOff: true}))
         expect(shelf.getAllByRole("listitem")).toHaveLength(6)
         expect(shelf.queryByText("Enclose")).toBeNull()
         expect(shelf.queryByText("Mine")).toBeNull()
+        expect(screen.queryAllByText("Rally")).toHaveLength(0)
+    })
+
+    it("buys a fourth Rally slot separately from the Rally that can fill it", async () => {
+        vi.useFakeTimers()
+        signedIn(400)
+        useCoins.setState({offers: [...FAKE_OFFERS]})
+        useBonus.setState({rules: RULES, charges: {...NO_CHARGES, rallies: 3}})
+        const backend = shop(async () => 100)
+        render(<ShopPanel backend={backend} onClose={() => {}}/>)
+        fireEvent.click(screen.getByRole("button", {name: "Permanent storage"}))
+        const upgrade = screen.getByRole("button", {name: "Raise the Rally limit from 3 to 4 for 300 coins"})
+        await act(async () => fireEvent.click(upgrade))
+
+        expect(backend.buy).toHaveBeenCalledWith(expect.objectContaining({
+            offer: {item: {kind: "capacity", charge: "rally", level: 1}, price: {coins: 300}},
+        }))
+        expect(balanceShown()).toBe("100 coins")
+        act(() => useBonus.getState().setCharges({...NO_CHARGES, rallies: 3, storageLevels: {rally: 1}}))
+        expect(screen.getByText("Owned")).toBeTruthy()
+        expect(screen.getByRole("button", {name: "Buy Rally ×1 for 100 coins"})).toHaveProperty("disabled", false)
     })
 
     it("sells space on a full stack, stays pending across tabs and shows ownership only from the inventory", async () => {
