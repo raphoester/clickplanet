@@ -222,10 +222,27 @@ refuses them in the database too).
 
 **What the sandbox showed** (December 2026): the order is always in euros; the fees come in the buyer's currency.
 PLN was converted at 4.755 per euro and showed 20% VAT, not Poland's 23%: check the live rate and tax. Phone credit
-paid out 55.5% of the price, E-PIN and MTCEPIN 63.5%, paysafecard about 68%. E-PIN Gpay (3058) shows the price in lira
-and needs no code typed on Xsolla's page, so Turkey gets it rather than MTCEPIN (2991). Pay Station asks the buyer to
-confirm their legal age under Xsolla's terms, loads ads scripts and a chat, and after a payment showed a "choose a
-bonus" picker of demo items.
+paid out the least, then E-PIN, then paysafecard, and all three pay out less than a card. E-PIN Gpay (3058) shows the
+price in lira and needs no code typed on Xsolla's page, so Turkey gets it rather than MTCEPIN (2991). Pay Station asks
+the buyer to confirm their legal age under Xsolla's terms, loads ads scripts and a chat, and after a payment showed a
+"choose a bonus" picker of demo items.
+
+**What Xsolla's agreement asks of us** (the Licensing Agreement the owner accepts in the Publisher Account):
+
+- **No Xsolla figure in this repository or in a pull request.** The repository is public, and the agreement keeps
+  Xsolla's fees, our payouts and its reports out of public text. They are in the backoffice revenue view and in
+  Xsolla's account. Naming Xsolla as the seller is allowed, and the terms pages must do it.
+- **Shekels are never exchanged for money, and never resold between players.** A feature that does either needs
+  Xsolla's written consent first.
+- **Tell Xsolla before a declared fact of the game changes**: the age rating (13+), paid random rewards, paid
+  tournaments, pre-orders. Today the boxes are free and no purchase gives a random reward, so none is declared.
+- **The price on Xsolla's page is Xsolla's.** We give a euro price; Xsolla may add costs and convert at its own rate.
+  So the terms pages promise the quantity, not the total.
+- **The tax interview comes before the first sale**, or Xsolla withholds tax on the payout.
+- **A monthly report is final 90 days after we get it.** Compare it with `wallet_xsolla_payments` before then.
+- **An incident that touches card-free buyers' data**: write to `security.incident@xsolla.com` within 24 hours.
+- **The way out is the switch.** Only Xsolla can end the agreement at will; we stop selling with `enabled: false`,
+  and there is no fee while nothing sells.
 
 ### Runbook
 
