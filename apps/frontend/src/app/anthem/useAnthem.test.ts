@@ -8,6 +8,7 @@ import {CountryOrder} from "../../domain/race.ts"
 import {DEFAULT_SOUND_SETTINGS} from "../../domain/soundSettings.ts"
 import {FlagCatalog} from "../../domain/flags.ts"
 import {useFlags} from "../flags/flagsStore.ts"
+import {ANTHEMS} from "./anthemsAsset.ts"
 import {useAnthem} from "./useAnthem.ts"
 import {useSoundSettings} from "../sound/soundSettingsStore.ts"
 import {setWorldAudioPaused} from "../sound/worldAudio.ts"
@@ -58,6 +59,14 @@ describe("useAnthem", () => {
         expect(result.current.code).toBeUndefined()
     })
 
+    it("loads Aurora when Antarctica leads the board", () => {
+        const {result, rerender} = follow({board: [], order: "points"})
+        const setTrack = vi.spyOn(result.current.player, "setTrack")
+        rerender({board: board("aq", "fr"), order: "points"})
+        expect(setTrack).toHaveBeenLastCalledWith(ANTHEMS.aq.url)
+        expect(result.current.title).toBe("Aurora")
+    })
+
     it("plays the leader of the order picked, at once", () => {
         const {result, rerender} = follow({board: board("pl", "fr", "pt"), order: "points"})
         expect(result.current.code).toBe("pl")
@@ -76,8 +85,14 @@ describe("useAnthem", () => {
         expect(result.current.code).toBe(EMPIRE)
         expect(result.current.title).toBe("Das Lied der Deutschen")
 
+        act(() => useFlags.setState({catalog: sold("aq")}))
+        expect(result.current.code).toBe(EMPIRE)
+        expect(result.current.title).toBe("Aurora")
+        expect(result.current.credit?.artist).toBe("Scott Buckley")
+
         act(() => useFlags.setState({catalog: sold()}))
         expect(result.current.title).toBeUndefined()
+        expect(result.current.credit).toBeUndefined()
     })
 
     it("still holds a new leader of the same order", () => {

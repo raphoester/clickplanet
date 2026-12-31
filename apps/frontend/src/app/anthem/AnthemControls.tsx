@@ -6,6 +6,7 @@ import CountryFlag from "../components/CountryFlag.tsx";
 import {PauseIcon, PlayIcon} from "@clickplanet/ui/icons.tsx";
 import {useSoundSettings} from "../sound/soundSettingsStore.ts";
 import {Anthem} from "./useAnthem.ts";
+import AnthemSubtitle from "./AnthemSubtitle.tsx";
 import {t, translator} from "../../i18n/page.ts";
 import "./AnthemControls.css"
 
@@ -61,7 +62,7 @@ export default function AnthemControls({anthem}: AnthemControlsProps) {
 
         <div className="anthem-text">
             <AnthemTitle code={code} name={anthem.title ?? country}/>
-            <Subtitle text={subtitle(anthem, playing, country)}/>
+            <AnthemSubtitle text={subtitle(anthem, playing, country)} credit={anthem.credit}/>
         </div>
 
         <input type="range"
@@ -85,21 +86,8 @@ function AnthemTitle({code, name}: {code: string, name: string}) {
     </div>
 }
 
-const SEPARATOR = " · "
-
-// The credit's parts wrap whole, and the separator goes with the line break: no line starts or ends with it.
-function Subtitle({text}: {text: string}) {
-    const parts = text.split(SEPARATOR)
-    if (parts.length === 1) return <div className="anthem-subtitle">{text}</div>
-    return <div className="anthem-subtitle anthem-subtitle--parts">
-        <span className="anthem-parts">
-            {parts.map((part, i) => <span key={i} className="anthem-part">{part}</span>)}
-        </span>
-    </div>
-}
-
 function subtitle(anthem: Anthem, playing: boolean, country: string): string {
     if (anthem.title === undefined) return t("anthem.noRecording")
     if (playing && !anthem.unlocked) return t("anthem.clickToStart")
-    return t("anthem.byNavyBand", {country})
+    return anthem.credit ? country : t("anthem.byNavyBand", {country})
 }

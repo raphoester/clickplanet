@@ -23,8 +23,9 @@ each upload and delete what is not free).
 
 ## The game's library
 
-- **Every recording the game plays as a country's** (the US Navy Band's, public domain as works of the US government),
-  picked by its country's code. No judge and no credit owed.
+- **Every recording the game plays for a country** is picked by its country's code. No judge is needed. The US Navy
+  Band's recordings are public domain. [Antarctica's music](../apps/frontend/docs/sound.md#the-leaders-anthem) is
+  licensed under CC BY 4.0, so its credit follows the recording wherever it plays.
 - **The backend keeps a code, not the list.** The page offers only the codes it has a recording for. Vendoring the list
   for the backend was weighed and left: a check and a copy for a call no page makes.
 - **Two flags may share a recording.**

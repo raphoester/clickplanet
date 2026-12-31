@@ -36,6 +36,17 @@ const listen = async () => {
 }
 
 describe("the anthem preview", () => {
+    it("shows the recording's credit only while it is selected", async () => {
+        const {default: AnthemPicker} = await import("./AnthemPicker.tsx")
+        const {rerender} = render(<AnthemPicker value="aq" onChange={() => undefined}/>)
+        expect(screen.getByRole("option", {name: "Antarctica: Aurora", selected: true})).toBeTruthy()
+        expect(screen.getByRole("link", {name: "Scott Buckley"})).toBeTruthy()
+        expect(screen.getByRole("link", {name: "CC BY 4.0"})).toBeTruthy()
+
+        rerender(<AnthemPicker value="fr" onChange={() => undefined}/>)
+        expect(screen.queryByRole("link")).toBeNull()
+    })
+
     it("stops a preview when a match begins and leaves it stopped on return", async () => {
         const {setWorldAudioPaused} = await import("../sound/worldAudio.ts")
         await listen()

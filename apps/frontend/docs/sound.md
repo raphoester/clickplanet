@@ -53,11 +53,15 @@ tile click**, which stays the loudest sound heard often.
 **The one sound that is a file.** The page plays the anthem of the country first on the board, in the order picked, on
 a loop, with a player in the leader's frame. So the frame and the music always name one country.
 
-- **The recordings are the US Navy Band's** (public domain). `npm run anthems` downloads them, normalises loudness, trims
+- **Most recordings are the US Navy Band's** (public domain). `npm run anthems` downloads them, normalises loudness, trims
   the silence so the loop has no gap, and writes `static/anthems/<code>-<hash>.m4a` and `anthemsAsset.ts`. It needs
   ffmpeg. The titles are written by hand (`TITLES` in the script): Wikidata's labels mix titles with "National Anthem
   of X". Territories share their country's file (`SHARES`). A sold flag plays the recording its holder chose from this
   library (see [A sold flag's anthem](../../../docs/flag-anthems.md)).
+- **Antarctica has no national anthem.** Its in-game music is [*Aurora* by Scott Buckley](https://www.scottbuckley.com.au/library/aurora/)
+  under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The game trims silence, normalises volume and converts
+  it to mono AAC. The file carries the credit and conversion notes. The player and flag picker credit the recording
+  even when a sold flag uses it. [Official clips](clips.md#the-anthem) include the credit in the post.
 - **A new leader must hold first place 15 s before the music follows** (`HOLD_MS` in `domain/anthemLeader.ts`), so two
   countries trading first place do not restart it. Meanwhile the frame shows the last one's anthem under its own flag.
   **The first leader, and the leader of another order the player picks, play at once**: the hold is for a race, not for

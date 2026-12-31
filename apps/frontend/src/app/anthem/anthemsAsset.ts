@@ -1,4 +1,6 @@
-export const ANTHEMS: Readonly<Record<string, {url: string, title: string}>> = {
+export type AnthemCredit = {artist: string, source: string, license: string, licenseUrl: string}
+
+export const ANTHEMS: Readonly<Record<string, {url: string, title: string, credit?: AnthemCredit}>> = {
     "ae": {url: "/static/anthems/ae-f6f6c236.m4a", title: "Ishy Bilady"},
     "af": {url: "/static/anthems/af-2fe65161.m4a", title: "Milli Surood"},
     "ag": {url: "/static/anthems/ag-bba0b1f7.m4a", title: "Fair Antigua, We Salute Thee"},
@@ -6,6 +8,7 @@ export const ANTHEMS: Readonly<Record<string, {url: string, title: string}>> = {
     "al": {url: "/static/anthems/al-500796c7.m4a", title: "Himni i Flamurit"},
     "am": {url: "/static/anthems/am-54567f70.m4a", title: "Mer Hayrenik"},
     "ao": {url: "/static/anthems/ao-03e2d231.m4a", title: "Angola Avante"},
+    "aq": {url: "/static/anthems/aq-d1acd61b.m4a", title: "Aurora", credit: {"artist":"Scott Buckley","source":"https://www.scottbuckley.com.au/library/aurora/","license":"CC BY 4.0","licenseUrl":"https://creativecommons.org/licenses/by/4.0/"}},
     "ar": {url: "/static/anthems/ar-48f1a50b.m4a", title: "Himno Nacional Argentino"},
     "as": {url: "/static/anthems/us-fb2087e0.m4a", title: "The Star-Spangled Banner"},
     "at": {url: "/static/anthems/at-13ef47cb.m4a", title: "Land der Berge, Land am Strome"},

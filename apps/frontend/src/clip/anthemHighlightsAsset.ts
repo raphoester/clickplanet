@@ -17,6 +17,7 @@ export const HIGHLIGHTS: Readonly<Record<string, {seconds: number, at: readonly 
     "/static/anthems/al-500796c7.m4a": {seconds: 65.13, at: [0.84, 11.61, 51.64]},
     "/static/anthems/am-54567f70.m4a": {seconds: 27.75, at: [1.67, 17.28]},
     "/static/anthems/ao-03e2d231.m4a": {seconds: 81.25, at: [15.88, 5.76, 36.13]},
+    "/static/anthems/aq-d1acd61b.m4a": {seconds: 492.59, at: [167.83, 84.80, 145.54, 4.18]},
     "/static/anthems/ar-48f1a50b.m4a": {seconds: 64.31, at: [45.60, 28.24, 55.08, 0.19]},
     "/static/anthems/at-13ef47cb.m4a": {seconds: 88.86, at: [4.83, 16.35, 68.92]},
     "/static/anthems/au-68ff95e9.m4a": {seconds: 52.96, at: [38.27, 1.95, 30.19]},

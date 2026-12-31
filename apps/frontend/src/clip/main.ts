@@ -19,13 +19,10 @@ import {countryOfTile, loadBorders, loadProvinces} from "@clickplanet/globe/bord
 import {boardOf} from "../app/viewer/boards.ts"
 import {Countries} from "../domain/countries.ts"
 import {isOpenedCode} from "../domain/flags.ts"
-import {continents, flagOfContinent, regionOf} from "../domain/regions.ts"
+import {regionOf} from "../domain/regions.ts"
 import {foughtOver, ownersAfter, ranked as rankedBy, tally, TileChange} from "../domain/clip/changes.ts"
 import {cellOf, meanOf, Point, pointOf} from "../domain/clip/geometry.ts"
-import {startOf} from "../domain/clip/music.ts"
-import {ANTHEMS} from "../app/anthem/anthemsAsset.ts"
-import {HIGHLIGHTS} from "./anthemHighlightsAsset.ts"
-import {CLIP_ANTHEMS} from "./clipAnthemsAsset.ts"
+import {ClipMusic, musicOf, RECORDED} from "./music.ts"
 import {Candidate, candidatesOf, inCandidate, newsSince, Window} from "../domain/clip/window.ts"
 import {Front, frontOf, inSightOf, sameFront, spanOf} from "../domain/clip/front.ts"
 import {flippedByContinentOf, frontFactsOf, Ground, holdingStoryOf, inHolding, PlaceFacts, placesOf, solidityAfter, tourFactsOf} from "../domain/clip/findings.ts"
@@ -66,9 +63,7 @@ export type Recording = {
     since: string
     until: string
     look: string
-    // The anthem to play under the clip: where it is, its title, whose it is, its country's code, and the credit its
-    // licence asks for.
-    music: {url: string, title: string, whose: string, code: string, from: number, credit?: string} | undefined
+    music: ClipMusic | undefined
     place: string
     headline: string
     line: string
@@ -189,15 +184,6 @@ type SpottedTour = {candidate: Candidate, flag: string, front: Front, score: num
 // camera comes back out of the tiles.
 type Review = {
     front: Front, story: Story, score: number, scope: string | undefined, world: boolean, backend: ReplayBackend, solidity: number, look: Look
-}
-
-const RECORDED: Readonly<Record<string, {url: string, title: string, credit?: string}>> = {...ANTHEMS, ...CLIP_ANTHEMS}
-
-function musicOf(code: string | undefined, seconds: number): Recording["music"] {
-    if (code === undefined || !(code in RECORDED)) return undefined
-    const recording = RECORDED[code]
-    const whose = continents().find((continent) => flagOfContinent(continent) === code) ?? nameOf(code)
-    return {...recording, whose, code, from: startOf(HIGHLIGHTS[recording.url], seconds)}
 }
 
 function lookParam(): Look | undefined {

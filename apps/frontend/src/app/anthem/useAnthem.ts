@@ -6,7 +6,7 @@ import {isAnthemAudible} from "../../domain/soundSettings.ts";
 import {useSoundSettings} from "../sound/soundSettingsStore.ts";
 import {watchWorldAudio} from "../sound/worldAudio.ts";
 import {useFlags} from "../flags/flagsStore.ts";
-import {ANTHEMS} from "./anthemsAsset.ts";
+import {AnthemCredit, ANTHEMS} from "./anthemsAsset.ts";
 import {AnthemPlayer, createAnthemPlayer} from "./anthemPlayer.ts";
 
 const HOLD_CHECK_MS = 1000
@@ -14,6 +14,7 @@ const HOLD_CHECK_MS = 1000
 export type Anthem = {
     code: string | undefined
     title: string | undefined
+    credit?: AnthemCredit
     unlocked: boolean
     player: AnthemPlayer
 }
@@ -80,5 +81,5 @@ export function useAnthem(board: readonly LeaderboardEntry[], order: CountryOrde
 
     useEffect(() => () => player.dispose(), [player])
 
-    return {code: pick.playing, title: recording?.title, unlocked, player}
+    return {code: pick.playing, title: recording?.title, credit: recording?.credit, unlocked, player}
 }

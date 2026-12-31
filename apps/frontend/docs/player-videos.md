@@ -54,8 +54,8 @@ There is no reward in the game but a repost (below, "Delivery").
   is in Rubik, so the name keeps its case.
 - **Encoded by WebCodecs** (H.264) and **muxed by Mediabunny** (MPL-2.0) into an MP4 with its index first.
 - **The anthem's AAC packets are copied into the MP4 as they are**: no audio encoder, since iOS Safari's is broken. So
-  the sound cannot fade out: it stops at 8 s. A flag with no recording, or an anthem that cannot be read, gives a silent
-  video, never no video.
+  the sound stops at 8 s. A missing or unreadable recording gives a silent video. **Recordings that require a credit
+  also stay silent** because a player can save and post the file without a caption.
 
 ## Delivery
 

@@ -1,6 +1,7 @@
 import {useEffect, useId, useMemo, useRef, useState} from "react"
 import {t, translator} from "../../i18n/page.ts"
 import {ANTHEMS} from "../anthem/anthemsAsset.ts"
+import AnthemSubtitle from "../anthem/AnthemSubtitle.tsx"
 import {previewMuted} from "../sound/soundSettingsStore.ts"
 import {isWorldAudioPaused, watchWorldAudio} from "../sound/worldAudio.ts"
 
@@ -30,7 +31,8 @@ export default function AnthemPicker({value, disabled, onChange}: AnthemPickerPr
     const library = useMemo(libraryAnthems, [])
     const [playing, setPlaying] = useState(false)
     const audio = useRef<HTMLAudioElement>()
-    const url = value ? ANTHEMS[value]?.url : undefined
+    const recording = value ? ANTHEMS[value] : undefined
+    const url = recording?.url
 
     useEffect(() => {
         const stop = () => {
@@ -87,6 +89,9 @@ export default function AnthemPicker({value, disabled, onChange}: AnthemPickerPr
                 {playing ? t("flagSubmission.stopAnthem") : t("flagSubmission.listenAnthem")}
             </button>
         </div>
-        <p id={hintId} className="flag-form-hint">{t("flagSubmission.anthemHint")}</p>
+        <p id={hintId} className="flag-form-hint">
+            {recording?.credit && <AnthemSubtitle credit={recording.credit}/>}
+            {t("flagSubmission.anthemHint")}
+        </p>
     </>
 }

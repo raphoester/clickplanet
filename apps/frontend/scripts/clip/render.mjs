@@ -319,7 +319,8 @@ async function record(recorders) {
         `  window: ${recording.since} to ${recording.until}`,
         `  place: ${recording.place}, ${recording.seconds}s`,
         `  look: ${recording.look}`,
-        `  music: ${recording.music ? `${recording.music.title}, the anthem of ${recording.music.whose}, from ${recording.music.from.toFixed(1)}s` : "none"}`,
+        `  music: ${recording.music ? `${recording.music.title} for ${recording.music.whose}, from ${recording.music.from.toFixed(1)}s` : "none"}`,
+        ...recording.music?.credit ? [`  credit: ${recording.music.credit}`] : [],
         ...recording.voice ? [`  voice: ${recording.voice.seconds.toFixed(1)}s from ${recording.voice.at}s, in ${recording.voice.subtitles} subtitles`] : [],
         ...recording.phases.length > 0 ? ["  phases:", ...recording.phases.map((phase) => `    ${phase}`)] : [],
         ...recording.fighters.length > 0
@@ -336,6 +337,7 @@ async function record(recorders) {
         ...sound.inputs,
         "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p",
         ...sound.outputs,
+        ...recording.music?.credit ? ["-metadata", `comment=${recording.music.credit}`] : [],
         "-movflags", "+faststart", out,
     ], {stdio: ["pipe", "inherit", "inherit"]})
     const encoded = new Promise((resolve, reject) => {

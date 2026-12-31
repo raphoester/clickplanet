@@ -76,11 +76,10 @@ async function fontsLoaded(look: ReturnType<typeof lookOfThePage>) {
     await document.fonts.ready
 }
 
-// The flag's anthem from its best highlight, as the clips start it; none where the game has no recording, and a silent
-// video when it cannot be read.
+// Player uploads have no guaranteed caption for a music credit. Only use recordings that need none.
 async function soundFor(flag: string): Promise<Sound | undefined> {
     const recording = ANTHEMS[flag]
-    if (recording === undefined) return undefined
+    if (!recording || recording.credit) return undefined
     try {
         return await soundOf(recording.url, startOf(HIGHLIGHTS[recording.url], VIDEO_SECONDS), VIDEO_SECONDS)
     } catch (e) {

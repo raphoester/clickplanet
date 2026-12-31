@@ -7,6 +7,17 @@ const SOURCE = "https://archive.org/download/us-navy-band-national-anthems-publi
 const OUT = "static/anthems"
 const ASSET = "src/app/anthem/anthemsAsset.ts"
 
+// Antarctica has no national anthem. Its music in the game comes from the composer, outside the Navy Band archive.
+const LICENSED = {
+    Aurora: {
+        mp3: "https://www.scottbuckley.com.au/library/wp-content/uploads/2021/10/Aurora.mp3",
+        credit: {
+            artist: "Scott Buckley", source: "https://www.scottbuckley.com.au/library/aurora/",
+            license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+        },
+    },
+}
+
 const RECORDINGS = {
     af: "Current/Afghanistan", al: "Current/Albania", dz: "Current/Algeria", ao: "Current/Angola",
     ag: "Current/Antigua and Barbuda", ar: "Current/Argentina (Short)", am: "Current/Armenia",
@@ -65,6 +76,7 @@ const RECORDINGS = {
     mn: "Removed/Mongolia (2019)", py: "Removed/Paraguay (2000)", lc: "Removed/St. Lucia (2019)",
     vc: "Removed/St. Vincent (2019)", sr: "Removed/Suriname (2019)", sy: "Removed/Syria (2000)",
     th: "Removed/Thailand (National Anthem) (2000)",
+    aq: "Aurora",
 }
 
 const TITLES = {
@@ -126,6 +138,7 @@ const TITLES = {
     mn: "Mongol Ulsyn Töriin Duulal", py: "Paraguayos, República o Muerte",
     lc: "Sons and Daughters of Saint Lucia", vc: "Saint Vincent, Land So Beautiful",
     sr: "God zij met ons Suriname", sy: "Humat ad-Diyar", th: "Phleng Chat Thai",
+    aq: "Aurora",
 }
 
 const untitled = Object.keys(RECORDINGS).filter((code) => !TITLES[code])
@@ -151,7 +164,8 @@ async function download(recording) {
     const cached = path.join(CACHE, recording + ".mp3")
     if (fs.existsSync(cached)) return cached
 
-    const response = await fetch(SOURCE + encodeURIComponent(recording + ".mp3").replace(/%2F/g, "/"))
+    const url = LICENSED[recording]?.mp3 ?? SOURCE + encodeURIComponent(recording + ".mp3").replace(/%2F/g, "/")
+    const response = await fetch(url)
     if (!response.ok) throw new Error(`${recording}: HTTP ${response.status}`)
     fs.mkdirSync(path.dirname(cached), {recursive: true})
     fs.writeFileSync(cached, Buffer.from(await response.arrayBuffer()))
@@ -172,21 +186,32 @@ fs.mkdirSync(OUT, {recursive: true})
 
 const anthems = {}
 for (const [code, recording] of Object.entries(RECORDINGS)) {
-    const bytes = encode(cached.get(recording))
+    const title = TITLES[code]
+    const credit = LICENSED[recording]?.credit
+    const bytes = encode(cached.get(recording), credit && {
+        title, artist: credit.artist, copyright: `${credit.license} ${credit.licenseUrl}`,
+        comment: `${credit.source} — Silence trimmed, volume normalized and converted to mono AAC.`,
+    })
     const hash = crypto.createHash("sha256").update(bytes).digest("hex").slice(0, 8)
     const file = `${code}-${hash}.m4a`
     fs.writeFileSync(path.join(OUT, file), bytes)
-    anthems[code] = {url: `/static/anthems/${file}`, title: TITLES[code]}
+    anthems[code] = {url: `/static/anthems/${file}`, title, credit}
     console.log(`${code}  ${recording}  ${Math.round(bytes.length / 1024)}K`)
 }
 for (const [owner, codes] of Object.entries(SHARES)) {
     for (const code of codes) anthems[code] = anthems[owner]
 }
 
-const sorted = Object.keys(anthems).sort().map((code) =>
-    `    ${JSON.stringify(code)}: {url: ${JSON.stringify(anthems[code].url)}, title: ${JSON.stringify(anthems[code].title)}},`)
+const sorted = Object.keys(anthems).sort().map((code) => {
+    const {url, title, credit} = anthems[code]
+    const fields = [`url: ${JSON.stringify(url)}`, `title: ${JSON.stringify(title)}`]
+    if (credit) fields.push(`credit: ${JSON.stringify(credit)}`)
+    return `    ${JSON.stringify(code)}: {${fields.join(", ")}},`
+})
 fs.writeFileSync(ASSET, [
-    "export const ANTHEMS: Readonly<Record<string, {url: string, title: string}>> = {",
+    "export type AnthemCredit = {artist: string, source: string, license: string, licenseUrl: string}",
+    "",
+    "export const ANTHEMS: Readonly<Record<string, {url: string, title: string, credit?: AnthemCredit}>> = {",
     ...sorted,
     "}",
     "",

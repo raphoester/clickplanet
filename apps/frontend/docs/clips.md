@@ -109,9 +109,12 @@ needs a browser**, and hands the rest over as data (`clips.v1` in the shared `pr
 ## The anthem
 
 - **The anthem under a clip is the editor's pick**: YouTube Shorts cannot add a sound to an upload.
-- **Only a public-domain, CC0 or CC BY recording is added without the owner's yes**, and a licensed one's credit ends
-  every caption it plays under. Nauru's is CC BY-SA, so a video synced to it is CC BY-SA too. **Never the Royal
-  Australian Navy Band's**: Commons tags them public domain, but the band's catalogue is for non-profit use only.
+- **Only a public-domain, CC0 or CC BY recording is added without the owner's yes.** Nauru's is CC BY-SA, so a video
+  synced to it is CC BY-SA too. **Never the Royal Australian Navy Band's**: Commons tags them public domain, but the
+  band's catalogue is for non-profit use only.
+- **The job puts the music credit in the TikTok caption and YouTube description.** For manual uploads copy `credit`
+  from the clip's JSON or the MP4 comment. [Scott Buckley's *Aurora*](https://www.scottbuckley.com.au/library/aurora/)
+  requires a credit in the YouTube description to avoid an automated claim.
 - **An anthem starts on a highlight** (`highlight.ts`), never on its drum roll. After a new encode, run
   `npm run clip:highlights`; a test fails when a recording has none.
 
